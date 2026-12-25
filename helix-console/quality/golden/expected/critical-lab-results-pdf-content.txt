@@ -1,0 +1,485 @@
+pages: 7
+--- page 1
+Critical Lab Results
+
+Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
+Facility: Meridian Back Bay Clinic
+Dec 16, 2024  MRN10082042  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Jun 10, 2024  MRN10010146  Vitamin D,  7.98  ng/mL  $30.00  $100.00
+25-hydroxy
+Facility: Meridian Bayou Medical Center
+Sep 17, 2026  MRN10012654  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Aug 29, 2026  MRN10065664  Potassium  2.74  mmol/L  $3.50  $5.10
+Apr 29, 2026  MRN10026372  Vitamin D,  9.36  ng/mL  $30.00  $100.00
+25-hydroxy
+Apr 24, 2026  MRN10053580  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Feb 17, 2026  MRN10096862  C-reactive protein  425.48  mg/L  $0.00  $10.00
+Nov 8, 2024  MRN10036404  Troponin I, high  521.26  ng/L  $0.00  $34.00
+sensitivity
+Jun 10, 2024  MRN10042940  C-reactive protein  664.72  mg/L  $0.00  $10.00
+Jun 7, 2024  MRN10088730  Creatinine  9.53  mg/dL  $0.60  $1.30
+Apr 1, 2024  MRN10094050  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Jan 9, 2024  MRN10004066  Troponin I, high  1,188.73  ng/L  $0.00  $34.00
+sensitivity
+Oct 10, 2023  MRN10019076  Vitamin D,  9.48  ng/mL  $30.00  $100.00
+25-hydroxy
+Jul 4, 2023  MRN10101612  Troponin I, high  884.77  ng/L  $0.00  $34.00
+sensitivity
+Apr 28, 2023  MRN10016378  Potassium  2.77  mmol/L  $3.50  $5.10
+Mar 5, 2023  MRN10062092  Troponin I, high  540.96  ng/L  $0.00  $34.00
+sensitivity
+Mar 4, 2023  MRN10062092  Troponin I, high  503.39  ng/L  $0.00  $34.00
+sensitivity
+Feb 25, 2023  MRN10062092  Troponin I, high  1,364.61  ng/L  $0.00  $34.00
+sensitivity
+Dec 15, 2022  MRN10041382  Lactate  4.86  mmol/L  $0.50  $2.00
+Sep 24, 2022  MRN10001216  Troponin I, high  751.00  ng/L  $0.00  $34.00
+sensitivity
+Facility: Meridian Biscayne Hospital
+Oct 26, 2026  MRN10088160  Lactate  5.11  mmol/L  $0.50  $2.00
+Apr 22, 2026  MRN10092834  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Dec 5, 2025  MRN10031502  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Jun 1, 2025  MRN10031502  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Mar 22, 2025  MRN10024016  C-reactive protein  308.22  mg/L  $0.00  $10.00
+Dec 5, 2024  MRN10042636  Vitamin D,  9.15  ng/mL  $30.00  $100.00
+25-hydroxy
+Oct 17, 2024  MRN10021622  Lactate  4.17  mmol/L  $0.50  $2.00
+Sep 18, 2024  MRN10025574  Troponin I, high  979.15  ng/L  $0.00  $34.00
+sensitivity
+Jul 22, 2024  MRN10102106  Lactate  4.51  mmol/L  $0.50  $2.00
+May 20, 2024  MRN10019950  Troponin I, high  644.33  ng/L  $0.00  $34.00
+sensitivity
+May 17, 2024  MRN10019950  Troponin I, high  878.21  ng/L  $0.00  $34.00
+sensitivity
+May 13, 2024  MRN10028120  Lactate  5.59  mmol/L  $0.50  $2.00
+Sep 19, 2023  MRN10082954  Troponin I, high  658.99  ng/L  $0.00  $34.00
+sensitivity
+Sep 19, 2023  MRN10082954  Troponin I, high  1,399.13  ng/L  $0.00  $34.00
+sensitivity
+Sep 5, 2023  MRN10044498  Vitamin D,  7.04  ng/mL  $30.00  $100.00
+25-hydroxy
+Jan 6, 2023  MRN10043358  Troponin I, high  563.66  ng/L  $0.00  $34.00
+sensitivity
+
+
+
+Critical Lab Results  Dec 22, 2026  Page 1 of 7
+--- page 2
+Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
+May 25, 2022  MRN10024206  Troponin I, high  1,563.85  ng/L  $0.00  $34.00
+sensitivity
+Apr 23, 2022  MRN10086260  Troponin I, high  799.36  ng/L  $0.00  $34.00
+sensitivity
+Apr 20, 2022  MRN10086260  Troponin I, high  961.12  ng/L  $0.00  $34.00
+sensitivity
+Mar 3, 2022  MRN10038114  Lactate  7.18  mmol/L  $0.50  $2.00
+Facility: Meridian Cumberland Hospital
+Aug 8, 2026  MRN10020634  Troponin I, high  562.33  ng/L  $0.00  $34.00
+sensitivity
+Jun 15, 2026  MRN10110314  Lactate  4.91  mmol/L  $0.50  $2.00
+Feb 9, 2026  MRN10099940  Troponin I, high  1,484.55  ng/L  $0.00  $34.00
+sensitivity
+Feb 1, 2024  MRN10070756  Lactate  7.55  mmol/L  $0.50  $2.00
+Facility: Meridian Cuyahoga Hospital
+May 10, 2026  MRN10051642  Troponin I, high  520.10  ng/L  $0.00  $34.00
+sensitivity
+Jul 12, 2025  MRN10070832  Troponin I, high  615.86  ng/L  $0.00  $34.00
+sensitivity
+May 8, 2025  MRN10042408  Lactate  4.77  mmol/L  $0.50  $2.00
+Apr 1, 2025  MRN10093670  Troponin I, high  528.46  ng/L  $0.00  $34.00
+sensitivity
+Jun 21, 2024  MRN10005928  NT-proBNP  20,112.49  pg/mL  $0.00  $300.00
+Jun 16, 2024  MRN10043814  Troponin I, high  2,208.92  ng/L  $0.00  $34.00
+sensitivity
+May 30, 2024  MRN10043814  Troponin I, high  620.40  ng/L  $0.00  $34.00
+sensitivity
+May 28, 2024  MRN10043814  Troponin I, high  517.18  ng/L  $0.00  $34.00
+sensitivity
+Mar 11, 2024  MRN10011324  Lactate  4.06  mmol/L  $0.50  $2.00
+Jun 24, 2023  MRN10062320  Vitamin D,  6.84  ng/mL  $30.00  $100.00
+25-hydroxy
+May 24, 2023  MRN10011324  Troponin I, high  599.53  ng/L  $0.00  $34.00
+sensitivity
+May 22, 2023  MRN10011324  Troponin I, high  503.71  ng/L  $0.00  $34.00
+sensitivity
+Apr 30, 2023  MRN10011324  Troponin I, high  983.60  ng/L  $0.00  $34.00
+sensitivity
+Apr 30, 2023  MRN10011324  Troponin I, high  2,045.93  ng/L  $0.00  $34.00
+sensitivity
+Apr 7, 2023  MRN10021926  Troponin I, high  585.54  ng/L  $0.00  $34.00
+sensitivity
+Sep 4, 2022  MRN10045334  Lactate  4.81  mmol/L  $0.50  $2.00
+Aug 31, 2022  MRN10045334  Lactate  5.34  mmol/L  $0.50  $2.00
+Facility: Meridian Front Range Hospital
+Aug 19, 2026  MRN10048450  Lactate  11.00  mmol/L  $0.50  $2.00
+Feb 14, 2026  MRN10002470  Troponin I, high  1,342.41  ng/L  $0.00  $34.00
+sensitivity
+Aug 11, 2025  MRN10055822  Creatinine  9.78  mg/dL  $0.60  $1.30
+Apr 14, 2025  MRN10072998  Vitamin D,  6.02  ng/mL  $30.00  $100.00
+25-hydroxy
+Dec 17, 2024  MRN10089072  C-reactive protein  671.95  mg/L  $0.00  $10.00
+Dec 3, 2024  MRN10071744  Vitamin D,  8.56  ng/mL  $30.00  $100.00
+25-hydroxy
+Oct 22, 2024  MRN10043434  Troponin I, high  525.54  ng/L  $0.00  $34.00
+sensitivity
+Oct 22, 2024  MRN10043434  Troponin I, high  632.40  ng/L  $0.00  $34.00
+sensitivity
+Oct 22, 2024  MRN10043434  Troponin I, high  931.18  ng/L  $0.00  $34.00
+sensitivity
+Mar 28, 2024  MRN10063878  C-reactive protein  310.83  mg/L  $0.00  $10.00
+Dec 31, 2023  MRN10048754  Lactate  5.14  mmol/L  $0.50  $2.00
+Nov 25, 2023  MRN10068400  Vitamin D,  7.03  ng/mL  $30.00  $100.00
+25-hydroxy
+Aug 3, 2023  MRN10092948  Lactate  4.21  mmol/L  $0.50  $2.00
+Jul 30, 2023  MRN10092948  Lactate  4.13  mmol/L  $0.50  $2.00
+Mar 14, 2023  MRN10025194  Lactate  7.32  mmol/L  $0.50  $2.00
+Mar 4, 2022  MRN10076988  Troponin I, high  742.06  ng/L  $0.00  $34.00
+sensitivity
+
+
+Critical Lab Results  Dec 22, 2026  Page 2 of 7
+--- page 3
+Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
+Mar 3, 2022  MRN10037924  Troponin I, high  837.08  ng/L  $0.00  $34.00
+sensitivity
+Mar 2, 2022  MRN10037924  Troponin I, high  591.51  ng/L  $0.00  $34.00
+sensitivity
+Feb 19, 2022  MRN10016226  Lactate  4.46  mmol/L  $0.50  $2.00
+Facility: Meridian Gateway Urgent Care
+Jul 12, 2025  MRN10066880  Creatinine  8.04  mg/dL  $0.60  $1.30
+Apr 21, 2025  MRN10086944  Vitamin D,  8.79  ng/mL  $30.00  $100.00
+25-hydroxy
+Facility: Meridian Harbor Medical Center
+Oct 7, 2026  MRN10048070  Troponin I, high  727.94  ng/L  $0.00  $34.00
+sensitivity
+Oct 7, 2026  MRN10048070  Troponin I, high  815.12  ng/L  $0.00  $34.00
+sensitivity
+Oct 2, 2026  MRN10021774  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+May 20, 2026  MRN10065246  Potassium  2.59  mmol/L  $3.50  $5.10
+Apr 5, 2026  MRN10015276  C-reactive protein  352.02  mg/L  $0.00  $10.00
+Feb 3, 2026  MRN10050958  Troponin I, high  1,826.77  ng/L  $0.00  $34.00
+sensitivity
+Feb 1, 2026  MRN10050958  Troponin I, high  1,142.80  ng/L  $0.00  $34.00
+sensitivity
+Nov 24, 2025  MRN10001900  Potassium  2.60  mmol/L  $3.50  $5.10
+Jun 17, 2025  MRN10111378  Creatinine  8.44  mg/dL  $0.60  $1.30
+Jan 23, 2025  MRN10032794  Lactate  4.90  mmol/L  $0.50  $2.00
+Jan 23, 2025  MRN10093594  Troponin I, high  846.10  ng/L  $0.00  $34.00
+sensitivity
+Jan 22, 2025  MRN10093594  Troponin I, high  1,626.33  ng/L  $0.00  $34.00
+sensitivity
+Dec 25, 2024  MRN10016568  Lactate  6.56  mmol/L  $0.50  $2.00
+Nov 30, 2024  MRN10050958  Troponin I, high  569.81  ng/L  $0.00  $34.00
+sensitivity
+Aug 30, 2024  MRN10010146  Potassium  2.75  mmol/L  $3.50  $5.10
+Oct 5, 2023  MRN10006042  Troponin I, high  1,277.09  ng/L  $0.00  $34.00
+sensitivity
+Oct 4, 2023  MRN10006042  Troponin I, high  1,423.55  ng/L  $0.00  $34.00
+sensitivity
+Mar 27, 2023  MRN10072048  C-reactive protein  324.02  mg/L  $0.00  $10.00
+Nov 12, 2022  MRN10070110  Potassium  2.74  mmol/L  $3.50  $5.10
+Facility: Meridian Hill Country Hospital
+Oct 29, 2026  MRN10104994  Lactate  4.48  mmol/L  $0.50  $2.00
+Sep 11, 2026  MRN10059470  NT-proBNP  20,406.70  pg/mL  $0.00  $300.00
+Jan 12, 2026  MRN10080104  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Oct 19, 2025  MRN10064866  Vitamin D,  8.71  ng/mL  $30.00  $100.00
+25-hydroxy
+Dec 9, 2024  MRN10059470  Vitamin D,  9.91  ng/mL  $30.00  $100.00
+25-hydroxy
+Nov 16, 2024  MRN10050084  Potassium  2.74  mmol/L  $3.50  $5.10
+Nov 1, 2024  MRN10050084  Troponin I, high  733.74  ng/L  $0.00  $34.00
+sensitivity
+Sep 12, 2024  MRN10021432  Lactate  5.54  mmol/L  $0.50  $2.00
+Jun 29, 2024  MRN10077406  Lactate  5.04  mmol/L  $0.50  $2.00
+Jun 24, 2024  MRN10077406  Lactate  5.92  mmol/L  $0.50  $2.00
+Jun 23, 2024  MRN10074214  Troponin I, high  625.87  ng/L  $0.00  $34.00
+sensitivity
+Oct 10, 2023  MRN10071516  Lactate  7.97  mmol/L  $0.50  $2.00
+Aug 8, 2023  MRN10006156  Lactate  4.03  mmol/L  $0.50  $2.00
+May 23, 2023  MRN10019532  Troponin I, high  683.09  ng/L  $0.00  $34.00
+sensitivity
+Jul 11, 2022  MRN10078622  Troponin I, high  532.73  ng/L  $0.00  $34.00
+sensitivity
+Facility: Meridian Hudson Valley Hospital
+Sep 2, 2026  MRN10096292  Troponin I, high  576.99  ng/L  $0.00  $34.00
+sensitivity
+Aug 3, 2026  MRN10069882  Vitamin D,  7.30  ng/mL  $30.00  $100.00
+25-hydroxy
+Feb 1, 2026  MRN10019380  Troponin I, high  1,246.04  ng/L  $0.00  $34.00
+sensitivity
+
+
+Critical Lab Results  Dec 22, 2026  Page 3 of 7
+--- page 4
+Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
+Feb 1, 2026  MRN10036556  Lactate  4.69  mmol/L  $0.50  $2.00
+Jul 14, 2025  MRN10029868  Troponin I, high  1,168.62  ng/L  $0.00  $34.00
+sensitivity
+Jun 27, 2025  MRN10029868  Troponin I, high  982.56  ng/L  $0.00  $34.00
+sensitivity
+Apr 9, 2025  MRN10026448  Troponin I, high  1,163.65  ng/L  $0.00  $34.00
+sensitivity
+Mar 7, 2025  MRN10007752  Potassium  2.74  mmol/L  $3.50  $5.10
+Sep 27, 2024  MRN10020064  Troponin I, high  2,859.88  ng/L  $0.00  $34.00
+sensitivity
+Sep 25, 2024  MRN10020064  Troponin I, high  846.21  ng/L  $0.00  $34.00
+sensitivity
+Jun 5, 2024  MRN10092606  Troponin I, high  705.77  ng/L  $0.00  $34.00
+sensitivity
+Feb 2, 2024  MRN10084208  Vitamin D,  9.22  ng/mL  $30.00  $100.00
+25-hydroxy
+Sep 30, 2023  MRN10002090  Troponin I, high  620.37  ng/L  $0.00  $34.00
+sensitivity
+Sep 30, 2023  MRN10002090  Troponin I, high  805.46  ng/L  $0.00  $34.00
+sensitivity
+Jun 3, 2023  MRN10051718  Lactate  4.33  mmol/L  $0.50  $2.00
+Aug 22, 2022  MRN10087096  Lactate  4.85  mmol/L  $0.50  $2.00
+Jan 28, 2022  MRN10007562  C-reactive protein  501.46  mg/L  $0.00  $10.00
+Facility: Meridian Lakeshore Hospital
+Nov 11, 2026  MRN10092378  Lactate  4.09  mmol/L  $0.50  $2.00
+Jul 2, 2026  MRN10032148  Troponin I, high  1,516.74  ng/L  $0.00  $34.00
+sensitivity
+Jun 30, 2026  MRN10032148  Troponin I, high  1,449.26  ng/L  $0.00  $34.00
+sensitivity
+May 19, 2026  MRN10003078  Troponin I, high  2,674.10  ng/L  $0.00  $34.00
+sensitivity
+Mar 19, 2026  MRN10089034  Lactate  5.77  mmol/L  $0.50  $2.00
+Mar 16, 2026  MRN10089034  Lactate  4.91  mmol/L  $0.50  $2.00
+Feb 1, 2026  MRN10033212  Lactate  6.44  mmol/L  $0.50  $2.00
+Jan 31, 2026  MRN10033212  Lactate  4.25  mmol/L  $0.50  $2.00
+Sep 8, 2025  MRN10096900  C-reactive protein  305.05  mg/L  $0.00  $10.00
+Sep 1, 2025  MRN10030932  Potassium  2.80  mmol/L  $3.50  $5.10
+May 21, 2025  MRN10057228  Lactate  7.60  mmol/L  $0.50  $2.00
+May 18, 2025  MRN10057228  Lactate  4.36  mmol/L  $0.50  $2.00
+Apr 10, 2025  MRN10095532  Troponin I, high  1,722.59  ng/L  $0.00  $34.00
+sensitivity
+Feb 20, 2025  MRN10113468  Troponin I, high  847.14  ng/L  $0.00  $34.00
+sensitivity
+Feb 14, 2025  MRN10113772  Troponin I, high  702.91  ng/L  $0.00  $34.00
+sensitivity
+Feb 12, 2025  MRN10019798  Troponin I, high  1,281.84  ng/L  $0.00  $34.00
+sensitivity
+Feb 12, 2025  MRN10113772  Troponin I, high  703.81  ng/L  $0.00  $34.00
+sensitivity
+Feb 10, 2025  MRN10019798  Troponin I, high  1,227.06  ng/L  $0.00  $34.00
+sensitivity
+Nov 8, 2024  MRN10105488  Troponin I, high  4,431.55  ng/L  $0.00  $34.00
+sensitivity
+Jul 3, 2024  MRN10091352  Lactate  6.27  mmol/L  $0.50  $2.00
+Jun 22, 2024  MRN10108262  Troponin I, high  1,111.68  ng/L  $0.00  $34.00
+sensitivity
+Jun 16, 2024  MRN10013262  Lactate  5.73  mmol/L  $0.50  $2.00
+Apr 29, 2024  MRN10004142  Troponin I, high  859.50  ng/L  $0.00  $34.00
+sensitivity
+Apr 29, 2024  MRN10004142  Troponin I, high  2,143.73  ng/L  $0.00  $34.00
+sensitivity
+Dec 29, 2023  MRN10055214  Vitamin D,  9.08  ng/mL  $30.00  $100.00
+25-hydroxy
+Sep 10, 2023  MRN10062282  Lactate  4.44  mmol/L  $0.50  $2.00
+Jul 22, 2023  MRN10098572  Lactate  5.14  mmol/L  $0.50  $2.00
+Oct 18, 2022  MRN10009728  Troponin I, high  1,724.80  ng/L  $0.00  $34.00
+sensitivity
+Facility: Meridian Mission Bay Surgery Center
+Feb 15, 2025  MRN10112290  Vitamin D,  6.35  ng/mL  $30.00  $100.00
+25-hydroxy
+
+Critical Lab Results  Dec 22, 2026  Page 4 of 7
+--- page 5
+Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
+Facility: Meridian North Star Hospital
+Nov 7, 2026  MRN10079534  Lactate  4.40  mmol/L  $0.50  $2.00
+Jul 4, 2026  MRN10049058  C-reactive protein  307.33  mg/L  $0.00  $10.00
+May 24, 2026  MRN10097014  Troponin I, high  584.17  ng/L  $0.00  $34.00
+sensitivity
+May 8, 2026  MRN10090440  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Feb 27, 2026  MRN10089034  Lactate  7.01  mmol/L  $0.50  $2.00
+Oct 5, 2025  MRN10068704  Troponin I, high  1,638.63  ng/L  $0.00  $34.00
+sensitivity
+Oct 4, 2025  MRN10068704  Troponin I, high  586.62  ng/L  $0.00  $34.00
+sensitivity
+Aug 18, 2025  MRN10008626  Lactate  5.55  mmol/L  $0.50  $2.00
+Feb 25, 2025  MRN10037734  Lactate  10.75  mmol/L  $0.50  $2.00
+Jul 15, 2024  MRN10018354  Troponin I, high  1,959.22  ng/L  $0.00  $34.00
+sensitivity
+Jun 6, 2024  MRN10108984  Lactate  4.41  mmol/L  $0.50  $2.00
+Jul 20, 2022  MRN10086336  Troponin I, high  732.05  ng/L  $0.00  $34.00
+sensitivity
+Jul 18, 2022  MRN10086336  Troponin I, high  1,028.36  ng/L  $0.00  $34.00
+sensitivity
+Jul 18, 2022  MRN10086336  Troponin I, high  1,908.13  ng/L  $0.00  $34.00
+sensitivity
+Jul 8, 2022  MRN10059356  Troponin I, high  1,702.74  ng/L  $0.00  $34.00
+sensitivity
+Facility: Meridian Pacific Medical Center
+Nov 16, 2026  MRN10039254  Troponin I, high  566.63  ng/L  $0.00  $34.00
+sensitivity
+Nov 14, 2026  MRN10039254  Troponin I, high  524.12  ng/L  $0.00  $34.00
+sensitivity
+Sep 10, 2026  MRN10037278  Lactate  6.86  mmol/L  $0.50  $2.00
+Jul 20, 2026  MRN10039976  Troponin I, high  1,120.24  ng/L  $0.00  $34.00
+sensitivity
+Jul 14, 2026  MRN10087134  Troponin I, high  739.57  ng/L  $0.00  $34.00
+sensitivity
+Jul 12, 2026  MRN10087134  Troponin I, high  632.78  ng/L  $0.00  $34.00
+sensitivity
+May 11, 2026  MRN10059660  Lactate  4.69  mmol/L  $0.50  $2.00
+Mar 21, 2026  MRN10023674  Troponin I, high  882.32  ng/L  $0.00  $34.00
+sensitivity
+Mar 20, 2026  MRN10023674  Troponin I, high  966.42  ng/L  $0.00  $34.00
+sensitivity
+Mar 19, 2026  MRN10023674  Troponin I, high  519.09  ng/L  $0.00  $34.00
+sensitivity
+Mar 18, 2026  MRN10081206  Creatinine  8.28  mg/dL  $0.60  $1.30
+Mar 13, 2026  MRN10023674  Troponin I, high  1,240.82  ng/L  $0.00  $34.00
+sensitivity
+Feb 14, 2026  MRN10100130  Troponin I, high  1,593.50  ng/L  $0.00  $34.00
+sensitivity
+Aug 28, 2025  MRN10039026  Troponin I, high  750.21  ng/L  $0.00  $34.00
+sensitivity
+Aug 13, 2025  MRN10095266  Troponin I, high  887.65  ng/L  $0.00  $34.00
+sensitivity
+Apr 20, 2025  MRN10062206  Lactate  6.06  mmol/L  $0.50  $2.00
+Apr 12, 2025  MRN10021850  Potassium  2.80  mmol/L  $3.50  $5.10
+Aug 17, 2024  MRN10073758  Lactate  7.05  mmol/L  $0.50  $2.00
+Feb 11, 2024  MRN10064524  Lactate  4.68  mmol/L  $0.50  $2.00
+Jun 7, 2022  MRN10039026  Troponin I, high  726.35  ng/L  $0.00  $34.00
+sensitivity
+Facility: Meridian Peachtree Hospital
+Nov 20, 2026  MRN10092340  Troponin I, high  617.45  ng/L  $0.00  $34.00
+sensitivity
+Nov 18, 2026  MRN10092340  Troponin I, high  518.27  ng/L  $0.00  $34.00
+sensitivity
+Sep 29, 2026  MRN10032262  Lactate  10.16  mmol/L  $0.50  $2.00
+Aug 6, 2026  MRN10017936  Lactate  4.03  mmol/L  $0.50  $2.00
+Mar 9, 2026  MRN10006802  Lactate  4.15  mmol/L  $0.50  $2.00
+Nov 30, 2024  MRN10032262  Vitamin D,  9.76  ng/mL  $30.00  $100.00
+25-hydroxy
+
+
+Critical Lab Results  Dec 22, 2026  Page 5 of 7
+--- page 6
+Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
+Sep 6, 2024  MRN10081320  Troponin I, high  695.74  ng/L  $0.00  $34.00
+sensitivity
+Sep 6, 2024  MRN10081320  Troponin I, high  874.23  ng/L  $0.00  $34.00
+sensitivity
+May 16, 2024  MRN10012426  Vitamin D,  7.55  ng/mL  $30.00  $100.00
+25-hydroxy
+May 8, 2024  MRN10057570  Troponin I, high  562.03  ng/L  $0.00  $34.00
+sensitivity
+Mar 19, 2024  MRN10097812  Vitamin D,  9.90  ng/mL  $30.00  $100.00
+25-hydroxy
+Nov 11, 2023  MRN10028576  C-reactive protein  692.57  mg/L  $0.00  $10.00
+Oct 22, 2022  MRN10101270  Troponin I, high  2,548.28  ng/L  $0.00  $34.00
+sensitivity
+Apr 22, 2022  MRN10082270  C-reactive protein  318.14  mg/L  $0.00  $10.00
+Apr 10, 2022  MRN10112556  Vitamin D,  7.89  ng/mL  $30.00  $100.00
+25-hydroxy
+Facility: Meridian Piedmont Urgent Care
+Jul 25, 2026  MRN10074290  Troponin I, high  1,192.81  ng/L  $0.00  $34.00
+sensitivity
+Jun 10, 2025  MRN10039292  Vitamin D,  8.48  ng/mL  $30.00  $100.00
+25-hydroxy
+Nov 12, 2022  MRN10110314  Hemoglobin  6.75  g/dL  $12.00  $17.50
+Nov 12, 2022  MRN10110314  Troponin I, high  1,038.82  ng/L  $0.00  $34.00
+sensitivity
+Facility: Meridian Puget Sound Hospital
+Sep 24, 2026  MRN10110732  Lactate  5.42  mmol/L  $0.50  $2.00
+Sep 6, 2026  MRN10101688  Lactate  6.57  mmol/L  $0.50  $2.00
+Aug 24, 2026  MRN10048450  Lactate  6.12  mmol/L  $0.50  $2.00
+Aug 7, 2026  MRN10059698  Potassium  2.66  mmol/L  $3.50  $5.10
+Aug 7, 2026  MRN10059698  Troponin I, high  1,749.79  ng/L  $0.00  $34.00
+sensitivity
+Jun 17, 2026  MRN10010716  Vitamin D,  7.26  ng/mL  $30.00  $100.00
+25-hydroxy
+Mar 17, 2026  MRN10073454  Lactate  4.42  mmol/L  $0.50  $2.00
+Dec 24, 2025  MRN10101688  Vitamin D,  8.47  ng/mL  $30.00  $100.00
+25-hydroxy
+Nov 28, 2025  MRN10023750  Lactate  4.21  mmol/L  $0.50  $2.00
+Nov 18, 2025  MRN10071972  Lactate  4.15  mmol/L  $0.50  $2.00
+Oct 10, 2025  MRN10089528  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Aug 4, 2025  MRN10022762  eGFR  13.96  mL/min/1.73m2  $60.00  $130.00
+May 6, 2024  MRN10043738  Troponin I, high  664.14  ng/L  $0.00  $34.00
+sensitivity
+Mar 26, 2024  MRN10052022  Lactate  5.14  mmol/L  $0.50  $2.00
+Mar 20, 2024  MRN10080142  Potassium  2.46  mmol/L  $3.50  $5.10
+Mar 11, 2024  MRN10064182  Troponin I, high  584.63  ng/L  $0.00  $34.00
+sensitivity
+Mar 11, 2024  MRN10064182  Troponin I, high  675.13  ng/L  $0.00  $34.00
+sensitivity
+Mar 10, 2024  MRN10064182  Troponin I, high  526.27  ng/L  $0.00  $34.00
+sensitivity
+Oct 22, 2023  MRN10020710  Troponin I, high  971.35  ng/L  $0.00  $34.00
+sensitivity
+Oct 21, 2023  MRN10020710  Troponin I, high  634.13  ng/L  $0.00  $34.00
+sensitivity
+Sep 25, 2023  MRN10022686  White blood cell  32.06  10^3/uL  $4.00  $11.00
+count
+Dec 8, 2022  MRN10012312  Troponin I, high  660.86  ng/L  $0.00  $34.00
+sensitivity
+Dec 6, 2022  MRN10012312  Troponin I, high  541.54  ng/L  $0.00  $34.00
+sensitivity
+Apr 7, 2022  MRN10087438  Lactate  4.47  mmol/L  $0.50  $2.00
+Mar 21, 2022  MRN10030666  Lactate  4.74  mmol/L  $0.50  $2.00
+Mar 18, 2022  MRN10030666  Lactate  4.24  mmol/L  $0.50  $2.00
+Facility: Meridian Schuylkill Hospital
+Jul 15, 2026  MRN10083714  Potassium  2.75  mmol/L  $3.50  $5.10
+May 8, 2026  MRN10064068  Troponin I, high  795.30  ng/L  $0.00  $34.00
+sensitivity
+May 7, 2026  MRN10064068  Troponin I, high  628.10  ng/L  $0.00  $34.00
+sensitivity
+
+Critical Lab Results  Dec 22, 2026  Page 6 of 7
+--- page 7
+Result Date  MRN  Test  Value  Unit  Ref Low  Ref High
+Jan 6, 2026  MRN10008854  Troponin I, high  1,526.44  ng/L  $0.00  $34.00
+sensitivity
+Jan 4, 2026  MRN10008854  Troponin I, high  1,476.93  ng/L  $0.00  $34.00
+sensitivity
+Oct 5, 2025  MRN10071668  NT-proBNP  19,812.56  pg/mL  $0.00  $300.00
+Jun 25, 2025  MRN10082916  Troponin I, high  1,057.60  ng/L  $0.00  $34.00
+sensitivity
+May 9, 2025  MRN10062776  Lactate  5.76  mmol/L  $0.50  $2.00
+Mar 7, 2025  MRN10004940  Troponin I, high  671.86  ng/L  $0.00  $34.00
+sensitivity
+Dec 31, 2023  MRN10008094  Vitamin D,  9.18  ng/mL  $30.00  $100.00
+25-hydroxy
+Sep 28, 2022  MRN10082916  Lactate  6.23  mmol/L  $0.50  $2.00
+Apr 12, 2022  MRN10075582  Creatinine  9.01  mg/dL  $0.60  $1.30
+Facility: Meridian Scioto Clinic
+Jan 26, 2025  MRN10079534  eGFR  8.00  mL/min/1.73m2  $60.00  $130.00
+Apr 28, 2022  MRN10097774  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Mar 10, 2022  MRN10052288  Vitamin D,  7.73  ng/mL  $30.00  $100.00
+25-hydroxy
+Facility: Meridian Three Rivers Urgent Care
+Jan 4, 2026  MRN10042902  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Oct 26, 2025  MRN10082574  Troponin I, high  579.22  ng/L  $0.00  $34.00
+sensitivity
+Dec 25, 2024  MRN10010298  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Dec 6, 2022  MRN10026030  C-reactive protein  310.82  mg/L  $0.00  $10.00
+Facility: Meridian Trinity Clinic
+May 28, 2025  MRN10017784  Vitamin D,  8.45  ng/mL  $30.00  $100.00
+25-hydroxy
+Jan 21, 2025  MRN10031806  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+Dec 20, 2023  MRN10110504  Vitamin D,  6.00  ng/mL  $30.00  $100.00
+25-hydroxy
+
+
+
+
+Critical Lab Results  Dec 22, 2026  Page 7 of 7

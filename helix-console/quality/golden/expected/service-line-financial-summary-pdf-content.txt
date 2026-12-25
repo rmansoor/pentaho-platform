@@ -1,0 +1,55 @@
+pages: 2
+--- page 1
+Service Line Financial Summary
+
+DEPARTMENT  ENCOUNTERS  CHARGES  PAYER PAID  DIRECT COST
+Service Line: Behavioral Health
+Behavioral Health  167  $77,260  $23,261  $26,244
+Behavioral Health  167  $77,260  $23,261  $26,244
+total
+Service Line: Cardiovascular
+Cardiology  136  $1,825,779  $522,097  $617,780
+Cardiovascular  136  $1,825,779  $522,097  $617,780
+total
+Service Line: Emergency
+Emergency  504  $3,082,189  $933,630  $1,039,365
+Medicine
+Emergency total  504  $3,082,189  $933,630  $1,039,365
+Service Line: Medicine
+Endocrinology  349  $158,234  $48,139  $53,238
+Gastroenterology  126  $483,450  $136,826  $161,241
+Infectious Disease  103  $1,388,146  $423,694  $455,007
+Internal Medicine  53  $1,814,243  $550,759  $617,332
+Nephrology  85  $87,850  $21,397  $30,846
+Pulmonology  98  $789,668  $236,669  $275,225
+Medicine total  814  $4,721,589  $1,417,484  $1,592,890
+Service Line: Neurosciences
+Neurology  40  $760,972  $238,219  $250,347
+Neurosciences  40  $760,972  $238,219  $250,347
+total
+Service Line: Oncology
+Oncology  26  $121,033  $33,284  $39,127
+Oncology total  26  $121,033  $33,284  $39,127
+Service Line: Primary Care
+Primary Care  3,795  $2,593,456  $773,211  $870,653
+Primary Care total  3,795  $2,593,456  $773,211  $870,653
+Service Line: Surgical
+General Surgery  102  $1,471,319  $482,251  $509,976
+Orthopedics  172  $2,887,711  $812,754  $963,072
+Surgical total  274  $4,359,030  $1,295,005  $1,473,047
+Service Line: Women & Children
+Obstetrics &  33  $53,497  $20,243  $18,059
+Gynecology
+
+Service Line Financial Summary  Dec 22, 2026  Page 1 of 2
+--- page 2
+DEPARTMENT  ENCOUNTERS  CHARGES  PAYER PAID  DIRECT COST
+Pediatrics  506  $404,715  $120,917  $136,647
+Women & Children  539  $458,212  $141,160  $154,707
+total
+Grand total  6,295  $17,999,519  $5,377,351  $6,064,158
+
+
+
+
+Service Line Financial Summary  Dec 22, 2026  Page 2 of 2

@@ -1,0 +1,335 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 468pt
+#2 width: 93pt
+#3 width: 96pt
+#4 height: 46pt
+#5 color: #1a1d3a; font-size: 16pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#6 height: 14pt
+#7 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 8pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #1f2a44
+#8 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 8pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #1f2a44
+#9 height: 17pt
+#10 color: #1f2a44; padding-top: 4pt; padding-bottom: 4pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e6e9f0
+#11 height: 15pt
+#12 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #dde2ea
+#13 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #dde2ea
+#14 height: 0pt
+#15 font-size: 1pt; border-top: 1pt solid #5b6079
+#16 height: 24pt
+#17 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#18 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#19 height: 1pt
+#20 font-size: 1pt; border-top: 2pt solid #1a1d3a; background-color: #e1e4ef
+#21 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e1e4ef
+#22 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e1e4ef
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<col style="#3" />
+<tr style="#4">
+<td colspan="5" valign="top" style="#5">Service Line Financial Summary</td>
+</tr>
+<tr style="#6">
+<td valign="top" style="#7">DEPARTMENT</td>
+<td valign="top" style="#8">ENCOUNTERS</td>
+<td valign="top" style="#8">CHARGES</td>
+<td valign="top" style="#8">PAYER PAID</td>
+<td valign="top" style="#8">DIRECT COST</td>
+</tr>
+<tr style="#9">
+<td colspan="5" valign="top" style="#10">Service Line: Behavioral Health</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Behavioral Health</td>
+<td valign="top" style="#13">167</td>
+<td valign="top" style="#13">$77,260</td>
+<td valign="top" style="#13">$23,261</td>
+<td valign="top" style="#13">$26,244</td>
+</tr>
+<tr style="#14">
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+</tr>
+<tr style="#16">
+<td valign="top" style="#17">Behavioral Health total</td>
+<td valign="top" style="#18">167</td>
+<td valign="top" style="#18">$77,260</td>
+<td valign="top" style="#18">$23,261</td>
+<td valign="top" style="#18">$26,244</td>
+</tr>
+<tr style="#9">
+<td colspan="5" valign="top" style="#10">Service Line: Cardiovascular</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Cardiology</td>
+<td valign="top" style="#13">136</td>
+<td valign="top" style="#13">$1,825,779</td>
+<td valign="top" style="#13">$522,097</td>
+<td valign="top" style="#13">$617,780</td>
+</tr>
+<tr style="#14">
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+</tr>
+<tr style="#16">
+<td valign="top" style="#17">Cardiovascular total</td>
+<td valign="top" style="#18">136</td>
+<td valign="top" style="#18">$1,825,779</td>
+<td valign="top" style="#18">$522,097</td>
+<td valign="top" style="#18">$617,780</td>
+</tr>
+<tr style="#9">
+<td colspan="5" valign="top" style="#10">Service Line: Emergency</td>
+</tr>
+<tr style="#16">
+<td valign="top" style="#12">Emergency Medicine</td>
+<td valign="top" style="#13">504</td>
+<td valign="top" style="#13">$3,082,189</td>
+<td valign="top" style="#13">$933,630</td>
+<td valign="top" style="#13">$1,039,365</td>
+</tr>
+<tr style="#14">
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+</tr>
+<tr style="#16">
+<td valign="top" style="#17">Emergency total</td>
+<td valign="top" style="#18">504</td>
+<td valign="top" style="#18">$3,082,189</td>
+<td valign="top" style="#18">$933,630</td>
+<td valign="top" style="#18">$1,039,365</td>
+</tr>
+<tr style="#9">
+<td colspan="5" valign="top" style="#10">Service Line: Medicine</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Endocrinology</td>
+<td valign="top" style="#13">349</td>
+<td valign="top" style="#13">$158,234</td>
+<td valign="top" style="#13">$48,139</td>
+<td valign="top" style="#13">$53,238</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Gastroenterology</td>
+<td valign="top" style="#13">126</td>
+<td valign="top" style="#13">$483,450</td>
+<td valign="top" style="#13">$136,826</td>
+<td valign="top" style="#13">$161,241</td>
+</tr>
+<tr style="#16">
+<td valign="top" style="#12">Infectious Disease</td>
+<td valign="top" style="#13">103</td>
+<td valign="top" style="#13">$1,388,146</td>
+<td valign="top" style="#13">$423,694</td>
+<td valign="top" style="#13">$455,007</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Internal Medicine</td>
+<td valign="top" style="#13">53</td>
+<td valign="top" style="#13">$1,814,243</td>
+<td valign="top" style="#13">$550,759</td>
+<td valign="top" style="#13">$617,332</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Nephrology</td>
+<td valign="top" style="#13">85</td>
+<td valign="top" style="#13">$87,850</td>
+<td valign="top" style="#13">$21,397</td>
+<td valign="top" style="#13">$30,846</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Pulmonology</td>
+<td valign="top" style="#13">98</td>
+<td valign="top" style="#13">$789,668</td>
+<td valign="top" style="#13">$236,669</td>
+<td valign="top" style="#13">$275,225</td>
+</tr>
+<tr style="#14">
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#17">Medicine total</td>
+<td valign="top" style="#18">814</td>
+<td valign="top" style="#18">$4,721,589</td>
+<td valign="top" style="#18">$1,417,484</td>
+<td valign="top" style="#18">$1,592,890</td>
+</tr>
+<tr style="#9">
+<td colspan="5" valign="top" style="#10">Service Line: Neurosciences</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Neurology</td>
+<td valign="top" style="#13">40</td>
+<td valign="top" style="#13">$760,972</td>
+<td valign="top" style="#13">$238,219</td>
+<td valign="top" style="#13">$250,347</td>
+</tr>
+<tr style="#14">
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+</tr>
+<tr style="#16">
+<td valign="top" style="#17">Neurosciences total</td>
+<td valign="top" style="#18">40</td>
+<td valign="top" style="#18">$760,972</td>
+<td valign="top" style="#18">$238,219</td>
+<td valign="top" style="#18">$250,347</td>
+</tr>
+<tr style="#9">
+<td colspan="5" valign="top" style="#10">Service Line: Oncology</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Oncology</td>
+<td valign="top" style="#13">26</td>
+<td valign="top" style="#13">$121,033</td>
+<td valign="top" style="#13">$33,284</td>
+<td valign="top" style="#13">$39,127</td>
+</tr>
+<tr style="#14">
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#17">Oncology total</td>
+<td valign="top" style="#18">26</td>
+<td valign="top" style="#18">$121,033</td>
+<td valign="top" style="#18">$33,284</td>
+<td valign="top" style="#18">$39,127</td>
+</tr>
+<tr style="#9">
+<td colspan="5" valign="top" style="#10">Service Line: Primary Care</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Primary Care</td>
+<td valign="top" style="#13">3,795</td>
+<td valign="top" style="#13">$2,593,456</td>
+<td valign="top" style="#13">$773,211</td>
+<td valign="top" style="#13">$870,653</td>
+</tr>
+<tr style="#14">
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+</tr>
+<tr style="#16">
+<td valign="top" style="#17">Primary Care total</td>
+<td valign="top" style="#18">3,795</td>
+<td valign="top" style="#18">$2,593,456</td>
+<td valign="top" style="#18">$773,211</td>
+<td valign="top" style="#18">$870,653</td>
+</tr>
+<tr style="#9">
+<td colspan="5" valign="top" style="#10">Service Line: Surgical</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">General Surgery</td>
+<td valign="top" style="#13">102</td>
+<td valign="top" style="#13">$1,471,319</td>
+<td valign="top" style="#13">$482,251</td>
+<td valign="top" style="#13">$509,976</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Orthopedics</td>
+<td valign="top" style="#13">172</td>
+<td valign="top" style="#13">$2,887,711</td>
+<td valign="top" style="#13">$812,754</td>
+<td valign="top" style="#13">$963,072</td>
+</tr>
+<tr style="#14">
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#17">Surgical total</td>
+<td valign="top" style="#18">274</td>
+<td valign="top" style="#18">$4,359,030</td>
+<td valign="top" style="#18">$1,295,005</td>
+<td valign="top" style="#18">$1,473,047</td>
+</tr>
+<tr style="#9">
+<td colspan="5" valign="top" style="#10">Service Line: Women &amp; Children</td>
+</tr>
+<tr style="#16">
+<td valign="top" style="#12">Obstetrics &amp; Gynecology</td>
+<td valign="top" style="#13">33</td>
+<td valign="top" style="#13">$53,497</td>
+<td valign="top" style="#13">$20,243</td>
+<td valign="top" style="#13">$18,059</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#12">Pediatrics</td>
+<td valign="top" style="#13">506</td>
+<td valign="top" style="#13">$404,715</td>
+<td valign="top" style="#13">$120,917</td>
+<td valign="top" style="#13">$136,647</td>
+</tr>
+<tr style="#14">
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+<td style="#15">&nbsp;</td>
+</tr>
+<tr style="#16">
+<td valign="top" style="#17">Women &amp; Children total</td>
+<td valign="top" style="#18">539</td>
+<td valign="top" style="#18">$458,212</td>
+<td valign="top" style="#18">$141,160</td>
+<td valign="top" style="#18">$154,707</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#11">
+<td valign="top" style="#21">Grand total</td>
+<td valign="top" style="#22">6,295</td>
+<td valign="top" style="#22">$17,999,519</td>
+<td valign="top" style="#22">$5,377,351</td>
+<td valign="top" style="#22">$6,064,158</td>
+</tr>
+</table>
+</body>
+</html>
+

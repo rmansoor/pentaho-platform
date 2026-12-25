@@ -1,0 +1,310 @@
+pages: 5
+--- page 1
+Stock-outs
+
+Month  Product  Category  Stock-out Days  Units Sold
+Warehouse: Dallas DC
+2022-01  Hollow Creek Coastal Hedge Shears  Garden Tools  5  0
+2022-01  Hollow Creek Everyday Kitchen Mat  Rugs  2  0
+2022-01  Kestrel Cedar Bistro Table  Patio Furniture  4  1
+2022-01  Kestrel Heritage Pot Set  Planters & Pots  5  0
+2022-01  Larkfield Home Orchard Tulip Bulbs  Seeds & Bulbs  4  1
+2022-01  Tidewater Sage Incense Set  Candles & Scents  5  0
+2022-02  Larkfield Home Everyday Post Light  Outdoor Lighting  3  0
+2022-02  Larkfield Home Orchard Tulip Bulbs  Seeds & Bulbs  5  1
+2022-03  Hollow Creek Coastal Hedge Shears  Garden Tools  4  1
+2022-03  Oakbarrel Studio Hammock Stand  Hammocks & Swings  4  1
+2022-04  Larkfield Home Summit Toy Mice Set  Cat Trees & Toys  1  0
+2022-04  Tidewater Everyday Pantry Canisters  Food Storage  3  1
+2022-05  Larkfield Home Summit Toy Mice Set  Cat Trees & Toys  4  0
+2022-06  Oakbarrel Studio Hammock Stand  Hammocks & Swings  4  2
+2022-07  Hollow Creek Slate Trough Planter  Planters & Pots  2  1
+2022-09  Larkfield Home Everyday Post Light  Outdoor Lighting  1  2
+2022-11  Larkfield Home Harbor Quilt  Throws & Pillows  1  1
+2022-12  Plum & Pine Maple Bread Knife  Knives & Cutlery  2  4
+2023-04  Larkfield Home Orchard Tulip Bulbs  Seeds & Bulbs  3  1
+2023-05  Oakbarrel Meadow Rice Cooker  Small Appliances  1  0
+2023-05  Tidewater Alpine Candle Trio  Candles & Scents  5  1
+2023-07  Kestrel Slate Lunch Box  Food Storage  2  1
+2023-07  Marrow Lane Sage Wall Heater  Patio Heaters  5  1
+2023-08  Larkfield Home Everyday Fire Bowl Light  Outdoor Lighting  2  1
+2023-08  Tidewater Sage Toaster Oven  Small Appliances  3  2
+2023-09  Larkfield Home Everyday Fire Bowl Light  Outdoor Lighting  2  0
+2023-09  Marrow Lane Classic Pyramid Heater  Patio Heaters  5  0
+2023-10  Marrow Lane Classic Pyramid Heater  Patio Heaters  30  1
+2023-10  Tidewater Classic Skillet  Cookware  3  2
+2023-11  Oakbarrel Orchard Crate Pad  Dog Beds & Toys  1  2
+2023-11  Tidewater Sage Incense Set  Candles & Scents  4  1
+2023-12  Plum & Pine Maple Bread Knife  Knives & Cutlery  4  6
+2023-12  Tidewater Classic Skillet  Cookware  4  2
+2023-12  Tidewater Sage Toaster Oven  Small Appliances  4  1
+2024-01  Oakbarrel Meadow Rice Cooker  Small Appliances  4  0
+2024-01  Plum & Pine Maple Bread Knife  Knives & Cutlery  5  1
+2024-03  Hollow Creek Slate Trough Planter  Planters & Pots  3  2
+2024-06  Marrow Lane Prairie Framed Print  Wall Art  2  1
+2024-07  Larkfield Home Orchard Tulip Bulbs  Seeds & Bulbs  3  2
+2024-08  Plum & Pine Harbor Reading Light  Lamps  5  4
+2024-08  Plum & Pine Orchard Arc Lamp  Lamps  2  1
+2024-09  Marrow Lane Everyday Stockpot  Cookware  4  1
+2024-09  Marrow Lane Linen Sofa Set  Patio Furniture  3  1
+2024-09  Plum & Pine Harbor Reading Light  Lamps  3  2
+2024-09  Plum & Pine Orchard Arc Lamp  Lamps  3  2
+2024-10  Marrow Lane Prairie Framed Print  Wall Art  11  2
+2024-10  Plum & Pine Orchard Arc Lamp  Lamps  2  1
+2024-10  Plum & Pine Slate Travel Bowl  Dog Beds & Toys  5  1
+2024-11  Hollow Creek Prairie Steak Knife Set  Knives & Cutlery  3  7
+2024-11  Marrow Lane Prairie Framed Print  Wall Art  4  1
+2024-12  Hollow Creek Prairie Steak Knife Set  Knives & Cutlery  4  4
+2024-12  Marrow Lane Prairie Framed Print  Wall Art  12  4
+2024-12  Tidewater Sage Toaster Oven  Small Appliances  4  3
+2025-01  Oakbarrel Classic Air Fryer  Small Appliances  5  1
+2025-01  Plum & Pine Orchard Arc Lamp  Lamps  5  0
+2025-01  Tidewater Everyday Pantry Canisters  Food Storage  4  3
+2025-02  Larkfield Home Harbor Quilt  Throws & Pillows  1  0
+2025-04  Larkfield Home Orchard Quilted Hammock  Hammocks & Swings  2  1
+
+Stock-outs  Dec 22, 2026  Page 1 of 5
+--- page 2
+Month  Product  Category  Stock-out Days  Units Sold
+2025-05  Kestrel Heritage Pot Set  Planters & Pots  3  1
+2025-05  Plum & Pine Orchard Arc Lamp  Lamps  1  1
+2025-06  Fernhill Orchard Lavender Seeds  Seeds & Bulbs  1  1
+2025-06  Plum & Pine Orchard Arc Lamp  Lamps  5  0
+2025-06  Tidewater Maple Tree Swing  Hammocks & Swings  5  4
+2025-07  Kestrel Slate Grill Cover  Grills & Smokers  2  0
+2025-07  Marrow Lane Classic Pyramid Heater  Patio Heaters  5  1
+2025-08  Marrow Lane Classic Pyramid Heater  Patio Heaters  1  0
+2025-10  Plum & Pine Orchard Arc Lamp  Lamps  3  1
+2025-11  Marrow Lane Prairie Framed Print  Wall Art  4  1
+2025-11  Plum & Pine Orchard Arc Lamp  Lamps  2  5
+2025-11  Tidewater Classic Skillet  Cookware  7  4
+2025-12  Fernhill Meadow Monitor Stand  Desk Accessories  2  1
+2025-12  Larkfield Home Harbor Quilt  Throws & Pillows  4  2
+2025-12  Oakbarrel Meadow Rice Cooker  Small Appliances  2  3
+2025-12  Plum & Pine Ember Snack Bags  Food Storage  2  2
+2025-12  Plum & Pine Harbor Stand Mixer  Small Appliances  2  1
+2025-12  Tidewater Classic Skillet  Cookware  9  2
+2026-01  Larkfield Home Sage Orthopedic Bed  Dog Beds & Toys  5  1
+2026-01  Larkfield Home Willow Scratching Post  Cat Trees & Toys  1  1
+2026-01  Oakbarrel Coastal Saucepan Set  Cookware  2  1
+2026-01  Plum & Pine Classic Window Perch  Cat Trees & Toys  2  2
+2026-01  Tidewater Willow Plant Stand  Planters & Pots  3  1
+2026-02  Tidewater Classic Skillet  Cookware  7  3
+2026-03  Marrow Lane Prairie Framed Print  Wall Art  4  2
+2026-03  Tidewater Sage Toaster Oven  Small Appliances  2  1
+2026-04  Fernhill Orchard Lavender Seeds  Seeds & Bulbs  4  1
+2026-04  Larkfield Home Cedar Tomato Seeds  Seeds & Bulbs  5  1
+2026-05  Kestrel Cedar Bistro Table  Patio Furniture  5  0
+2026-05  Tidewater Willow Plant Stand  Planters & Pots  2  2
+2026-06  Larkfield Home Orchard Tulip Bulbs  Seeds & Bulbs  4  0
+2026-06  Marrow Lane Sage Wall Heater  Patio Heaters  1  1
+2026-06  Oakbarrel Coastal Saucepan Set  Cookware  3  0
+2026-07  Hollow Creek Coastal Hedge Shears  Garden Tools  1  1
+2026-08  Fernhill Orchard Lavender Seeds  Seeds & Bulbs  4  0
+2026-08  Oakbarrel Orchard Crate Pad  Dog Beds & Toys  4  0
+2026-08  Plum & Pine Classic Window Perch  Cat Trees & Toys  2  2
+2026-09  Kestrel Slate Grill Cover  Grills & Smokers  3  1
+2026-09  Kestrel Slate Lunch Box  Food Storage  1  1
+2026-09  Larkfield Home Studio Knit Throw  Throws & Pillows  2  1
+2026-10  Larkfield Home Harbor Quilt  Throws & Pillows  1  2
+2026-10  Larkfield Home Juniper Cable Box  Desk Accessories  1  0
+2026-11  Larkfield Home Harbor Quilt  Throws & Pillows  2  0
+2026-11  Plum & Pine Ember Snack Bags  Food Storage  1  2
+2026-11  Tidewater Sage Incense Set  Candles & Scents  2  1
+Dallas DC total  370  141
+Warehouse: Harrisburg DC
+2022-01  Fernhill Linen Room Spray  Candles & Scents  5  0
+2022-01  Kestrel Cedar Bistro Table  Patio Furniture  6  2
+2022-01  Marrow Lane Classic Cooling Mat  Dog Beds & Toys  5  2
+2022-01  Plum & Pine Ember Snack Bags  Food Storage  2  0
+2022-01  Tidewater Willow Plant Stand  Planters & Pots  4  0
+2022-02  Fernhill Coastal Trowel Set  Garden Tools  3  0
+2022-02  Fernhill Meadow Monitor Stand  Desk Accessories  4  0
+2022-02  Larkfield Home Sage Orthopedic Bed  Dog Beds & Toys  1  3
+2022-04  Fernhill Meadow Monitor Stand  Desk Accessories  3  0
+2022-07  Tidewater Sage Portable Grill  Grills & Smokers  4  5
+2022-11  Larkfield Home Juniper Notebook Set  Desk Accessories  2  1
+2022-11  Marrow Lane Classic Cooling Mat  Dog Beds & Toys  1  3
+2022-12  Larkfield Home Sage Orthopedic Bed  Dog Beds & Toys  1  2
+2022-12  Marrow Lane Orchard Slow Cooker  Small Appliances  4  5
+2022-12  Oakbarrel Classic Air Fryer  Small Appliances  4  2
+2023-01  Kestrel Copper Desk Lamp  Lamps  4  1
+2023-01  Oakbarrel Classic Air Fryer  Small Appliances  3  0
+
+Stock-outs  Dec 22, 2026  Page 2 of 5
+--- page 3
+Month  Product  Category  Stock-out Days  Units Sold
+2023-01  Tidewater Alpine Candle Trio  Candles & Scents  1  2
+2023-02  Fernhill Coastal Trowel Set  Garden Tools  1  1
+2023-02  Larkfield Home Juniper Notebook Set  Desk Accessories  5  1
+2023-05  Fernhill Maple Wok  Cookware  2  1
+2023-05  Marrow Lane Sage Wall Heater  Patio Heaters  1  4
+2023-06  Kestrel Heritage Pot Set  Planters & Pots  4  1
+2023-07  Fernhill Coastal Trowel Set  Garden Tools  1  1
+2023-07  Fernhill Maple Wok  Cookware  3  0
+2023-07  Plum & Pine Coastal Tabletop Heater  Patio Heaters  4  1
+2023-08  Marrow Lane Classic Pyramid Heater  Patio Heaters  3  1
+2023-08  Plum & Pine Coastal Tabletop Heater  Patio Heaters  4  0
+2023-10  Marrow Lane Classic Pyramid Heater  Patio Heaters  24  2
+2023-11  Marrow Lane Juniper Roasting Pan  Cookware  5  4
+2023-11  Plum & Pine Slate Travel Bowl  Dog Beds & Toys  5  2
+2023-12  Larkfield Home Cedar Outdoor Rug  Rugs  4  4
+2023-12  Plum & Pine Maple Bread Knife  Knives & Cutlery  10  7
+2023-12  Tidewater Ember Knife Block Set  Knives & Cutlery  3  11
+2024-03  Plum & Pine Willow Blender  Small Appliances  3  4
+2024-05  Kestrel Heritage Pot Set  Planters & Pots  4  0
+2024-05  Plum & Pine Cedar Watering Can  Garden Tools  5  9
+2024-06  Tidewater Sage Incense Set  Candles & Scents  1  1
+2024-08  Plum & Pine Coastal Tabletop Heater  Patio Heaters  4  1
+2024-09  Plum & Pine Harbor Reading Light  Lamps  5  3
+2024-10  Plum & Pine Harbor Reading Light  Lamps  1  2
+2024-11  Plum & Pine Harbor Reading Light  Lamps  6  4
+2025-01  Oakbarrel Harbor Bread Box  Food Storage  1  0
+2025-01  Tidewater Everyday Pantry Canisters  Food Storage  5  4
+2025-02  Tidewater Everyday Pantry Canisters  Food Storage  1  1
+2025-05  Fernhill Orchard Lavender Seeds  Seeds & Bulbs  2  2
+2025-06  Kestrel Cedar Bistro Table  Patio Furniture  1  2
+2025-06  Tidewater Maple Tree Swing  Hammocks & Swings  1  4
+2025-07  Kestrel Copper Desk Lamp  Lamps  3  2
+2025-07  Plum & Pine Slate Travel Bowl  Dog Beds & Toys  5  0
+2025-08  Hollow Creek Copper Gas Grill  Grills & Smokers  1  4
+2025-08  Plum & Pine Slate Travel Bowl  Dog Beds & Toys  2  0
+2025-11  Larkfield Home Juniper Notebook Set  Desk Accessories  3  1
+2025-11  Plum & Pine Orchard Arc Lamp  Lamps  4  6
+2025-12  Fernhill Orchard Canvas Print  Wall Art  3  11
+2025-12  Larkfield Home Studio Wax Melts  Candles & Scents  5  8
+2025-12  Oakbarrel Coastal Saucepan Set  Cookware  2  4
+2025-12  Oakbarrel Willow Pillow Pair  Throws & Pillows  5  1
+2025-12  Plum & Pine Classic Shag Rug  Rugs  6  5
+2026-01  Kestrel Copper Desk Lamp  Lamps  3  2
+2026-01  Larkfield Home Willow Scratching Post  Cat Trees & Toys  5  1
+2026-02  Fernhill Linen Room Spray  Candles & Scents  2  2
+2026-02  Marrow Lane Juniper Entry Mat  Rugs  5  2
+2026-03  Kestrel Copper Desk Lamp  Lamps  5  0
+2026-04  Tidewater Willow Plant Stand  Planters & Pots  2  5
+2026-05  Marrow Lane Linen Sofa Set  Patio Furniture  3  1
+2026-05  Marrow Lane Sage Bench  Patio Furniture  5  2
+2026-05  Tidewater Willow Plant Stand  Planters & Pots  7  2
+2026-06  Tidewater Willow Plant Stand  Planters & Pots  5  3
+2026-07  Fernhill Linen Room Spray  Candles & Scents  3  0
+2026-07  Fernhill Orchard Lavender Seeds  Seeds & Bulbs  1  1
+2026-07  Hollow Creek Ember Floor Pillow  Throws & Pillows  10  6
+2026-08  Marrow Lane Linen Sofa Set  Patio Furniture  5  1
+2026-11  Fernhill Linen Room Spray  Candles & Scents  3  5
+2026-11  Plum & Pine Harbor Reading Light  Lamps  10  4
+Harrisburg DC total  289  185
+Warehouse: Reno DC
+2022-01  Hollow Creek Copper Gas Grill  Grills & Smokers  3  0
+2022-01  Marrow Lane Classic Cooling Mat  Dog Beds & Toys  5  1
+2022-01  Oakbarrel Meadow Rice Cooker  Small Appliances  3  1
+2022-01  Plum & Pine Ember Side Table  Patio Furniture  3  0
+
+Stock-outs  Dec 22, 2026  Page 3 of 5
+--- page 4
+Month  Product  Category  Stock-out Days  Units Sold
+2022-01  Plum & Pine Harbor Stand Mixer  Small Appliances  4  0
+2022-01  Plum & Pine Heritage Shelf Set  Wall Art  2  1
+2022-01  Plum & Pine Orchard Arc Lamp  Lamps  3  0
+2022-01  Plum & Pine Slate Travel Bowl  Dog Beds & Toys  4  0
+2022-01  Plum & Pine Studio Dutch Oven  Cookware  3  0
+2022-01  Tidewater Sage Mirror  Wall Art  5  0
+2022-02  Kestrel Coastal Sheet Pan Set  Cookware  5  1
+2022-02  Marrow Lane Juniper Entry Mat  Rugs  1  0
+2022-02  Plum & Pine Slate Travel Bowl  Dog Beds & Toys  2  0
+2022-02  Tidewater Sage Mirror  Wall Art  2  0
+2022-03  Hollow Creek Copper Gas Grill  Grills & Smokers  2  1
+2022-03  Larkfield Home Orchard Tulip Bulbs  Seeds & Bulbs  4  1
+2022-03  Plum & Pine Classic Shag Rug  Rugs  4  2
+2022-03  Tidewater Maple Tree Swing  Hammocks & Swings  4  0
+2022-04  Marrow Lane Heritage Clip Lamp  Lamps  4  1
+2022-04  Plum & Pine Heritage Shelf Set  Wall Art  3  0
+2022-05  Fernhill Coastal Trowel Set  Garden Tools  3  0
+2022-05  Kestrel Heritage Wheelbarrow  Garden Tools  1  1
+2022-05  Plum & Pine Meadow Floor Lamp  Lamps  5  1
+2022-06  Kestrel Cedar Bistro Table  Patio Furniture  4  0
+2022-06  Plum & Pine Meadow Wildflower Mix  Seeds & Bulbs  3  1
+2022-06  Tidewater Sage Portable Grill  Grills & Smokers  4  2
+2022-07  Larkfield Home Everyday Fire Bowl Light  Outdoor Lighting  1  1
+2022-08  Marrow Lane Juniper Roasting Pan  Cookware  2  1
+2022-08  Oakbarrel Alpine Porch Sconce  Outdoor Lighting  3  1
+2022-08  Plum & Pine Heritage Shelf Set  Wall Art  2  0
+2022-09  Larkfield Home Everyday Fire Bowl Light  Outdoor Lighting  4  1
+2022-09  Larkfield Home Everyday Post Light  Outdoor Lighting  3  1
+2022-10  Marrow Lane Heritage Clip Lamp  Lamps  5  1
+2022-11  Plum & Pine Heritage Shelf Set  Wall Art  4  2
+2022-11  Tidewater Sage Toaster Oven  Small Appliances  1  2
+2022-12  Kestrel Slate Lunch Box  Food Storage  2  1
+2022-12  Tidewater Sage Toaster Oven  Small Appliances  3  0
+2023-01  Plum & Pine Meadow Floor Lamp  Lamps  2  1
+2023-02  Marrow Lane Juniper Entry Mat  Rugs  4  1
+2023-05  Hollow Creek Studio Sunflower Seeds  Seeds & Bulbs  4  1
+2023-05  Kestrel Heritage Pot Set  Planters & Pots  1  1
+2023-07  Hollow Creek Copper Gas Grill  Grills & Smokers  5  1
+2023-07  Larkfield Home Everyday Post Light  Outdoor Lighting  1  0
+2023-08  Marrow Lane Juniper Roasting Pan  Cookware  4  1
+2023-08  Oakbarrel Ember Adirondack Chair  Patio Furniture  4  1
+2023-08  Oakbarrel Juniper Dining Set  Patio Furniture  3  1
+2023-08  Plum & Pine Summit Tunnel  Cat Trees & Toys  3  1
+2023-08  Tidewater Copper Rope Hammock  Hammocks & Swings  2  0
+2023-10  Marrow Lane Classic Pyramid Heater  Patio Heaters  2  1
+2023-10  Tidewater Copper Rope Hammock  Hammocks & Swings  5  0
+2023-11  Tidewater Classic Skillet  Cookware  4  1
+2023-12  Hollow Creek Cedar Container Set  Food Storage  2  1
+2023-12  Larkfield Home Summit Toy Mice Set  Cat Trees & Toys  3  1
+2023-12  Oakbarrel Slate String Lights  Outdoor Lighting  3  1
+2023-12  Plum & Pine Cedar Urn  Planters & Pots  1  1
+2024-01  Hollow Creek Cedar Container Set  Food Storage  2  0
+2024-01  Plum & Pine Cedar Urn  Planters & Pots  4  0
+2024-03  Hollow Creek Studio Sunflower Seeds  Seeds & Bulbs  1  1
+2024-04  Hollow Creek Slate Trough Planter  Planters & Pots  4  1
+2024-05  Hollow Creek Coastal Hedge Shears  Garden Tools  5  1
+2024-05  Kestrel Heritage Wheelbarrow  Garden Tools  5  1
+2024-05  Plum & Pine Summit Tunnel  Cat Trees & Toys  1  1
+2024-05  Tidewater Sage Incense Set  Candles & Scents  3  1
+2024-07  Plum & Pine Summit Tunnel  Cat Trees & Toys  4  1
+2024-10  Marrow Lane Slate Area Rug  Rugs  2  1
+2024-11  Marrow Lane Linen Sofa Set  Patio Furniture  5  1
+2024-11  Marrow Lane Slate Area Rug  Rugs  1  1
+2024-11  Plum & Pine Harbor Reading Light  Lamps  1  2
+
+Stock-outs  Dec 22, 2026  Page 4 of 5
+--- page 5
+Month  Product  Category  Stock-out Days  Units Sold
+2024-12  Tidewater Maple Tree Swing  Hammocks & Swings  4  0
+2025-01  Larkfield Home Harbor Quilt  Throws & Pillows  4  1
+2025-01  Plum & Pine Cedar Urn  Planters & Pots  4  1
+2025-02  Marrow Lane Orchard Slow Cooker  Small Appliances  3  1
+2025-04  Larkfield Home Cedar Outdoor Rug  Rugs  3  1
+2025-04  Plum & Pine Slate Travel Bowl  Dog Beds & Toys  1  1
+2025-05  Fernhill Orchard Lavender Seeds  Seeds & Bulbs  2  1
+2025-05  Marrow Lane Prairie Porch Swing  Hammocks & Swings  4  1
+2025-06  Fernhill Orchard Lavender Seeds  Seeds & Bulbs  1  1
+2025-06  Larkfield Home Juniper Cable Box  Desk Accessories  1  1
+2025-09  Hollow Creek Copper Gas Grill  Grills & Smokers  2  1
+2025-09  Plum & Pine Orchard Arc Lamp  Lamps  5  1
+2025-11  Larkfield Home Cedar Outdoor Rug  Rugs  4  0
+2025-11  Marrow Lane Orchard Slow Cooker  Small Appliances  2  1
+2025-11  Oakbarrel Ember Adirondack Chair  Patio Furniture  1  1
+2025-11  Plum & Pine Maple Bread Knife  Knives & Cutlery  3  1
+2025-11  Plum & Pine Orchard Arc Lamp  Lamps  4  3
+2025-12  Kestrel Everyday Desk Mat  Desk Accessories  1  1
+2026-02  Tidewater Classic Skillet  Cookware  5  2
+2026-03  Tidewater Classic Skillet  Cookware  1  0
+2026-04  Tidewater Sage Portable Grill  Grills & Smokers  2  1
+2026-05  Fernhill Orchard Lavender Seeds  Seeds & Bulbs  4  1
+2026-05  Marrow Lane Prairie Porch Swing  Hammocks & Swings  1  1
+2026-05  Plum & Pine Meadow Wildflower Mix  Seeds & Bulbs  4  1
+2026-06  Fernhill Orchard Lavender Seeds  Seeds & Bulbs  2  0
+2026-08  Oakbarrel Studio Hammock Stand  Hammocks & Swings  1  1
+2026-09  Larkfield Home Classic Charcoal Kettle  Grills & Smokers  1  1
+2026-09  Oakbarrel Studio Hammock Stand  Hammocks & Swings  5  0
+2026-10  Larkfield Home Everyday Fire Bowl Light  Outdoor Lighting  3  1
+2026-10  Plum & Pine Ember Snack Bags  Food Storage  3  1
+2026-11  Hollow Creek Cedar Container Set  Food Storage  2  2
+Reno DC total  290  82
+Grand total  949  408
+
+
+
+
+Stock-outs  Dec 22, 2026  Page 5 of 5

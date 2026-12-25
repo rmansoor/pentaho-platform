@@ -49,6 +49,8 @@ function sql(db: string, query: string): number {
 
 for (const report of REPORTS) {
   test(`${report.id} figures match the sample data`, async ({ request }) => {
+    // a report with no numbers in its CSV (charts only) says why
+    test.skip(!!report.noFigures, report.noFigures);
     const q = new URLSearchParams();
     for (const [name, list] of Object.entries(report.values)) for (const v of list) q.append(name, v);
     q.set('output-target', 'table/csv;page-mode=stream');

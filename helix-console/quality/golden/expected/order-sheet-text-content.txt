@@ -1,0 +1,61 @@
+
+
+
+
+
+
+Order Sheet
+
+
+Product  SKU  Units  Unit  Discoun  Net  Returne
+Price  t  Sales  d
+
+Order  7044
+
+
+
+
+
+Order Date: 2025-11-28
+
+Channel: Store
+Store: Larkfield Atlanta
+
+Customer City: Austin
+
+Loyalty Tier: Silver
+Promotion: Black Friday Week 2025
+
+Kestrel Heritage  RT-1001  1  $49.81  $12.45  $37.36  0
+Wheelbarrow  4
+Kestrel Linen  RT-1007  2  $163.23  $81.61  $244.85  0
+Cleaver  6
+
+Marrow Lane  RT-1012  3  $43.45  $32.59  $97.76  0
+Ember Pen Cup  3
+Marrow Lane  RT-1013  1  $130.37  $32.59  $97.78  1
+Heritage Clip  1
+Lamp
+
+Marrow Lane  RT-1005  1  $79.49  $19.87  $59.62  0
+Juniper Roasting  8
+Pan
+7044 total  8  $179.11  $537.37  1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Order Sheet  Dec 23, 2026  Page 1 of 1
+
+

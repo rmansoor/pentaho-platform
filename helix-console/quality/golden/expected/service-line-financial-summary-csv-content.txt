@@ -1,0 +1,18 @@
+Service Line Financial Summary
+LC_ENCOUNTERS_DEPARTMENT_SERVICE_LINE,LC_ENCOUNTERS_DEPARTMENT_DEPARTMENT_NAME,LC_ENCOUNTERS_ENCOUNTER_ENCOUNTER_COUNT_SUM,LC_ENCOUNTERS_ENCOUNTER_TOTAL_CHARGES_SUM,LC_ENCOUNTERS_ENCOUNTER_PAID_AMOUNT_SUM,LC_ENCOUNTERS_ENCOUNTER_DIRECT_COST_SUM
+Behavioral Health,Behavioral Health,167,"$77,260","$23,261","$26,244"
+Cardiovascular,Cardiology,136,"$1,825,779","$522,097","$617,780"
+Emergency,Emergency Medicine,504,"$3,082,189","$933,630","$1,039,365"
+Medicine,Endocrinology,349,"$158,234","$48,139","$53,238"
+Medicine,Gastroenterology,126,"$483,450","$136,826","$161,241"
+Medicine,Infectious Disease,103,"$1,388,146","$423,694","$455,007"
+Medicine,Internal Medicine,53,"$1,814,242","$550,759","$617,332"
+Medicine,Nephrology,85,"$87,850","$21,397","$30,846"
+Medicine,Pulmonology,98,"$789,668","$236,669","$275,225"
+Neurosciences,Neurology,40,"$760,972","$238,219","$250,347"
+Oncology,Oncology,26,"$121,033","$33,284","$39,127"
+Primary Care,Primary Care,"3,795","$2,593,456","$773,211","$870,653"
+Surgical,General Surgery,102,"$1,471,319","$482,251","$509,976"
+Surgical,Orthopedics,172,"$2,887,711","$812,754","$963,072"
+Women & Children,Obstetrics & Gynecology,33,"$53,497","$20,243","$18,059"
+Women & Children,Pediatrics,506,"$404,715","$120,917","$136,647"

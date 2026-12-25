@@ -31,6 +31,8 @@ export function todayPattern(today: Date): RegExp {
     // a field too narrow for the year (Buyer Report in the Text format): "December 17," and no year after it
     `${escape(month)} ${d},(?! *\\d)`,
     `${d} ${escape(month)} ${y}`,
+    // "24 Dec 2026, 11:14" (the healthcare reports' footers)
+    `${d} ${escape(month.slice(0, 3))} ${y}`,
     `${pad(m + 1)}/${pad(d)}/${y}`,
     `${m + 1}/${d}/${y}`,
     `${y}-${pad(m + 1)}-${pad(d)}`,
@@ -127,15 +129,53 @@ export function mime(bytes: Buffer, today: Date): Part[] {
   return [{ name: 'content.txt', text: out.join('\n') }];
 }
 
+/**
+ * RTF pictures as their size. A picture group ({\\pict ...}, or {\\*\\shppict{\\pict ...}} around it) is read to its
+ * own closing brace: its data may be hex, or raw bytes after \\binN (the reporting engine writes PNGs that way since
+ * 24 Dec 2026), which can hold any byte, braces too, so the N bytes are skipped as they are.
+ */
+export function rtfPictures(s: string): string {
+  let out = '';
+  let at = 0;
+  for (;;) {
+    const start = s.slice(at).search(/\{\\\*\\shppict|\{\\pict/);
+    if (start < 0) return out + s.slice(at);
+    const open = at + start;
+    out += s.slice(at, open);
+    let depth = 0;
+    let i = open;
+    let w = '?';
+    let h = '?';
+    while (i < s.length) {
+      const c = s[i]!;
+      if (c === '{') depth++;
+      else if (c === '}') {
+        depth--;
+        if (depth === 0) break;
+      } else if (c === '\\') {
+        const word = /^\\([a-z]+)(-?\d+)? ?/.exec(s.slice(i, i + 40));
+        if (word) {
+          if (word[1] === 'picwgoal') w = word[2] ?? '?';
+          if (word[1] === 'pichgoal') h = word[2] ?? '?';
+          i += word[0].length;
+          // raw picture data: exactly N bytes, whatever they are
+          if (word[1] === 'bin') i += Number(word[2] ?? 0);
+          continue;
+        }
+        i++; // an escaped character (\\{, \\}, \\\\)
+      }
+      i++;
+    }
+    out += ` [picture ${w}x${h} twips] `;
+    at = i + 1;
+  }
+}
+
 /** RTF: its text, with pictures as their size; the info group (author, times) goes. */
 export function rtf(bytes: Buffer, today: Date): Part[] {
   let s = bytes.toString('latin1');
   s = s.replace(/\{\\info[\s\S]*?\}\}/, '');
-  s = s.replace(/\{\\\*?\\?pict([\s\S]*?)\}/g, (_, inner: string) => {
-    const w = /\\picwgoal(\d+)/.exec(inner)?.[1] ?? '?';
-    const h = /\\pichgoal(\d+)/.exec(inner)?.[1] ?? '?';
-    return ` [picture ${w}x${h} twips] `;
-  });
+  s = rtfPictures(s);
   const text = s
     .replace(/\\'([0-9a-f]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)))
     .replace(/\\u(-?\d+)\??/g, (_, n: string) => String.fromCharCode((Number(n) + 65536) % 65536))

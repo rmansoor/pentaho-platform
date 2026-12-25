@@ -1,0 +1,63 @@
+Sales Review,,,,,,
+,,,,,,
+Category,Channel,Net Sales,Orders,Cost,Returned Lines
+Department: Garden,,,,,,
+Garden Tools,Store,"$9,308",160,"$5,278",6
+Garden Tools,Web,"$3,763",79,"$2,141",6
+Outdoor Lighting,Store,"$11,956",179,"$6,016",8
+Outdoor Lighting,Web,"$5,896",86,"$2,960",7
+Planters & Pots,Store,"$3,463",118,"$1,730",7
+Planters & Pots,Web,"$1,850",54,$931,5
+Seeds & Bulbs,Store,"$1,069",96,$432,3
+Seeds & Bulbs,Web,$524,44,$210,5
+,,,,,,
+Garden total,,"$37,830",,"$19,699",47
+Department: Home Decor,,,,,,
+Candles & Scents,Store,"$2,980",130,"$1,152",2
+Candles & Scents,Web,"$1,642",67,$624,5
+Rugs,Store,"$22,037",131,"$12,497",11
+Rugs,Web,"$11,334",57,"$6,364",5
+Throws & Pillows,Store,"$12,820",164,"$5,817",6
+Throws & Pillows,Web,"$8,157",104,"$3,678",3
+Wall Art,Store,"$12,811",170,"$5,486",11
+Wall Art,Web,"$7,268",95,"$3,150",11
+,,,,,,
+Home Decor total,,"$79,048",,"$38,767",54
+Department: Kitchen,,,,,,
+Cookware,Store,"$15,391",102,"$8,567",5
+Cookware,Web,"$11,628",68,"$6,374",7
+Food Storage,Store,"$1,706",73,$789,2
+Food Storage,Web,$811,36,$373,0
+Knives & Cutlery,Store,"$21,172",185,"$11,229",10
+Knives & Cutlery,Web,"$9,531",88,"$5,073",5
+Small Appliances,Store,"$17,754",141,"$11,353",16
+Small Appliances,Web,"$11,145",80,"$7,155",13
+,,,,,,
+Kitchen total,,"$89,139",,"$50,913",58
+Department: Office & Study,,,,,,
+Desk Accessories,Store,"$8,771",129,"$4,190",4
+Desk Accessories,Web,"$3,337",53,"$1,578",2
+Lamps,Store,"$8,256",100,"$4,346",9
+Lamps,Web,"$3,580",45,"$1,892",4
+,,,,,,
+Office & Study total,,"$23,943",,"$12,006",19
+Department: Outdoor Living,,,,,,
+Grills & Smokers,Store,"$78,675",114,"$52,066",12
+Grills & Smokers,Web,"$44,911",60,"$29,485",13
+Hammocks & Swings,Store,"$13,527",94,"$7,445",5
+Hammocks & Swings,Web,"$7,722",55,"$4,299",1
+Patio Furniture,Store,"$39,557",92,"$22,709",7
+Patio Furniture,Web,"$22,287",50,"$12,635",1
+Patio Heaters,Store,"$64,151",202,"$38,649",17
+Patio Heaters,Web,"$36,347",112,"$21,875",14
+,,,,,,
+Outdoor Living total,,"$307,176",,"$189,162",70
+Department: Pet,,,,,,
+Cat Trees & Toys,Store,"$5,673",95,"$2,880",3
+Cat Trees & Toys,Web,"$2,493",39,"$1,262",5
+Dog Beds & Toys,Store,"$3,333",75,"$1,702",4
+Dog Beds & Toys,Web,"$1,219",27,$608,3
+,,,,,,
+Pet total,,"$12,718",,"$6,453",15
+,,,,,,
+Grand total,,"$549,853",,"$317,000",263

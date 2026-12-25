@@ -1,0 +1,2070 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 468pt
+#2 width: 78pt
+#3 width: 155pt
+#4 width: 77pt
+#5 width: 2pt
+#6 height: 46pt
+#7 color: #1a1d3a; font-size: 16pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#8 font-size: 1pt
+#9 height: 12pt
+#10 color: #1a1d3a; padding-top: 1pt; padding-bottom: 1pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #1a1d3a
+#11 color: #1a1d3a; padding-top: 1pt; padding-bottom: 1pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #1a1d3a
+#12 height: 11pt
+#13 color: #2f3ab2; padding-top: 2pt; padding-bottom: 2pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#14 height: 9pt
+#15 color: #1a1d3a; padding-top: 1pt; padding-bottom: 1pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt dotted #dde2ea
+#16 color: #1a1d3a; padding-top: 1pt; padding-bottom: 1pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt dotted #dde2ea
+#17 height: 16pt
+#18 height: 0pt
+#19 font-size: 1pt; border-top: 1pt solid #5b6079
+#20 color: #1a1d3a; padding-top: 1pt; padding-bottom: 1pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#21 color: #1a1d3a; padding-top: 1pt; padding-bottom: 1pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#22 height: 1pt
+#23 font-size: 1pt; border-top: 2pt solid #1a1d3a
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#3" />
+<col style="#2" />
+<col style="#2" />
+<col style="#4" />
+<col style="#5" />
+<tr style="#6">
+<td colspan="5" valign="top" style="#7">Stock-outs</td>
+<td style="#8">&nbsp;</td>
+</tr>
+<tr style="#9">
+<td valign="top" style="#10">Month</td>
+<td valign="top" style="#10">Product</td>
+<td valign="top" style="#10">Category</td>
+<td valign="top" style="#11">Stock-out Days</td>
+<td colspan="2" valign="top" style="#11">Units Sold</td>
+</tr>
+<tr style="#12">
+<td colspan="5" valign="top" style="#13">Warehouse: Dallas DC</td>
+<td style="#8">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Hollow Creek Coastal Hedge Shears</td>
+<td valign="top" style="#15">Garden Tools</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Hollow Creek Everyday Kitchen Mat</td>
+<td valign="top" style="#15">Rugs</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Kestrel Cedar Bistro Table</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Kestrel Heritage Pot Set</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Larkfield Home Orchard Tulip Bulbs</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Tidewater Sage Incense Set</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-02</td>
+<td valign="top" style="#15">Larkfield Home Everyday Post Light</td>
+<td valign="top" style="#15">Outdoor Lighting</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-02</td>
+<td valign="top" style="#15">Larkfield Home Orchard Tulip Bulbs</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-03</td>
+<td valign="top" style="#15">Hollow Creek Coastal Hedge Shears</td>
+<td valign="top" style="#15">Garden Tools</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2022-03</td>
+<td valign="top" style="#15">Oakbarrel Studio Hammock Stand</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-04</td>
+<td valign="top" style="#15">Larkfield Home Summit Toy Mice Set</td>
+<td valign="top" style="#15">Cat Trees &amp; Toys</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-04</td>
+<td valign="top" style="#15">Tidewater Everyday Pantry Canisters</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-05</td>
+<td valign="top" style="#15">Larkfield Home Summit Toy Mice Set</td>
+<td valign="top" style="#15">Cat Trees &amp; Toys</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2022-06</td>
+<td valign="top" style="#15">Oakbarrel Studio Hammock Stand</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-07</td>
+<td valign="top" style="#15">Hollow Creek Slate Trough Planter</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-09</td>
+<td valign="top" style="#15">Larkfield Home Everyday Post Light</td>
+<td valign="top" style="#15">Outdoor Lighting</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-11</td>
+<td valign="top" style="#15">Larkfield Home Harbor Quilt</td>
+<td valign="top" style="#15">Throws &amp; Pillows</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-12</td>
+<td valign="top" style="#15">Plum &amp; Pine Maple Bread Knife</td>
+<td valign="top" style="#15">Knives &amp; Cutlery</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-04</td>
+<td valign="top" style="#15">Larkfield Home Orchard Tulip Bulbs</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-05</td>
+<td valign="top" style="#15">Oakbarrel Meadow Rice Cooker</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-05</td>
+<td valign="top" style="#15">Tidewater Alpine Candle Trio</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-07</td>
+<td valign="top" style="#15">Kestrel Slate Lunch Box</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-07</td>
+<td valign="top" style="#15">Marrow Lane Sage Wall Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-08</td>
+<td valign="top" style="#15">Larkfield Home Everyday Fire Bowl Light</td>
+<td valign="top" style="#15">Outdoor Lighting</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-08</td>
+<td valign="top" style="#15">Tidewater Sage Toaster Oven</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-09</td>
+<td valign="top" style="#15">Larkfield Home Everyday Fire Bowl Light</td>
+<td valign="top" style="#15">Outdoor Lighting</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-09</td>
+<td valign="top" style="#15">Marrow Lane Classic Pyramid Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-10</td>
+<td valign="top" style="#15">Marrow Lane Classic Pyramid Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">30</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-10</td>
+<td valign="top" style="#15">Tidewater Classic Skillet</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-11</td>
+<td valign="top" style="#15">Oakbarrel Orchard Crate Pad</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-11</td>
+<td valign="top" style="#15">Tidewater Sage Incense Set</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-12</td>
+<td valign="top" style="#15">Plum &amp; Pine Maple Bread Knife</td>
+<td valign="top" style="#15">Knives &amp; Cutlery</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">6</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-12</td>
+<td valign="top" style="#15">Tidewater Classic Skillet</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-12</td>
+<td valign="top" style="#15">Tidewater Sage Toaster Oven</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-01</td>
+<td valign="top" style="#15">Oakbarrel Meadow Rice Cooker</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Maple Bread Knife</td>
+<td valign="top" style="#15">Knives &amp; Cutlery</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-03</td>
+<td valign="top" style="#15">Hollow Creek Slate Trough Planter</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-06</td>
+<td valign="top" style="#15">Marrow Lane Prairie Framed Print</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-07</td>
+<td valign="top" style="#15">Larkfield Home Orchard Tulip Bulbs</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-08</td>
+<td valign="top" style="#15">Plum &amp; Pine Harbor Reading Light</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-08</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-09</td>
+<td valign="top" style="#15">Marrow Lane Everyday Stockpot</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-09</td>
+<td valign="top" style="#15">Marrow Lane Linen Sofa Set</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-09</td>
+<td valign="top" style="#15">Plum &amp; Pine Harbor Reading Light</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-09</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-10</td>
+<td valign="top" style="#15">Marrow Lane Prairie Framed Print</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">11</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-10</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-10</td>
+<td valign="top" style="#15">Plum &amp; Pine Slate Travel Bowl</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-11</td>
+<td valign="top" style="#15">Hollow Creek Prairie Steak Knife Set</td>
+<td valign="top" style="#15">Knives &amp; Cutlery</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">7</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-11</td>
+<td valign="top" style="#15">Marrow Lane Prairie Framed Print</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-12</td>
+<td valign="top" style="#15">Hollow Creek Prairie Steak Knife Set</td>
+<td valign="top" style="#15">Knives &amp; Cutlery</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-12</td>
+<td valign="top" style="#15">Marrow Lane Prairie Framed Print</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">12</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-12</td>
+<td valign="top" style="#15">Tidewater Sage Toaster Oven</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">3</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-01</td>
+<td valign="top" style="#15">Oakbarrel Classic Air Fryer</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-01</td>
+<td valign="top" style="#15">Tidewater Everyday Pantry Canisters</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">3</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-02</td>
+<td valign="top" style="#15">Larkfield Home Harbor Quilt</td>
+<td valign="top" style="#15">Throws &amp; Pillows</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2025-04</td>
+<td valign="top" style="#15">Larkfield Home Orchard Quilted Hammock</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-05</td>
+<td valign="top" style="#15">Kestrel Heritage Pot Set</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-05</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-06</td>
+<td valign="top" style="#15">Fernhill Orchard Lavender Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-06</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2025-06</td>
+<td valign="top" style="#15">Tidewater Maple Tree Swing</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-07</td>
+<td valign="top" style="#15">Kestrel Slate Grill Cover</td>
+<td valign="top" style="#15">Grills &amp; Smokers</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-07</td>
+<td valign="top" style="#15">Marrow Lane Classic Pyramid Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-08</td>
+<td valign="top" style="#15">Marrow Lane Classic Pyramid Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-10</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-11</td>
+<td valign="top" style="#15">Marrow Lane Prairie Framed Print</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-11</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">5</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-11</td>
+<td valign="top" style="#15">Tidewater Classic Skillet</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">7</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Fernhill Meadow Monitor Stand</td>
+<td valign="top" style="#15">Desk Accessories</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Larkfield Home Harbor Quilt</td>
+<td valign="top" style="#15">Throws &amp; Pillows</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Oakbarrel Meadow Rice Cooker</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">3</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Plum &amp; Pine Ember Snack Bags</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Plum &amp; Pine Harbor Stand Mixer</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Tidewater Classic Skillet</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">9</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-01</td>
+<td valign="top" style="#15">Larkfield Home Sage Orthopedic Bed</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-01</td>
+<td valign="top" style="#15">Larkfield Home Willow Scratching Post</td>
+<td valign="top" style="#15">Cat Trees &amp; Toys</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-01</td>
+<td valign="top" style="#15">Oakbarrel Coastal Saucepan Set</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Classic Window Perch</td>
+<td valign="top" style="#15">Cat Trees &amp; Toys</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-01</td>
+<td valign="top" style="#15">Tidewater Willow Plant Stand</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-02</td>
+<td valign="top" style="#15">Tidewater Classic Skillet</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">7</td>
+<td colspan="2" valign="top" style="#16">3</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-03</td>
+<td valign="top" style="#15">Marrow Lane Prairie Framed Print</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-03</td>
+<td valign="top" style="#15">Tidewater Sage Toaster Oven</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-04</td>
+<td valign="top" style="#15">Fernhill Orchard Lavender Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-04</td>
+<td valign="top" style="#15">Larkfield Home Cedar Tomato Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-05</td>
+<td valign="top" style="#15">Kestrel Cedar Bistro Table</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-05</td>
+<td valign="top" style="#15">Tidewater Willow Plant Stand</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-06</td>
+<td valign="top" style="#15">Larkfield Home Orchard Tulip Bulbs</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-06</td>
+<td valign="top" style="#15">Marrow Lane Sage Wall Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-06</td>
+<td valign="top" style="#15">Oakbarrel Coastal Saucepan Set</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-07</td>
+<td valign="top" style="#15">Hollow Creek Coastal Hedge Shears</td>
+<td valign="top" style="#15">Garden Tools</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-08</td>
+<td valign="top" style="#15">Fernhill Orchard Lavender Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-08</td>
+<td valign="top" style="#15">Oakbarrel Orchard Crate Pad</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-08</td>
+<td valign="top" style="#15">Plum &amp; Pine Classic Window Perch</td>
+<td valign="top" style="#15">Cat Trees &amp; Toys</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-09</td>
+<td valign="top" style="#15">Kestrel Slate Grill Cover</td>
+<td valign="top" style="#15">Grills &amp; Smokers</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-09</td>
+<td valign="top" style="#15">Kestrel Slate Lunch Box</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-09</td>
+<td valign="top" style="#15">Larkfield Home Studio Knit Throw</td>
+<td valign="top" style="#15">Throws &amp; Pillows</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-10</td>
+<td valign="top" style="#15">Larkfield Home Harbor Quilt</td>
+<td valign="top" style="#15">Throws &amp; Pillows</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-10</td>
+<td valign="top" style="#15">Larkfield Home Juniper Cable Box</td>
+<td valign="top" style="#15">Desk Accessories</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-11</td>
+<td valign="top" style="#15">Larkfield Home Harbor Quilt</td>
+<td valign="top" style="#15">Throws &amp; Pillows</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-11</td>
+<td valign="top" style="#15">Plum &amp; Pine Ember Snack Bags</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-11</td>
+<td valign="top" style="#15">Tidewater Sage Incense Set</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#18">
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#20">Dallas DC total</td>
+<td style="#8">&nbsp;</td>
+<td style="#8">&nbsp;</td>
+<td valign="top" style="#21">370</td>
+<td colspan="2" valign="top" style="#21">141</td>
+</tr>
+<tr style="#12">
+<td colspan="5" valign="top" style="#13">Warehouse: Harrisburg DC</td>
+<td style="#8">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Fernhill Linen Room Spray</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Kestrel Cedar Bistro Table</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">6</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Marrow Lane Classic Cooling Mat</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Ember Snack Bags</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Tidewater Willow Plant Stand</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-02</td>
+<td valign="top" style="#15">Fernhill Coastal Trowel Set</td>
+<td valign="top" style="#15">Garden Tools</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-02</td>
+<td valign="top" style="#15">Fernhill Meadow Monitor Stand</td>
+<td valign="top" style="#15">Desk Accessories</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-02</td>
+<td valign="top" style="#15">Larkfield Home Sage Orthopedic Bed</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">3</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-04</td>
+<td valign="top" style="#15">Fernhill Meadow Monitor Stand</td>
+<td valign="top" style="#15">Desk Accessories</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-07</td>
+<td valign="top" style="#15">Tidewater Sage Portable Grill</td>
+<td valign="top" style="#15">Grills &amp; Smokers</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">5</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-11</td>
+<td valign="top" style="#15">Larkfield Home Juniper Notebook Set</td>
+<td valign="top" style="#15">Desk Accessories</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-11</td>
+<td valign="top" style="#15">Marrow Lane Classic Cooling Mat</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">3</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-12</td>
+<td valign="top" style="#15">Larkfield Home Sage Orthopedic Bed</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-12</td>
+<td valign="top" style="#15">Marrow Lane Orchard Slow Cooker</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">5</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-12</td>
+<td valign="top" style="#15">Oakbarrel Classic Air Fryer</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-01</td>
+<td valign="top" style="#15">Kestrel Copper Desk Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-01</td>
+<td valign="top" style="#15">Oakbarrel Classic Air Fryer</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-01</td>
+<td valign="top" style="#15">Tidewater Alpine Candle Trio</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-02</td>
+<td valign="top" style="#15">Fernhill Coastal Trowel Set</td>
+<td valign="top" style="#15">Garden Tools</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-02</td>
+<td valign="top" style="#15">Larkfield Home Juniper Notebook Set</td>
+<td valign="top" style="#15">Desk Accessories</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-05</td>
+<td valign="top" style="#15">Fernhill Maple Wok</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-05</td>
+<td valign="top" style="#15">Marrow Lane Sage Wall Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-06</td>
+<td valign="top" style="#15">Kestrel Heritage Pot Set</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-07</td>
+<td valign="top" style="#15">Fernhill Coastal Trowel Set</td>
+<td valign="top" style="#15">Garden Tools</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-07</td>
+<td valign="top" style="#15">Fernhill Maple Wok</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-07</td>
+<td valign="top" style="#15">Plum &amp; Pine Coastal Tabletop Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-08</td>
+<td valign="top" style="#15">Marrow Lane Classic Pyramid Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-08</td>
+<td valign="top" style="#15">Plum &amp; Pine Coastal Tabletop Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-10</td>
+<td valign="top" style="#15">Marrow Lane Classic Pyramid Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">24</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-11</td>
+<td valign="top" style="#15">Marrow Lane Juniper Roasting Pan</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-11</td>
+<td valign="top" style="#15">Plum &amp; Pine Slate Travel Bowl</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-12</td>
+<td valign="top" style="#15">Larkfield Home Cedar Outdoor Rug</td>
+<td valign="top" style="#15">Rugs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-12</td>
+<td valign="top" style="#15">Plum &amp; Pine Maple Bread Knife</td>
+<td valign="top" style="#15">Knives &amp; Cutlery</td>
+<td valign="top" style="#16">10</td>
+<td colspan="2" valign="top" style="#16">7</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-12</td>
+<td valign="top" style="#15">Tidewater Ember Knife Block Set</td>
+<td valign="top" style="#15">Knives &amp; Cutlery</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">11</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-03</td>
+<td valign="top" style="#15">Plum &amp; Pine Willow Blender</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-05</td>
+<td valign="top" style="#15">Kestrel Heritage Pot Set</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-05</td>
+<td valign="top" style="#15">Plum &amp; Pine Cedar Watering Can</td>
+<td valign="top" style="#15">Garden Tools</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">9</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-06</td>
+<td valign="top" style="#15">Tidewater Sage Incense Set</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-08</td>
+<td valign="top" style="#15">Plum &amp; Pine Coastal Tabletop Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-09</td>
+<td valign="top" style="#15">Plum &amp; Pine Harbor Reading Light</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">3</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-10</td>
+<td valign="top" style="#15">Plum &amp; Pine Harbor Reading Light</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-11</td>
+<td valign="top" style="#15">Plum &amp; Pine Harbor Reading Light</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">6</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-01</td>
+<td valign="top" style="#15">Oakbarrel Harbor Bread Box</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-01</td>
+<td valign="top" style="#15">Tidewater Everyday Pantry Canisters</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-02</td>
+<td valign="top" style="#15">Tidewater Everyday Pantry Canisters</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-05</td>
+<td valign="top" style="#15">Fernhill Orchard Lavender Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-06</td>
+<td valign="top" style="#15">Kestrel Cedar Bistro Table</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2025-06</td>
+<td valign="top" style="#15">Tidewater Maple Tree Swing</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-07</td>
+<td valign="top" style="#15">Kestrel Copper Desk Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-07</td>
+<td valign="top" style="#15">Plum &amp; Pine Slate Travel Bowl</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-08</td>
+<td valign="top" style="#15">Hollow Creek Copper Gas Grill</td>
+<td valign="top" style="#15">Grills &amp; Smokers</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-08</td>
+<td valign="top" style="#15">Plum &amp; Pine Slate Travel Bowl</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-11</td>
+<td valign="top" style="#15">Larkfield Home Juniper Notebook Set</td>
+<td valign="top" style="#15">Desk Accessories</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-11</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">6</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Fernhill Orchard Canvas Print</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">11</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Larkfield Home Studio Wax Melts</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">8</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Oakbarrel Coastal Saucepan Set</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Oakbarrel Willow Pillow Pair</td>
+<td valign="top" style="#15">Throws &amp; Pillows</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Plum &amp; Pine Classic Shag Rug</td>
+<td valign="top" style="#15">Rugs</td>
+<td valign="top" style="#16">6</td>
+<td colspan="2" valign="top" style="#16">5</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-01</td>
+<td valign="top" style="#15">Kestrel Copper Desk Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-01</td>
+<td valign="top" style="#15">Larkfield Home Willow Scratching Post</td>
+<td valign="top" style="#15">Cat Trees &amp; Toys</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-02</td>
+<td valign="top" style="#15">Fernhill Linen Room Spray</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-02</td>
+<td valign="top" style="#15">Marrow Lane Juniper Entry Mat</td>
+<td valign="top" style="#15">Rugs</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-03</td>
+<td valign="top" style="#15">Kestrel Copper Desk Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-04</td>
+<td valign="top" style="#15">Tidewater Willow Plant Stand</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">5</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-05</td>
+<td valign="top" style="#15">Marrow Lane Linen Sofa Set</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-05</td>
+<td valign="top" style="#15">Marrow Lane Sage Bench</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-05</td>
+<td valign="top" style="#15">Tidewater Willow Plant Stand</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">7</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-06</td>
+<td valign="top" style="#15">Tidewater Willow Plant Stand</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">3</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-07</td>
+<td valign="top" style="#15">Fernhill Linen Room Spray</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-07</td>
+<td valign="top" style="#15">Fernhill Orchard Lavender Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-07</td>
+<td valign="top" style="#15">Hollow Creek Ember Floor Pillow</td>
+<td valign="top" style="#15">Throws &amp; Pillows</td>
+<td valign="top" style="#16">10</td>
+<td colspan="2" valign="top" style="#16">6</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-08</td>
+<td valign="top" style="#15">Marrow Lane Linen Sofa Set</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-11</td>
+<td valign="top" style="#15">Fernhill Linen Room Spray</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">5</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-11</td>
+<td valign="top" style="#15">Plum &amp; Pine Harbor Reading Light</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">10</td>
+<td colspan="2" valign="top" style="#16">4</td>
+</tr>
+<tr style="#18">
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#20">Harrisburg DC total</td>
+<td style="#8">&nbsp;</td>
+<td style="#8">&nbsp;</td>
+<td valign="top" style="#21">289</td>
+<td colspan="2" valign="top" style="#21">185</td>
+</tr>
+<tr style="#12">
+<td colspan="5" valign="top" style="#13">Warehouse: Reno DC</td>
+<td style="#8">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Hollow Creek Copper Gas Grill</td>
+<td valign="top" style="#15">Grills &amp; Smokers</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Marrow Lane Classic Cooling Mat</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Oakbarrel Meadow Rice Cooker</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Ember Side Table</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Harbor Stand Mixer</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Heritage Shelf Set</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Slate Travel Bowl</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Studio Dutch Oven</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-01</td>
+<td valign="top" style="#15">Tidewater Sage Mirror</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-02</td>
+<td valign="top" style="#15">Kestrel Coastal Sheet Pan Set</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-02</td>
+<td valign="top" style="#15">Marrow Lane Juniper Entry Mat</td>
+<td valign="top" style="#15">Rugs</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-02</td>
+<td valign="top" style="#15">Plum &amp; Pine Slate Travel Bowl</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-02</td>
+<td valign="top" style="#15">Tidewater Sage Mirror</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-03</td>
+<td valign="top" style="#15">Hollow Creek Copper Gas Grill</td>
+<td valign="top" style="#15">Grills &amp; Smokers</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-03</td>
+<td valign="top" style="#15">Larkfield Home Orchard Tulip Bulbs</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-03</td>
+<td valign="top" style="#15">Plum &amp; Pine Classic Shag Rug</td>
+<td valign="top" style="#15">Rugs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2022-03</td>
+<td valign="top" style="#15">Tidewater Maple Tree Swing</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-04</td>
+<td valign="top" style="#15">Marrow Lane Heritage Clip Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-04</td>
+<td valign="top" style="#15">Plum &amp; Pine Heritage Shelf Set</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-05</td>
+<td valign="top" style="#15">Fernhill Coastal Trowel Set</td>
+<td valign="top" style="#15">Garden Tools</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-05</td>
+<td valign="top" style="#15">Kestrel Heritage Wheelbarrow</td>
+<td valign="top" style="#15">Garden Tools</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-05</td>
+<td valign="top" style="#15">Plum &amp; Pine Meadow Floor Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-06</td>
+<td valign="top" style="#15">Kestrel Cedar Bistro Table</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-06</td>
+<td valign="top" style="#15">Plum &amp; Pine Meadow Wildflower Mix</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-06</td>
+<td valign="top" style="#15">Tidewater Sage Portable Grill</td>
+<td valign="top" style="#15">Grills &amp; Smokers</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-07</td>
+<td valign="top" style="#15">Larkfield Home Everyday Fire Bowl Light</td>
+<td valign="top" style="#15">Outdoor Lighting</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-08</td>
+<td valign="top" style="#15">Marrow Lane Juniper Roasting Pan</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-08</td>
+<td valign="top" style="#15">Oakbarrel Alpine Porch Sconce</td>
+<td valign="top" style="#15">Outdoor Lighting</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-08</td>
+<td valign="top" style="#15">Plum &amp; Pine Heritage Shelf Set</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-09</td>
+<td valign="top" style="#15">Larkfield Home Everyday Fire Bowl Light</td>
+<td valign="top" style="#15">Outdoor Lighting</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-09</td>
+<td valign="top" style="#15">Larkfield Home Everyday Post Light</td>
+<td valign="top" style="#15">Outdoor Lighting</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-10</td>
+<td valign="top" style="#15">Marrow Lane Heritage Clip Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-11</td>
+<td valign="top" style="#15">Plum &amp; Pine Heritage Shelf Set</td>
+<td valign="top" style="#15">Wall Art</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-11</td>
+<td valign="top" style="#15">Tidewater Sage Toaster Oven</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-12</td>
+<td valign="top" style="#15">Kestrel Slate Lunch Box</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2022-12</td>
+<td valign="top" style="#15">Tidewater Sage Toaster Oven</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Meadow Floor Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-02</td>
+<td valign="top" style="#15">Marrow Lane Juniper Entry Mat</td>
+<td valign="top" style="#15">Rugs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-05</td>
+<td valign="top" style="#15">Hollow Creek Studio Sunflower Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-05</td>
+<td valign="top" style="#15">Kestrel Heritage Pot Set</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-07</td>
+<td valign="top" style="#15">Hollow Creek Copper Gas Grill</td>
+<td valign="top" style="#15">Grills &amp; Smokers</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-07</td>
+<td valign="top" style="#15">Larkfield Home Everyday Post Light</td>
+<td valign="top" style="#15">Outdoor Lighting</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-08</td>
+<td valign="top" style="#15">Marrow Lane Juniper Roasting Pan</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-08</td>
+<td valign="top" style="#15">Oakbarrel Ember Adirondack Chair</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-08</td>
+<td valign="top" style="#15">Oakbarrel Juniper Dining Set</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-08</td>
+<td valign="top" style="#15">Plum &amp; Pine Summit Tunnel</td>
+<td valign="top" style="#15">Cat Trees &amp; Toys</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2023-08</td>
+<td valign="top" style="#15">Tidewater Copper Rope Hammock</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-10</td>
+<td valign="top" style="#15">Marrow Lane Classic Pyramid Heater</td>
+<td valign="top" style="#15">Patio Heaters</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2023-10</td>
+<td valign="top" style="#15">Tidewater Copper Rope Hammock</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-11</td>
+<td valign="top" style="#15">Tidewater Classic Skillet</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-12</td>
+<td valign="top" style="#15">Hollow Creek Cedar Container Set</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-12</td>
+<td valign="top" style="#15">Larkfield Home Summit Toy Mice Set</td>
+<td valign="top" style="#15">Cat Trees &amp; Toys</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-12</td>
+<td valign="top" style="#15">Oakbarrel Slate String Lights</td>
+<td valign="top" style="#15">Outdoor Lighting</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2023-12</td>
+<td valign="top" style="#15">Plum &amp; Pine Cedar Urn</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-01</td>
+<td valign="top" style="#15">Hollow Creek Cedar Container Set</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Cedar Urn</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-03</td>
+<td valign="top" style="#15">Hollow Creek Studio Sunflower Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-04</td>
+<td valign="top" style="#15">Hollow Creek Slate Trough Planter</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-05</td>
+<td valign="top" style="#15">Hollow Creek Coastal Hedge Shears</td>
+<td valign="top" style="#15">Garden Tools</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-05</td>
+<td valign="top" style="#15">Kestrel Heritage Wheelbarrow</td>
+<td valign="top" style="#15">Garden Tools</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-05</td>
+<td valign="top" style="#15">Plum &amp; Pine Summit Tunnel</td>
+<td valign="top" style="#15">Cat Trees &amp; Toys</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-05</td>
+<td valign="top" style="#15">Tidewater Sage Incense Set</td>
+<td valign="top" style="#15">Candles &amp; Scents</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-07</td>
+<td valign="top" style="#15">Plum &amp; Pine Summit Tunnel</td>
+<td valign="top" style="#15">Cat Trees &amp; Toys</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-10</td>
+<td valign="top" style="#15">Marrow Lane Slate Area Rug</td>
+<td valign="top" style="#15">Rugs</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-11</td>
+<td valign="top" style="#15">Marrow Lane Linen Sofa Set</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-11</td>
+<td valign="top" style="#15">Marrow Lane Slate Area Rug</td>
+<td valign="top" style="#15">Rugs</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2024-11</td>
+<td valign="top" style="#15">Plum &amp; Pine Harbor Reading Light</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2024-12</td>
+<td valign="top" style="#15">Tidewater Maple Tree Swing</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-01</td>
+<td valign="top" style="#15">Larkfield Home Harbor Quilt</td>
+<td valign="top" style="#15">Throws &amp; Pillows</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-01</td>
+<td valign="top" style="#15">Plum &amp; Pine Cedar Urn</td>
+<td valign="top" style="#15">Planters &amp; Pots</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-02</td>
+<td valign="top" style="#15">Marrow Lane Orchard Slow Cooker</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-04</td>
+<td valign="top" style="#15">Larkfield Home Cedar Outdoor Rug</td>
+<td valign="top" style="#15">Rugs</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-04</td>
+<td valign="top" style="#15">Plum &amp; Pine Slate Travel Bowl</td>
+<td valign="top" style="#15">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-05</td>
+<td valign="top" style="#15">Fernhill Orchard Lavender Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2025-05</td>
+<td valign="top" style="#15">Marrow Lane Prairie Porch Swing</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-06</td>
+<td valign="top" style="#15">Fernhill Orchard Lavender Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-06</td>
+<td valign="top" style="#15">Larkfield Home Juniper Cable Box</td>
+<td valign="top" style="#15">Desk Accessories</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-09</td>
+<td valign="top" style="#15">Hollow Creek Copper Gas Grill</td>
+<td valign="top" style="#15">Grills &amp; Smokers</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-09</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-11</td>
+<td valign="top" style="#15">Larkfield Home Cedar Outdoor Rug</td>
+<td valign="top" style="#15">Rugs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-11</td>
+<td valign="top" style="#15">Marrow Lane Orchard Slow Cooker</td>
+<td valign="top" style="#15">Small Appliances</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-11</td>
+<td valign="top" style="#15">Oakbarrel Ember Adirondack Chair</td>
+<td valign="top" style="#15">Patio Furniture</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-11</td>
+<td valign="top" style="#15">Plum &amp; Pine Maple Bread Knife</td>
+<td valign="top" style="#15">Knives &amp; Cutlery</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-11</td>
+<td valign="top" style="#15">Plum &amp; Pine Orchard Arc Lamp</td>
+<td valign="top" style="#15">Lamps</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">3</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2025-12</td>
+<td valign="top" style="#15">Kestrel Everyday Desk Mat</td>
+<td valign="top" style="#15">Desk Accessories</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-02</td>
+<td valign="top" style="#15">Tidewater Classic Skillet</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-03</td>
+<td valign="top" style="#15">Tidewater Classic Skillet</td>
+<td valign="top" style="#15">Cookware</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-04</td>
+<td valign="top" style="#15">Tidewater Sage Portable Grill</td>
+<td valign="top" style="#15">Grills &amp; Smokers</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-05</td>
+<td valign="top" style="#15">Fernhill Orchard Lavender Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2026-05</td>
+<td valign="top" style="#15">Marrow Lane Prairie Porch Swing</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-05</td>
+<td valign="top" style="#15">Plum &amp; Pine Meadow Wildflower Mix</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">4</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-06</td>
+<td valign="top" style="#15">Fernhill Orchard Lavender Seeds</td>
+<td valign="top" style="#15">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2026-08</td>
+<td valign="top" style="#15">Oakbarrel Studio Hammock Stand</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-09</td>
+<td valign="top" style="#15">Larkfield Home Classic Charcoal Kettle</td>
+<td valign="top" style="#15">Grills &amp; Smokers</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#17">
+<td valign="top" style="#15">2026-09</td>
+<td valign="top" style="#15">Oakbarrel Studio Hammock Stand</td>
+<td valign="top" style="#15">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">5</td>
+<td colspan="2" valign="top" style="#16">0</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-10</td>
+<td valign="top" style="#15">Larkfield Home Everyday Fire Bowl Light</td>
+<td valign="top" style="#15">Outdoor Lighting</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-10</td>
+<td valign="top" style="#15">Plum &amp; Pine Ember Snack Bags</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">3</td>
+<td colspan="2" valign="top" style="#16">1</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#15">2026-11</td>
+<td valign="top" style="#15">Hollow Creek Cedar Container Set</td>
+<td valign="top" style="#15">Food Storage</td>
+<td valign="top" style="#16">2</td>
+<td colspan="2" valign="top" style="#16">2</td>
+</tr>
+<tr style="#18">
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+<td style="#19">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#20">Reno DC total</td>
+<td style="#8">&nbsp;</td>
+<td style="#8">&nbsp;</td>
+<td valign="top" style="#21">290</td>
+<td colspan="2" valign="top" style="#21">82</td>
+</tr>
+<tr style="#22">
+<td style="#23">&nbsp;</td>
+<td style="#23">&nbsp;</td>
+<td style="#23">&nbsp;</td>
+<td style="#23">&nbsp;</td>
+<td style="#23">&nbsp;</td>
+<td style="#23">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td valign="top" style="#20">Grand total</td>
+<td style="#8">&nbsp;</td>
+<td style="#8">&nbsp;</td>
+<td valign="top" style="#21">949</td>
+<td colspan="2" valign="top" style="#21">408</td>
+</tr>
+</table>
+</body>
+</html>
+

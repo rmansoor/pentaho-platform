@@ -1,0 +1,1153 @@
+
+
+
+Inpatient Discharge Register
+Meridian Health - inpatient discharges
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+
+Facility: Meridian Bayou Medical Center
+Nov 30, 2026  MRN10052782  Influenza with other  8.0  Skilled  0  $53,901
+6:00:00 PM  respiratory manifestations  nursing
+facility
+
+Nov 15, 2026  MRN10052934  Pneumonia, unspecified  3.0  Home  0  $25,904
+7:30:00 PM  organism
+Nov 13, 2026  MRN10068134  Pneumonia, unspecified  4.0  Home  0  $34,578
+6:00:00 PM  organism
+
+Sep 22, 2026  MRN10087362  Heart failure, unspecified  2.0  Transfer to  0  $23,094
+3:00:00 AM  another
+hospital
+Sep 20, 2026  MRN10043662  Unspecified acute  1.0  Home health  0  $37,304
+11:30:00 AM  appendicitis
+
+Sep 9, 2026  MRN10015504  Unilateral primary  5.0  Home  0  $76,014
+8:45:00 AM  osteoarthritis, right hip
+Sep 2, 2026  MRN10065664  Chronic obstructive pulmonary  6.0  Home  0  $44,034
+9:00:00 PM  disease with acute
+exacerbation
+
+Aug 15, 2026  MRN10096406  Heart failure, unspecified  6.0  Home  0  $51,103
+2:15:00 AM
+Jun 3, 2026  MRN10075962  Chronic obstructive pulmonary  3.0  Skilled  0  $29,725
+5:15:00 AM  disease with acute  nursing
+exacerbation  facility
+
+Jun 2, 2026  MRN10083638  Unilateral primary  4.0  Home  0  $70,299
+3:45:00 AM  osteoarthritis, right hip
+May 20, 2026  MRN10107996  Encounter for full-term  3.0  Home  0  $36,384
+3:30:00 PM  uncomplicated delivery
+
+May 19, 2026  MRN10040660  Unspecified atrial  4.0  Home  0  $39,846
+4:30:00 PM  fibrillation
+
+Inpatient Discharge Register  Dec 22, 2026  Page 1 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Apr 23, 2026  MRN10096976  Heart failure, unspecified  8.0  Home health  0  $48,069
+12:15:00 PM
+
+Apr 12, 2026  MRN10064144  COVID-19  2.0  Home  0  $19,425
+8:30:00 PM
+Mar 27, 2026  MRN10016378  Fracture of unspecified part  5.0  Home health  0  $72,948
+11:30:00 PM  of neck of right femur,
+initial encounter
+
+Mar 4, 2026  MRN10005054  Urinary tract infection, site  6.0  Skilled  0  $51,005
+9:30:00 PM  not specified  nursing
+facility
+Feb 18, 2026  MRN10096862  Sepsis, unspecified organism  8.0  Skilled  1  $51,126
+9:30:00 AM  nursing
+facility
+
+Meridian  4.6  1  $764,756
+Bayou
+Medical
+Center total
+Facility: Meridian Biscayne Hospital
+
+Nov 9, 2026  MRN10110922  Cerebral infarction,  7.0  Home  0  $50,912
+7:15:00 PM  unspecified
+Nov 2, 2026  MRN10111112  Fracture of unspecified part  3.0  Home  0  $28,243
+9:30:00 PM  of neck of right femur,
+initial encounter
+
+Oct 31, 2026  MRN10088160  Sepsis, unspecified organism  13.0  Inpatient  0  $71,728
+3:30:00 PM  rehabilitati
+on
+Oct 5, 2026  MRN10028424  Pneumonia, unspecified  4.0  Home  0  $33,861
+9:15:00 AM  organism
+
+Aug 30, 2026  MRN10088122  Fracture of unspecified part  2.0  Skilled  0  $55,386
+2:30:00 PM  of neck of right femur,  nursing
+initial encounter  facility
+Jun 24, 2026  MRN10057380  Unspecified acute  2.0  Home  0  $20,903
+2:15:00 PM  appendicitis
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 2 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Mar 19, 2026  MRN10015770  Pneumonia, unspecified  4.0  Home  0  $36,486
+10:30:00 PM  organism
+
+Feb 26, 2026  MRN10096862  Sepsis, unspecified organism  6.0  Home  0  $39,312
+6:00:00 PM
+Feb 20, 2026  MRN10083220  Pneumonia, unspecified  3.0  Home  0  $33,556
+12:30:00 AM  organism
+
+Jan 7, 2026  MRN10017670  COVID-19  2.0  Home  0  $26,953
+9:30:00 PM
+Jan 4, 2026  MRN10041838  Chronic obstructive pulmonary  2.0  Skilled  0  $24,193
+12:15:00 AM  disease with acute  nursing
+exacerbation  facility
+
+Meridian  4.4  0  $421,534
+Biscayne
+Hospital
+total
+Facility: Meridian Cumberland Hospital
+
+Oct 2, 2026  MRN10078090  Urinary tract infection, site  4.0  Home  0  $35,406
+2:45:00 PM  not specified
+Aug 25, 2026  MRN10020634  Sepsis, unspecified organism  6.0  Home  0  $44,739
+3:00:00 PM
+
+Aug 12, 2026  MRN10020634  Non-ST elevation myocardial  4.0  Home  1  $60,785
+6:00:00 AM  infarction
+Jun 19, 2026  MRN10110314  Sepsis, unspecified organism  4.0  Skilled  1  $35,235
+9:45:00 PM  nursing
+facility
+
+May 29, 2026  MRN10026220  Fracture of unspecified part  3.0  Home  0  $61,306
+4:00:00 AM  of neck of right femur,
+initial encounter
+May 3, 2026  MRN10071022  Sepsis, unspecified organism  7.0  Home  0  $44,444
+8:45:00 PM
+
+Apr 27, 2026  MRN10009576  Cellulitis of right lower  3.0  Home  0  $26,303
+1:30:00 PM  limb
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 3 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Feb 27, 2026  MRN10106666  Chronic obstructive pulmonary  3.0  Home  0  $32,127
+9:00:00 PM  disease with acute
+exacerbation
+
+Feb 12, 2026  MRN10099940  Non-ST elevation myocardial  3.0  Home  0  $31,150
+6:30:00 AM  infarction
+Meridian  4.1  2  $371,494
+Cumberland
+Hospital
+total
+
+Facility: Meridian Cuyahoga Hospital
+Nov 9, 2026  MRN10004104  Pneumonia, unspecified  2.0  Expired  0  $22,668
+11:00:00 AM  organism
+
+Nov 6, 2026  MRN10049742  Calculus of gallbladder  7.0  Home  0  $68,422
+4:15:00 PM  without cholecystitis
+Nov 4, 2026  MRN10065740  Unspecified atrial  3.0  Hospice  0  $21,253
+7:45:00 PM  fibrillation
+
+Nov 4, 2026  MRN10089642  Unspecified acute  2.0  Home health  0  $42,694
+8:30:00 AM  appendicitis
+Aug 10, 2026  MRN10030172  Cellulitis of right lower  3.0  Home  0  $22,695
+5:00:00 PM  limb
+
+Jul 27, 2026  MRN10080826  Chronic obstructive pulmonary  4.0  Home  0  $32,471
+12:15:00 AM  disease with acute
+exacerbation
+Jul 22, 2026  MRN10030172  Cellulitis of right lower  4.0  Home  1  $27,077
+1:15:00 PM  limb
+
+Jul 17, 2026  MRN10016986  Pneumonia, unspecified  4.0  Transfer to  0  $34,729
+5:45:00 AM  organism  another
+hospital
+Jul 15, 2026  MRN10015466  Pneumonia, unspecified  3.0  Home  0  $35,253
+12:45:00 PM  organism
+
+Jun 6, 2026  MRN10023712  Heart failure, unspecified  5.0  Home  1  $35,477
+1:00:00 PM
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 4 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Apr 19, 2026  MRN10079154  Fracture of unspecified part  4.0  Home  0  $62,675
+6:30:00 AM  of neck of right femur,
+initial encounter
+
+Mar 24, 2026  MRN10089642  Cerebral infarction,  7.0  Home  0  $59,026
+1:15:00 AM  unspecified
+Mar 11, 2026  MRN10072276  Pneumonia, unspecified  5.0  Home  0  $46,333
+9:00:00 AM  organism
+
+Feb 8, 2026  MRN10072276  Pneumonia, unspecified  4.0  Home  1  $28,355
+8:15:00 AM  organism
+Jan 16, 2026  MRN10093898  Chronic obstructive pulmonary  5.0  Home  0  $43,716
+4:45:00 PM  disease with acute
+exacerbation
+
+Jan 6, 2026  MRN10073150  Pneumonia, unspecified  4.0  Home health  0  $32,450
+11:30:00 AM  organism
+Meridian  4.1  3  $615,294
+Cuyahoga
+Hospital
+total
+
+Facility: Meridian Front Range Hospital
+Oct 31, 2026  MRN10021090  Fracture of unspecified part  6.0  Transfer to  0  $73,056
+12:30:00 PM  of neck of right femur,  another
+initial encounter  hospital
+
+Oct 5, 2026  MRN10056506  Influenza with other  2.0  Home  0  $17,960
+2:30:00 PM  respiratory manifestations
+Sep 25, 2026  MRN10090402  Fracture of unspecified part  2.0  Hospice  0  $55,635
+6:45:00 AM  of neck of right femur,
+initial encounter
+
+Sep 24, 2026  MRN10093214  Pneumonia, unspecified  4.0  Home  0  $38,792
+12:45:00 AM  organism
+Sep 13, 2026  MRN10068894  Cellulitis of right lower  1.0  Skilled  0  $15,497
+3:45:00 PM  limb  nursing
+facility
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 5 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Aug 22, 2026  MRN10037278  Sepsis, unspecified organism  9.0  Home  1  $57,373
+8:00:00 PM
+
+May 30, 2026  MRN10071250  Non-ST elevation myocardial  2.0  Home health  0  $57,149
+7:30:00 PM  infarction
+May 8, 2026  MRN10023180  Fracture of unspecified part  4.0  Home  0  $58,608
+3:00:00 AM  of neck of right femur,
+initial encounter
+
+May 6, 2026  MRN10057076  Unspecified acute  1.0  Home  0  $40,359
+9:15:00 PM  appendicitis
+Apr 27, 2026  MRN10054910  Cellulitis of right lower  6.0  Home  0  $35,990
+3:45:00 PM  limb
+
+Mar 9, 2026  MRN10050692  Pneumonia, unspecified  6.0  Home  0  $46,209
+4:45:00 AM  organism
+Feb 17, 2026  MRN10002470  Non-ST elevation myocardial  3.0  Home  0  $66,262
+4:30:00 PM  infarction
+
+Feb 14, 2026  MRN10072998  Chronic obstructive pulmonary  4.0  Home health  0  $38,247
+1:15:00 PM  disease with acute
+exacerbation
+Feb 12, 2026  MRN10050882  Calculus of gallbladder  7.0  Skilled  0  $75,658
+10:15:00 AM  without cholecystitis  nursing
+facility
+
+Feb 11, 2026  MRN10100130  Influenza with other  2.0  Home  1  $23,237
+3:45:00 PM  respiratory manifestations
+Feb 6, 2026  MRN10008398  Chronic obstructive pulmonary  4.0  Skilled  0  $31,699
+11:30:00 AM  disease with acute  nursing
+exacerbation  facility
+
+Jan 24, 2026  MRN10054416  Chronic obstructive pulmonary  4.0  Skilled  0  $31,004
+5:45:00 AM  disease with acute  nursing
+exacerbation  facility
+Jan 19, 2026  MRN10023256  Sepsis, unspecified organism  5.0  Home  0  $45,511
+8:30:00 PM
+
+Jan 18, 2026  MRN10001444  Cerebral infarction,  4.0  Home  0  $29,617
+2:45:00 PM  unspecified
+
+Inpatient Discharge Register  Dec 22, 2026  Page 6 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Jan 13, 2026  MRN10074632  Cerebral infarction,  2.0  Home  0  $25,518
+11:45:00 PM  unspecified
+
+Jan 5, 2026  MRN10023256  Unspecified acute  2.0  Home  1  $16,206
+2:30:00 PM  appendicitis
+Meridian  3.8  3  $879,588
+Front Range
+Hospital
+total
+
+Facility: Meridian Harbor Medical Center
+Nov 1, 2026  MRN10084626  Pneumonia, unspecified  2.0  Skilled  0  $21,338
+6:30:00 PM  organism  nursing
+facility
+
+Oct 10, 2026  MRN10048070  Non-ST elevation myocardial  3.0  Home health  0  $59,422
+12:30:00 AM  infarction
+Oct 9, 2026  MRN10097394  Unspecified acute  2.0  Home  0  $41,149
+10:00:00 AM  appendicitis
+
+Sep 30, 2026  MRN10070110  Sepsis, unspecified organism  4.0  Home  0  $33,193
+11:30:00 AM
+Aug 15, 2026  MRN10110846  Chronic obstructive pulmonary  7.0  Home  0  $53,605
+3:45:00 PM  disease with acute
+exacerbation
+
+Jul 21, 2026  MRN10002926  Cerebral infarction,  5.0  Home  0  $49,790
+4:45:00 AM  unspecified
+Jul 9, 2026  MRN10068628  Cellulitis of right lower  4.0  Skilled  0  $35,889
+12:30:00 PM  limb  nursing
+facility
+
+May 21, 2026  MRN10065246  Heart failure, unspecified  5.0  Inpatient  0  $35,866
+10:15:00 AM  rehabilitati
+on
+May 16, 2026  MRN10108642  Cerebral infarction,  4.0  Skilled  0  $38,529
+5:30:00 PM  unspecified  nursing
+facility
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 7 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Apr 30, 2026  MRN10014706  Heart failure, unspecified  8.0  Home  0  $55,266
+5:15:00 PM
+
+Apr 12, 2026  MRN10057038  Cellulitis of right lower  3.0  Home  0  $20,991
+10:00:00 PM  limb
+Mar 24, 2026  MRN10083980  Heart failure, unspecified  7.0  Skilled  0  $59,518
+11:15:00 AM  nursing
+facility
+
+Mar 22, 2026  MRN10066234  Pneumonia, unspecified  2.0  Skilled  0  $19,276
+3:45:00 PM  organism  nursing
+facility
+Mar 17, 2026  MRN10007106  Fracture of unspecified part  2.0  Home  0  $47,661
+1:15:00 PM  of neck of right femur,
+initial encounter
+
+Feb 8, 2026  MRN10004598  Pneumonia, unspecified  3.0  Home health  0  $30,530
+1:30:00 PM  organism
+Feb 6, 2026  MRN10036936  Cellulitis of right lower  6.0  Home  0  $40,519
+10:45:00 AM  limb
+
+Feb 5, 2026  MRN10050958  Non-ST elevation myocardial  6.0  Home  0  $72,869
+1:30:00 AM  infarction
+Feb 3, 2026  MRN10075620  Chronic obstructive pulmonary  5.0  Home health  0  $43,844
+8:15:00 AM  disease with acute
+exacerbation
+
+Jan 31, 2026  MRN10075886  Chronic obstructive pulmonary  4.0  Home  0  $36,790
+10:30:00 AM  disease with acute
+exacerbation
+Meridian  4.3  0  $796,045
+Harbor
+Medical
+Center total
+
+Facility: Meridian Hill Country Hospital
+Nov 19, 2026  MRN10087932  Unilateral primary  2.0  Home  0  $20,350
+5:30:00 PM  osteoarthritis, right hip
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 8 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Nov 10, 2026  MRN10110162  Unspecified acute  5.0  Home  0  $59,072
+5:45:00 AM  appendicitis
+
+Oct 18, 2026  MRN10110162  Unspecified acute  3.0  Home  1  $25,086
+10:00:00 AM  appendicitis
+Sep 23, 2026  MRN10059470  Heart failure, unspecified  2.0  Home  0  $23,836
+9:00:00 AM
+
+Sep 13, 2026  MRN10059470  Heart failure, unspecified  7.0  Skilled  1  $47,520
+2:15:00 PM  nursing
+facility
+Sep 11, 2026  MRN10047576  Encounter for full-term  4.0  Home  0  $33,705
+11:00:00 AM  uncomplicated delivery
+
+Jul 16, 2026  MRN10064258  Cerebral infarction,  6.0  Home  0  $57,471
+10:15:00 AM  unspecified
+Jul 2, 2026  MRN10110314  Cerebral infarction,  7.0  Skilled  0  $63,259
+5:45:00 PM  unspecified  nursing
+facility
+
+Jun 11, 2026  MRN10026106  Unilateral primary  2.0  Home health  0  $61,317
+6:15:00 PM  osteoarthritis, right hip
+Jun 2, 2026  MRN10061750  COVID-19  4.0  Home  0  $34,057
+11:30:00 PM
+
+May 26, 2026  MRN10019760  Fracture of unspecified part  4.0  Home  0  $68,029
+9:45:00 AM  of neck of right femur,
+initial encounter
+May 25, 2026  MRN10000988  Influenza with other  3.0  Home  0  $26,773
+10:15:00 AM  respiratory manifestations
+
+May 22, 2026  MRN10000608  Heart failure, unspecified  18.0  Skilled  0  $111,415
+5:15:00 AM  nursing
+facility
+May 9, 2026  MRN10039710  Atherosclerotic heart disease  3.0  Home  0  $23,950
+11:00:00 AM  of native coronary artery
+
+Apr 17, 2026  MRN10006536  Pneumonia, unspecified  5.0  Home  0  $39,672
+10:00:00 AM  organism
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 9 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Apr 5, 2026  MRN10099142  Cerebral infarction,  5.0  Home  0  $45,398
+6:30:00 AM  unspecified
+
+Mar 25, 2026  MRN10099142  Cerebral infarction,  3.0  Home  1  $34,737
+6:00:00 PM  unspecified
+Feb 8, 2026  MRN10076076  Unspecified acute  1.0  Home  0  $34,581
+12:30:00 PM  appendicitis
+
+Jan 23, 2026  MRN10036974  Unilateral primary  2.0  Home  0  $61,669
+11:30:00 AM  osteoarthritis, right hip
+Jan 18, 2026  MRN10003952  Fracture of unspecified part  6.0  Home  0  $75,389
+2:00:00 PM  of neck of right femur,
+initial encounter
+
+Meridian  4.6  3  $947,285
+Hill Country
+Hospital
+total
+Facility: Meridian Hudson Valley Hospital
+
+Nov 30, 2026  MRN10004902  Influenza with other  5.0  Home  0  $40,521
+6:00:00 PM  respiratory manifestations
+Nov 3, 2026  MRN10029108  Fracture of unspecified part  2.0  Home  0  $61,326
+1:30:00 AM  of neck of right femur,
+initial encounter
+
+Oct 31, 2026  MRN10056848  Chronic obstructive pulmonary  5.0  Skilled  0  $47,687
+7:30:00 PM  disease with acute  nursing
+exacerbation  facility
+Oct 16, 2026  MRN10045258  Fracture of unspecified part  6.0  Home  0  $77,785
+5:45:00 PM  of neck of right femur,
+initial encounter
+
+Sep 26, 2026  MRN10079724  Cerebral infarction,  4.0  Home health  0  $43,065
+5:00:00 PM  unspecified
+Sep 3, 2026  MRN10096292  Non-ST elevation myocardial  2.0  Home  0  $56,992
+1:45:00 PM  infarction
+
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 10 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Aug 28, 2026  MRN10022002  Cerebral infarction,  3.0  Skilled  0  $27,724
+12:45:00 PM  unspecified  nursing
+facility
+
+Aug 7, 2026  MRN10047538  Unspecified acute  1.0  Home  0  $33,846
+8:15:00 PM  appendicitis
+Aug 7, 2026  MRN10051718  Fracture of unspecified part  2.0  Home  0  $58,042
+1:15:00 AM  of neck of right femur,
+initial encounter
+
+Aug 1, 2026  MRN10087096  Fracture of unspecified part  5.0  Skilled  0  $62,497
+5:30:00 PM  of neck of right femur,  nursing
+initial encounter  facility
+Jul 20, 2026  MRN10058672  Unilateral primary  3.0  Home  0  $63,261
+1:45:00 AM  osteoarthritis, right knee
+
+Jul 10, 2026  MRN10087096  Sepsis, unspecified organism  3.0  Home  1  $25,532
+7:15:00 PM
+Jul 9, 2026  MRN10034846  Calculus of gallbladder  5.0  Home  0  $49,895
+8:45:00 AM  without cholecystitis
+
+Jul 7, 2026  MRN10026030  Fracture of unspecified part  5.0  Home  0  $61,786
+6:00:00 AM  of neck of right femur,
+initial encounter
+Jun 30, 2026  MRN10057646  Fracture of unspecified part  12.0  Skilled  0  $125,540
+9:15:00 AM  of neck of right femur,  nursing
+initial encounter  facility
+
+Jun 15, 2026  MRN10107502  Pneumonia, unspecified  4.0  Home  0  $35,874
+5:00:00 PM  organism
+May 6, 2026  MRN10100054  Pneumonia, unspecified  5.0  Skilled  0  $39,706
+6:30:00 PM  organism  nursing
+facility
+
+May 3, 2026  MRN10044270  Sepsis, unspecified organism  3.0  Home  0  $32,035
+3:00:00 PM
+Apr 25, 2026  MRN10009918  Fracture of unspecified part  3.0  Skilled  0  $57,196
+9:30:00 PM  of neck of right femur,  nursing
+initial encounter  facility
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 11 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Apr 12, 2026  MRN10063498  Unilateral primary  1.0  Home  0  $9,643
+11:00:00 AM  osteoarthritis, right knee
+
+Apr 10, 2026  MRN10026866  Heart failure, unspecified  9.0  Home health  0  $55,558
+12:45:00 PM
+Mar 7, 2026  MRN10016074  Unspecified acute  1.0  Home  0  $38,096
+3:45:00 AM  appendicitis
+
+Mar 4, 2026  MRN10042902  Unspecified atrial  3.0  Home  0  $28,305
+12:30:00 PM  fibrillation
+Feb 24, 2026  MRN10042902  COVID-19  2.0  Home  1  $23,271
+9:15:00 PM
+
+Feb 19, 2026  MRN10011970  Pneumonia, unspecified  4.0  Skilled  0  $35,306
+8:45:00 PM  organism  nursing
+facility
+Feb 13, 2026  MRN10093176  COVID-19  4.0  Home  0  $30,848
+8:30:00 PM
+
+Feb 5, 2026  MRN10036556  Sepsis, unspecified organism  5.0  Home  0  $34,933
+2:15:00 PM
+Feb 3, 2026  MRN10019380  Non-ST elevation myocardial  2.0  Home health  0  $32,128
+2:45:00 PM  infarction
+
+Jan 26, 2026  MRN10053656  Pneumonia, unspecified  1.0  Skilled  0  $10,362
+7:00:00 PM  organism  nursing
+facility
+Meridian  3.8  2  $1,298,763
+Hudson
+Valley
+Hospital
+total
+
+Facility: Meridian Lakeshore Hospital
+Nov 17, 2026  MRN10092378  Sepsis, unspecified organism  6.0  Inpatient  0  $36,910
+12:45:00 PM  rehabilitati
+on
+
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 12 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Nov 3, 2026  MRN10094658  Unspecified acute  3.0  Home  0  $49,087
+7:15:00 PM  appendicitis
+
+Nov 2, 2026  MRN10095532  Chronic obstructive pulmonary  1.0  Hospice  0  $12,004
+11:30:00 PM  disease with acute
+exacerbation
+Nov 1, 2026  MRN10097318  Cerebral infarction,  9.0  Home  0  $63,151
+6:00:00 AM  unspecified
+
+Oct 19, 2026  MRN10095532  Chronic obstructive pulmonary  2.0  Skilled  1  $20,686
+9:45:00 AM  disease with acute  nursing
+exacerbation  facility
+Oct 17, 2026  MRN10050122  Pneumonia, unspecified  8.0  Home health  0  $59,999
+11:30:00 PM  organism
+
+Oct 14, 2026  MRN10062586  Chronic obstructive pulmonary  6.0  Home health  0  $41,413
+10:15:00 AM  disease with acute
+exacerbation
+Oct 11, 2026  MRN10023636  Fracture of unspecified part  5.0  Home  0  $72,670
+4:30:00 AM  of neck of right femur,
+initial encounter
+
+Sep 30, 2026  MRN10050122  Fracture of unspecified part  8.0  Skilled  1  $96,789
+10:00:00 PM  of neck of right femur,  nursing
+initial encounter  facility
+Sep 30, 2026  MRN10062586  Chronic obstructive pulmonary  8.0  Home health  1  $64,360
+9:45:00 PM  disease with acute
+exacerbation
+
+Sep 30, 2026  MRN10006954  Chronic obstructive pulmonary  2.0  Hospice  0  $20,180
+3:45:00 PM  disease with acute
+exacerbation
+Aug 15, 2026  MRN10069578  Urinary tract infection, site  5.0  Home  0  $38,174
+7:15:00 PM  not specified
+
+Jul 31, 2026  MRN10013262  Cerebral infarction,  5.0  Skilled  0  $43,601
+5:30:00 AM  unspecified  nursing
+facility
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 13 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Jul 14, 2026  MRN10069578  Urinary tract infection, site  3.0  Transfer to  0  $21,340
+6:15:00 PM  not specified  another
+hospital
+
+Jul 5, 2026  MRN10032148  Non-ST elevation myocardial  5.0  Home  0  $76,008
+7:15:00 PM  infarction
+Jun 1, 2026  MRN10008664  Non-ST elevation myocardial  2.0  Home  1  $26,112
+7:30:00 PM  infarction
+
+May 26, 2026  MRN10081434  Heart failure, unspecified  7.0  Home  0  $53,876
+9:15:00 AM
+May 21, 2026  MRN10003078  Non-ST elevation myocardial  3.0  Expired  0  $38,924
+2:00:00 PM  infarction
+
+May 6, 2026  MRN10011894  Unspecified acute  1.0  Home health  0  $30,383
+1:00:00 PM  appendicitis
+May 6, 2026  MRN10030514  Fracture of unspecified part  5.0  Home  0  $66,233
+10:30:00 AM  of neck of right femur,
+initial encounter
+
+Apr 21, 2026  MRN10052592  Pneumonia, unspecified  3.0  Home health  0  $25,216
+8:45:00 PM  organism
+Apr 6, 2026  MRN10010374  Influenza with other  7.0  Home  0  $57,340
+1:45:00 AM  respiratory manifestations
+
+Mar 30, 2026  MRN10011894  Pneumonia, unspecified  4.0  Skilled  0  $35,856
+7:15:00 PM  organism  nursing
+facility
+Mar 20, 2026  MRN10089034  Sepsis, unspecified organism  4.0  Home  0  $37,105
+7:45:00 PM
+
+Feb 7, 2026  MRN10007296  Cerebral infarction,  4.0  Home  0  $40,432
+2:30:00 PM  unspecified
+Feb 4, 2026  MRN10079990  Pneumonia, unspecified  4.0  Skilled  0  $34,748
+12:00:00 PM  organism  nursing
+facility
+
+Feb 4, 2026  MRN10040090  Fracture of unspecified part  6.0  Home  0  $87,136
+11:45:00 AM  of neck of right femur,
+initial encounter
+
+Inpatient Discharge Register  Dec 22, 2026  Page 14 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Feb 2, 2026  MRN10033212  Sepsis, unspecified organism  5.0  Home health  0  $31,010
+2:00:00 PM
+
+Jan 17, 2026  MRN10040090  Fracture of unspecified part  3.0  Home  1  $57,792
+1:45:00 PM  of neck of right femur,
+initial encounter
+Jan 14, 2026  MRN10071098  Pneumonia, unspecified  4.0  Home  0  $36,224
+6:45:00 PM  organism
+
+Jan 11, 2026  MRN10015542  COVID-19  2.0  Inpatient  0  $16,509
+7:45:00 PM  rehabilitati
+on
+Meridian  4.5  5  $1,391,268
+Lakeshore
+Hospital
+total
+
+Facility: Meridian North Star Hospital
+Nov 26, 2026  MRN10075012  COVID-19  5.0  Home  0  $36,061
+9:15:00 PM
+
+Nov 25, 2026  MRN10026942  Heart failure, unspecified  4.0  Inpatient  0  $38,275
+9:00:00 AM  rehabilitati
+on
+Nov 8, 2026  MRN10079534  Sepsis, unspecified organism  8.0  Home health  0  $46,848
+3:15:00 AM
+
+Oct 19, 2026  MRN10029526  Non-ST elevation myocardial  2.0  Expired  0  $61,555
+1:45:00 AM  infarction
+Oct 16, 2026  MRN10079534  Sepsis, unspecified organism  7.0  Home  1  $45,598
+3:00:00 AM
+
+Oct 14, 2026  MRN10065740  Chronic obstructive pulmonary  6.0  Home  1  $43,669
+2:30:00 PM  disease with acute
+exacerbation
+Oct 12, 2026  MRN10073682  Chronic obstructive pulmonary  4.0  Home health  0  $27,543
+9:45:00 AM  disease with acute
+exacerbation
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 15 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Sep 2, 2026  MRN10086336  Fracture of unspecified part  9.0  Home  0  $102,962
+8:00:00 PM  of neck of right femur,
+initial encounter
+
+Aug 15, 2026  MRN10096596  Fracture of unspecified part  5.0  Home  0  $72,828
+5:15:00 PM  of neck of right femur,
+initial encounter
+Jul 17, 2026  MRN10097014  Pneumonia, unspecified  4.0  Home  0  $36,161
+4:45:00 AM  organism
+
+Jul 7, 2026  MRN10097014  Sepsis, unspecified organism  10.0  Home  1  $53,738
+6:00:00 AM
+Jul 2, 2026  MRN10001938  Unspecified atrial  2.0  Skilled  0  $18,368
+5:30:00 PM  fibrillation  nursing
+facility
+
+Jun 22, 2026  MRN10023712  Heart failure, unspecified  3.0  Home  0  $32,582
+12:15:00 AM
+Jun 14, 2026  MRN10008664  Sepsis, unspecified organism  8.0  Home  0  $48,871
+7:30:00 PM
+
+May 26, 2026  MRN10097014  Non-ST elevation myocardial  5.0  Transfer to  0  $71,252
+3:30:00 PM  infarction  another
+hospital
+May 12, 2026  MRN10060268  Encounter for full-term  3.0  Home  0  $39,804
+10:00:00 AM  uncomplicated delivery
+
+Apr 18, 2026  MRN10003154  Chronic obstructive pulmonary  2.0  Inpatient  0  $19,062
+4:00:00 PM  disease with acute  rehabilitati
+exacerbation  on
+Apr 14, 2026  MRN10052212  Influenza with other  4.0  Skilled  0  $38,421
+11:30:00 PM  respiratory manifestations  nursing
+facility
+
+Mar 3, 2026  MRN10089034  Sepsis, unspecified organism  5.0  Home health  1  $39,748
+1:00:00 PM
+Feb 24, 2026  MRN10049742  Fracture of unspecified part  8.0  Skilled  0  $83,073
+11:30:00 AM  of neck of right femur,  nursing
+initial encounter  facility
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 16 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Feb 22, 2026  MRN10082992  Cerebral infarction,  4.0  Home health  0  $34,391
+1:00:00 PM  unspecified
+
+Feb 14, 2026  MRN10053694  Chronic obstructive pulmonary  4.0  Home  0  $36,935
+6:00:00 AM  disease with acute
+exacerbation
+Jan 6, 2026  MRN10037658  Fracture of unspecified part  4.0  Home  0  $32,264
+6:00:00 PM  of neck of right femur,
+initial encounter
+
+Meridian  5.0  4  $1,060,009
+North Star
+Hospital
+total
+Facility: Meridian Pacific Medical Center
+
+Nov 18, 2026  MRN10039254  Non-ST elevation myocardial  4.0  Home  0  $66,369
+5:30:00 PM  infarction
+Nov 8, 2026  MRN10049210  Influenza with other  4.0  Home  0  $28,641
+2:15:00 PM  respiratory manifestations
+
+Nov 4, 2026  MRN10087210  Sepsis, unspecified organism  5.0  Expired  0  $41,055
+4:30:00 PM
+Oct 23, 2026  MRN10047880  Urinary tract infection, site  2.0  Home  0  $24,184
+10:30:00 AM  not specified
+
+Sep 12, 2026  MRN10037278  Sepsis, unspecified organism  10.0  Home  0  $62,289
+12:15:00 PM
+Aug 30, 2026  MRN10095456  Fracture of unspecified part  5.0  Home health  0  $71,662
+8:30:00 AM  of neck of right femur,
+initial encounter
+
+Aug 23, 2026  MRN10041724  Influenza with other  3.0  Home  0  $27,228
+2:15:00 PM  respiratory manifestations
+Jul 26, 2026  MRN10039976  Non-ST elevation myocardial  6.0  Home health  0  $82,145
+7:30:00 AM  infarction
+
+
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 17 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Jul 18, 2026  MRN10087134  Non-ST elevation myocardial  7.0  Transfer to  0  $54,678
+5:45:00 AM  infarction  another
+hospital
+
+Jul 3, 2026  MRN10010260  Heart failure, unspecified  4.0  Home  0  $31,450
+11:00:00 AM
+Jun 30, 2026  MRN10081700  Sepsis, unspecified organism  9.0  Left against  0  $71,505
+3:15:00 PM  medical
+advice
+
+May 17, 2026  MRN10045600  Unspecified acute  3.0  Home  0  $27,911
+2:30:00 PM  appendicitis
+May 17, 2026  MRN10089870  Chronic obstructive pulmonary  3.0  Home health  0  $29,448
+1:45:00 PM  disease with acute
+exacerbation
+
+Apr 30, 2026  MRN10043282  Cerebral infarction,  4.0  Skilled  0  $36,076
+1:00:00 PM  unspecified  nursing
+facility
+Mar 22, 2026  MRN10023674  Non-ST elevation myocardial  3.0  Home  0  $68,129
+10:00:00 AM  infarction
+
+Mar 15, 2026  MRN10023674  Non-ST elevation myocardial  3.0  Home  1  $56,478
+2:15:00 PM  infarction
+Feb 27, 2026  MRN10048982  Sepsis, unspecified organism  12.0  Skilled  0  $75,041
+8:45:00 PM  nursing
+facility
+
+Feb 18, 2026  MRN10100130  Non-ST elevation myocardial  4.0  Skilled  0  $55,781
+11:15:00 AM  infarction  nursing
+facility
+Jan 17, 2026  MRN10046284  Cerebral infarction,  4.0  Home health  0  $40,645
+4:15:00 AM  unspecified
+
+Jan 9, 2026  MRN10077102  Urinary tract infection, site  4.0  Skilled  0  $35,203
+8:30:00 PM  not specified  nursing
+facility
+
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 18 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Meridian  5.0  1  $985,918
+Pacific
+Medical
+Center total
+
+Facility: Meridian Peachtree Hospital
+Nov 22, 2026  MRN10092340  Non-ST elevation myocardial  4.0  Expired  0  $62,313
+7:00:00 AM  infarction
+
+Nov 7, 2026  MRN10033782  Pneumonia, unspecified  7.0  Home  0  $61,582
+10:15:00 AM  organism
+Nov 4, 2026  MRN10104994  Sepsis, unspecified organism  6.0  Home  0  $56,989
+8:15:00 PM
+
+Nov 2, 2026  MRN10061218  Urinary tract infection, site  8.0  Hospice  0  $53,951
+10:15:00 AM  not specified
+Oct 24, 2026  MRN10083790  Urinary tract infection, site  4.0  Home health  0  $35,242
+11:00:00 AM  not specified
+
+Oct 22, 2026  MRN10032262  Fracture of unspecified part  3.0  Home  0  $54,778
+12:30:00 PM  of neck of right femur,
+initial encounter
+Oct 10, 2026  MRN10087362  Unilateral primary  1.0  Home  0  $59,019
+7:00:00 PM  osteoarthritis, right knee
+
+Sep 30, 2026  MRN10032262  Sepsis, unspecified organism  3.0  Home  1  $35,157
+11:15:00 AM
+Aug 8, 2026  MRN10017936  Sepsis, unspecified organism  3.0  Home  0  $31,001
+3:45:00 PM
+
+Jun 16, 2026  MRN10068780  Chronic obstructive pulmonary  2.0  Home health  0  $24,934
+2:30:00 PM  disease with acute
+exacerbation
+Jun 12, 2026  MRN10073834  COVID-19  6.0  Home  0  $39,035
+10:00:00 AM
+
+May 18, 2026  MRN10038076  Heart failure, unspecified  3.0  Home health  0  $25,431
+6:45:00 PM
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 19 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Mar 27, 2026  MRN10108604  Fracture of unspecified part  8.0  Home  0  $88,622
+8:00:00 AM  of neck of right femur,
+initial encounter
+
+Mar 24, 2026  MRN10037468  Unspecified atrial  2.0  Home health  0  $21,578
+10:45:00 PM  fibrillation
+Mar 11, 2026  MRN10006802  Sepsis, unspecified organism  6.0  Home  0  $43,105
+10:30:00 PM
+
+Jan 14, 2026  MRN10112556  Fracture of unspecified part  7.0  Home  0  $97,137
+7:00:00 PM  of neck of right femur,
+initial encounter
+Meridian  4.6  1  $789,873
+Peachtree
+Hospital
+total
+
+Facility: Meridian Puget Sound Hospital
+Nov 28, 2026  MRN10021508  Influenza with other  6.0  Home  0  $51,822
+9:15:00 AM  respiratory manifestations
+
+Nov 26, 2026  MRN10084246  Sepsis, unspecified organism  1.0  Home health  0  $16,324
+4:30:00 PM
+Oct 12, 2026  MRN10098002  Fracture of unspecified part  5.0  Home  0  $42,255
+12:15:00 PM  of neck of right femur,
+initial encounter
+
+Oct 10, 2026  MRN10021090  Fracture of unspecified part  5.0  Home health  1  $75,898
+10:00:00 AM  of neck of right femur,
+initial encounter
+Sep 25, 2026  MRN10110732  Sepsis, unspecified organism  3.0  Home health  0  $22,093
+12:30:00 AM
+
+Sep 9, 2026  MRN10101688  Sepsis, unspecified organism  5.0  Home health  0  $35,645
+10:15:00 AM
+Sep 3, 2026  MRN10102182  Fracture of unspecified part  2.0  Home  0  $49,319
+9:45:00 AM  of neck of right femur,
+initial encounter
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 20 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Aug 30, 2026  MRN10059698  Cerebral infarction,  4.0  Home health  0  $26,611
+8:00:00 AM  unspecified
+
+Aug 26, 2026  MRN10104500  Cerebral infarction,  6.0  Skilled  0  $50,479
+1:15:00 PM  unspecified  nursing
+facility
+Aug 26, 2026  MRN10048450  Sepsis, unspecified organism  7.0  Skilled  0  $60,713
+1:00:00 PM  nursing
+facility
+
+Aug 10, 2026  MRN10059698  Non-ST elevation myocardial  3.0  Home health  1  $61,325
+4:30:00 AM  infarction
+Jul 15, 2026  MRN10088312  Cellulitis of right lower  4.0  Home  0  $39,889
+3:30:00 PM  limb
+
+Jul 6, 2026  MRN10053314  Sepsis, unspecified organism  6.0  Transfer to  0  $35,149
+1:15:00 PM  another
+hospital
+May 30, 2026  MRN10032376  Pneumonia, unspecified  5.0  Home  0  $42,686
+6:00:00 PM  organism
+
+May 11, 2026  MRN10034010  Pneumonia, unspecified  3.0  Skilled  0  $24,240
+8:00:00 AM  organism  nursing
+facility
+Apr 23, 2026  MRN10003306  Pneumonia, unspecified  11.0  Home  0  $90,190
+4:30:00 AM  organism
+
+Apr 3, 2026  MRN10090820  Sepsis, unspecified organism  3.0  Left against  0  $22,790
+10:45:00 PM  medical
+advice
+Mar 17, 2026  MRN10073454  Sepsis, unspecified organism  4.0  Home  0  $39,963
+9:15:00 PM
+
+Feb 20, 2026  MRN10027664  Pneumonia, unspecified  8.0  Inpatient  0  $66,720
+11:15:00 AM  organism  rehabilitati
+on
+Feb 3, 2026  MRN10030856  Urinary tract infection, site  5.0  Home  0  $39,600
+4:30:00 AM  not specified
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 21 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Jan 19, 2026  MRN10068020  Pneumonia, unspecified  3.0  Home  0  $26,558
+7:45:00 PM  organism
+
+Meridian  4.7  2  $920,269
+Puget Sound
+Hospital
+total
+Facility: Meridian Schuylkill Hospital
+
+Nov 30, 2026  MRN10079040  Pneumonia, unspecified  3.0  Home  0  $25,260
+6:00:00 PM  organism
+Nov 29, 2026  MRN10004940  Sepsis, unspecified organism  6.0  Home  0  $46,906
+2:45:00 PM
+
+Nov 27, 2026  MRN10061940  Pneumonia, unspecified  1.0  Home  0  $11,998
+4:00:00 PM  organism
+Nov 25, 2026  MRN10010906  Fracture of unspecified part  2.0  Home  0  $51,551
+12:15:00 PM  of neck of right femur,
+initial encounter
+
+Nov 9, 2026  MRN10000418  Fracture of unspecified part  4.0  Home health  0  $66,362
+3:00:00 PM  of neck of right femur,
+initial encounter
+Nov 3, 2026  MRN10046968  Cerebral infarction,  4.0  Home health  0  $36,247
+1:30:00 PM  unspecified
+
+Sep 23, 2026  MRN10103360  Cellulitis of right lower  5.0  Inpatient  0  $34,889
+4:30:00 AM  limb  rehabilitati
+on
+Sep 10, 2026  MRN10088578  Fracture of unspecified part  5.0  Home  0  $69,585
+1:15:00 PM  of neck of right femur,
+initial encounter
+
+Aug 27, 2026  MRN10100776  Heart failure, unspecified  3.0  Skilled  0  $33,075
+9:00:00 AM  nursing
+facility
+Aug 14, 2026  MRN10044688  Atherosclerotic heart disease  2.0  Home  0  $18,124
+12:30:00 PM  of native coronary artery
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 22 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Aug 12, 2026  MRN10100776  Fracture of unspecified part  3.0  Skilled  1  $59,907
+11:00:00 PM  of neck of right femur,  nursing
+initial encounter  facility
+
+Aug 12, 2026  MRN10026980  Sepsis, unspecified organism  5.0  Home health  0  $46,897
+9:15:00 PM
+Aug 5, 2026  MRN10046512  Non-ST elevation myocardial  6.0  Home  0  $50,995
+10:30:00 PM  infarction
+
+Aug 2, 2026  MRN10101118  Pneumonia, unspecified  3.0  Home health  0  $28,699
+11:45:00 AM  organism
+Jul 18, 2026  MRN10083714  Heart failure, unspecified  7.0  Home  0  $52,989
+10:45:00 PM
+
+Jul 17, 2026  MRN10087628  Fracture of unspecified part  6.0  Hospice  0  $77,868
+10:15:00 PM  of neck of right femur,
+initial encounter
+Jul 8, 2026  MRN10101118  Pneumonia, unspecified  2.0  Home  1  $23,873
+3:15:00 PM  organism
+
+Jul 2, 2026  MRN10087628  Fracture of unspecified part  5.0  Home  1  $37,490
+12:30:00 PM  of neck of right femur,
+initial encounter
+Jun 30, 2026  MRN10100320  Unilateral primary  4.0  Home  0  $75,829
+11:30:00 AM  osteoarthritis, right hip
+
+Jun 2, 2026  MRN10072922  Chronic obstructive pulmonary  4.0  Home health  0  $31,256
+9:15:00 AM  disease with acute
+exacerbation
+May 31, 2026  MRN10104196  Fracture of unspecified part  13.0  Skilled  0  $115,224
+9:45:00 AM  of neck of right femur,  nursing
+initial encounter  facility
+
+May 10, 2026  MRN10064068  Non-ST elevation myocardial  3.0  Hospice  0  $29,050
+11:00:00 PM  infarction
+May 8, 2026  MRN10069388  Calculus of gallbladder  4.0  Home  0  $60,027
+5:15:00 PM  without cholecystitis
+
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 23 of 24
+
+
+
+
+Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted  Charges
+(30d)
+Mar 19, 2026  MRN10100776  Chronic obstructive pulmonary  5.0  Home  0  $39,153
+3:30:00 AM  disease with acute
+exacerbation
+
+Mar 10, 2026  MRN10098192  Pneumonia, unspecified  3.0  Home  0  $30,789
+9:45:00 AM  organism
+Feb 17, 2026  MRN10096710  Fracture of unspecified part  5.0  Left against  0  $33,953
+12:00:00 PM  of neck of right femur,  medical
+initial encounter  advice
+
+Feb 16, 2026  MRN10008550  Unspecified acute  1.0  Home  0  $33,397
+6:45:00 PM  appendicitis
+Feb 12, 2026  MRN10059204  Fracture of unspecified part  8.0  Hospice  0  $102,256
+2:45:00 PM  of neck of right femur,
+initial encounter
+
+Feb 10, 2026  MRN10070908  Influenza with other  1.0  Home  0  $10,916
+9:15:00 PM  respiratory manifestations
+Feb 3, 2026  MRN10096710  Fracture of unspecified part  7.0  Skilled  1  $88,343
+11:45:00 PM  of neck of right femur,  nursing
+initial encounter  facility
+
+Jan 7, 2026  MRN10008854  Non-ST elevation myocardial  4.0  Home health  0  $66,556
+11:15:00 AM  infarction
+Meridian  4.3  4  $1,489,464
+Schuylkill
+Hospital
+total
+
+Grand total  4.4  31  $12,731,560
+
+
+
+
+
+
+
+
+
+
+
+Inpatient Discharge Register  Dec 22, 2026  Page 24 of 24
+
+

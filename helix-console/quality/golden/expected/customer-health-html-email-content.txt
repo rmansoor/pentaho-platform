@@ -1,0 +1,2821 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 540pt
+#2 width: 4pt
+#3 width: 146pt
+#4 width: 104pt
+#5 width: 82pt
+#6 width: 50pt
+#7 width: 34pt
+#8 width: 24pt
+#9 width: 92pt
+#10 height: 30pt
+#11 color: #312e81; font-size: 22pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#12 font-size: 1pt
+#13 height: 32pt
+#14 color: #5b6b7b; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#15 height: 18pt
+#16 font-size: 1pt; border-bottom: 1pt solid #312e81
+#17 color: #312e81; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #312e81
+#18 color: #312e81; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #312e81
+#19 color: #312e81; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: center; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #312e81
+#20 height: 3pt
+#21 color: #2f4bd0; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: underline; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#22 color: inherit; font-size: inherit; font-family: inherit; font-weight: inherit; font-style: inherit; text-decoration: inherit
+#23 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#24 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#25 color: #b26a00; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#26 height: 12pt
+#27 width: 123px; height: 16px
+#28 font-size: 1pt; background-color: #f5f3ff
+#29 color: #2f4bd0; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: underline; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f5f3ff
+#30 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f5f3ff
+#31 color: black; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f5f3ff
+#32 color: #2e7d32; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f5f3ff
+#33 color: #2e7d32; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#34 color: #c62828; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f5f3ff
+#35 color: #c62828; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#36 color: #b26a00; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f5f3ff
+#37 height: 14pt
+#38 color: #2f4bd0; font-size: 8pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#39 color: #5b6b7b; font-size: 8pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#3" />
+<col style="#4" />
+<col style="#5" />
+<col style="#6" />
+<col style="#7" />
+<col style="#8" />
+<col style="#9" />
+<col style="#2" />
+<tr style="#10">
+<td colspan="6" valign="middle" style="#11">Customer Health</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#13">
+<td colspan="9" valign="top" style="#14">Enterprise  |  124 active customers with five or more survey answers. Click a name to see its tickets.</td>
+</tr>
+<tr style="#15">
+<td style="#16">&nbsp;</td>
+<td valign="bottom" style="#17">Customer</td>
+<td valign="bottom" style="#17">Industry</td>
+<td valign="bottom" style="#17">Country</td>
+<td valign="bottom" style="#18">Answers</td>
+<td colspan="2" valign="bottom" style="#18">Score</td>
+<td valign="bottom" style="#19">0 to 10</td>
+<td style="#16">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Apex%20Collective" target="_blank" title="Open the tickets of this customer" style="#22">Apex Collective</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">Spain</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.2</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Apex%20Dynamics%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Apex Dynamics Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.6</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Apex%20Networks%20GmbH" target="_blank" title="Open the tickets of this customer" style="#22">Apex Networks GmbH</a></td>
+<td rowspan="3" valign="middle" style="#23">Professional Services</td>
+<td rowspan="3" valign="middle" style="#23">India</td>
+<td rowspan="3" valign="middle" style="#24">9</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Arc%20Bio%20LLC" target="_blank" title="Open the tickets of this customer" style="#22">Arc Bio LLC</a></td>
+<td rowspan="3" valign="middle" style="#30">Marketing &amp; Advertising</td>
+<td rowspan="3" valign="middle" style="#30">Germany</td>
+<td rowspan="3" valign="middle" style="#31">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 8.3</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Arc%20Consulting%20Pty%20Ltd" target="_blank" title="Open the tickets of this customer" style="#22">Arc Consulting Pty Ltd</a></td>
+<td rowspan="3" valign="middle" style="#23">Financial Services</td>
+<td rowspan="3" valign="middle" style="#23">Singapore</td>
+<td rowspan="3" valign="middle" style="#24">15</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.7</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Arc%20Interactive" target="_blank" title="Open the tickets of this customer" style="#22">Arc Interactive</a></td>
+<td rowspan="3" valign="middle" style="#30">Retail &amp; E-commerce</td>
+<td rowspan="3" valign="middle" style="#30">Spain</td>
+<td rowspan="3" valign="middle" style="#31">13</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.2</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Arc%20Labs" target="_blank" title="Open the tickets of this customer" style="#22">Arc Labs</a></td>
+<td rowspan="3" valign="middle" style="#23">Professional Services</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.8</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Arc%20Solutions%20Pty%20Ltd" target="_blank" title="Open the tickets of this customer" style="#22">Arc Solutions Pty Ltd</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">11</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.0</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Arc%20Systems%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Arc Systems Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#23">Logistics</td>
+<td rowspan="3" valign="middle" style="#23">France</td>
+<td rowspan="3" valign="middle" style="#24">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 10.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Atlas%20Apparel" target="_blank" title="Open the tickets of this customer" style="#22">Atlas Apparel</a></td>
+<td rowspan="3" valign="middle" style="#30">Healthcare</td>
+<td rowspan="3" valign="middle" style="#30">Germany</td>
+<td rowspan="3" valign="middle" style="#31">12</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 8.8</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Atlas%20Design%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Atlas Design Inc.</a></td>
+<td rowspan="3" valign="middle" style="#23">Marketing &amp; Advertising</td>
+<td rowspan="3" valign="middle" style="#23">Canada</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Atlas%20Robotics%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Atlas Robotics Co.</a></td>
+<td rowspan="3" valign="middle" style="#30">Financial Services</td>
+<td rowspan="3" valign="middle" style="#30">Poland</td>
+<td rowspan="3" valign="middle" style="#31">11</td>
+<td rowspan="3" colspan="2" valign="middle" style="#34">▼ 6.1</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Atlas%20Security%20BV" target="_blank" title="Open the tickets of this customer" style="#22">Atlas Security BV</a></td>
+<td rowspan="3" valign="middle" style="#23">Retail &amp; E-commerce</td>
+<td rowspan="3" valign="middle" style="#23">Spain</td>
+<td rowspan="3" valign="middle" style="#24">12</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 4.8</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Bay%20Security" target="_blank" title="Open the tickets of this customer" style="#22">Bay Security</a></td>
+<td rowspan="3" valign="middle" style="#30">Financial Services</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 6.6</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Blue%20Cloud%20BV" target="_blank" title="Open the tickets of this customer" style="#22">Blue Cloud BV</a></td>
+<td rowspan="3" valign="middle" style="#23">Professional Services</td>
+<td rowspan="3" valign="middle" style="#23">India</td>
+<td rowspan="3" valign="middle" style="#24">9</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 6.1</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Bright%20Cloud%20BV" target="_blank" title="Open the tickets of this customer" style="#22">Bright Cloud BV</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">14</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.6</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Bright%20Mobility%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Bright Mobility Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#23">Professional Services</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 6.7</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Bright%20Systems%20LLC" target="_blank" title="Open the tickets of this customer" style="#22">Bright Systems LLC</a></td>
+<td rowspan="3" valign="middle" style="#30">Financial Services</td>
+<td rowspan="3" valign="middle" style="#30">United Kingdom</td>
+<td rowspan="3" valign="middle" style="#31">11</td>
+<td rowspan="3" colspan="2" valign="middle" style="#34">▼ 6.1</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Cedar%20Capital%20Pty%20Ltd" target="_blank" title="Open the tickets of this customer" style="#22">Cedar Capital Pty Ltd</a></td>
+<td rowspan="3" valign="middle" style="#23">Marketing &amp; Advertising</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 5.5</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Cedar%20Consulting%20GmbH" target="_blank" title="Open the tickets of this customer" style="#22">Cedar Consulting GmbH</a></td>
+<td rowspan="3" valign="middle" style="#30">Marketing &amp; Advertising</td>
+<td rowspan="3" valign="middle" style="#30">Chile</td>
+<td rowspan="3" valign="middle" style="#31">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 6.7</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Clear%20Digital%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Clear Digital Inc.</a></td>
+<td rowspan="3" valign="middle" style="#23">Real Estate</td>
+<td rowspan="3" valign="middle" style="#23">Australia</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 6.4</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Copper%20Retail%20Pty%20Ltd" target="_blank" title="Open the tickets of this customer" style="#22">Copper Retail Pty Ltd</a></td>
+<td rowspan="3" valign="middle" style="#30">Marketing &amp; Advertising</td>
+<td rowspan="3" valign="middle" style="#30">United Kingdom</td>
+<td rowspan="3" valign="middle" style="#31">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.6</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Delta%20Academy%20BV" target="_blank" title="Open the tickets of this customer" style="#22">Delta Academy BV</a></td>
+<td rowspan="3" valign="middle" style="#23">Logistics</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.8</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Delta%20Retail%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">Delta Retail S.A.</a></td>
+<td rowspan="3" valign="middle" style="#30">Financial Services</td>
+<td rowspan="3" valign="middle" style="#30">Mexico</td>
+<td rowspan="3" valign="middle" style="#31">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.3</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Drift%20Design%20BV" target="_blank" title="Open the tickets of this customer" style="#22">Drift Design BV</a></td>
+<td rowspan="3" valign="middle" style="#23">Retail &amp; E-commerce</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">14</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 8.1</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Drift%20Media" target="_blank" title="Open the tickets of this customer" style="#22">Drift Media</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 8.8</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Drift%20Supply%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Drift Supply Co.</a></td>
+<td rowspan="3" valign="middle" style="#23">Manufacturing</td>
+<td rowspan="3" valign="middle" style="#23">France</td>
+<td rowspan="3" valign="middle" style="#24">17</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 6.4</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Drift%20Systems%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Drift Systems Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">Ireland</td>
+<td rowspan="3" valign="middle" style="#31">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 8.0</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Echo%20Games" target="_blank" title="Open the tickets of this customer" style="#22">Echo Games</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">Germany</td>
+<td rowspan="3" valign="middle" style="#24">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.3</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Ember%20Academy%20GmbH" target="_blank" title="Open the tickets of this customer" style="#22">Ember Academy GmbH</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">Germany</td>
+<td rowspan="3" valign="middle" style="#31">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 8.1</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Fern%20Home" target="_blank" title="Open the tickets of this customer" style="#22">Fern Home</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.2</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Fern%20Labs%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">Fern Labs S.A.</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">Spain</td>
+<td rowspan="3" valign="middle" style="#31">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.5</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Glacier%20Group%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Glacier Group Inc.</a></td>
+<td rowspan="3" valign="middle" style="#23">Financial Services</td>
+<td rowspan="3" valign="middle" style="#23">France</td>
+<td rowspan="3" valign="middle" style="#24">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 6.3</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Glacier%20Labs%20LLC" target="_blank" title="Open the tickets of this customer" style="#22">Glacier Labs LLC</a></td>
+<td rowspan="3" valign="middle" style="#30">Media &amp; Entertainment</td>
+<td rowspan="3" valign="middle" style="#30">Poland</td>
+<td rowspan="3" valign="middle" style="#31">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 6.8</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Granite%20Clinics" target="_blank" title="Open the tickets of this customer" style="#22">Granite Clinics</a></td>
+<td rowspan="3" valign="middle" style="#23">Media &amp; Entertainment</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.3</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Granite%20Foods%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">Granite Foods S.A.</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">Japan</td>
+<td rowspan="3" valign="middle" style="#31">13</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 6.6</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Granite%20Group%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Granite Group Co.</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">16</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.1</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Green%20Design%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Green Design Inc.</a></td>
+<td rowspan="3" valign="middle" style="#30">Professional Services</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 6.7</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Green%20Retail%20Pty%20Ltd" target="_blank" title="Open the tickets of this customer" style="#22">Green Retail Pty Ltd</a></td>
+<td rowspan="3" valign="middle" style="#23">Media &amp; Entertainment</td>
+<td rowspan="3" valign="middle" style="#23">France</td>
+<td rowspan="3" valign="middle" style="#24">12</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 8.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Harbor%20Apparel%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Harbor Apparel Inc.</a></td>
+<td rowspan="3" valign="middle" style="#30">Government</td>
+<td rowspan="3" valign="middle" style="#30">Netherlands</td>
+<td rowspan="3" valign="middle" style="#31">16</td>
+<td rowspan="3" colspan="2" valign="middle" style="#34">▼ 5.8</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Hollow%20Data%20GmbH" target="_blank" title="Open the tickets of this customer" style="#22">Hollow Data GmbH</a></td>
+<td rowspan="3" valign="middle" style="#23">Marketing &amp; Advertising</td>
+<td rowspan="3" valign="middle" style="#23">Canada</td>
+<td rowspan="3" valign="middle" style="#24">17</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 5.2</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Hollow%20Interactive%20BV" target="_blank" title="Open the tickets of this customer" style="#22">Hollow Interactive BV</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">India</td>
+<td rowspan="3" valign="middle" style="#31">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.1</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Hollow%20Security" target="_blank" title="Open the tickets of this customer" style="#22">Hollow Security</a></td>
+<td rowspan="3" valign="middle" style="#23">Manufacturing</td>
+<td rowspan="3" valign="middle" style="#23">Canada</td>
+<td rowspan="3" valign="middle" style="#24">11</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.5</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Horizon%20Data" target="_blank" title="Open the tickets of this customer" style="#22">Horizon Data</a></td>
+<td rowspan="3" valign="middle" style="#30">Healthcare</td>
+<td rowspan="3" valign="middle" style="#30">Japan</td>
+<td rowspan="3" valign="middle" style="#31">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 8.0</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Horizon%20Foods%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">Horizon Foods S.A.</a></td>
+<td rowspan="3" valign="middle" style="#23">Professional Services</td>
+<td rowspan="3" valign="middle" style="#23">France</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 6.2</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Horizon%20Health%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Horizon Health Co.</a></td>
+<td rowspan="3" valign="middle" style="#30">Marketing &amp; Advertising</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.1</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Horizon%20Media%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Horizon Media Inc.</a></td>
+<td rowspan="3" valign="middle" style="#23">Education</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">13</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 5.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Iron%20AI%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Iron AI Co.</a></td>
+<td rowspan="3" valign="middle" style="#30">Professional Services</td>
+<td rowspan="3" valign="middle" style="#30">Colombia</td>
+<td rowspan="3" valign="middle" style="#31">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 8.5</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Iron%20Foods%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Iron Foods Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#23">Retail &amp; E-commerce</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Juniper%20Capital%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">Juniper Capital S.A.</a></td>
+<td rowspan="3" valign="middle" style="#30">Financial Services</td>
+<td rowspan="3" valign="middle" style="#30">India</td>
+<td rowspan="3" valign="middle" style="#31">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.9</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Juniper%20Cloud%20BV" target="_blank" title="Open the tickets of this customer" style="#22">Juniper Cloud BV</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">France</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Juniper%20Design" target="_blank" title="Open the tickets of this customer" style="#22">Juniper Design</a></td>
+<td rowspan="3" valign="middle" style="#30">Professional Services</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">12</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.3</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Juniper%20Home" target="_blank" title="Open the tickets of this customer" style="#22">Juniper Home</a></td>
+<td rowspan="3" valign="middle" style="#23">Manufacturing</td>
+<td rowspan="3" valign="middle" style="#23">Ireland</td>
+<td rowspan="3" valign="middle" style="#24">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 6.2</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Juniper%20Solutions%20BV" target="_blank" title="Open the tickets of this customer" style="#22">Juniper Solutions BV</a></td>
+<td rowspan="3" valign="middle" style="#30">Education</td>
+<td rowspan="3" valign="middle" style="#30">Netherlands</td>
+<td rowspan="3" valign="middle" style="#31">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.9</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Juniper%20Supply" target="_blank" title="Open the tickets of this customer" style="#22">Juniper Supply</a></td>
+<td rowspan="3" valign="middle" style="#23">Financial Services</td>
+<td rowspan="3" valign="middle" style="#23">New Zealand</td>
+<td rowspan="3" valign="middle" style="#24">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.7</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Kestrel%20Foods" target="_blank" title="Open the tickets of this customer" style="#22">Kestrel Foods</a></td>
+<td rowspan="3" valign="middle" style="#30">Marketing &amp; Advertising</td>
+<td rowspan="3" valign="middle" style="#30">Canada</td>
+<td rowspan="3" valign="middle" style="#31">14</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 8.4</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Kestrel%20Learning%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Kestrel Learning Inc.</a></td>
+<td rowspan="3" valign="middle" style="#23">Financial Services</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">9</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 6.4</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Kestrel%20Software" target="_blank" title="Open the tickets of this customer" style="#22">Kestrel Software</a></td>
+<td rowspan="3" valign="middle" style="#30">Real Estate</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.8</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Kite%20Networks%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Kite Networks Inc.</a></td>
+<td rowspan="3" valign="middle" style="#23">Professional Services</td>
+<td rowspan="3" valign="middle" style="#23">Israel</td>
+<td rowspan="3" valign="middle" style="#24">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.6</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Kite%20Robotics%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Kite Robotics Inc.</a></td>
+<td rowspan="3" valign="middle" style="#30">Manufacturing</td>
+<td rowspan="3" valign="middle" style="#30">United Kingdom</td>
+<td rowspan="3" valign="middle" style="#31">18</td>
+<td rowspan="3" colspan="2" valign="middle" style="#34">▼ 6.0</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Lattice%20Games%20Pty%20Ltd" target="_blank" title="Open the tickets of this customer" style="#22">Lattice Games Pty Ltd</a></td>
+<td rowspan="3" valign="middle" style="#23">Manufacturing</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">12</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.3</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Lattice%20Labs" target="_blank" title="Open the tickets of this customer" style="#22">Lattice Labs</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">Argentina</td>
+<td rowspan="3" valign="middle" style="#31">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.3</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Lumen%20Cloud" target="_blank" title="Open the tickets of this customer" style="#22">Lumen Cloud</a></td>
+<td rowspan="3" valign="middle" style="#23">Logistics</td>
+<td rowspan="3" valign="middle" style="#23">Singapore</td>
+<td rowspan="3" valign="middle" style="#24">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Lumen%20Health%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Lumen Health Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#30">Financial Services</td>
+<td rowspan="3" valign="middle" style="#30">India</td>
+<td rowspan="3" valign="middle" style="#31">14</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 6.6</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Lumen%20Works%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Lumen Works Inc.</a></td>
+<td rowspan="3" valign="middle" style="#23">Real Estate</td>
+<td rowspan="3" valign="middle" style="#23">United Kingdom</td>
+<td rowspan="3" valign="middle" style="#24">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 5.8</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Maple%20Health" target="_blank" title="Open the tickets of this customer" style="#22">Maple Health</a></td>
+<td rowspan="3" valign="middle" style="#30">Real Estate</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 6.7</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Mesa%20Media%20BV" target="_blank" title="Open the tickets of this customer" style="#22">Mesa Media BV</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 8.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Nimbus%20Foods%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Nimbus Foods Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#30">Professional Services</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">13</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 8.2</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=North%20Home" target="_blank" title="Open the tickets of this customer" style="#22">North Home</a></td>
+<td rowspan="3" valign="middle" style="#23">Retail &amp; E-commerce</td>
+<td rowspan="3" valign="middle" style="#23">Spain</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=North%20Media%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">North Media S.A.</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">13</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.2</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=North%20Supply%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">North Supply Inc.</a></td>
+<td rowspan="3" valign="middle" style="#23">Manufacturing</td>
+<td rowspan="3" valign="middle" style="#23">France</td>
+<td rowspan="3" valign="middle" style="#24">9</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.6</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Nova%20Mobility" target="_blank" title="Open the tickets of this customer" style="#22">Nova Mobility</a></td>
+<td rowspan="3" valign="middle" style="#30">Marketing &amp; Advertising</td>
+<td rowspan="3" valign="middle" style="#30">Netherlands</td>
+<td rowspan="3" valign="middle" style="#31">9</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.8</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Nova%20Robotics" target="_blank" title="Open the tickets of this customer" style="#22">Nova Robotics</a></td>
+<td rowspan="3" valign="middle" style="#23">Professional Services</td>
+<td rowspan="3" valign="middle" style="#23">Ireland</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.8</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Onyx%20Labs%20LLC" target="_blank" title="Open the tickets of this customer" style="#22">Onyx Labs LLC</a></td>
+<td rowspan="3" valign="middle" style="#30">Financial Services</td>
+<td rowspan="3" valign="middle" style="#30">France</td>
+<td rowspan="3" valign="middle" style="#31">9</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.8</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Onyx%20Software" target="_blank" title="Open the tickets of this customer" style="#22">Onyx Software</a></td>
+<td rowspan="3" valign="middle" style="#23">Healthcare</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Orbit%20Apparel%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Orbit Apparel Co.</a></td>
+<td rowspan="3" valign="middle" style="#30">Professional Services</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">13</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 6.8</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Pine%20Media%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Pine Media Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">9</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.9</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Pioneer%20Security%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Pioneer Security Co.</a></td>
+<td rowspan="3" valign="middle" style="#30">Professional Services</td>
+<td rowspan="3" valign="middle" style="#30">United Kingdom</td>
+<td rowspan="3" valign="middle" style="#31">15</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.2</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Polar%20Home%20GmbH" target="_blank" title="Open the tickets of this customer" style="#22">Polar Home GmbH</a></td>
+<td rowspan="3" valign="middle" style="#23">Education</td>
+<td rowspan="3" valign="middle" style="#23">United Kingdom</td>
+<td rowspan="3" valign="middle" style="#24">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.4</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Prism%20Digital%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">Prism Digital S.A.</a></td>
+<td rowspan="3" valign="middle" style="#30">Media &amp; Entertainment</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.4</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Prism%20Travel%20Pty%20Ltd" target="_blank" title="Open the tickets of this customer" style="#22">Prism Travel Pty Ltd</a></td>
+<td rowspan="3" valign="middle" style="#23">Manufacturing</td>
+<td rowspan="3" valign="middle" style="#23">Canada</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.4</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Quantum%20Capital" target="_blank" title="Open the tickets of this customer" style="#22">Quantum Capital</a></td>
+<td rowspan="3" valign="middle" style="#30">Professional Services</td>
+<td rowspan="3" valign="middle" style="#30">Australia</td>
+<td rowspan="3" valign="middle" style="#31">11</td>
+<td rowspan="3" colspan="2" valign="middle" style="#34">▼ 5.5</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Quantum%20Design%20Pty%20Ltd" target="_blank" title="Open the tickets of this customer" style="#22">Quantum Design Pty Ltd</a></td>
+<td rowspan="3" valign="middle" style="#23">Manufacturing</td>
+<td rowspan="3" valign="middle" style="#23">Ireland</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.2</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Quantum%20Foods%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Quantum Foods Inc.</a></td>
+<td rowspan="3" valign="middle" style="#30">Retail &amp; E-commerce</td>
+<td rowspan="3" valign="middle" style="#30">United Kingdom</td>
+<td rowspan="3" valign="middle" style="#31">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.0</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Quantum%20Group" target="_blank" title="Open the tickets of this customer" style="#22">Quantum Group</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">14</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.3</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Quantum%20Software%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Quantum Software Co.</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">15</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.1</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Quill%20Academy%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Quill Academy Inc.</a></td>
+<td rowspan="3" valign="middle" style="#23">Professional Services</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.8</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Quill%20Energy%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Quill Energy Inc.</a></td>
+<td rowspan="3" valign="middle" style="#30">Nonprofit</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.5</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Quill%20Foods%20BV" target="_blank" title="Open the tickets of this customer" style="#22">Quill Foods BV</a></td>
+<td rowspan="3" valign="middle" style="#23">Logistics</td>
+<td rowspan="3" valign="middle" style="#23">Australia</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.4</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Raven%20Bio%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Raven Bio Inc.</a></td>
+<td rowspan="3" valign="middle" style="#30">Education</td>
+<td rowspan="3" valign="middle" style="#30">Spain</td>
+<td rowspan="3" valign="middle" style="#31">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 8.0</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Raven%20Mobility%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Raven Mobility Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 9.1</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Red%20Clinics%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Red Clinics Co.</a></td>
+<td rowspan="3" valign="middle" style="#30">Professional Services</td>
+<td rowspan="3" valign="middle" style="#30">Singapore</td>
+<td rowspan="3" valign="middle" style="#31">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#34">▼ 6.5</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Red%20Games%20Pty%20Ltd" target="_blank" title="Open the tickets of this customer" style="#22">Red Games Pty Ltd</a></td>
+<td rowspan="3" valign="middle" style="#23">Healthcare</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.7</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Red%20Labs%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Red Labs Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#30">Retail &amp; E-commerce</td>
+<td rowspan="3" valign="middle" style="#30">Canada</td>
+<td rowspan="3" valign="middle" style="#31">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#34">▼ 5.8</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Red%20Mobility" target="_blank" title="Open the tickets of this customer" style="#22">Red Mobility</a></td>
+<td rowspan="3" valign="middle" style="#23">Retail &amp; E-commerce</td>
+<td rowspan="3" valign="middle" style="#23">United Kingdom</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.4</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Red%20Partners%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">Red Partners S.A.</a></td>
+<td rowspan="3" valign="middle" style="#30">Government</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 8.8</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=River%20Robotics%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">River Robotics Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#23">Nonprofit</td>
+<td rowspan="3" valign="middle" style="#23">Israel</td>
+<td rowspan="3" valign="middle" style="#24">17</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 8.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Sierra%20Group%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">Sierra Group S.A.</a></td>
+<td rowspan="3" valign="middle" style="#30">Professional Services</td>
+<td rowspan="3" valign="middle" style="#30">United Kingdom</td>
+<td rowspan="3" valign="middle" style="#31">9</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.3</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Silver%20AI" target="_blank" title="Open the tickets of this customer" style="#22">Silver AI</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">13</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 6.7</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Silver%20Analytics%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Silver Analytics Inc.</a></td>
+<td rowspan="3" valign="middle" style="#30">Healthcare</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 8.7</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Silver%20Capital%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Silver Capital Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#23">Professional Services</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Silver%20Retail%20GmbH" target="_blank" title="Open the tickets of this customer" style="#22">Silver Retail GmbH</a></td>
+<td rowspan="3" valign="middle" style="#30">Healthcare</td>
+<td rowspan="3" valign="middle" style="#30">Argentina</td>
+<td rowspan="3" valign="middle" style="#31">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.5</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Sol%20Health%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Sol Health Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.1</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Sol%20Home%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Sol Home Co.</a></td>
+<td rowspan="3" valign="middle" style="#30">Marketing &amp; Advertising</td>
+<td rowspan="3" valign="middle" style="#30">Japan</td>
+<td rowspan="3" valign="middle" style="#31">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 8.5</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Summit%20Analytics%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Summit Analytics Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#23">Financial Services</td>
+<td rowspan="3" valign="middle" style="#23">Canada</td>
+<td rowspan="3" valign="middle" style="#24">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.8</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Summit%20Clinics%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">Summit Clinics S.A.</a></td>
+<td rowspan="3" valign="middle" style="#30">Media &amp; Entertainment</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">12</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 8.4</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Summit%20Learning%20GmbH" target="_blank" title="Open the tickets of this customer" style="#22">Summit Learning GmbH</a></td>
+<td rowspan="3" valign="middle" style="#23">Education</td>
+<td rowspan="3" valign="middle" style="#23">Singapore</td>
+<td rowspan="3" valign="middle" style="#24">14</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.9</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Swift%20Academy%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Swift Academy Co.</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.0</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Swift%20Mobility" target="_blank" title="Open the tickets of this customer" style="#22">Swift Mobility</a></td>
+<td rowspan="3" valign="middle" style="#23">Financial Services</td>
+<td rowspan="3" valign="middle" style="#23">Italy</td>
+<td rowspan="3" valign="middle" style="#24">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.8</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Tidal%20Academy%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Tidal Academy Co.</a></td>
+<td rowspan="3" valign="middle" style="#30">Professional Services</td>
+<td rowspan="3" valign="middle" style="#30">India</td>
+<td rowspan="3" valign="middle" style="#31">7</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.9</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Tidal%20Security%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">Tidal Security S.A.</a></td>
+<td rowspan="3" valign="middle" style="#23">Financial Services</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">9</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 6.4</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Tidal%20Systems%20Pty%20Ltd" target="_blank" title="Open the tickets of this customer" style="#22">Tidal Systems Pty Ltd</a></td>
+<td rowspan="3" valign="middle" style="#30">Professional Services</td>
+<td rowspan="3" valign="middle" style="#30">Netherlands</td>
+<td rowspan="3" valign="middle" style="#31">20</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 7.8</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Tidal%20Works" target="_blank" title="Open the tickets of this customer" style="#22">Tidal Works</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.7</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Umbra%20Consulting%20Ltd." target="_blank" title="Open the tickets of this customer" style="#22">Umbra Consulting Ltd.</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">16</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 8.4</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Umbra%20Security" target="_blank" title="Open the tickets of this customer" style="#22">Umbra Security</a></td>
+<td rowspan="3" valign="middle" style="#23">Retail &amp; E-commerce</td>
+<td rowspan="3" valign="middle" style="#23">United States</td>
+<td rowspan="3" valign="middle" style="#24">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#35">▼ 6.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Vantage%20Data%20Pty%20Ltd" target="_blank" title="Open the tickets of this customer" style="#22">Vantage Data Pty Ltd</a></td>
+<td rowspan="3" valign="middle" style="#30">Healthcare</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 8.5</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Vertex%20Apparel%20Co." target="_blank" title="Open the tickets of this customer" style="#22">Vertex Apparel Co.</a></td>
+<td rowspan="3" valign="middle" style="#23">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#23">France</td>
+<td rowspan="3" valign="middle" style="#24">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.9</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Vertex%20Cloud%20S.A." target="_blank" title="Open the tickets of this customer" style="#22">Vertex Cloud S.A.</a></td>
+<td rowspan="3" valign="middle" style="#30">Retail &amp; E-commerce</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 6.6</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Vertex%20Foods" target="_blank" title="Open the tickets of this customer" style="#22">Vertex Foods</a></td>
+<td rowspan="3" valign="middle" style="#23">Manufacturing</td>
+<td rowspan="3" valign="middle" style="#23">Germany</td>
+<td rowspan="3" valign="middle" style="#24">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#33">▲ 8.4</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Vertex%20Foods%20BV" target="_blank" title="Open the tickets of this customer" style="#22">Vertex Foods BV</a></td>
+<td rowspan="3" valign="middle" style="#30">Media &amp; Entertainment</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">6</td>
+<td rowspan="3" colspan="2" valign="middle" style="#34">▼ 6.3</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Vertex%20Networks%20LLC" target="_blank" title="Open the tickets of this customer" style="#22">Vertex Networks LLC</a></td>
+<td rowspan="3" valign="middle" style="#23">Retail &amp; E-commerce</td>
+<td rowspan="3" valign="middle" style="#23">Colombia</td>
+<td rowspan="3" valign="middle" style="#24">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 7.8</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Willow%20Apparel" target="_blank" title="Open the tickets of this customer" style="#22">Willow Apparel</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">United States</td>
+<td rowspan="3" valign="middle" style="#31">5</td>
+<td rowspan="3" colspan="2" valign="middle" style="#36">► 8.2</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#21"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Willow%20Mobility%20Inc." target="_blank" title="Open the tickets of this customer" style="#22">Willow Mobility Inc.</a></td>
+<td rowspan="3" valign="middle" style="#23">Marketing &amp; Advertising</td>
+<td rowspan="3" valign="middle" style="#23">Canada</td>
+<td rowspan="3" valign="middle" style="#24">8</td>
+<td rowspan="3" colspan="2" valign="middle" style="#25">► 8.0</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#12">&nbsp;</td>
+<td valign="top" style="#23"><img border="0" style="#27" /></td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td rowspan="3" valign="middle" style="#29"><a href="<SERVER>/pentaho/api/repos/:public:Flowboard%20SaaS:Reports:Support%20Tickets.prpt/viewer?Account=Zenith%20Design" target="_blank" title="Open the tickets of this customer" style="#22">Zenith Design</a></td>
+<td rowspan="3" valign="middle" style="#30">Software &amp; Internet</td>
+<td rowspan="3" valign="middle" style="#30">United Kingdom</td>
+<td rowspan="3" valign="middle" style="#31">10</td>
+<td rowspan="3" colspan="2" valign="middle" style="#32">▲ 9.1</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#26">
+<td style="#28">&nbsp;</td>
+<td valign="top" style="#30"><img border="0" style="#27" /></td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#20">
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+<td style="#28">&nbsp;</td>
+</tr>
+<tr style="#37">
+<td colspan="4" valign="top" style="#38"><a href="https://en.wikipedia.org/wiki/Net_promoter_score" style="#22">About the Net Promoter Score</a></td>
+<td style="#12">&nbsp;</td>
+<td style="#12">&nbsp;</td>
+<td colspan="3" valign="top" style="#39">Page 1 of 1</td>
+</tr>
+</table>
+</body>
+</html>
+
+
+--- part image/png
+158 bytes
+--- part image/png
+157 bytes
+--- part image/png
+157 bytes
+--- part image/png
+155 bytes
+--- part image/png
+156 bytes
+--- part image/png
+155 bytes
+--- part image/png
+151 bytes
+--- part image/png
+157 bytes
+--- part image/png
+154 bytes
+--- part image/png
+155 bytes
+--- part image/png
+157 bytes
+--- part image/png
+156 bytes
+--- part image/png
+159 bytes
+--- part image/png
+158 bytes
+--- part image/png
+158 bytes
+--- part image/png
+156 bytes
+--- part image/png
+159 bytes
+--- part image/png
+156 bytes
+--- part image/png
+156 bytes
+--- part image/png
+157 bytes
+--- part image/png
+156 bytes
+--- part image/png
+157 bytes
+--- part image/png
+156 bytes
+--- part image/png
+157 bytes
+--- part image/png
+149 bytes
+--- part image/png
+153 bytes
+--- part image/png
+156 bytes
+--- part image/png
+149 bytes
+--- part image/png
+157 bytes
+--- part image/png
+152 bytes
+--- part image/png
+157 bytes
+--- part image/png
+156 bytes
+--- part image/png
+158 bytes
+--- part image/png
+157 bytes
+--- part image/png
+155 bytes
+--- part image/png
+158 bytes
+--- part image/png
+155 bytes
+--- part image/png
+157 bytes
+--- part image/png
+149 bytes
+--- part image/png
+157 bytes
+--- part image/png
+158 bytes
+--- part image/png
+154 bytes
+--- part image/png
+158 bytes
+--- part image/png
+149 bytes
+--- part image/png
+158 bytes
+--- part image/png
+157 bytes
+--- part image/png
+159 bytes
+--- part image/png
+156 bytes
+--- part image/png
+157 bytes
+--- part image/png
+147 bytes
+--- part image/png
+157 bytes
+--- part image/png
+158 bytes
+--- part image/png
+158 bytes
+--- part image/png
+148 bytes
+--- part image/png
+152 bytes
+--- part image/png
+158 bytes
+--- part image/png
+156 bytes
+--- part image/png
+150 bytes
+--- part image/png
+156 bytes
+--- part image/png
+156 bytes
+--- part image/png
+155 bytes
+--- part image/png
+157 bytes
+--- part image/png
+157 bytes
+--- part image/png
+158 bytes
+--- part image/png
+156 bytes
+--- part image/png
+157 bytes
+--- part image/png
+149 bytes
+--- part image/png
+152 bytes
+--- part image/png
+157 bytes
+--- part image/png
+155 bytes
+--- part image/png
+157 bytes
+--- part image/png
+149 bytes
+--- part image/png
+156 bytes
+--- part image/png
+149 bytes
+--- part image/png
+157 bytes
+--- part image/png
+156 bytes
+--- part image/png
+148 bytes
+--- part image/png
+158 bytes
+--- part image/png
+157 bytes
+--- part image/png
+153 bytes
+--- part image/png
+156 bytes
+--- part image/png
+158 bytes
+--- part image/png
+157 bytes
+--- part image/png
+157 bytes
+--- part image/png
+156 bytes
+--- part image/png
+152 bytes
+--- part image/png
+150 bytes
+--- part image/png
+159 bytes
+--- part image/png
+156 bytes
+--- part image/png
+149 bytes
+--- part image/png
+155 bytes
+--- part image/png
+157 bytes
+--- part image/png
+157 bytes
+--- part image/png
+157 bytes
+--- part image/png
+160 bytes
+--- part image/png
+156 bytes
+--- part image/png
+149 bytes
+--- part image/png
+160 bytes
+--- part image/png
+157 bytes
+--- part image/png
+156 bytes
+--- part image/png
+157 bytes
+--- part image/png
+159 bytes
+--- part image/png
+155 bytes
+--- part image/png
+156 bytes
+--- part image/png
+156 bytes
+--- part image/png
+158 bytes
+--- part image/png
+150 bytes
+--- part image/png
+157 bytes
+--- part image/png
+156 bytes
+--- part image/png
+154 bytes
+--- part image/png
+156 bytes
+--- part image/png
+150 bytes
+--- part image/png
+156 bytes
+--- part image/png
+158 bytes
+--- part image/png
+156 bytes
+--- part image/png
+156 bytes
+--- part image/png
+156 bytes
+--- part image/png
+158 bytes
+--- part image/png
+157 bytes
+--- part image/png
+158 bytes
+--- part image/png
+149 bytes
+--- part image/png
+152 bytes
+--- part image/png
+149 bytes
+--- part image/png
+157 bytes

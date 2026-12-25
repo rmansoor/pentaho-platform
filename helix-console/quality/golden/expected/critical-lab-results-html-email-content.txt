@@ -1,0 +1,2515 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 468pt
+#2 width: 66pt
+#3 width: 6pt
+#4 height: 46pt
+#5 color: #1a1d3a; font-size: 16pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#6 font-size: 1pt
+#7 height: 12pt
+#8 color: #1a1d3a; padding-top: 1pt; padding-bottom: 1pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #1a1d3a
+#9 color: #1a1d3a; padding-top: 1pt; padding-bottom: 1pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt solid #1a1d3a
+#10 height: 11pt
+#11 color: #2f3ab2; padding-top: 2pt; padding-bottom: 2pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#12 height: 16pt
+#13 color: #1a1d3a; padding-top: 1pt; padding-bottom: 1pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt dotted #dde2ea
+#14 color: #1a1d3a; padding-top: 1pt; padding-bottom: 1pt; padding-left: 4pt; padding-right: 4pt; font-size: 7pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; border-bottom: 1pt dotted #dde2ea
+#15 height: 9pt
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<col style="#3" />
+<tr style="#4">
+<td colspan="7" valign="top" style="#5">Critical Lab Results</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#7">
+<td valign="top" style="#8">Result Date</td>
+<td valign="top" style="#8">MRN</td>
+<td valign="top" style="#8">Test</td>
+<td valign="top" style="#9">Value</td>
+<td valign="top" style="#8">Unit</td>
+<td valign="top" style="#9">Ref Low</td>
+<td colspan="2" valign="top" style="#9">Ref High</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Back Bay Clinic</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 16, 2024</td>
+<td valign="top" style="#13">MRN10082042</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 10, 2024</td>
+<td valign="top" style="#13">MRN10010146</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">7.98</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Bayou Medical Center</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 17, 2026</td>
+<td valign="top" style="#13">MRN10012654</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 29, 2026</td>
+<td valign="top" style="#13">MRN10065664</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.74</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 29, 2026</td>
+<td valign="top" style="#13">MRN10026372</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">9.36</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 24, 2026</td>
+<td valign="top" style="#13">MRN10053580</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 17, 2026</td>
+<td valign="top" style="#13">MRN10096862</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">425.48</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 8, 2024</td>
+<td valign="top" style="#13">MRN10036404</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">521.26</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 10, 2024</td>
+<td valign="top" style="#13">MRN10042940</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">664.72</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jun 7, 2024</td>
+<td valign="top" style="#13">MRN10088730</td>
+<td valign="top" style="#13">Creatinine</td>
+<td valign="top" style="#14">9.53</td>
+<td valign="top" style="#13">mg/dL</td>
+<td valign="top" style="#14">$0.60</td>
+<td colspan="2" valign="top" style="#14">$1.30</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 1, 2024</td>
+<td valign="top" style="#13">MRN10094050</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jan 9, 2024</td>
+<td valign="top" style="#13">MRN10004066</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,188.73</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 10, 2023</td>
+<td valign="top" style="#13">MRN10019076</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">9.48</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 4, 2023</td>
+<td valign="top" style="#13">MRN10101612</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">884.77</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Apr 28, 2023</td>
+<td valign="top" style="#13">MRN10016378</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.77</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 5, 2023</td>
+<td valign="top" style="#13">MRN10062092</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">540.96</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 4, 2023</td>
+<td valign="top" style="#13">MRN10062092</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">503.39</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 25, 2023</td>
+<td valign="top" style="#13">MRN10062092</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,364.61</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Dec 15, 2022</td>
+<td valign="top" style="#13">MRN10041382</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.86</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 24, 2022</td>
+<td valign="top" style="#13">MRN10001216</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">751.00</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Biscayne Hospital</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Oct 26, 2026</td>
+<td valign="top" style="#13">MRN10088160</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.11</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 22, 2026</td>
+<td valign="top" style="#13">MRN10092834</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 5, 2025</td>
+<td valign="top" style="#13">MRN10031502</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 1, 2025</td>
+<td valign="top" style="#13">MRN10031502</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 22, 2025</td>
+<td valign="top" style="#13">MRN10024016</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">308.22</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 5, 2024</td>
+<td valign="top" style="#13">MRN10042636</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">9.15</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Oct 17, 2024</td>
+<td valign="top" style="#13">MRN10021622</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.17</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 18, 2024</td>
+<td valign="top" style="#13">MRN10025574</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">979.15</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jul 22, 2024</td>
+<td valign="top" style="#13">MRN10102106</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.51</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 20, 2024</td>
+<td valign="top" style="#13">MRN10019950</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">644.33</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 17, 2024</td>
+<td valign="top" style="#13">MRN10019950</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">878.21</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">May 13, 2024</td>
+<td valign="top" style="#13">MRN10028120</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.59</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 19, 2023</td>
+<td valign="top" style="#13">MRN10082954</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">658.99</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 19, 2023</td>
+<td valign="top" style="#13">MRN10082954</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,399.13</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 5, 2023</td>
+<td valign="top" style="#13">MRN10044498</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">7.04</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jan 6, 2023</td>
+<td valign="top" style="#13">MRN10043358</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">563.66</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 25, 2022</td>
+<td valign="top" style="#13">MRN10024206</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,563.85</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 23, 2022</td>
+<td valign="top" style="#13">MRN10086260</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">799.36</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 20, 2022</td>
+<td valign="top" style="#13">MRN10086260</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">961.12</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 3, 2022</td>
+<td valign="top" style="#13">MRN10038114</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">7.18</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Cumberland Hospital</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Aug 8, 2026</td>
+<td valign="top" style="#13">MRN10020634</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">562.33</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jun 15, 2026</td>
+<td valign="top" style="#13">MRN10110314</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.91</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 9, 2026</td>
+<td valign="top" style="#13">MRN10099940</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,484.55</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Feb 1, 2024</td>
+<td valign="top" style="#13">MRN10070756</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">7.55</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Cuyahoga Hospital</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 10, 2026</td>
+<td valign="top" style="#13">MRN10051642</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">520.10</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 12, 2025</td>
+<td valign="top" style="#13">MRN10070832</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">615.86</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">May 8, 2025</td>
+<td valign="top" style="#13">MRN10042408</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.77</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 1, 2025</td>
+<td valign="top" style="#13">MRN10093670</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">528.46</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jun 21, 2024</td>
+<td valign="top" style="#13">MRN10005928</td>
+<td valign="top" style="#13">NT-proBNP</td>
+<td valign="top" style="#14">20,112.49</td>
+<td valign="top" style="#13">pg/mL</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$300.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 16, 2024</td>
+<td valign="top" style="#13">MRN10043814</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">2,208.92</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 30, 2024</td>
+<td valign="top" style="#13">MRN10043814</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">620.40</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 28, 2024</td>
+<td valign="top" style="#13">MRN10043814</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">517.18</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 11, 2024</td>
+<td valign="top" style="#13">MRN10011324</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.06</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 24, 2023</td>
+<td valign="top" style="#13">MRN10062320</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.84</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 24, 2023</td>
+<td valign="top" style="#13">MRN10011324</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">599.53</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 22, 2023</td>
+<td valign="top" style="#13">MRN10011324</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">503.71</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 30, 2023</td>
+<td valign="top" style="#13">MRN10011324</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">983.60</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 30, 2023</td>
+<td valign="top" style="#13">MRN10011324</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">2,045.93</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 7, 2023</td>
+<td valign="top" style="#13">MRN10021926</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">585.54</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Sep 4, 2022</td>
+<td valign="top" style="#13">MRN10045334</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.81</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 31, 2022</td>
+<td valign="top" style="#13">MRN10045334</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.34</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Front Range Hospital</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 19, 2026</td>
+<td valign="top" style="#13">MRN10048450</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">11.00</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 14, 2026</td>
+<td valign="top" style="#13">MRN10002470</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,342.41</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 11, 2025</td>
+<td valign="top" style="#13">MRN10055822</td>
+<td valign="top" style="#13">Creatinine</td>
+<td valign="top" style="#14">9.78</td>
+<td valign="top" style="#13">mg/dL</td>
+<td valign="top" style="#14">$0.60</td>
+<td colspan="2" valign="top" style="#14">$1.30</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 14, 2025</td>
+<td valign="top" style="#13">MRN10072998</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.02</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 17, 2024</td>
+<td valign="top" style="#13">MRN10089072</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">671.95</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 3, 2024</td>
+<td valign="top" style="#13">MRN10071744</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">8.56</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 22, 2024</td>
+<td valign="top" style="#13">MRN10043434</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">525.54</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 22, 2024</td>
+<td valign="top" style="#13">MRN10043434</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">632.40</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 22, 2024</td>
+<td valign="top" style="#13">MRN10043434</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">931.18</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 28, 2024</td>
+<td valign="top" style="#13">MRN10063878</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">310.83</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Dec 31, 2023</td>
+<td valign="top" style="#13">MRN10048754</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.14</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 25, 2023</td>
+<td valign="top" style="#13">MRN10068400</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">7.03</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 3, 2023</td>
+<td valign="top" style="#13">MRN10092948</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.21</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jul 30, 2023</td>
+<td valign="top" style="#13">MRN10092948</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.13</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 14, 2023</td>
+<td valign="top" style="#13">MRN10025194</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">7.32</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 4, 2022</td>
+<td valign="top" style="#13">MRN10076988</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">742.06</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 3, 2022</td>
+<td valign="top" style="#13">MRN10037924</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">837.08</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 2, 2022</td>
+<td valign="top" style="#13">MRN10037924</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">591.51</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Feb 19, 2022</td>
+<td valign="top" style="#13">MRN10016226</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.46</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Gateway Urgent Care</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jul 12, 2025</td>
+<td valign="top" style="#13">MRN10066880</td>
+<td valign="top" style="#13">Creatinine</td>
+<td valign="top" style="#14">8.04</td>
+<td valign="top" style="#13">mg/dL</td>
+<td valign="top" style="#14">$0.60</td>
+<td colspan="2" valign="top" style="#14">$1.30</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 21, 2025</td>
+<td valign="top" style="#13">MRN10086944</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">8.79</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Harbor Medical Center</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 7, 2026</td>
+<td valign="top" style="#13">MRN10048070</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">727.94</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 7, 2026</td>
+<td valign="top" style="#13">MRN10048070</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">815.12</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 2, 2026</td>
+<td valign="top" style="#13">MRN10021774</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">May 20, 2026</td>
+<td valign="top" style="#13">MRN10065246</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.59</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 5, 2026</td>
+<td valign="top" style="#13">MRN10015276</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">352.02</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 3, 2026</td>
+<td valign="top" style="#13">MRN10050958</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,826.77</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 1, 2026</td>
+<td valign="top" style="#13">MRN10050958</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,142.80</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Nov 24, 2025</td>
+<td valign="top" style="#13">MRN10001900</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.60</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jun 17, 2025</td>
+<td valign="top" style="#13">MRN10111378</td>
+<td valign="top" style="#13">Creatinine</td>
+<td valign="top" style="#14">8.44</td>
+<td valign="top" style="#13">mg/dL</td>
+<td valign="top" style="#14">$0.60</td>
+<td colspan="2" valign="top" style="#14">$1.30</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jan 23, 2025</td>
+<td valign="top" style="#13">MRN10032794</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.90</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jan 23, 2025</td>
+<td valign="top" style="#13">MRN10093594</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">846.10</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jan 22, 2025</td>
+<td valign="top" style="#13">MRN10093594</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,626.33</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Dec 25, 2024</td>
+<td valign="top" style="#13">MRN10016568</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">6.56</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 30, 2024</td>
+<td valign="top" style="#13">MRN10050958</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">569.81</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 30, 2024</td>
+<td valign="top" style="#13">MRN10010146</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.75</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 5, 2023</td>
+<td valign="top" style="#13">MRN10006042</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,277.09</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 4, 2023</td>
+<td valign="top" style="#13">MRN10006042</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,423.55</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 27, 2023</td>
+<td valign="top" style="#13">MRN10072048</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">324.02</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Nov 12, 2022</td>
+<td valign="top" style="#13">MRN10070110</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.74</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Hill Country Hospital</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Oct 29, 2026</td>
+<td valign="top" style="#13">MRN10104994</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.48</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Sep 11, 2026</td>
+<td valign="top" style="#13">MRN10059470</td>
+<td valign="top" style="#13">NT-proBNP</td>
+<td valign="top" style="#14">20,406.70</td>
+<td valign="top" style="#13">pg/mL</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$300.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jan 12, 2026</td>
+<td valign="top" style="#13">MRN10080104</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 19, 2025</td>
+<td valign="top" style="#13">MRN10064866</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">8.71</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 9, 2024</td>
+<td valign="top" style="#13">MRN10059470</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">9.91</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Nov 16, 2024</td>
+<td valign="top" style="#13">MRN10050084</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.74</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 1, 2024</td>
+<td valign="top" style="#13">MRN10050084</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">733.74</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Sep 12, 2024</td>
+<td valign="top" style="#13">MRN10021432</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.54</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jun 29, 2024</td>
+<td valign="top" style="#13">MRN10077406</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.04</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jun 24, 2024</td>
+<td valign="top" style="#13">MRN10077406</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.92</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 23, 2024</td>
+<td valign="top" style="#13">MRN10074214</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">625.87</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Oct 10, 2023</td>
+<td valign="top" style="#13">MRN10071516</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">7.97</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 8, 2023</td>
+<td valign="top" style="#13">MRN10006156</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.03</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 23, 2023</td>
+<td valign="top" style="#13">MRN10019532</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">683.09</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 11, 2022</td>
+<td valign="top" style="#13">MRN10078622</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">532.73</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Hudson Valley Hospital</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 2, 2026</td>
+<td valign="top" style="#13">MRN10096292</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">576.99</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Aug 3, 2026</td>
+<td valign="top" style="#13">MRN10069882</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">7.30</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 1, 2026</td>
+<td valign="top" style="#13">MRN10019380</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,246.04</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Feb 1, 2026</td>
+<td valign="top" style="#13">MRN10036556</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.69</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 14, 2025</td>
+<td valign="top" style="#13">MRN10029868</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,168.62</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 27, 2025</td>
+<td valign="top" style="#13">MRN10029868</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">982.56</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 9, 2025</td>
+<td valign="top" style="#13">MRN10026448</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,163.65</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 7, 2025</td>
+<td valign="top" style="#13">MRN10007752</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.74</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 27, 2024</td>
+<td valign="top" style="#13">MRN10020064</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">2,859.88</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 25, 2024</td>
+<td valign="top" style="#13">MRN10020064</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">846.21</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 5, 2024</td>
+<td valign="top" style="#13">MRN10092606</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">705.77</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 2, 2024</td>
+<td valign="top" style="#13">MRN10084208</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">9.22</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 30, 2023</td>
+<td valign="top" style="#13">MRN10002090</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">620.37</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 30, 2023</td>
+<td valign="top" style="#13">MRN10002090</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">805.46</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jun 3, 2023</td>
+<td valign="top" style="#13">MRN10051718</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.33</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 22, 2022</td>
+<td valign="top" style="#13">MRN10087096</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.85</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jan 28, 2022</td>
+<td valign="top" style="#13">MRN10007562</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">501.46</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Lakeshore Hospital</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Nov 11, 2026</td>
+<td valign="top" style="#13">MRN10092378</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.09</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 2, 2026</td>
+<td valign="top" style="#13">MRN10032148</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,516.74</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 30, 2026</td>
+<td valign="top" style="#13">MRN10032148</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,449.26</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 19, 2026</td>
+<td valign="top" style="#13">MRN10003078</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">2,674.10</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 19, 2026</td>
+<td valign="top" style="#13">MRN10089034</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.77</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 16, 2026</td>
+<td valign="top" style="#13">MRN10089034</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.91</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Feb 1, 2026</td>
+<td valign="top" style="#13">MRN10033212</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">6.44</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jan 31, 2026</td>
+<td valign="top" style="#13">MRN10033212</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.25</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 8, 2025</td>
+<td valign="top" style="#13">MRN10096900</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">305.05</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Sep 1, 2025</td>
+<td valign="top" style="#13">MRN10030932</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.80</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">May 21, 2025</td>
+<td valign="top" style="#13">MRN10057228</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">7.60</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">May 18, 2025</td>
+<td valign="top" style="#13">MRN10057228</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.36</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 10, 2025</td>
+<td valign="top" style="#13">MRN10095532</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,722.59</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 20, 2025</td>
+<td valign="top" style="#13">MRN10113468</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">847.14</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 14, 2025</td>
+<td valign="top" style="#13">MRN10113772</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">702.91</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 12, 2025</td>
+<td valign="top" style="#13">MRN10019798</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,281.84</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 12, 2025</td>
+<td valign="top" style="#13">MRN10113772</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">703.81</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 10, 2025</td>
+<td valign="top" style="#13">MRN10019798</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,227.06</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 8, 2024</td>
+<td valign="top" style="#13">MRN10105488</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">4,431.55</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jul 3, 2024</td>
+<td valign="top" style="#13">MRN10091352</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">6.27</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 22, 2024</td>
+<td valign="top" style="#13">MRN10108262</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,111.68</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jun 16, 2024</td>
+<td valign="top" style="#13">MRN10013262</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.73</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 29, 2024</td>
+<td valign="top" style="#13">MRN10004142</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">859.50</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 29, 2024</td>
+<td valign="top" style="#13">MRN10004142</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">2,143.73</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 29, 2023</td>
+<td valign="top" style="#13">MRN10055214</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">9.08</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Sep 10, 2023</td>
+<td valign="top" style="#13">MRN10062282</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.44</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jul 22, 2023</td>
+<td valign="top" style="#13">MRN10098572</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.14</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 18, 2022</td>
+<td valign="top" style="#13">MRN10009728</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,724.80</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Mission Bay Surgery Center</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 15, 2025</td>
+<td valign="top" style="#13">MRN10112290</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.35</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian North Star Hospital</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Nov 7, 2026</td>
+<td valign="top" style="#13">MRN10079534</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.40</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 4, 2026</td>
+<td valign="top" style="#13">MRN10049058</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">307.33</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 24, 2026</td>
+<td valign="top" style="#13">MRN10097014</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">584.17</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 8, 2026</td>
+<td valign="top" style="#13">MRN10090440</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Feb 27, 2026</td>
+<td valign="top" style="#13">MRN10089034</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">7.01</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 5, 2025</td>
+<td valign="top" style="#13">MRN10068704</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,638.63</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 4, 2025</td>
+<td valign="top" style="#13">MRN10068704</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">586.62</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 18, 2025</td>
+<td valign="top" style="#13">MRN10008626</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.55</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Feb 25, 2025</td>
+<td valign="top" style="#13">MRN10037734</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">10.75</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 15, 2024</td>
+<td valign="top" style="#13">MRN10018354</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,959.22</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jun 6, 2024</td>
+<td valign="top" style="#13">MRN10108984</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.41</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 20, 2022</td>
+<td valign="top" style="#13">MRN10086336</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">732.05</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 18, 2022</td>
+<td valign="top" style="#13">MRN10086336</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,028.36</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 18, 2022</td>
+<td valign="top" style="#13">MRN10086336</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,908.13</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 8, 2022</td>
+<td valign="top" style="#13">MRN10059356</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,702.74</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Pacific Medical Center</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 16, 2026</td>
+<td valign="top" style="#13">MRN10039254</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">566.63</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 14, 2026</td>
+<td valign="top" style="#13">MRN10039254</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">524.12</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Sep 10, 2026</td>
+<td valign="top" style="#13">MRN10037278</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">6.86</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 20, 2026</td>
+<td valign="top" style="#13">MRN10039976</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,120.24</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 14, 2026</td>
+<td valign="top" style="#13">MRN10087134</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">739.57</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 12, 2026</td>
+<td valign="top" style="#13">MRN10087134</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">632.78</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">May 11, 2026</td>
+<td valign="top" style="#13">MRN10059660</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.69</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 21, 2026</td>
+<td valign="top" style="#13">MRN10023674</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">882.32</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 20, 2026</td>
+<td valign="top" style="#13">MRN10023674</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">966.42</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 19, 2026</td>
+<td valign="top" style="#13">MRN10023674</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">519.09</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 18, 2026</td>
+<td valign="top" style="#13">MRN10081206</td>
+<td valign="top" style="#13">Creatinine</td>
+<td valign="top" style="#14">8.28</td>
+<td valign="top" style="#13">mg/dL</td>
+<td valign="top" style="#14">$0.60</td>
+<td colspan="2" valign="top" style="#14">$1.30</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 13, 2026</td>
+<td valign="top" style="#13">MRN10023674</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,240.82</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Feb 14, 2026</td>
+<td valign="top" style="#13">MRN10100130</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,593.50</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Aug 28, 2025</td>
+<td valign="top" style="#13">MRN10039026</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">750.21</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Aug 13, 2025</td>
+<td valign="top" style="#13">MRN10095266</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">887.65</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Apr 20, 2025</td>
+<td valign="top" style="#13">MRN10062206</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">6.06</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Apr 12, 2025</td>
+<td valign="top" style="#13">MRN10021850</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.80</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 17, 2024</td>
+<td valign="top" style="#13">MRN10073758</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">7.05</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Feb 11, 2024</td>
+<td valign="top" style="#13">MRN10064524</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.68</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 7, 2022</td>
+<td valign="top" style="#13">MRN10039026</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">726.35</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Peachtree Hospital</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 20, 2026</td>
+<td valign="top" style="#13">MRN10092340</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">617.45</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 18, 2026</td>
+<td valign="top" style="#13">MRN10092340</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">518.27</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Sep 29, 2026</td>
+<td valign="top" style="#13">MRN10032262</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">10.16</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 6, 2026</td>
+<td valign="top" style="#13">MRN10017936</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.03</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 9, 2026</td>
+<td valign="top" style="#13">MRN10006802</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.15</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 30, 2024</td>
+<td valign="top" style="#13">MRN10032262</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">9.76</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 6, 2024</td>
+<td valign="top" style="#13">MRN10081320</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">695.74</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 6, 2024</td>
+<td valign="top" style="#13">MRN10081320</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">874.23</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 16, 2024</td>
+<td valign="top" style="#13">MRN10012426</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">7.55</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 8, 2024</td>
+<td valign="top" style="#13">MRN10057570</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">562.03</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 19, 2024</td>
+<td valign="top" style="#13">MRN10097812</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">9.90</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 11, 2023</td>
+<td valign="top" style="#13">MRN10028576</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">692.57</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 22, 2022</td>
+<td valign="top" style="#13">MRN10101270</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">2,548.28</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 22, 2022</td>
+<td valign="top" style="#13">MRN10082270</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">318.14</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 10, 2022</td>
+<td valign="top" style="#13">MRN10112556</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">7.89</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Piedmont Urgent Care</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jul 25, 2026</td>
+<td valign="top" style="#13">MRN10074290</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,192.81</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 10, 2025</td>
+<td valign="top" style="#13">MRN10039292</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">8.48</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Nov 12, 2022</td>
+<td valign="top" style="#13">MRN10110314</td>
+<td valign="top" style="#13">Hemoglobin</td>
+<td valign="top" style="#14">6.75</td>
+<td valign="top" style="#13">g/dL</td>
+<td valign="top" style="#14">$12.00</td>
+<td colspan="2" valign="top" style="#14">$17.50</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Nov 12, 2022</td>
+<td valign="top" style="#13">MRN10110314</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,038.82</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Puget Sound Hospital</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Sep 24, 2026</td>
+<td valign="top" style="#13">MRN10110732</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.42</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Sep 6, 2026</td>
+<td valign="top" style="#13">MRN10101688</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">6.57</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 24, 2026</td>
+<td valign="top" style="#13">MRN10048450</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">6.12</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 7, 2026</td>
+<td valign="top" style="#13">MRN10059698</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.66</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Aug 7, 2026</td>
+<td valign="top" style="#13">MRN10059698</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,749.79</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 17, 2026</td>
+<td valign="top" style="#13">MRN10010716</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">7.26</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 17, 2026</td>
+<td valign="top" style="#13">MRN10073454</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.42</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 24, 2025</td>
+<td valign="top" style="#13">MRN10101688</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">8.47</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Nov 28, 2025</td>
+<td valign="top" style="#13">MRN10023750</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.21</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Nov 18, 2025</td>
+<td valign="top" style="#13">MRN10071972</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.15</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 10, 2025</td>
+<td valign="top" style="#13">MRN10089528</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Aug 4, 2025</td>
+<td valign="top" style="#13">MRN10022762</td>
+<td valign="top" style="#13">eGFR</td>
+<td valign="top" style="#14">13.96</td>
+<td valign="top" style="#13">mL/min/1.73m2</td>
+<td valign="top" style="#14">$60.00</td>
+<td colspan="2" valign="top" style="#14">$130.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 6, 2024</td>
+<td valign="top" style="#13">MRN10043738</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">664.14</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 26, 2024</td>
+<td valign="top" style="#13">MRN10052022</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.14</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 20, 2024</td>
+<td valign="top" style="#13">MRN10080142</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.46</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 11, 2024</td>
+<td valign="top" style="#13">MRN10064182</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">584.63</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 11, 2024</td>
+<td valign="top" style="#13">MRN10064182</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">675.13</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 10, 2024</td>
+<td valign="top" style="#13">MRN10064182</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">526.27</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 22, 2023</td>
+<td valign="top" style="#13">MRN10020710</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">971.35</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 21, 2023</td>
+<td valign="top" style="#13">MRN10020710</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">634.13</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Sep 25, 2023</td>
+<td valign="top" style="#13">MRN10022686</td>
+<td valign="top" style="#13">White blood cell count</td>
+<td valign="top" style="#14">32.06</td>
+<td valign="top" style="#13">10^3/uL</td>
+<td valign="top" style="#14">$4.00</td>
+<td colspan="2" valign="top" style="#14">$11.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 8, 2022</td>
+<td valign="top" style="#13">MRN10012312</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">660.86</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 6, 2022</td>
+<td valign="top" style="#13">MRN10012312</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">541.54</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Apr 7, 2022</td>
+<td valign="top" style="#13">MRN10087438</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.47</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 21, 2022</td>
+<td valign="top" style="#13">MRN10030666</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.74</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Mar 18, 2022</td>
+<td valign="top" style="#13">MRN10030666</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">4.24</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Schuylkill Hospital</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jul 15, 2026</td>
+<td valign="top" style="#13">MRN10083714</td>
+<td valign="top" style="#13">Potassium</td>
+<td valign="top" style="#14">2.75</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$3.50</td>
+<td colspan="2" valign="top" style="#14">$5.10</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 8, 2026</td>
+<td valign="top" style="#13">MRN10064068</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">795.30</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 7, 2026</td>
+<td valign="top" style="#13">MRN10064068</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">628.10</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jan 6, 2026</td>
+<td valign="top" style="#13">MRN10008854</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,526.44</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jan 4, 2026</td>
+<td valign="top" style="#13">MRN10008854</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,476.93</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Oct 5, 2025</td>
+<td valign="top" style="#13">MRN10071668</td>
+<td valign="top" style="#13">NT-proBNP</td>
+<td valign="top" style="#14">19,812.56</td>
+<td valign="top" style="#13">pg/mL</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$300.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jun 25, 2025</td>
+<td valign="top" style="#13">MRN10082916</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">1,057.60</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">May 9, 2025</td>
+<td valign="top" style="#13">MRN10062776</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">5.76</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 7, 2025</td>
+<td valign="top" style="#13">MRN10004940</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">671.86</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 31, 2023</td>
+<td valign="top" style="#13">MRN10008094</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">9.18</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Sep 28, 2022</td>
+<td valign="top" style="#13">MRN10082916</td>
+<td valign="top" style="#13">Lactate</td>
+<td valign="top" style="#14">6.23</td>
+<td valign="top" style="#13">mmol/L</td>
+<td valign="top" style="#14">$0.50</td>
+<td colspan="2" valign="top" style="#14">$2.00</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Apr 12, 2022</td>
+<td valign="top" style="#13">MRN10075582</td>
+<td valign="top" style="#13">Creatinine</td>
+<td valign="top" style="#14">9.01</td>
+<td valign="top" style="#13">mg/dL</td>
+<td valign="top" style="#14">$0.60</td>
+<td colspan="2" valign="top" style="#14">$1.30</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Scioto Clinic</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#13">Jan 26, 2025</td>
+<td valign="top" style="#13">MRN10079534</td>
+<td valign="top" style="#13">eGFR</td>
+<td valign="top" style="#14">8.00</td>
+<td valign="top" style="#13">mL/min/1.73m2</td>
+<td valign="top" style="#14">$60.00</td>
+<td colspan="2" valign="top" style="#14">$130.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Apr 28, 2022</td>
+<td valign="top" style="#13">MRN10097774</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Mar 10, 2022</td>
+<td valign="top" style="#13">MRN10052288</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">7.73</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Three Rivers Urgent Care</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jan 4, 2026</td>
+<td valign="top" style="#13">MRN10042902</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Oct 26, 2025</td>
+<td valign="top" style="#13">MRN10082574</td>
+<td valign="top" style="#13">Troponin I, high sensitivity</td>
+<td valign="top" style="#14">579.22</td>
+<td valign="top" style="#13">ng/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$34.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 25, 2024</td>
+<td valign="top" style="#13">MRN10010298</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 6, 2022</td>
+<td valign="top" style="#13">MRN10026030</td>
+<td valign="top" style="#13">C-reactive protein</td>
+<td valign="top" style="#14">310.82</td>
+<td valign="top" style="#13">mg/L</td>
+<td valign="top" style="#14">$0.00</td>
+<td colspan="2" valign="top" style="#14">$10.00</td>
+</tr>
+<tr style="#10">
+<td colspan="7" valign="top" style="#11">Facility: Meridian Trinity Clinic</td>
+<td style="#6">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">May 28, 2025</td>
+<td valign="top" style="#13">MRN10017784</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">8.45</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Jan 21, 2025</td>
+<td valign="top" style="#13">MRN10031806</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Dec 20, 2023</td>
+<td valign="top" style="#13">MRN10110504</td>
+<td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
+<td valign="top" style="#14">6.00</td>
+<td valign="top" style="#13">ng/mL</td>
+<td valign="top" style="#14">$30.00</td>
+<td colspan="2" valign="top" style="#14">$100.00</td>
+</tr>
+</table>
+</body>
+</html>
+

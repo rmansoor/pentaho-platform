@@ -1,0 +1,316 @@
+
+
+
+Customer Health
+
+Enterprise  |  124 active customers with five or more survey answers. Click a name to see
+its tickets.
+
+Customer  Industry  Country  Answers  Score  0 to 10
+Apex Collective  Software &  Spain  5  ► 7.2
+Internet
+Apex Dynamics Ltd.  Software &  United States  5  ▲ 9.6
+Internet
+Apex Networks GmbH  Professional  India  9  ► 7.0
+Services
+Arc Bio LLC  Marketing &  Germany  6  ▲ 8.3
+Advertising
+Arc Consulting Pty Ltd  Financial  Singapore  15  ▲ 9.7
+Services
+Arc Interactive  Retail &  Spain  13  ▲ 9.2
+E-commerce
+Arc Labs  Professional  United States  6  ► 7.8
+Services
+Arc Solutions Pty Ltd  Software &  United States  11  ▲ 9.0
+Internet
+Arc Systems Ltd.  Logistics  France  6  ▲ 10.0
+
+Atlas Apparel  Healthcare  Germany  12  ▲ 8.8
+Atlas Design Inc.  Marketing &  Canada  5  ▲ 9.0
+Advertising
+Atlas Robotics Co.  Financial  Poland  11  ▼ 6.1
+Services
+Atlas Security BV  Retail &  Spain  12  ▼ 4.8
+E-commerce
+Bay Security  Financial  United States  5  ► 6.6
+Services
+Blue Cloud BV  Professional  India  9  ▼ 6.1
+Services
+Bright Cloud BV  Software &  United States  14  ► 7.6
+Internet
+Bright Mobility Ltd.  Professional  United States  6  ► 6.7
+Services
+Bright Systems LLC  Financial  United  11  ▼ 6.1
+Services  Kingdom
+Cedar Capital Pty Ltd  Marketing &  United States  8  ▼ 5.5
+Advertising
+Cedar Consulting GmbH  Marketing &  Chile  10  ► 6.7
+Advertising
+Clear Digital Inc.  Real Estate  Australia  5  ▼ 6.4
+
+Copper Retail Pty Ltd  Marketing &  United  5  ▲ 9.6
+Advertising  Kingdom
+Delta Academy BV  Logistics  United States  10  ▲ 8.8
+Delta Retail S.A.  Financial  Mexico  7  ▲ 9.3
+Services
+Drift Design BV  Retail &  United States  14  ► 8.1
+E-commerce
+Drift Media  Software &  United States  6  ▲ 8.8
+Internet
+Drift Supply Co.  Manufacturing  France  17  ▼ 6.4
+
+About the Net Promoter Score  Page 1 of 5
+
+
+
+
+Customer  Industry  Country  Answers  Score  0 to 10
+Drift Systems Ltd.  Software &  Ireland  6  ► 8.0
+Internet
+Echo Games  Software &  Germany  7  ▲ 9.3
+Internet
+Ember Academy GmbH  Software &  Germany  8  ► 8.1
+Internet
+Fern Home  Software &  United States  5  ▲ 9.2
+Internet
+Fern Labs S.A.  Software &  Spain  6  ▲ 9.5
+Internet
+Glacier Group Inc.  Financial  France  8  ▼ 6.3
+Services
+Glacier Labs LLC  Media &  Poland  5  ► 6.8
+Entertainment
+Granite Clinics  Media &  United States  8  ▲ 9.3
+Entertainment
+Granite Foods S.A.  Software &  Japan  13  ► 6.6
+Internet
+Granite Group Co.  Software &  United States  16  ► 7.1
+Internet
+Green Design Inc.  Professional  United States  7  ► 6.7
+Services
+Green Retail Pty Ltd  Media &  France  12  ► 8.0
+Entertainment
+Harbor Apparel Inc.  Government  Netherlands  16  ▼ 5.8
+
+Hollow Data GmbH  Marketing &  Canada  17  ▼ 5.2
+Advertising
+Hollow Interactive BV  Software &  India  10  ► 7.1
+Internet
+Hollow Security  Manufacturing  Canada  11  ▲ 8.5
+Horizon Data  Healthcare  Japan  5  ► 8.0
+
+Horizon Foods S.A.  Professional  France  5  ▼ 6.2
+Services
+Horizon Health Co.  Marketing &  United States  10  ▲ 9.1
+Advertising
+Horizon Media Inc.  Education  United States  13  ▼ 5.0
+Iron AI Co.  Professional  Colombia  6  ▲ 8.5
+Services
+Iron Foods Ltd.  Retail &  United States  7  ▲ 9.0
+E-commerce
+Juniper Capital S.A.  Financial  India  7  ► 7.9
+Services
+Juniper Cloud BV  Software &  France  5  ▲ 9.0
+Internet
+Juniper Design  Professional  United States  12  ► 7.3
+Services
+Juniper Home  Manufacturing  Ireland  6  ▼ 6.2
+
+Juniper Solutions BV  Education  Netherlands  8  ► 7.9
+Juniper Supply  Financial  New Zealand  7  ► 7.7
+Services
+Kestrel Foods  Marketing &  Canada  14  ▲ 8.4
+Advertising
+Kestrel Learning Inc.  Financial  United States  9  ▼ 6.4
+Services
+About the Net Promoter Score  Page 2 of 5
+
+
+
+
+Customer  Industry  Country  Answers  Score  0 to 10
+Kestrel Software  Real Estate  United States  5  ► 7.8
+
+Kite Networks Inc.  Professional  Israel  7  ► 7.6
+Services
+Kite Robotics Inc.  Manufacturing  United  18  ▼ 6.0
+Kingdom
+Lattice Games Pty Ltd  Manufacturing  United States  12  ▲ 8.3
+Lattice Labs  Software &  Argentina  7  ▲ 9.3
+Internet
+Lumen Cloud  Logistics  Singapore  6  ▲ 9.0
+
+Lumen Health Ltd.  Financial  India  14  ► 6.6
+Services
+Lumen Works Inc.  Real Estate  United  6  ▼ 5.8
+Kingdom
+Maple Health  Real Estate  United States  10  ► 6.7
+Mesa Media BV  Software &  United States  10  ► 8.0
+Internet
+Nimbus Foods Ltd.  Professional  United States  13  ► 8.2
+Services
+North Home  Retail &  Spain  5  ▲ 9.0
+E-commerce
+North Media S.A.  Software &  United States  13  ► 7.2
+Internet
+North Supply Inc.  Manufacturing  France  9  ▲ 8.6
+
+Nova Mobility  Marketing &  Netherlands  9  ► 7.8
+Advertising
+Nova Robotics  Professional  Ireland  5  ▲ 8.8
+Services
+Onyx Labs LLC  Financial  France  9  ► 7.8
+Services
+Onyx Software  Healthcare  United States  8  ► 7.0
+Orbit Apparel Co.  Professional  United States  13  ► 6.8
+Services
+Pine Media Ltd.  Software &  United States  9  ► 7.9
+Internet
+Pioneer Security Co.  Professional  United  15  ► 7.2
+Services  Kingdom
+Polar Home GmbH  Education  United  10  ▲ 8.4
+Kingdom
+Prism Digital S.A.  Media &  United States  7  ▲ 9.4
+Entertainment
+Prism Travel Pty Ltd  Manufacturing  Canada  5  ▲ 9.4
+
+Quantum Capital  Professional  Australia  11  ▼ 5.5
+Services
+Quantum Design Pty Ltd  Manufacturing  Ireland  5  ▲ 9.2
+Quantum Foods Inc.  Retail &  United  6  ▲ 9.0
+E-commerce  Kingdom
+Quantum Group  Software &  United States  14  ▲ 8.3
+Internet
+Quantum Software Co.  Software &  United States  15  ► 7.1
+Internet
+Quill Academy Inc.  Professional  United States  5  ► 7.8
+Services
+
+About the Net Promoter Score  Page 3 of 5
+
+
+
+
+Customer  Industry  Country  Answers  Score  0 to 10
+Quill Energy Inc.  Nonprofit  United States  8  ► 7.5
+
+Quill Foods BV  Logistics  Australia  5  ▲ 9.4
+Raven Bio Inc.  Education  Spain  5  ► 8.0
+
+Raven Mobility Ltd.  Software &  United States  7  ▲ 9.1
+Internet
+Red Clinics Co.  Professional  Singapore  8  ▼ 6.5
+Services
+Red Games Pty Ltd  Healthcare  United States  7  ▲ 8.7
+Red Labs Ltd.  Retail &  Canada  8  ▼ 5.8
+E-commerce
+Red Mobility  Retail &  United  5  ► 7.4
+E-commerce  Kingdom
+Red Partners S.A.  Government  United States  10  ▲ 8.8
+
+River Robotics Ltd.  Nonprofit  Israel  17  ► 8.0
+Sierra Group S.A.  Professional  United  9  ► 7.3
+Services  Kingdom
+Silver AI  Software &  United States  13  ► 6.7
+Internet
+Silver Analytics Inc.  Healthcare  United States  6  ▲ 8.7
+
+Silver Capital Ltd.  Professional  United States  6  ► 7.0
+Services
+Silver Retail GmbH  Healthcare  Argentina  10  ► 7.5
+Sol Health Ltd.  Software &  United States  7  ► 7.1
+Internet
+Sol Home Co.  Marketing &  Japan  10  ▲ 8.5
+Advertising
+Summit Analytics Ltd.  Financial  Canada  5  ▲ 8.8
+Services
+Summit Clinics S.A.  Media &  United States  12  ▲ 8.4
+Entertainment
+Summit Learning GmbH  Education  Singapore  14  ► 7.9
+
+Swift Academy Co.  Software &  United States  10  ► 7.0
+Internet
+Swift Mobility  Financial  Italy  10  ▲ 8.8
+Services
+Tidal Academy Co.  Professional  India  7  ▲ 9.9
+Services
+Tidal Security S.A.  Financial  United States  9  ▼ 6.4
+Services
+Tidal Systems Pty Ltd  Professional  Netherlands  20  ► 7.8
+Services
+Tidal Works  Software &  United States  6  ▲ 8.7
+Internet
+Umbra Consulting Ltd.  Software &  United States  16  ▲ 8.4
+Internet
+Umbra Security  Retail &  United States  6  ▼ 6.0
+E-commerce
+Vantage Data Pty Ltd  Healthcare  United States  8  ▲ 8.5
+Vertex Apparel Co.  Software &  France  10  ▲ 8.9
+Internet
+Vertex Cloud S.A.  Retail &  United States  5  ► 6.6
+E-commerce
+About the Net Promoter Score  Page 4 of 5
+
+
+
+
+Customer  Industry  Country  Answers  Score  0 to 10
+Vertex Foods  Manufacturing  Germany  10  ▲ 8.4
+
+Vertex Foods BV  Media &  United States  6  ▼ 6.3
+Entertainment
+Vertex Networks LLC  Retail &  Colombia  8  ► 7.8
+E-commerce
+Willow Apparel  Software &  United States  5  ► 8.2
+Internet
+Willow Mobility Inc.  Marketing &  Canada  8  ► 8.0
+Advertising
+Zenith Design  Software &  United  10  ▲ 9.1
+Internet  Kingdom
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+About the Net Promoter Score  Page 5 of 5
+
+

@@ -1,0 +1,518 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 468pt
+#2 width: 117pt
+#3 width: 70pt
+#4 width: 71pt
+#5 height: 46pt
+#6 color: #1a1d3a; font-size: 16pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#7 height: 240pt
+#8 color: black; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#9 width: 624px; height: 320px
+#10 height: 24pt
+#11 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #3d4ed8
+#12 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #3d4ed8
+#13 height: 17pt
+#14 color: #2f3ab2; padding-top: 4pt; padding-bottom: 4pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#15 height: 15pt
+#16 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#17 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#18 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f1f3fb
+#19 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f1f3fb
+#20 height: 0pt
+#21 font-size: 1pt; border-top: 1pt solid #5b6079
+#22 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#23 font-size: 1pt
+#24 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#25 height: 1pt
+#26 font-size: 1pt; border-top: 2pt solid #1a1d3a
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#3" />
+<col style="#3" />
+<col style="#3" />
+<col style="#3" />
+<col style="#4" />
+<tr style="#5">
+<td colspan="6" valign="top" style="#6">Sales Review</td>
+</tr>
+<tr style="#7">
+<td colspan="6" valign="top" style="#8"><img border="0" style="#9" /></td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#11">Category</td>
+<td valign="top" style="#11">Channel</td>
+<td valign="top" style="#12">Net Sales</td>
+<td valign="top" style="#12">Orders</td>
+<td valign="top" style="#12">Cost</td>
+<td valign="top" style="#12">Returned Lines</td>
+</tr>
+<tr style="#13">
+<td colspan="6" valign="top" style="#14">Department: Garden</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Garden Tools</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$9,308</td>
+<td valign="top" style="#17">160</td>
+<td valign="top" style="#17">$5,278</td>
+<td valign="top" style="#17">6</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Garden Tools</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$3,763</td>
+<td valign="top" style="#19">79</td>
+<td valign="top" style="#19">$2,141</td>
+<td valign="top" style="#19">6</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Outdoor Lighting</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$11,956</td>
+<td valign="top" style="#17">179</td>
+<td valign="top" style="#17">$6,016</td>
+<td valign="top" style="#17">8</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Outdoor Lighting</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$5,896</td>
+<td valign="top" style="#19">86</td>
+<td valign="top" style="#19">$2,960</td>
+<td valign="top" style="#19">7</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Planters &amp; Pots</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$3,463</td>
+<td valign="top" style="#17">118</td>
+<td valign="top" style="#17">$1,730</td>
+<td valign="top" style="#17">7</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Planters &amp; Pots</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$1,850</td>
+<td valign="top" style="#19">54</td>
+<td valign="top" style="#19">$931</td>
+<td valign="top" style="#19">5</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Seeds &amp; Bulbs</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$1,069</td>
+<td valign="top" style="#17">96</td>
+<td valign="top" style="#17">$432</td>
+<td valign="top" style="#17">3</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Seeds &amp; Bulbs</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$524</td>
+<td valign="top" style="#19">44</td>
+<td valign="top" style="#19">$210</td>
+<td valign="top" style="#19">5</td>
+</tr>
+<tr style="#20">
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#22">Garden total</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$37,830</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$19,699</td>
+<td valign="top" style="#24">47</td>
+</tr>
+<tr style="#13">
+<td colspan="6" valign="top" style="#14">Department: Home Decor</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Candles &amp; Scents</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$2,980</td>
+<td valign="top" style="#17">130</td>
+<td valign="top" style="#17">$1,152</td>
+<td valign="top" style="#17">2</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Candles &amp; Scents</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$1,642</td>
+<td valign="top" style="#19">67</td>
+<td valign="top" style="#19">$624</td>
+<td valign="top" style="#19">5</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Rugs</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$22,037</td>
+<td valign="top" style="#17">131</td>
+<td valign="top" style="#17">$12,497</td>
+<td valign="top" style="#17">11</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Rugs</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$11,334</td>
+<td valign="top" style="#19">57</td>
+<td valign="top" style="#19">$6,364</td>
+<td valign="top" style="#19">5</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Throws &amp; Pillows</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$12,820</td>
+<td valign="top" style="#17">164</td>
+<td valign="top" style="#17">$5,817</td>
+<td valign="top" style="#17">6</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Throws &amp; Pillows</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$8,157</td>
+<td valign="top" style="#19">104</td>
+<td valign="top" style="#19">$3,678</td>
+<td valign="top" style="#19">3</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Wall Art</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$12,811</td>
+<td valign="top" style="#17">170</td>
+<td valign="top" style="#17">$5,486</td>
+<td valign="top" style="#17">11</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Wall Art</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$7,268</td>
+<td valign="top" style="#19">95</td>
+<td valign="top" style="#19">$3,150</td>
+<td valign="top" style="#19">11</td>
+</tr>
+<tr style="#20">
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#22">Home Decor total</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$79,048</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$38,767</td>
+<td valign="top" style="#24">54</td>
+</tr>
+<tr style="#13">
+<td colspan="6" valign="top" style="#14">Department: Kitchen</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Cookware</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$15,391</td>
+<td valign="top" style="#17">102</td>
+<td valign="top" style="#17">$8,567</td>
+<td valign="top" style="#17">5</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Cookware</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$11,628</td>
+<td valign="top" style="#19">68</td>
+<td valign="top" style="#19">$6,374</td>
+<td valign="top" style="#19">7</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Food Storage</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$1,706</td>
+<td valign="top" style="#17">73</td>
+<td valign="top" style="#17">$789</td>
+<td valign="top" style="#17">2</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Food Storage</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$811</td>
+<td valign="top" style="#19">36</td>
+<td valign="top" style="#19">$373</td>
+<td valign="top" style="#19">0</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Knives &amp; Cutlery</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$21,172</td>
+<td valign="top" style="#17">185</td>
+<td valign="top" style="#17">$11,229</td>
+<td valign="top" style="#17">10</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Knives &amp; Cutlery</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$9,531</td>
+<td valign="top" style="#19">88</td>
+<td valign="top" style="#19">$5,073</td>
+<td valign="top" style="#19">5</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Small Appliances</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$17,754</td>
+<td valign="top" style="#17">141</td>
+<td valign="top" style="#17">$11,353</td>
+<td valign="top" style="#17">16</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Small Appliances</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$11,145</td>
+<td valign="top" style="#19">80</td>
+<td valign="top" style="#19">$7,155</td>
+<td valign="top" style="#19">13</td>
+</tr>
+<tr style="#20">
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#22">Kitchen total</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$89,139</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$50,913</td>
+<td valign="top" style="#24">58</td>
+</tr>
+<tr style="#13">
+<td colspan="6" valign="top" style="#14">Department: Office &amp; Study</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Desk Accessories</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$8,771</td>
+<td valign="top" style="#17">129</td>
+<td valign="top" style="#17">$4,190</td>
+<td valign="top" style="#17">4</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Desk Accessories</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$3,337</td>
+<td valign="top" style="#19">53</td>
+<td valign="top" style="#19">$1,578</td>
+<td valign="top" style="#19">2</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Lamps</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$8,256</td>
+<td valign="top" style="#17">100</td>
+<td valign="top" style="#17">$4,346</td>
+<td valign="top" style="#17">9</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Lamps</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$3,580</td>
+<td valign="top" style="#19">45</td>
+<td valign="top" style="#19">$1,892</td>
+<td valign="top" style="#19">4</td>
+</tr>
+<tr style="#20">
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#22">Office &amp; Study total</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$23,943</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$12,006</td>
+<td valign="top" style="#24">19</td>
+</tr>
+<tr style="#13">
+<td colspan="6" valign="top" style="#14">Department: Outdoor Living</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Grills &amp; Smokers</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$78,675</td>
+<td valign="top" style="#17">114</td>
+<td valign="top" style="#17">$52,066</td>
+<td valign="top" style="#17">12</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Grills &amp; Smokers</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$44,911</td>
+<td valign="top" style="#19">60</td>
+<td valign="top" style="#19">$29,485</td>
+<td valign="top" style="#19">13</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Hammocks &amp; Swings</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$13,527</td>
+<td valign="top" style="#17">94</td>
+<td valign="top" style="#17">$7,445</td>
+<td valign="top" style="#17">5</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Hammocks &amp; Swings</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$7,722</td>
+<td valign="top" style="#19">55</td>
+<td valign="top" style="#19">$4,299</td>
+<td valign="top" style="#19">1</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Patio Furniture</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$39,557</td>
+<td valign="top" style="#17">92</td>
+<td valign="top" style="#17">$22,709</td>
+<td valign="top" style="#17">7</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Patio Furniture</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$22,287</td>
+<td valign="top" style="#19">50</td>
+<td valign="top" style="#19">$12,635</td>
+<td valign="top" style="#19">1</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Patio Heaters</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$64,151</td>
+<td valign="top" style="#17">202</td>
+<td valign="top" style="#17">$38,649</td>
+<td valign="top" style="#17">17</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Patio Heaters</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$36,347</td>
+<td valign="top" style="#19">112</td>
+<td valign="top" style="#19">$21,875</td>
+<td valign="top" style="#19">14</td>
+</tr>
+<tr style="#20">
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#22">Outdoor Living total</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$307,176</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$189,162</td>
+<td valign="top" style="#24">70</td>
+</tr>
+<tr style="#13">
+<td colspan="6" valign="top" style="#14">Department: Pet</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Cat Trees &amp; Toys</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$5,673</td>
+<td valign="top" style="#17">95</td>
+<td valign="top" style="#17">$2,880</td>
+<td valign="top" style="#17">3</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Cat Trees &amp; Toys</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$2,493</td>
+<td valign="top" style="#19">39</td>
+<td valign="top" style="#19">$1,262</td>
+<td valign="top" style="#19">5</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#16">Dog Beds &amp; Toys</td>
+<td valign="top" style="#16">Store</td>
+<td valign="top" style="#17">$3,333</td>
+<td valign="top" style="#17">75</td>
+<td valign="top" style="#17">$1,702</td>
+<td valign="top" style="#17">4</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#18">Dog Beds &amp; Toys</td>
+<td valign="top" style="#18">Web</td>
+<td valign="top" style="#19">$1,219</td>
+<td valign="top" style="#19">27</td>
+<td valign="top" style="#19">$608</td>
+<td valign="top" style="#19">3</td>
+</tr>
+<tr style="#20">
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+<td style="#21">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#22">Pet total</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$12,718</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$6,453</td>
+<td valign="top" style="#24">15</td>
+</tr>
+<tr style="#25">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#22">Grand total</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$549,853</td>
+<td style="#23">&nbsp;</td>
+<td valign="top" style="#24">$317,000</td>
+<td valign="top" style="#24">263</td>
+</tr>
+</table>
+</body>
+</html>
+
+
+--- part image/png
+11179 bytes

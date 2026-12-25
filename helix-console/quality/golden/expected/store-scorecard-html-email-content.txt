@@ -1,0 +1,276 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 720pt
+#2 width: 138pt
+#3 width: 83pt
+#4 width: 84pt
+#5 height: 46pt
+#6 color: #1a1d3a; font-size: 16pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#7 height: 24pt
+#8 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #3d4ed8
+#9 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #3d4ed8
+#10 height: 17pt
+#11 color: #2f3ab2; padding-top: 4pt; padding-bottom: 4pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#12 height: 15pt
+#13 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#14 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#15 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f1f3fb
+#16 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f1f3fb
+#17 height: 0pt
+#18 font-size: 1pt; border-top: 1pt solid #5b6079
+#19 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#20 font-size: 1pt
+#21 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#22 color: #b00020; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#23 height: 1pt
+#24 font-size: 1pt; border-top: 2pt solid #1a1d3a
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#3" />
+<col style="#3" />
+<col style="#3" />
+<col style="#3" />
+<col style="#3" />
+<col style="#3" />
+<col style="#4" />
+<tr style="#5">
+<td colspan="8" valign="top" style="#6">Store Scorecard</td>
+</tr>
+<tr style="#7">
+<td valign="top" style="#8">Store</td>
+<td valign="top" style="#8">City</td>
+<td valign="top" style="#9">Net Sales</td>
+<td valign="top" style="#9">Orders</td>
+<td valign="top" style="#9">Units</td>
+<td valign="top" style="#9">Order Lines</td>
+<td valign="top" style="#9">Returned Lines</td>
+<td valign="top" style="#9">Return Rate</td>
+</tr>
+<tr style="#10">
+<td colspan="8" valign="top" style="#11">Store Region: Midwest</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Larkfield Columbus</td>
+<td valign="top" style="#13">Columbus</td>
+<td valign="top" style="#14">$25,646</td>
+<td valign="top" style="#14">92</td>
+<td valign="top" style="#14">266</td>
+<td valign="top" style="#14">215</td>
+<td valign="top" style="#14">4</td>
+<td valign="top" style="#14">1.9%</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#15">Larkfield Minneapolis</td>
+<td valign="top" style="#15">Minneapolis</td>
+<td valign="top" style="#16">$24,753</td>
+<td valign="top" style="#16">92</td>
+<td valign="top" style="#16">224</td>
+<td valign="top" style="#16">194</td>
+<td valign="top" style="#16">13</td>
+<td valign="top" style="#16">6.7%</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Larkfield Chicago</td>
+<td valign="top" style="#13">Chicago</td>
+<td valign="top" style="#14">$19,615</td>
+<td valign="top" style="#14">97</td>
+<td valign="top" style="#14">233</td>
+<td valign="top" style="#14">197</td>
+<td valign="top" style="#14">12</td>
+<td valign="top" style="#14">6.1%</td>
+</tr>
+<tr style="#17">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#19">Midwest total</td>
+<td style="#20">&nbsp;</td>
+<td valign="top" style="#21">$70,014</td>
+<td style="#20">&nbsp;</td>
+<td valign="top" style="#21">723</td>
+<td valign="top" style="#21">606</td>
+<td valign="top" style="#21">29</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td colspan="8" valign="top" style="#11">Store Region: Northeast</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Larkfield Pittsburgh</td>
+<td valign="top" style="#13">Pittsburgh</td>
+<td valign="top" style="#14">$44,805</td>
+<td valign="top" style="#14">135</td>
+<td valign="top" style="#14">340</td>
+<td valign="top" style="#14">275</td>
+<td valign="top" style="#14">20</td>
+<td valign="top" style="#22">7.3%</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#15">Larkfield Boston</td>
+<td valign="top" style="#15">Boston</td>
+<td valign="top" style="#16">$39,295</td>
+<td valign="top" style="#16">142</td>
+<td valign="top" style="#16">348</td>
+<td valign="top" style="#16">290</td>
+<td valign="top" style="#16">19</td>
+<td valign="top" style="#16">6.6%</td>
+</tr>
+<tr style="#17">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#19">Northeast total</td>
+<td style="#20">&nbsp;</td>
+<td valign="top" style="#21">$84,101</td>
+<td style="#20">&nbsp;</td>
+<td valign="top" style="#21">688</td>
+<td valign="top" style="#21">565</td>
+<td valign="top" style="#21">39</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td colspan="8" valign="top" style="#11">Store Region: South</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Larkfield Atlanta</td>
+<td valign="top" style="#13">Atlanta</td>
+<td valign="top" style="#14">$44,832</td>
+<td valign="top" style="#14">139</td>
+<td valign="top" style="#14">383</td>
+<td valign="top" style="#14">294</td>
+<td valign="top" style="#14">22</td>
+<td valign="top" style="#22">7.5%</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#15">Larkfield Austin</td>
+<td valign="top" style="#15">Austin</td>
+<td valign="top" style="#16">$33,703</td>
+<td valign="top" style="#16">139</td>
+<td valign="top" style="#16">361</td>
+<td valign="top" style="#16">297</td>
+<td valign="top" style="#16">12</td>
+<td valign="top" style="#16">4.0%</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Larkfield Raleigh</td>
+<td valign="top" style="#13">Raleigh</td>
+<td valign="top" style="#14">$32,714</td>
+<td valign="top" style="#14">119</td>
+<td valign="top" style="#14">322</td>
+<td valign="top" style="#14">256</td>
+<td valign="top" style="#14">17</td>
+<td valign="top" style="#14">6.6%</td>
+</tr>
+<tr style="#17">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#19">South total</td>
+<td style="#20">&nbsp;</td>
+<td valign="top" style="#21">$111,249</td>
+<td style="#20">&nbsp;</td>
+<td valign="top" style="#21">1,066</td>
+<td valign="top" style="#21">847</td>
+<td valign="top" style="#21">51</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td colspan="8" valign="top" style="#11">Store Region: West</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#13">Larkfield Sacramento</td>
+<td valign="top" style="#13">Sacramento</td>
+<td valign="top" style="#14">$45,574</td>
+<td valign="top" style="#14">167</td>
+<td valign="top" style="#14">372</td>
+<td valign="top" style="#14">313</td>
+<td valign="top" style="#14">15</td>
+<td valign="top" style="#14">4.8%</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#15">Larkfield Denver</td>
+<td valign="top" style="#15">Denver</td>
+<td valign="top" style="#16">$43,473</td>
+<td valign="top" style="#16">165</td>
+<td valign="top" style="#16">391</td>
+<td valign="top" style="#16">314</td>
+<td valign="top" style="#16">14</td>
+<td valign="top" style="#16">4.5%</td>
+</tr>
+<tr style="#17">
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+<td style="#18">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#19">West total</td>
+<td style="#20">&nbsp;</td>
+<td valign="top" style="#21">$89,047</td>
+<td style="#20">&nbsp;</td>
+<td valign="top" style="#21">763</td>
+<td valign="top" style="#21">627</td>
+<td valign="top" style="#21">29</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#23">
+<td style="#24">&nbsp;</td>
+<td style="#24">&nbsp;</td>
+<td style="#24">&nbsp;</td>
+<td style="#24">&nbsp;</td>
+<td style="#24">&nbsp;</td>
+<td style="#24">&nbsp;</td>
+<td style="#24">&nbsp;</td>
+<td style="#24">&nbsp;</td>
+</tr>
+<tr style="#12">
+<td valign="top" style="#19">Grand total</td>
+<td style="#20">&nbsp;</td>
+<td valign="top" style="#21">$354,410</td>
+<td style="#20">&nbsp;</td>
+<td valign="top" style="#21">3,240</td>
+<td valign="top" style="#21">2,645</td>
+<td valign="top" style="#21">148</td>
+<td style="#20">&nbsp;</td>
+</tr>
+</table>
+</body>
+</html>
+

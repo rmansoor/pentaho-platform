@@ -1,0 +1,176 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 540pt
+#2 width: 266pt
+#3 width: 8pt
+#4 height: 28pt
+#5 color: #312e81; font-size: 20pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#6 height: 22pt
+#7 color: #5b6b7b; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#8 height: 152pt
+#9 color: black; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#10 width: 355px; height: 203px
+#11 font-size: 1pt
+#12 height: 8pt
+#13 height: 18pt
+#14 height: 2pt
+#15 height: 132pt
+#16 width: 355px; height: 176px
+#17 height: 7pt
+#18 height: 10pt
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#3" />
+<col style="#2" />
+<tr style="#4">
+<td colspan="3" valign="top" style="#5">Chart Gallery</td>
+</tr>
+<tr style="#6">
+<td colspan="3" valign="top" style="#7">Flowboard  |  every chart type, on product usage by region in November 2026</td>
+</tr>
+<tr style="#8">
+<td valign="top" style="#9"><img border="0" style="#10" /></td>
+<td style="#11">&nbsp;</td>
+<td valign="top" style="#9"><img border="0" style="#10" /></td>
+</tr>
+<tr style="#12">
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+</tr>
+<tr style="#8">
+<td valign="top" style="#9"><img border="0" style="#10" /></td>
+<td style="#11">&nbsp;</td>
+<td valign="top" style="#9"><img border="0" style="#10" /></td>
+</tr>
+<tr style="#12">
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+</tr>
+<tr style="#8">
+<td valign="top" style="#9"><img border="0" style="#10" /></td>
+<td style="#11">&nbsp;</td>
+<td valign="top" style="#9"><img border="0" style="#10" /></td>
+</tr>
+<tr style="#12">
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+</tr>
+<tr style="#8">
+<td valign="top" style="#9"><img border="0" style="#10" /></td>
+<td style="#11">&nbsp;</td>
+<td valign="top" style="#9"><img border="0" style="#10" /></td>
+</tr>
+<tr style="#13">
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+</tr>
+<tr style="#14">
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#9"><img border="0" style="#16" /></td>
+<td style="#11">&nbsp;</td>
+<td valign="top" style="#9"><img border="0" style="#16" /></td>
+</tr>
+<tr style="#17">
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#9"><img border="0" style="#16" /></td>
+<td style="#11">&nbsp;</td>
+<td valign="top" style="#9"><img border="0" style="#16" /></td>
+</tr>
+<tr style="#17">
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#9"><img border="0" style="#16" /></td>
+<td style="#11">&nbsp;</td>
+<td valign="top" style="#9"><img border="0" style="#16" /></td>
+</tr>
+<tr style="#17">
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#9"><img border="0" style="#16" /></td>
+<td style="#11">&nbsp;</td>
+<td valign="top" style="#9"><img border="0" style="#16" /></td>
+</tr>
+<tr style="#17">
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+</tr>
+<tr style="#15">
+<td valign="top" style="#9"><img border="0" style="#16" /></td>
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+</tr>
+<tr style="#18">
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+<td style="#11">&nbsp;</td>
+</tr>
+</table>
+</body>
+</html>
+
+
+--- part image/png
+7135 bytes
+--- part image/png
+5216 bytes
+--- part image/png
+8678 bytes
+--- part image/png
+6957 bytes
+--- part image/png
+10245 bytes
+--- part image/png
+11588 bytes
+--- part image/png
+9856 bytes
+--- part image/png
+7429 bytes
+--- part image/png
+6193 bytes
+--- part image/png
+5936 bytes
+--- part image/png
+5152 bytes
+--- part image/png
+4631 bytes
+--- part image/png
+6162 bytes
+--- part image/png
+6550 bytes
+--- part image/png
+4405 bytes
+--- part image/png
+5404 bytes
+--- part image/png
+6673 bytes

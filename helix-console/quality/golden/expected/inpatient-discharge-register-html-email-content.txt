@@ -1,0 +1,2968 @@
+--- part text/html
+--- styles
+#1 table-layout: fixed; width: 720pt
+#2 width: 88pt
+#3 width: 191pt
+#4 width: 1pt
+#5 height: 16pt
+#6 color: #1a1d3a; font-size: 16pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#7 font-size: 1pt
+#8 height: 40pt
+#9 color: #5b6079; font-size: 10pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#10 height: 24pt
+#11 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #3d4ed8
+#12 color: white; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #3d4ed8
+#13 height: 17pt
+#14 color: #2f3ab2; padding-top: 4pt; padding-bottom: 4pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #e8ecff
+#15 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#16 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: white
+#17 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f1f3fb
+#18 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: normal; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap; background-color: #f1f3fb
+#19 height: 0pt
+#20 font-size: 1pt; border-top: 1pt solid #5b6079
+#21 height: 33pt
+#22 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: left; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#23 color: #1a1d3a; padding-top: 3pt; padding-bottom: 3pt; padding-left: 6pt; padding-right: 6pt; font-size: 9pt; font-family: sans-serif; font-weight: bold; font-style: normal; text-decoration: none; text-align: right; word-spacing: 0pt; letter-spacing: 0pt; white-space: pre-wrap
+#24 height: 42pt
+#25 height: 1pt
+#26 font-size: 1pt; border-top: 2pt solid #1a1d3a
+#27 height: 15pt
+--- html
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html
+PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title> </title>
+<meta name="generator" content="Pentaho Reporting Engine Classic version 11.1.0.0-SNAPSHOT" />
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+</head>
+<body>
+<table cellspacing="0" cellpadding="0" style="#1">
+<col style="#2" />
+<col style="#2" />
+<col style="#3" />
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<col style="#2" />
+<col style="#4" />
+<tr style="#5">
+<td colspan="7" valign="top" style="#6">Inpatient Discharge Register</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#8">
+<td colspan="7" valign="top" style="#9">Meridian Health - inpatient discharges</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#11">Discharged</td>
+<td valign="top" style="#11">MRN</td>
+<td valign="top" style="#11">Primary Diagnosis</td>
+<td valign="top" style="#12">LOS (days)</td>
+<td valign="top" style="#11">Disposition</td>
+<td valign="top" style="#12">Readmitted (30d)</td>
+<td colspan="2" valign="top" style="#12">Charges</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Bayou Medical Center</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 30, 2026 6:00:00 PM</td>
+<td valign="top" style="#15">MRN10052782</td>
+<td valign="top" style="#15">Influenza with other respiratory manifestations</td>
+<td valign="top" style="#16">8.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$53,901</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 15, 2026 7:30:00 PM</td>
+<td valign="top" style="#17">MRN10052934</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$25,904</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 13, 2026 6:00:00 PM</td>
+<td valign="top" style="#15">MRN10068134</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$34,578</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 22, 2026 3:00:00 AM</td>
+<td valign="top" style="#17">MRN10087362</td>
+<td valign="top" style="#17">Heart failure, unspecified</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Transfer to another hospital</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$23,094</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 20, 2026 11:30:00 AM</td>
+<td valign="top" style="#15">MRN10043662</td>
+<td valign="top" style="#15">Unspecified acute appendicitis</td>
+<td valign="top" style="#16">1.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$37,304</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 9, 2026 8:45:00 AM</td>
+<td valign="top" style="#17">MRN10015504</td>
+<td valign="top" style="#17">Unilateral primary osteoarthritis, right hip</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$76,014</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 2, 2026 9:00:00 PM</td>
+<td valign="top" style="#15">MRN10065664</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$44,034</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 15, 2026 2:15:00 AM</td>
+<td valign="top" style="#17">MRN10096406</td>
+<td valign="top" style="#17">Heart failure, unspecified</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$51,103</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jun 3, 2026 5:15:00 AM</td>
+<td valign="top" style="#15">MRN10075962</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$29,725</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jun 2, 2026 3:45:00 AM</td>
+<td valign="top" style="#17">MRN10083638</td>
+<td valign="top" style="#17">Unilateral primary osteoarthritis, right hip</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$70,299</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 20, 2026 3:30:00 PM</td>
+<td valign="top" style="#15">MRN10107996</td>
+<td valign="top" style="#15">Encounter for full-term uncomplicated delivery</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$36,384</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 19, 2026 4:30:00 PM</td>
+<td valign="top" style="#17">MRN10040660</td>
+<td valign="top" style="#17">Unspecified atrial fibrillation</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$39,846</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Apr 23, 2026 12:15:00 PM</td>
+<td valign="top" style="#15">MRN10096976</td>
+<td valign="top" style="#15">Heart failure, unspecified</td>
+<td valign="top" style="#16">8.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$48,069</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Apr 12, 2026 8:30:00 PM</td>
+<td valign="top" style="#17">MRN10064144</td>
+<td valign="top" style="#17">COVID-19</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$19,425</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 27, 2026 11:30:00 PM</td>
+<td valign="top" style="#15">MRN10016378</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$72,948</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Mar 4, 2026 9:30:00 PM</td>
+<td valign="top" style="#17">MRN10005054</td>
+<td valign="top" style="#17">Urinary tract infection, site not specified</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$51,005</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 18, 2026 9:30:00 AM</td>
+<td valign="top" style="#15">MRN10096862</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">8.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$51,126</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Bayou Medical Center total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4.6</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">1</td>
+<td colspan="2" valign="top" style="#23">$764,756</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Biscayne Hospital</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 9, 2026 7:15:00 PM</td>
+<td valign="top" style="#15">MRN10110922</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">7.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$50,912</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 2, 2026 9:30:00 PM</td>
+<td valign="top" style="#17">MRN10111112</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$28,243</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 31, 2026 3:30:00 PM</td>
+<td valign="top" style="#15">MRN10088160</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">13.0</td>
+<td valign="top" style="#15">Inpatient rehabilitation</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$71,728</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Oct 5, 2026 9:15:00 AM</td>
+<td valign="top" style="#17">MRN10028424</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$33,861</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 30, 2026 2:30:00 PM</td>
+<td valign="top" style="#15">MRN10088122</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$55,386</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jun 24, 2026 2:15:00 PM</td>
+<td valign="top" style="#17">MRN10057380</td>
+<td valign="top" style="#17">Unspecified acute appendicitis</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$20,903</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 19, 2026 10:30:00 PM</td>
+<td valign="top" style="#15">MRN10015770</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$36,486</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 26, 2026 6:00:00 PM</td>
+<td valign="top" style="#17">MRN10096862</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$39,312</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 20, 2026 12:30:00 AM</td>
+<td valign="top" style="#15">MRN10083220</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$33,556</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jan 7, 2026 9:30:00 PM</td>
+<td valign="top" style="#17">MRN10017670</td>
+<td valign="top" style="#17">COVID-19</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$26,953</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 4, 2026 12:15:00 AM</td>
+<td valign="top" style="#15">MRN10041838</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$24,193</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Biscayne Hospital total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4.4</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">0</td>
+<td colspan="2" valign="top" style="#23">$421,534</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Cumberland Hospital</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 2, 2026 2:45:00 PM</td>
+<td valign="top" style="#15">MRN10078090</td>
+<td valign="top" style="#15">Urinary tract infection, site not specified</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$35,406</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 25, 2026 3:00:00 PM</td>
+<td valign="top" style="#17">MRN10020634</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$44,739</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 12, 2026 6:00:00 AM</td>
+<td valign="top" style="#15">MRN10020634</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$60,785</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jun 19, 2026 9:45:00 PM</td>
+<td valign="top" style="#17">MRN10110314</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$35,235</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 29, 2026 4:00:00 AM</td>
+<td valign="top" style="#15">MRN10026220</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$61,306</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 3, 2026 8:45:00 PM</td>
+<td valign="top" style="#17">MRN10071022</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">7.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$44,444</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Apr 27, 2026 1:30:00 PM</td>
+<td valign="top" style="#15">MRN10009576</td>
+<td valign="top" style="#15">Cellulitis of right lower limb</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$26,303</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 27, 2026 9:00:00 PM</td>
+<td valign="top" style="#17">MRN10106666</td>
+<td valign="top" style="#17">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$32,127</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 12, 2026 6:30:00 AM</td>
+<td valign="top" style="#15">MRN10099940</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$31,150</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Cumberland Hospital total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4.1</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">2</td>
+<td colspan="2" valign="top" style="#23">$371,494</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Cuyahoga Hospital</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 9, 2026 11:00:00 AM</td>
+<td valign="top" style="#15">MRN10004104</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Expired</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$22,668</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 6, 2026 4:15:00 PM</td>
+<td valign="top" style="#17">MRN10049742</td>
+<td valign="top" style="#17">Calculus of gallbladder without cholecystitis</td>
+<td valign="top" style="#18">7.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$68,422</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 4, 2026 7:45:00 PM</td>
+<td valign="top" style="#15">MRN10065740</td>
+<td valign="top" style="#15">Unspecified atrial fibrillation</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Hospice</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$21,253</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 4, 2026 8:30:00 AM</td>
+<td valign="top" style="#17">MRN10089642</td>
+<td valign="top" style="#17">Unspecified acute appendicitis</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$42,694</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 10, 2026 5:00:00 PM</td>
+<td valign="top" style="#15">MRN10030172</td>
+<td valign="top" style="#15">Cellulitis of right lower limb</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$22,695</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 27, 2026 12:15:00 AM</td>
+<td valign="top" style="#17">MRN10080826</td>
+<td valign="top" style="#17">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$32,471</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 22, 2026 1:15:00 PM</td>
+<td valign="top" style="#15">MRN10030172</td>
+<td valign="top" style="#15">Cellulitis of right lower limb</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$27,077</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 17, 2026 5:45:00 AM</td>
+<td valign="top" style="#17">MRN10016986</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Transfer to another hospital</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$34,729</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 15, 2026 12:45:00 PM</td>
+<td valign="top" style="#15">MRN10015466</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$35,253</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jun 6, 2026 1:00:00 PM</td>
+<td valign="top" style="#17">MRN10023712</td>
+<td valign="top" style="#17">Heart failure, unspecified</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$35,477</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Apr 19, 2026 6:30:00 AM</td>
+<td valign="top" style="#15">MRN10079154</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$62,675</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Mar 24, 2026 1:15:00 AM</td>
+<td valign="top" style="#17">MRN10089642</td>
+<td valign="top" style="#17">Cerebral infarction, unspecified</td>
+<td valign="top" style="#18">7.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$59,026</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 11, 2026 9:00:00 AM</td>
+<td valign="top" style="#15">MRN10072276</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$46,333</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 8, 2026 8:15:00 AM</td>
+<td valign="top" style="#17">MRN10072276</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$28,355</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 16, 2026 4:45:00 PM</td>
+<td valign="top" style="#15">MRN10093898</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$43,716</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jan 6, 2026 11:30:00 AM</td>
+<td valign="top" style="#17">MRN10073150</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$32,450</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Cuyahoga Hospital total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4.1</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">3</td>
+<td colspan="2" valign="top" style="#23">$615,294</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Front Range Hospital</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 31, 2026 12:30:00 PM</td>
+<td valign="top" style="#15">MRN10021090</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Transfer to another hospital</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$73,056</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Oct 5, 2026 2:30:00 PM</td>
+<td valign="top" style="#17">MRN10056506</td>
+<td valign="top" style="#17">Influenza with other respiratory manifestations</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$17,960</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 25, 2026 6:45:00 AM</td>
+<td valign="top" style="#15">MRN10090402</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Hospice</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$55,635</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 24, 2026 12:45:00 AM</td>
+<td valign="top" style="#17">MRN10093214</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$38,792</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 13, 2026 3:45:00 PM</td>
+<td valign="top" style="#15">MRN10068894</td>
+<td valign="top" style="#15">Cellulitis of right lower limb</td>
+<td valign="top" style="#16">1.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$15,497</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 22, 2026 8:00:00 PM</td>
+<td valign="top" style="#17">MRN10037278</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">9.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$57,373</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 30, 2026 7:30:00 PM</td>
+<td valign="top" style="#15">MRN10071250</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$57,149</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 8, 2026 3:00:00 AM</td>
+<td valign="top" style="#17">MRN10023180</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$58,608</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 6, 2026 9:15:00 PM</td>
+<td valign="top" style="#15">MRN10057076</td>
+<td valign="top" style="#15">Unspecified acute appendicitis</td>
+<td valign="top" style="#16">1.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$40,359</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Apr 27, 2026 3:45:00 PM</td>
+<td valign="top" style="#17">MRN10054910</td>
+<td valign="top" style="#17">Cellulitis of right lower limb</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$35,990</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 9, 2026 4:45:00 AM</td>
+<td valign="top" style="#15">MRN10050692</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$46,209</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 17, 2026 4:30:00 PM</td>
+<td valign="top" style="#17">MRN10002470</td>
+<td valign="top" style="#17">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$66,262</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 14, 2026 1:15:00 PM</td>
+<td valign="top" style="#15">MRN10072998</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$38,247</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 12, 2026 10:15:00 AM</td>
+<td valign="top" style="#17">MRN10050882</td>
+<td valign="top" style="#17">Calculus of gallbladder without cholecystitis</td>
+<td valign="top" style="#18">7.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$75,658</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 11, 2026 3:45:00 PM</td>
+<td valign="top" style="#15">MRN10100130</td>
+<td valign="top" style="#15">Influenza with other respiratory manifestations</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$23,237</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 6, 2026 11:30:00 AM</td>
+<td valign="top" style="#17">MRN10008398</td>
+<td valign="top" style="#17">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$31,699</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 24, 2026 5:45:00 AM</td>
+<td valign="top" style="#15">MRN10054416</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$31,004</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jan 19, 2026 8:30:00 PM</td>
+<td valign="top" style="#17">MRN10023256</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$45,511</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 18, 2026 2:45:00 PM</td>
+<td valign="top" style="#15">MRN10001444</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$29,617</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jan 13, 2026 11:45:00 PM</td>
+<td valign="top" style="#17">MRN10074632</td>
+<td valign="top" style="#17">Cerebral infarction, unspecified</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$25,518</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 5, 2026 2:30:00 PM</td>
+<td valign="top" style="#15">MRN10023256</td>
+<td valign="top" style="#15">Unspecified acute appendicitis</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$16,206</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Front Range Hospital total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">3.8</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">3</td>
+<td colspan="2" valign="top" style="#23">$879,588</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Harbor Medical Center</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 1, 2026 6:30:00 PM</td>
+<td valign="top" style="#15">MRN10084626</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$21,338</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Oct 10, 2026 12:30:00 AM</td>
+<td valign="top" style="#17">MRN10048070</td>
+<td valign="top" style="#17">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$59,422</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 9, 2026 10:00:00 AM</td>
+<td valign="top" style="#15">MRN10097394</td>
+<td valign="top" style="#15">Unspecified acute appendicitis</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$41,149</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 30, 2026 11:30:00 AM</td>
+<td valign="top" style="#17">MRN10070110</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$33,193</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 15, 2026 3:45:00 PM</td>
+<td valign="top" style="#15">MRN10110846</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">7.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$53,605</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 21, 2026 4:45:00 AM</td>
+<td valign="top" style="#17">MRN10002926</td>
+<td valign="top" style="#17">Cerebral infarction, unspecified</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$49,790</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 9, 2026 12:30:00 PM</td>
+<td valign="top" style="#15">MRN10068628</td>
+<td valign="top" style="#15">Cellulitis of right lower limb</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$35,889</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 21, 2026 10:15:00 AM</td>
+<td valign="top" style="#17">MRN10065246</td>
+<td valign="top" style="#17">Heart failure, unspecified</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Inpatient rehabilitation</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$35,866</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 16, 2026 5:30:00 PM</td>
+<td valign="top" style="#15">MRN10108642</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$38,529</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Apr 30, 2026 5:15:00 PM</td>
+<td valign="top" style="#17">MRN10014706</td>
+<td valign="top" style="#17">Heart failure, unspecified</td>
+<td valign="top" style="#18">8.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$55,266</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Apr 12, 2026 10:00:00 PM</td>
+<td valign="top" style="#15">MRN10057038</td>
+<td valign="top" style="#15">Cellulitis of right lower limb</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$20,991</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Mar 24, 2026 11:15:00 AM</td>
+<td valign="top" style="#17">MRN10083980</td>
+<td valign="top" style="#17">Heart failure, unspecified</td>
+<td valign="top" style="#18">7.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$59,518</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 22, 2026 3:45:00 PM</td>
+<td valign="top" style="#15">MRN10066234</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$19,276</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Mar 17, 2026 1:15:00 PM</td>
+<td valign="top" style="#17">MRN10007106</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$47,661</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 8, 2026 1:30:00 PM</td>
+<td valign="top" style="#15">MRN10004598</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$30,530</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 6, 2026 10:45:00 AM</td>
+<td valign="top" style="#17">MRN10036936</td>
+<td valign="top" style="#17">Cellulitis of right lower limb</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$40,519</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 5, 2026 1:30:00 AM</td>
+<td valign="top" style="#15">MRN10050958</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$72,869</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 3, 2026 8:15:00 AM</td>
+<td valign="top" style="#17">MRN10075620</td>
+<td valign="top" style="#17">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$43,844</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 31, 2026 10:30:00 AM</td>
+<td valign="top" style="#15">MRN10075886</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$36,790</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#24">
+<td valign="top" style="#22">Meridian Harbor Medical Center total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4.3</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">0</td>
+<td colspan="2" valign="top" style="#23">$796,045</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Hill Country Hospital</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 19, 2026 5:30:00 PM</td>
+<td valign="top" style="#15">MRN10087932</td>
+<td valign="top" style="#15">Unilateral primary osteoarthritis, right hip</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$20,350</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 10, 2026 5:45:00 AM</td>
+<td valign="top" style="#17">MRN10110162</td>
+<td valign="top" style="#17">Unspecified acute appendicitis</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$59,072</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 18, 2026 10:00:00 AM</td>
+<td valign="top" style="#15">MRN10110162</td>
+<td valign="top" style="#15">Unspecified acute appendicitis</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$25,086</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 23, 2026 9:00:00 AM</td>
+<td valign="top" style="#17">MRN10059470</td>
+<td valign="top" style="#17">Heart failure, unspecified</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$23,836</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 13, 2026 2:15:00 PM</td>
+<td valign="top" style="#15">MRN10059470</td>
+<td valign="top" style="#15">Heart failure, unspecified</td>
+<td valign="top" style="#16">7.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$47,520</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 11, 2026 11:00:00 AM</td>
+<td valign="top" style="#17">MRN10047576</td>
+<td valign="top" style="#17">Encounter for full-term uncomplicated delivery</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$33,705</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 16, 2026 10:15:00 AM</td>
+<td valign="top" style="#15">MRN10064258</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$57,471</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 2, 2026 5:45:00 PM</td>
+<td valign="top" style="#17">MRN10110314</td>
+<td valign="top" style="#17">Cerebral infarction, unspecified</td>
+<td valign="top" style="#18">7.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$63,259</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jun 11, 2026 6:15:00 PM</td>
+<td valign="top" style="#15">MRN10026106</td>
+<td valign="top" style="#15">Unilateral primary osteoarthritis, right hip</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$61,317</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jun 2, 2026 11:30:00 PM</td>
+<td valign="top" style="#17">MRN10061750</td>
+<td valign="top" style="#17">COVID-19</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$34,057</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 26, 2026 9:45:00 AM</td>
+<td valign="top" style="#15">MRN10019760</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$68,029</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 25, 2026 10:15:00 AM</td>
+<td valign="top" style="#17">MRN10000988</td>
+<td valign="top" style="#17">Influenza with other respiratory manifestations</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$26,773</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 22, 2026 5:15:00 AM</td>
+<td valign="top" style="#15">MRN10000608</td>
+<td valign="top" style="#15">Heart failure, unspecified</td>
+<td valign="top" style="#16">18.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$111,415</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 9, 2026 11:00:00 AM</td>
+<td valign="top" style="#17">MRN10039710</td>
+<td valign="top" style="#17">Atherosclerotic heart disease of native coronary artery</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$23,950</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Apr 17, 2026 10:00:00 AM</td>
+<td valign="top" style="#15">MRN10006536</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$39,672</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Apr 5, 2026 6:30:00 AM</td>
+<td valign="top" style="#17">MRN10099142</td>
+<td valign="top" style="#17">Cerebral infarction, unspecified</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$45,398</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 25, 2026 6:00:00 PM</td>
+<td valign="top" style="#15">MRN10099142</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$34,737</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 8, 2026 12:30:00 PM</td>
+<td valign="top" style="#17">MRN10076076</td>
+<td valign="top" style="#17">Unspecified acute appendicitis</td>
+<td valign="top" style="#18">1.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$34,581</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 23, 2026 11:30:00 AM</td>
+<td valign="top" style="#15">MRN10036974</td>
+<td valign="top" style="#15">Unilateral primary osteoarthritis, right hip</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$61,669</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jan 18, 2026 2:00:00 PM</td>
+<td valign="top" style="#17">MRN10003952</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$75,389</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Hill Country Hospital total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4.6</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">3</td>
+<td colspan="2" valign="top" style="#23">$947,285</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Hudson Valley Hospital</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 30, 2026 6:00:00 PM</td>
+<td valign="top" style="#15">MRN10004902</td>
+<td valign="top" style="#15">Influenza with other respiratory manifestations</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$40,521</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 3, 2026 1:30:00 AM</td>
+<td valign="top" style="#17">MRN10029108</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$61,326</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 31, 2026 7:30:00 PM</td>
+<td valign="top" style="#15">MRN10056848</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$47,687</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Oct 16, 2026 5:45:00 PM</td>
+<td valign="top" style="#17">MRN10045258</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$77,785</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 26, 2026 5:00:00 PM</td>
+<td valign="top" style="#15">MRN10079724</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$43,065</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 3, 2026 1:45:00 PM</td>
+<td valign="top" style="#17">MRN10096292</td>
+<td valign="top" style="#17">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$56,992</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 28, 2026 12:45:00 PM</td>
+<td valign="top" style="#15">MRN10022002</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$27,724</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 7, 2026 8:15:00 PM</td>
+<td valign="top" style="#17">MRN10047538</td>
+<td valign="top" style="#17">Unspecified acute appendicitis</td>
+<td valign="top" style="#18">1.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$33,846</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 7, 2026 1:15:00 AM</td>
+<td valign="top" style="#15">MRN10051718</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$58,042</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 1, 2026 5:30:00 PM</td>
+<td valign="top" style="#17">MRN10087096</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$62,497</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 20, 2026 1:45:00 AM</td>
+<td valign="top" style="#15">MRN10058672</td>
+<td valign="top" style="#15">Unilateral primary osteoarthritis, right knee</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$63,261</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 10, 2026 7:15:00 PM</td>
+<td valign="top" style="#17">MRN10087096</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$25,532</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 9, 2026 8:45:00 AM</td>
+<td valign="top" style="#15">MRN10034846</td>
+<td valign="top" style="#15">Calculus of gallbladder without cholecystitis</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$49,895</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 7, 2026 6:00:00 AM</td>
+<td valign="top" style="#17">MRN10026030</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$61,786</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jun 30, 2026 9:15:00 AM</td>
+<td valign="top" style="#15">MRN10057646</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">12.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$125,540</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jun 15, 2026 5:00:00 PM</td>
+<td valign="top" style="#17">MRN10107502</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$35,874</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 6, 2026 6:30:00 PM</td>
+<td valign="top" style="#15">MRN10100054</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$39,706</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 3, 2026 3:00:00 PM</td>
+<td valign="top" style="#17">MRN10044270</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$32,035</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Apr 25, 2026 9:30:00 PM</td>
+<td valign="top" style="#15">MRN10009918</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$57,196</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Apr 12, 2026 11:00:00 AM</td>
+<td valign="top" style="#17">MRN10063498</td>
+<td valign="top" style="#17">Unilateral primary osteoarthritis, right knee</td>
+<td valign="top" style="#18">1.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$9,643</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Apr 10, 2026 12:45:00 PM</td>
+<td valign="top" style="#15">MRN10026866</td>
+<td valign="top" style="#15">Heart failure, unspecified</td>
+<td valign="top" style="#16">9.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$55,558</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Mar 7, 2026 3:45:00 AM</td>
+<td valign="top" style="#17">MRN10016074</td>
+<td valign="top" style="#17">Unspecified acute appendicitis</td>
+<td valign="top" style="#18">1.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$38,096</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 4, 2026 12:30:00 PM</td>
+<td valign="top" style="#15">MRN10042902</td>
+<td valign="top" style="#15">Unspecified atrial fibrillation</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$28,305</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 24, 2026 9:15:00 PM</td>
+<td valign="top" style="#17">MRN10042902</td>
+<td valign="top" style="#17">COVID-19</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$23,271</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 19, 2026 8:45:00 PM</td>
+<td valign="top" style="#15">MRN10011970</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$35,306</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 13, 2026 8:30:00 PM</td>
+<td valign="top" style="#17">MRN10093176</td>
+<td valign="top" style="#17">COVID-19</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$30,848</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 5, 2026 2:15:00 PM</td>
+<td valign="top" style="#15">MRN10036556</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$34,933</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 3, 2026 2:45:00 PM</td>
+<td valign="top" style="#17">MRN10019380</td>
+<td valign="top" style="#17">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$32,128</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 26, 2026 7:00:00 PM</td>
+<td valign="top" style="#15">MRN10053656</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">1.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$10,362</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Hudson Valley Hospital total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">3.8</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">2</td>
+<td colspan="2" valign="top" style="#23">$1,298,763</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Lakeshore Hospital</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 17, 2026 12:45:00 PM</td>
+<td valign="top" style="#15">MRN10092378</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Inpatient rehabilitation</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$36,910</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 3, 2026 7:15:00 PM</td>
+<td valign="top" style="#17">MRN10094658</td>
+<td valign="top" style="#17">Unspecified acute appendicitis</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$49,087</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 2, 2026 11:30:00 PM</td>
+<td valign="top" style="#15">MRN10095532</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">1.0</td>
+<td valign="top" style="#15">Hospice</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$12,004</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 1, 2026 6:00:00 AM</td>
+<td valign="top" style="#17">MRN10097318</td>
+<td valign="top" style="#17">Cerebral infarction, unspecified</td>
+<td valign="top" style="#18">9.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$63,151</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 19, 2026 9:45:00 AM</td>
+<td valign="top" style="#15">MRN10095532</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$20,686</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Oct 17, 2026 11:30:00 PM</td>
+<td valign="top" style="#17">MRN10050122</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">8.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$59,999</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 14, 2026 10:15:00 AM</td>
+<td valign="top" style="#15">MRN10062586</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$41,413</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Oct 11, 2026 4:30:00 AM</td>
+<td valign="top" style="#17">MRN10023636</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$72,670</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 30, 2026 10:00:00 PM</td>
+<td valign="top" style="#15">MRN10050122</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">8.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$96,789</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 30, 2026 9:45:00 PM</td>
+<td valign="top" style="#17">MRN10062586</td>
+<td valign="top" style="#17">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#18">8.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$64,360</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 30, 2026 3:45:00 PM</td>
+<td valign="top" style="#15">MRN10006954</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Hospice</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$20,180</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 15, 2026 7:15:00 PM</td>
+<td valign="top" style="#17">MRN10069578</td>
+<td valign="top" style="#17">Urinary tract infection, site not specified</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$38,174</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 31, 2026 5:30:00 AM</td>
+<td valign="top" style="#15">MRN10013262</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$43,601</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 14, 2026 6:15:00 PM</td>
+<td valign="top" style="#17">MRN10069578</td>
+<td valign="top" style="#17">Urinary tract infection, site not specified</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Transfer to another hospital</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$21,340</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 5, 2026 7:15:00 PM</td>
+<td valign="top" style="#15">MRN10032148</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$76,008</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jun 1, 2026 7:30:00 PM</td>
+<td valign="top" style="#17">MRN10008664</td>
+<td valign="top" style="#17">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$26,112</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 26, 2026 9:15:00 AM</td>
+<td valign="top" style="#15">MRN10081434</td>
+<td valign="top" style="#15">Heart failure, unspecified</td>
+<td valign="top" style="#16">7.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$53,876</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 21, 2026 2:00:00 PM</td>
+<td valign="top" style="#17">MRN10003078</td>
+<td valign="top" style="#17">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Expired</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$38,924</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 6, 2026 1:00:00 PM</td>
+<td valign="top" style="#15">MRN10011894</td>
+<td valign="top" style="#15">Unspecified acute appendicitis</td>
+<td valign="top" style="#16">1.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$30,383</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 6, 2026 10:30:00 AM</td>
+<td valign="top" style="#17">MRN10030514</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$66,233</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Apr 21, 2026 8:45:00 PM</td>
+<td valign="top" style="#15">MRN10052592</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$25,216</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Apr 6, 2026 1:45:00 AM</td>
+<td valign="top" style="#17">MRN10010374</td>
+<td valign="top" style="#17">Influenza with other respiratory manifestations</td>
+<td valign="top" style="#18">7.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$57,340</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 30, 2026 7:15:00 PM</td>
+<td valign="top" style="#15">MRN10011894</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$35,856</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Mar 20, 2026 7:45:00 PM</td>
+<td valign="top" style="#17">MRN10089034</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$37,105</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 7, 2026 2:30:00 PM</td>
+<td valign="top" style="#15">MRN10007296</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$40,432</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 4, 2026 12:00:00 PM</td>
+<td valign="top" style="#17">MRN10079990</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$34,748</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 4, 2026 11:45:00 AM</td>
+<td valign="top" style="#15">MRN10040090</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$87,136</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 2, 2026 2:00:00 PM</td>
+<td valign="top" style="#17">MRN10033212</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$31,010</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 17, 2026 1:45:00 PM</td>
+<td valign="top" style="#15">MRN10040090</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$57,792</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jan 14, 2026 6:45:00 PM</td>
+<td valign="top" style="#17">MRN10071098</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$36,224</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 11, 2026 7:45:00 PM</td>
+<td valign="top" style="#15">MRN10015542</td>
+<td valign="top" style="#15">COVID-19</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Inpatient rehabilitation</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$16,509</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Lakeshore Hospital total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4.5</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">5</td>
+<td colspan="2" valign="top" style="#23">$1,391,268</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian North Star Hospital</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 26, 2026 9:15:00 PM</td>
+<td valign="top" style="#15">MRN10075012</td>
+<td valign="top" style="#15">COVID-19</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$36,061</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 25, 2026 9:00:00 AM</td>
+<td valign="top" style="#17">MRN10026942</td>
+<td valign="top" style="#17">Heart failure, unspecified</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Inpatient rehabilitation</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$38,275</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 8, 2026 3:15:00 AM</td>
+<td valign="top" style="#15">MRN10079534</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">8.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$46,848</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Oct 19, 2026 1:45:00 AM</td>
+<td valign="top" style="#17">MRN10029526</td>
+<td valign="top" style="#17">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Expired</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$61,555</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 16, 2026 3:00:00 AM</td>
+<td valign="top" style="#15">MRN10079534</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">7.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$45,598</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Oct 14, 2026 2:30:00 PM</td>
+<td valign="top" style="#17">MRN10065740</td>
+<td valign="top" style="#17">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$43,669</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 12, 2026 9:45:00 AM</td>
+<td valign="top" style="#15">MRN10073682</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$27,543</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 2, 2026 8:00:00 PM</td>
+<td valign="top" style="#17">MRN10086336</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">9.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$102,962</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 15, 2026 5:15:00 PM</td>
+<td valign="top" style="#15">MRN10096596</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$72,828</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 17, 2026 4:45:00 AM</td>
+<td valign="top" style="#17">MRN10097014</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$36,161</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 7, 2026 6:00:00 AM</td>
+<td valign="top" style="#15">MRN10097014</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">10.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$53,738</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 2, 2026 5:30:00 PM</td>
+<td valign="top" style="#17">MRN10001938</td>
+<td valign="top" style="#17">Unspecified atrial fibrillation</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$18,368</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jun 22, 2026 12:15:00 AM</td>
+<td valign="top" style="#15">MRN10023712</td>
+<td valign="top" style="#15">Heart failure, unspecified</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$32,582</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jun 14, 2026 7:30:00 PM</td>
+<td valign="top" style="#17">MRN10008664</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">8.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$48,871</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 26, 2026 3:30:00 PM</td>
+<td valign="top" style="#15">MRN10097014</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Transfer to another hospital</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$71,252</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 12, 2026 10:00:00 AM</td>
+<td valign="top" style="#17">MRN10060268</td>
+<td valign="top" style="#17">Encounter for full-term uncomplicated delivery</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$39,804</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Apr 18, 2026 4:00:00 PM</td>
+<td valign="top" style="#15">MRN10003154</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Inpatient rehabilitation</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$19,062</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Apr 14, 2026 11:30:00 PM</td>
+<td valign="top" style="#17">MRN10052212</td>
+<td valign="top" style="#17">Influenza with other respiratory manifestations</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$38,421</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 3, 2026 1:00:00 PM</td>
+<td valign="top" style="#15">MRN10089034</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$39,748</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 24, 2026 11:30:00 AM</td>
+<td valign="top" style="#17">MRN10049742</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">8.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$83,073</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 22, 2026 1:00:00 PM</td>
+<td valign="top" style="#15">MRN10082992</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$34,391</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 14, 2026 6:00:00 AM</td>
+<td valign="top" style="#17">MRN10053694</td>
+<td valign="top" style="#17">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$36,935</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 6, 2026 6:00:00 PM</td>
+<td valign="top" style="#15">MRN10037658</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$32,264</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian North Star Hospital total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">5.0</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4</td>
+<td colspan="2" valign="top" style="#23">$1,060,009</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Pacific Medical Center</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 18, 2026 5:30:00 PM</td>
+<td valign="top" style="#15">MRN10039254</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$66,369</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 8, 2026 2:15:00 PM</td>
+<td valign="top" style="#17">MRN10049210</td>
+<td valign="top" style="#17">Influenza with other respiratory manifestations</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$28,641</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 4, 2026 4:30:00 PM</td>
+<td valign="top" style="#15">MRN10087210</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Expired</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$41,055</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Oct 23, 2026 10:30:00 AM</td>
+<td valign="top" style="#17">MRN10047880</td>
+<td valign="top" style="#17">Urinary tract infection, site not specified</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$24,184</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 12, 2026 12:15:00 PM</td>
+<td valign="top" style="#15">MRN10037278</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">10.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$62,289</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 30, 2026 8:30:00 AM</td>
+<td valign="top" style="#17">MRN10095456</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$71,662</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 23, 2026 2:15:00 PM</td>
+<td valign="top" style="#15">MRN10041724</td>
+<td valign="top" style="#15">Influenza with other respiratory manifestations</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$27,228</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 26, 2026 7:30:00 AM</td>
+<td valign="top" style="#17">MRN10039976</td>
+<td valign="top" style="#17">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$82,145</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 18, 2026 5:45:00 AM</td>
+<td valign="top" style="#15">MRN10087134</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">7.0</td>
+<td valign="top" style="#15">Transfer to another hospital</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$54,678</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 3, 2026 11:00:00 AM</td>
+<td valign="top" style="#17">MRN10010260</td>
+<td valign="top" style="#17">Heart failure, unspecified</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$31,450</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jun 30, 2026 3:15:00 PM</td>
+<td valign="top" style="#15">MRN10081700</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">9.0</td>
+<td valign="top" style="#15">Left against medical advice</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$71,505</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 17, 2026 2:30:00 PM</td>
+<td valign="top" style="#17">MRN10045600</td>
+<td valign="top" style="#17">Unspecified acute appendicitis</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$27,911</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 17, 2026 1:45:00 PM</td>
+<td valign="top" style="#15">MRN10089870</td>
+<td valign="top" style="#15">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$29,448</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Apr 30, 2026 1:00:00 PM</td>
+<td valign="top" style="#17">MRN10043282</td>
+<td valign="top" style="#17">Cerebral infarction, unspecified</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$36,076</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 22, 2026 10:00:00 AM</td>
+<td valign="top" style="#15">MRN10023674</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$68,129</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Mar 15, 2026 2:15:00 PM</td>
+<td valign="top" style="#17">MRN10023674</td>
+<td valign="top" style="#17">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$56,478</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 27, 2026 8:45:00 PM</td>
+<td valign="top" style="#15">MRN10048982</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">12.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$75,041</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 18, 2026 11:15:00 AM</td>
+<td valign="top" style="#17">MRN10100130</td>
+<td valign="top" style="#17">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$55,781</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 17, 2026 4:15:00 AM</td>
+<td valign="top" style="#15">MRN10046284</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$40,645</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jan 9, 2026 8:30:00 PM</td>
+<td valign="top" style="#17">MRN10077102</td>
+<td valign="top" style="#17">Urinary tract infection, site not specified</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$35,203</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Pacific Medical Center total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">5.0</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">1</td>
+<td colspan="2" valign="top" style="#23">$985,918</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Peachtree Hospital</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 22, 2026 7:00:00 AM</td>
+<td valign="top" style="#15">MRN10092340</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Expired</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$62,313</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 7, 2026 10:15:00 AM</td>
+<td valign="top" style="#17">MRN10033782</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">7.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$61,582</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 4, 2026 8:15:00 PM</td>
+<td valign="top" style="#15">MRN10104994</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$56,989</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 2, 2026 10:15:00 AM</td>
+<td valign="top" style="#17">MRN10061218</td>
+<td valign="top" style="#17">Urinary tract infection, site not specified</td>
+<td valign="top" style="#18">8.0</td>
+<td valign="top" style="#17">Hospice</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$53,951</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 24, 2026 11:00:00 AM</td>
+<td valign="top" style="#15">MRN10083790</td>
+<td valign="top" style="#15">Urinary tract infection, site not specified</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$35,242</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Oct 22, 2026 12:30:00 PM</td>
+<td valign="top" style="#17">MRN10032262</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$54,778</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 10, 2026 7:00:00 PM</td>
+<td valign="top" style="#15">MRN10087362</td>
+<td valign="top" style="#15">Unilateral primary osteoarthritis, right knee</td>
+<td valign="top" style="#16">1.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$59,019</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 30, 2026 11:15:00 AM</td>
+<td valign="top" style="#17">MRN10032262</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$35,157</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 8, 2026 3:45:00 PM</td>
+<td valign="top" style="#15">MRN10017936</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$31,001</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jun 16, 2026 2:30:00 PM</td>
+<td valign="top" style="#17">MRN10068780</td>
+<td valign="top" style="#17">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$24,934</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jun 12, 2026 10:00:00 AM</td>
+<td valign="top" style="#15">MRN10073834</td>
+<td valign="top" style="#15">COVID-19</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$39,035</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 18, 2026 6:45:00 PM</td>
+<td valign="top" style="#17">MRN10038076</td>
+<td valign="top" style="#17">Heart failure, unspecified</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$25,431</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 27, 2026 8:00:00 AM</td>
+<td valign="top" style="#15">MRN10108604</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">8.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$88,622</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Mar 24, 2026 10:45:00 PM</td>
+<td valign="top" style="#17">MRN10037468</td>
+<td valign="top" style="#17">Unspecified atrial fibrillation</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$21,578</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 11, 2026 10:30:00 PM</td>
+<td valign="top" style="#15">MRN10006802</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$43,105</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jan 14, 2026 7:00:00 PM</td>
+<td valign="top" style="#17">MRN10112556</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">7.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$97,137</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Peachtree Hospital total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4.6</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">1</td>
+<td colspan="2" valign="top" style="#23">$789,873</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Puget Sound Hospital</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 28, 2026 9:15:00 AM</td>
+<td valign="top" style="#15">MRN10021508</td>
+<td valign="top" style="#15">Influenza with other respiratory manifestations</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$51,822</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 26, 2026 4:30:00 PM</td>
+<td valign="top" style="#17">MRN10084246</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">1.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$16,324</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Oct 12, 2026 12:15:00 PM</td>
+<td valign="top" style="#15">MRN10098002</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$42,255</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Oct 10, 2026 10:00:00 AM</td>
+<td valign="top" style="#17">MRN10021090</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$75,898</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 25, 2026 12:30:00 AM</td>
+<td valign="top" style="#15">MRN10110732</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$22,093</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 9, 2026 10:15:00 AM</td>
+<td valign="top" style="#17">MRN10101688</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$35,645</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 3, 2026 9:45:00 AM</td>
+<td valign="top" style="#15">MRN10102182</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$49,319</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 30, 2026 8:00:00 AM</td>
+<td valign="top" style="#17">MRN10059698</td>
+<td valign="top" style="#17">Cerebral infarction, unspecified</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$26,611</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 26, 2026 1:15:00 PM</td>
+<td valign="top" style="#15">MRN10104500</td>
+<td valign="top" style="#15">Cerebral infarction, unspecified</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$50,479</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 26, 2026 1:00:00 PM</td>
+<td valign="top" style="#17">MRN10048450</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">7.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$60,713</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 10, 2026 4:30:00 AM</td>
+<td valign="top" style="#15">MRN10059698</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$61,325</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 15, 2026 3:30:00 PM</td>
+<td valign="top" style="#17">MRN10088312</td>
+<td valign="top" style="#17">Cellulitis of right lower limb</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$39,889</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 6, 2026 1:15:00 PM</td>
+<td valign="top" style="#15">MRN10053314</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Transfer to another hospital</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$35,149</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 30, 2026 6:00:00 PM</td>
+<td valign="top" style="#17">MRN10032376</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$42,686</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 11, 2026 8:00:00 AM</td>
+<td valign="top" style="#15">MRN10034010</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$24,240</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Apr 23, 2026 4:30:00 AM</td>
+<td valign="top" style="#17">MRN10003306</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">11.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$90,190</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Apr 3, 2026 10:45:00 PM</td>
+<td valign="top" style="#15">MRN10090820</td>
+<td valign="top" style="#15">Sepsis, unspecified organism</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Left against medical advice</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$22,790</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Mar 17, 2026 9:15:00 PM</td>
+<td valign="top" style="#17">MRN10073454</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$39,963</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 20, 2026 11:15:00 AM</td>
+<td valign="top" style="#15">MRN10027664</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">8.0</td>
+<td valign="top" style="#15">Inpatient rehabilitation</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$66,720</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 3, 2026 4:30:00 AM</td>
+<td valign="top" style="#17">MRN10030856</td>
+<td valign="top" style="#17">Urinary tract infection, site not specified</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$39,600</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 19, 2026 7:45:00 PM</td>
+<td valign="top" style="#15">MRN10068020</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$26,558</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Puget Sound Hospital total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4.7</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">2</td>
+<td colspan="2" valign="top" style="#23">$920,269</td>
+</tr>
+<tr style="#13">
+<td colspan="7" valign="top" style="#14">Facility: Meridian Schuylkill Hospital</td>
+<td style="#7">&nbsp;</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 30, 2026 6:00:00 PM</td>
+<td valign="top" style="#15">MRN10079040</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$25,260</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 29, 2026 2:45:00 PM</td>
+<td valign="top" style="#17">MRN10004940</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$46,906</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 27, 2026 4:00:00 PM</td>
+<td valign="top" style="#15">MRN10061940</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">1.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$11,998</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 25, 2026 12:15:00 PM</td>
+<td valign="top" style="#17">MRN10010906</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$51,551</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Nov 9, 2026 3:00:00 PM</td>
+<td valign="top" style="#15">MRN10000418</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$66,362</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Nov 3, 2026 1:30:00 PM</td>
+<td valign="top" style="#17">MRN10046968</td>
+<td valign="top" style="#17">Cerebral infarction, unspecified</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$36,247</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Sep 23, 2026 4:30:00 AM</td>
+<td valign="top" style="#15">MRN10103360</td>
+<td valign="top" style="#15">Cellulitis of right lower limb</td>
+<td valign="top" style="#16">5.0</td>
+<td valign="top" style="#15">Inpatient rehabilitation</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$34,889</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Sep 10, 2026 1:15:00 PM</td>
+<td valign="top" style="#17">MRN10088578</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$69,585</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 27, 2026 9:00:00 AM</td>
+<td valign="top" style="#15">MRN10100776</td>
+<td valign="top" style="#15">Heart failure, unspecified</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$33,075</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 14, 2026 12:30:00 PM</td>
+<td valign="top" style="#17">MRN10044688</td>
+<td valign="top" style="#17">Atherosclerotic heart disease of native coronary artery</td>
+<td valign="top" style="#18">2.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$18,124</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 12, 2026 11:00:00 PM</td>
+<td valign="top" style="#15">MRN10100776</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$59,907</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 12, 2026 9:15:00 PM</td>
+<td valign="top" style="#17">MRN10026980</td>
+<td valign="top" style="#17">Sepsis, unspecified organism</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$46,897</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Aug 5, 2026 10:30:00 PM</td>
+<td valign="top" style="#15">MRN10046512</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">6.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$50,995</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Aug 2, 2026 11:45:00 AM</td>
+<td valign="top" style="#17">MRN10101118</td>
+<td valign="top" style="#17">Pneumonia, unspecified organism</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$28,699</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 18, 2026 10:45:00 PM</td>
+<td valign="top" style="#15">MRN10083714</td>
+<td valign="top" style="#15">Heart failure, unspecified</td>
+<td valign="top" style="#16">7.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$52,989</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 17, 2026 10:15:00 PM</td>
+<td valign="top" style="#17">MRN10087628</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">6.0</td>
+<td valign="top" style="#17">Hospice</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$77,868</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jul 8, 2026 3:15:00 PM</td>
+<td valign="top" style="#15">MRN10101118</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">2.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">1</td>
+<td colspan="2" valign="top" style="#16">$23,873</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jul 2, 2026 12:30:00 PM</td>
+<td valign="top" style="#17">MRN10087628</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$37,490</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jun 30, 2026 11:30:00 AM</td>
+<td valign="top" style="#15">MRN10100320</td>
+<td valign="top" style="#15">Unilateral primary osteoarthritis, right hip</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$75,829</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Jun 2, 2026 9:15:00 AM</td>
+<td valign="top" style="#17">MRN10072922</td>
+<td valign="top" style="#17">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#18">4.0</td>
+<td valign="top" style="#17">Home health</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$31,256</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 31, 2026 9:45:00 AM</td>
+<td valign="top" style="#15">MRN10104196</td>
+<td valign="top" style="#15">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#16">13.0</td>
+<td valign="top" style="#15">Skilled nursing facility</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$115,224</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">May 10, 2026 11:00:00 PM</td>
+<td valign="top" style="#17">MRN10064068</td>
+<td valign="top" style="#17">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#18">3.0</td>
+<td valign="top" style="#17">Hospice</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$29,050</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">May 8, 2026 5:15:00 PM</td>
+<td valign="top" style="#15">MRN10069388</td>
+<td valign="top" style="#15">Calculus of gallbladder without cholecystitis</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$60,027</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Mar 19, 2026 3:30:00 AM</td>
+<td valign="top" style="#17">MRN10100776</td>
+<td valign="top" style="#17">Chronic obstructive pulmonary disease with acute exacerbation</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Home</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$39,153</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Mar 10, 2026 9:45:00 AM</td>
+<td valign="top" style="#15">MRN10098192</td>
+<td valign="top" style="#15">Pneumonia, unspecified organism</td>
+<td valign="top" style="#16">3.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$30,789</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 17, 2026 12:00:00 PM</td>
+<td valign="top" style="#17">MRN10096710</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">5.0</td>
+<td valign="top" style="#17">Left against medical advice</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$33,953</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 16, 2026 6:45:00 PM</td>
+<td valign="top" style="#15">MRN10008550</td>
+<td valign="top" style="#15">Unspecified acute appendicitis</td>
+<td valign="top" style="#16">1.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$33,397</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 12, 2026 2:45:00 PM</td>
+<td valign="top" style="#17">MRN10059204</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">8.0</td>
+<td valign="top" style="#17">Hospice</td>
+<td valign="top" style="#18">0</td>
+<td colspan="2" valign="top" style="#18">$102,256</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Feb 10, 2026 9:15:00 PM</td>
+<td valign="top" style="#15">MRN10070908</td>
+<td valign="top" style="#15">Influenza with other respiratory manifestations</td>
+<td valign="top" style="#16">1.0</td>
+<td valign="top" style="#15">Home</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$10,916</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#17">Feb 3, 2026 11:45:00 PM</td>
+<td valign="top" style="#17">MRN10096710</td>
+<td valign="top" style="#17">Fracture of unspecified part of neck of right femur, initial encounter</td>
+<td valign="top" style="#18">7.0</td>
+<td valign="top" style="#17">Skilled nursing facility</td>
+<td valign="top" style="#18">1</td>
+<td colspan="2" valign="top" style="#18">$88,343</td>
+</tr>
+<tr style="#10">
+<td valign="top" style="#15">Jan 7, 2026 11:15:00 AM</td>
+<td valign="top" style="#15">MRN10008854</td>
+<td valign="top" style="#15">Non-ST elevation myocardial infarction</td>
+<td valign="top" style="#16">4.0</td>
+<td valign="top" style="#15">Home health</td>
+<td valign="top" style="#16">0</td>
+<td colspan="2" valign="top" style="#16">$66,556</td>
+</tr>
+<tr style="#19">
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+<td style="#20">&nbsp;</td>
+</tr>
+<tr style="#21">
+<td valign="top" style="#22">Meridian Schuylkill Hospital total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4.3</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4</td>
+<td colspan="2" valign="top" style="#23">$1,489,464</td>
+</tr>
+<tr style="#25">
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+<td style="#26">&nbsp;</td>
+</tr>
+<tr style="#27">
+<td valign="top" style="#22">Grand total</td>
+<td style="#7">&nbsp;</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">4.4</td>
+<td style="#7">&nbsp;</td>
+<td valign="top" style="#23">31</td>
+<td colspan="2" valign="top" style="#23">$12,731,560</td>
+</tr>
+</table>
+</body>
+</html>
+

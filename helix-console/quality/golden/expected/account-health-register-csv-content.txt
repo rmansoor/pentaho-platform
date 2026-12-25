@@ -1,0 +1,1814 @@
+Account Health Register,,,,,,,
+Account,Plan,Health,MRR,Seats,Owner,Country
+Segment: Enterprise,,,,,,,
+Horizon Media Inc.,Starter,1,$694,89,Daniel Chen,United States
+Pioneer Cloud S.A.,Enterprise,1,"$19,223",386,Diego Kim,Australia
+Cedar Capital Pty Ltd,Team,3,"$2,216",146,Daniel Chen,United States
+Juniper Home,Enterprise,6,"$12,324",316,Sam Silva,Ireland
+Maple Health,Team,8,"$3,589",251,Taylor Murphy,United States
+Glacier Group Inc.,Team,9,"$1,980",125,Sam Silva,France
+Umbra Security,Enterprise,9,"$4,368",112,Daniel Chen,United States
+Lumen Health Ltd.,Team,13,"$1,617",105,Diego Kim,India
+Quantum Capital,Team,14,"$8,280",579,Diego Kim,Australia
+Atlas Security BV,Enterprise,16,"$10,862",248,Sam Silva,Spain
+Hollow Data GmbH,Team,17,"$3,256",200,Casey Kim,Canada
+Clear Digital Inc.,Enterprise,20,"$10,878",259,Diego Kim,Australia
+Ember Academy GmbH,Business,21,"$10,444",412,Sam Smith,Germany
+Quill Energy Inc.,Enterprise,21,"$6,593",164,Daniel Chen,United States
+Lumen Works Inc.,Enterprise,22,"$12,363",317,Sam Smith,United Kingdom
+Kestrel Learning Inc.,Team,29,"$7,424",456,Daniel Chen,United States
+Pioneer Security Co.,Enterprise,29,"$34,394",843,Sam Silva,United Kingdom
+Cedar Consulting GmbH,Starter,30,"$1,482",190,Omar Cohen,Chile
+Vertex Networks LLC,Enterprise,30,"$26,364",676,Omar Cohen,Colombia
+Orbit Apparel Co.,Enterprise,31,"$16,231",381,Casey Kim,United States
+Red Labs Ltd.,Enterprise,31,"$5,400",120,Daniel Chen,Canada
+Apex Group LLC,Enterprise,33,"$17,538",395,Daniel Chen,Canada
+Granite Foods S.A.,Enterprise,33,"$7,038",170,Diego Kim,Japan
+Iron Bio Ltd.,Business,34,"$7,207",264,Sam Smith,Poland
+North Security LLC,Business,34,"$4,791",189,Daniel Chen,Mexico
+Falcon Labs,Business,35,"$11,737",463,Casey Kim,United States
+Harbor Apparel Inc.,Enterprise,38,"$9,477",243,Sam Silva,Netherlands
+Nova Mobility,Enterprise,39,"$10,062",258,Sam Silva,Netherlands
+Quantum Software Co.,Enterprise,39,"$15,028",363,Casey Kim,United States
+Raven Retail LLC,Business,39,"$2,757",101,Taylor Murphy,United States
+Arc Health Inc.,Enterprise,41,"$29,601",759,Daniel Chen,Canada
+Onyx Labs LLC,Enterprise,41,"$11,959",302,Sam Silva,France
+Pine Media,Enterprise,41,"$10,335",265,Sam Smith,United Kingdom
+Blue Cloud BV,Enterprise,42,"$8,892",228,Diego Kim,India
+Bright Cloud BV,Business,43,"$4,893",193,Casey Kim,United States
+Granite Works Inc.,Enterprise,43,"$9,633",247,Casey Kim,United States
+Prism Energy Pty Ltd,Enterprise,44,"$6,006",154,Casey Kim,Mexico
+Silver AI,Enterprise,44,"$15,359",371,Taylor Murphy,United States
+River Group,Business,45,"$18,644",583,Taylor Murphy,Canada
+Willow Apparel,Enterprise,45,"$13,572",348,Taylor Murphy,United States
+Arc Interactive BV,Business,47,"$15,070",560,Daniel Chen,Canada
+Bright Systems LLC,Enterprise,47,"$3,120",80,Sam Silva,United Kingdom
+Cedar Learning GmbH,Business,47,"$3,452",118,Taylor Murphy,United States
+Copper Learning BV,Enterprise,48,"$5,869",146,Taylor Murphy,United States
+Umbra Data Pty Ltd,Enterprise,48,"$33,168",691,Daniel Chen,United States
+Vertex Foods BV,Enterprise,48,"$10,368",240,Taylor Murphy,United States
+Atlas Robotics Co.,Enterprise,49,"$6,191",154,Sam Silva,Poland
+Bay Security,Enterprise,49,"$13,260",340,Casey Kim,United States
+Granite Clinics Inc.,Business,49,"$3,818",110,Daniel Chen,United States
+Nimbus Dynamics Ltd.,Business,49,"$7,696",299,Taylor Murphy,United States
+Arc Labs,Enterprise,50,"$4,251",109,Daniel Chen,United States
+Horizon Foods S.A.,Business,50,"$11,002",434,Sam Silva,France
+Mesa Consulting,Enterprise,50,"$6,162",158,Taylor Murphy,United States
+Pine Bio BV,Enterprise,50,"$20,514",526,Sam Smith,Sweden
+Sierra Mobility Pty Ltd,Enterprise,50,"$9,761",196,Casey Kim,United States
+Umbra Consulting Ltd.,Enterprise,50,"$19,366",371,Daniel Chen,United States
+Vertex Foods,Team,50,"$5,849",409,Sam Silva,Germany
+Sierra Group S.A.,Business,51,"$12,929",510,Sam Silva,United Kingdom
+Summit Learning GmbH,Enterprise,51,"$9,623",243,Diego Kim,Singapore
+Granite Travel,Enterprise,52,"$17,608",402,Taylor Murphy,United States
+Hollow Interactive BV,Enterprise,52,"$8,307",195,Diego Kim,India
+Onyx Software,Team,52,"$3,632",254,Casey Kim,United States
+Raven Studio,Enterprise,52,"$9,867",253,Diego Kim,India
+Tidal Learning S.A.,Enterprise,52,"$5,889",151,Casey Kim,United States
+Vertex Cloud S.A.,Team,52,"$2,165",133,Taylor Murphy,United States
+Lark Dynamics LLC,Enterprise,53,"$9,986",228,Omar Cohen,Brazil
+Zenith Digital LLC,Business,53,"$6,718",265,Daniel Chen,Mexico
+Horizon Data,Enterprise,54,"$27,375",625,Diego Kim,Japan
+Horizon Software,Enterprise,54,"$20,706",406,Sam Smith,Germany
+Swift Academy Co.,Enterprise,54,"$8,658",222,Taylor Murphy,United States
+Granite Group Co.,Enterprise,55,"$19,273",387,Daniel Chen,United States
+Pine Legal Pty Ltd,Business,55,"$7,087",236,Diego Kim,Singapore
+Willow Energy Pty Ltd,Enterprise,55,"$9,618",229,Daniel Chen,United States
+Atlas Design Inc.,Enterprise,56,"$42,689",847,Taylor Murphy,Canada
+Bright Consulting Inc.,Enterprise,56,"$30,782",583,Omar Cohen,Chile
+Lattice Games Pty Ltd,Business,56,"$21,130",602,Casey Kim,United States
+Orbit Legal Inc.,Enterprise,56,"$12,987",333,Sam Silva,France
+Red Mobility,Team,56,"$6,699",350,Sam Silva,United Kingdom
+Tidal Security S.A.,Enterprise,56,"$29,926",674,Casey Kim,United States
+Umbra Group BV,Business,56,"$9,218",311,Diego Kim,India
+Hollow Digital Pty Ltd,Enterprise,57,"$12,462",310,Sam Silva,Germany
+Nimbus Solutions GmbH,Enterprise,57,"$17,862",458,Sam Smith,Sweden
+Sol Solutions Pty Ltd,Enterprise,57,"$23,630",547,Casey Kim,United States
+Vertex Apparel Co.,Enterprise,57,"$24,154",567,Sam Silva,France
+Kite Robotics Inc.,Starter,58,$619,77,Sam Silva,United Kingdom
+Glacier Labs LLC,Enterprise,59,"$15,206",352,Sam Silva,Poland
+Granite Learning Co.,Enterprise,59,"$19,812",508,Diego Kim,New Zealand
+Nimbus Foods Ltd.,Business,59,"$10,191",402,Daniel Chen,United States
+Silver Retail GmbH,Business,59,"$6,770",263,Omar Cohen,Argentina
+Glacier Mobility GmbH,Enterprise,60,"$27,495",611,Diego Kim,Singapore
+Juniper Design,Enterprise,60,"$9,789",251,Daniel Chen,United States
+Red Games Pty Ltd,Enterprise,60,"$34,996",799,Taylor Murphy,United States
+River Group GmbH,Enterprise,60,"$16,070",372,Sam Smith,United Kingdom
+Silver Capital Ltd.,Enterprise,60,"$2,730",70,Taylor Murphy,United States
+Apex Networks GmbH,Enterprise,61,"$7,059",181,Diego Kim,India
+Bright Mobility Ltd.,Enterprise,61,"$7,907",191,Taylor Murphy,United States
+Kestrel Software,Business,61,"$5,298",209,Daniel Chen,United States
+Vantage Collective BV,Enterprise,61,"$22,503",577,Taylor Murphy,United States
+Drift Supply Co.,Starter,62,"$1,874",220,Sam Silva,France
+Mesa Media BV,Enterprise,62,"$22,018",556,Daniel Chen,United States
+Raven Works S.A.,Enterprise,62,"$26,506",502,Sam Smith,Italy
+Atlas Apparel,Enterprise,63,"$29,718",762,Sam Silva,Germany
+Kite Networks Inc.,Enterprise,63,"$6,134",142,Sam Smith,Israel
+Zenith Learning Ltd.,Business,63,"$7,782",307,Taylor Murphy,Canada
+Lark Works,Enterprise,64,"$17,282",379,Taylor Murphy,United States
+Red Clinics Co.,Enterprise,64,"$8,736",224,Diego Kim,Singapore
+Onyx Games Inc.,Business,65,"$6,716",246,Sam Silva,Poland
+Quantum Apparel LLC,Business,65,"$11,408",412,Daniel Chen,United States
+Apex Dynamics Ltd.,Enterprise,66,"$12,319",236,Daniel Chen,United States
+Crest Supply,Enterprise,66,"$10,819",247,Sam Silva,United Kingdom
+Kite AI GmbH,Business,67,"$22,638",893,Sam Smith,Netherlands
+Quantum Group,Business,67,"$8,518",336,Casey Kim,United States
+River Robotics Ltd.,Enterprise,67,"$28,630",604,Sam Silva,Israel
+Tidal Works,Enterprise,67,"$7,854",187,Casey Kim,United States
+Delta Retail S.A.,Enterprise,68,"$43,875","1,125",Casey Kim,Mexico
+Juniper Solutions BV,Business,68,"$6,061",222,Sam Smith,Netherlands
+Onyx Media GmbH,Enterprise,68,"$8,658",222,Daniel Chen,United States
+Red Partners S.A.,Enterprise,68,"$15,583",302,Daniel Chen,United States
+Kestrel Foods,Business,69,"$5,217",176,Casey Kim,Canada
+Quantum Foods Inc.,Enterprise,69,"$24,402",581,Sam Silva,United Kingdom
+Sol Learning Co.,Business,69,"$12,449",456,Sam Silva,Germany
+Arc Digital Co.,Enterprise,70,"$51,859","1,184",Sam Smith,Netherlands
+North Home,Business,70,"$9,633",380,Sam Silva,Spain
+Stone Media GmbH,Enterprise,71,"$13,377",343,Diego Kim,Japan
+Tidal Systems Pty Ltd,Enterprise,71,"$4,447",109,Sam Silva,Netherlands
+North Dynamics,Enterprise,72,"$17,680",373,Casey Kim,United States
+Prism Bio GmbH,Enterprise,72,"$7,839",201,Casey Kim,United States
+Raven Mobility Ltd.,Business,72,"$13,182",520,Taylor Murphy,United States
+Red Mobility Inc.,Enterprise,72,"$9,385",237,Casey Kim,United States
+Sol Health Ltd.,Enterprise,72,"$9,755",229,Taylor Murphy,United States
+Sol Home Co.,Business,72,"$4,436",175,Diego Kim,Japan
+Copper Bio Pty Ltd,Business,73,"$4,358",151,Diego Kim,India
+Glacier Security,Enterprise,73,"$25,092",615,Diego Kim,Australia
+Juniper Capital S.A.,Enterprise,73,"$7,560",175,Diego Kim,India
+Prism Travel Pty Ltd,Enterprise,73,"$8,229",211,Daniel Chen,Canada
+Sol Studio Inc.,Enterprise,73,"$17,213",393,Daniel Chen,United States
+Drift Media,Business,74,"$16,544",606,Daniel Chen,United States
+Drift Systems Ltd.,Enterprise,74,"$9,594",246,Sam Silva,Ireland
+Orbit Home Inc.,Enterprise,74,"$9,711",249,Daniel Chen,United States
+Red Digital Inc.,Enterprise,74,"$52,529","1,137",Sam Smith,France
+Summit Analytics Ltd.,Enterprise,74,"$7,020",180,Daniel Chen,Canada
+Pioneer Legal Pty Ltd,Business,75,"$32,958","1,142",Daniel Chen,United States
+Stone Analytics,Team,75,"$2,131",149,Daniel Chen,Canada
+Cedar Ventures GmbH,Enterprise,76,"$4,990",126,Diego Kim,India
+Horizon Health Co.,Enterprise,76,"$9,955",244,Taylor Murphy,United States
+Pine Media Ltd.,Enterprise,76,"$12,948",332,Taylor Murphy,United States
+Vantage Data Pty Ltd,Team,76,"$4,118",288,Casey Kim,United States
+North Supply Inc.,Enterprise,77,"$30,108",772,Sam Silva,France
+Silver Analytics Inc.,Enterprise,77,"$9,833",241,Daniel Chen,United States
+Arc Solutions Pty Ltd,Enterprise,78,"$21,060",540,Casey Kim,United States
+Green Design Inc.,Enterprise,78,"$20,451",401,Casey Kim,United States
+Mesa Works LLC,Enterprise,78,"$35,726",827,Casey Kim,United States
+Quill Academy Inc.,Business,78,"$14,297",470,Taylor Murphy,United States
+Raven Bio Inc.,Enterprise,79,"$14,157",363,Sam Silva,Spain
+Sol Retail LLC,Enterprise,79,"$5,499",141,Diego Kim,Australia
+Hollow Solutions Ltd.,Enterprise,80,"$16,575",425,Omar Cohen,Argentina
+Arc Systems Ltd.,Enterprise,81,"$20,650",478,Sam Smith,France
+Kite Ventures Ltd.,Enterprise,82,"$15,078",359,Taylor Murphy,Canada
+Summit Clinics S.A.,Enterprise,82,"$8,229",211,Casey Kim,United States
+Copper Software S.A.,Business,83,"$15,337",605,Taylor Murphy,United States
+Drift Energy Co.,Enterprise,83,"$11,491",266,Taylor Murphy,United States
+Apex Collective,Business,84,"$9,828",319,Sam Smith,Spain
+Arc Consulting Pty Ltd,Business,84,"$9,799",375,Diego Kim,Singapore
+Atlas Academy BV,Enterprise,84,"$23,040",512,Taylor Murphy,United States
+Drift Foods Pty Ltd,Enterprise,84,"$25,896",664,Daniel Chen,United States
+Granite Mobility S.A.,Enterprise,84,"$14,508",372,Sam Silva,United Kingdom
+Iron Home GmbH,Enterprise,84,"$10,598",256,Taylor Murphy,United States
+Juniper Cloud BV,Enterprise,84,"$35,217",903,Sam Silva,France
+Onyx Home BV,Enterprise,84,"$19,206",485,Sam Smith,United Kingdom
+Quill Games Co.,Enterprise,84,"$23,244",596,Casey Kim,United States
+Arc Bio LLC,Enterprise,85,"$8,112",208,Sam Silva,Germany
+Crest Legal GmbH,Business,85,"$2,307",91,Casey Kim,United States
+Quill Foods BV,Enterprise,85,"$10,803",277,Diego Kim,Australia
+Raven Design BV,Enterprise,85,"$6,786",174,Daniel Chen,United States
+Zenith Design,Team,85,"$15,301","1,008",Sam Smith,United Kingdom
+Cedar Labs Inc.,Enterprise,86,"$5,421",139,Taylor Murphy,United States
+Indigo Consulting Inc.,Enterprise,86,"$19,912",431,Taylor Murphy,United States
+Kestrel Bio S.A.,Enterprise,86,"$18,317",424,Taylor Murphy,United States
+Lumen Cloud,Enterprise,86,"$7,200",160,Diego Kim,Singapore
+Pine Works LLC,Business,86,"$3,524",139,Daniel Chen,Canada
+Prism Digital S.A.,Enterprise,86,"$15,682",363,Taylor Murphy,United States
+Swift Supply BV,Team,86,"$6,793",475,Omar Cohen,Colombia
+Hollow Security,Enterprise,87,"$16,926",403,Taylor Murphy,Canada
+Indigo Travel BV,Business,87,"$9,354",369,Diego Kim,Japan
+Prism Cloud Ltd.,Enterprise,87,"$19,530",465,Sam Smith,United Kingdom
+Fern Home,Business,88,"$6,480",248,Taylor Murphy,United States
+Green Retail Pty Ltd,Enterprise,88,"$21,746",533,Sam Silva,France
+Lattice Labs,Business,89,"$20,979",656,Omar Cohen,Argentina
+North Media S.A.,Team,89,"$15,787","1,104",Casey Kim,United States
+Nova Robotics,Enterprise,89,"$15,778",346,Sam Silva,Ireland
+Indigo Supply Inc.,Enterprise,90,"$23,075",469,Casey Kim,United States
+Lumen Home,Enterprise,90,"$13,010",278,Daniel Chen,United States
+River Foods S.A.,Business,90,"$8,036",317,Sam Smith,Netherlands
+Arc Logistics Ltd.,Enterprise,91,"$33,072",848,Sam Silva,United Kingdom
+Echo Games,Business,91,"$10,647",420,Sam Silva,Germany
+Iron AI,Business,91,"$12,092",477,Sam Smith,United Kingdom
+North Clinics LLC,Business,91,"$12,431",425,Casey Kim,United States
+Apex Capital Ltd.,Enterprise,92,"$8,307",213,Diego Kim,India
+Delta Academy BV,Enterprise,92,"$15,951",409,Taylor Murphy,United States
+Granite Clinics,Enterprise,92,"$80,652","2,068",Daniel Chen,United States
+Crest Studio LLC,Enterprise,93,"$18,160",409,Casey Kim,United States
+Echo Apparel BV,Enterprise,93,"$11,856",304,Sam Silva,Germany
+Swift Data GmbH,Enterprise,93,"$7,425",165,Sam Smith,Israel
+Zenith Energy Pty Ltd,Business,93,"$3,990",155,Sam Smith,United Kingdom
+Drift Design BV,Enterprise,95,"$16,302",418,Casey Kim,United States
+Polar Home GmbH,Team,95,"$3,168",200,Sam Silva,United Kingdom
+Copper Retail Pty Ltd,Enterprise,96,"$12,792",328,Sam Silva,United Kingdom
+Green Systems,Enterprise,97,"$10,060",243,Sam Silva,France
+Mesa Networks LLC,Enterprise,97,"$10,413",267,Sam Smith,Netherlands
+Swift Mobility,Business,97,"$17,137",676,Sam Silva,Italy
+Willow Mobility Inc.,Business,98,"$5,410",204,Daniel Chen,Canada
+Silver Labs Inc.,Enterprise,99,"$12,737",299,Casey Kim,United States
+Arc Interactive,Business,100,"$12,117",478,Sam Silva,Spain
+Atlas Games BV,Enterprise,100,"$10,249",219,Daniel Chen,United States
+Bay Games LLC,Business,100,"$17,593",694,Daniel Chen,Mexico
+Copper Retail BV,Enterprise,100,"$9,360",240,Sam Smith,Germany
+Fern Labs S.A.,Business,100,"$18,682",557,Sam Smith,Spain
+Iron AI Co.,Enterprise,100,"$7,504",169,Omar Cohen,Colombia
+Iron Foods Ltd.,Enterprise,100,"$10,842",278,Daniel Chen,United States
+Juniper Supply,Business,100,"$8,514",295,Diego Kim,New Zealand
+Maple Ventures,Enterprise,100,"$3,888",90,Diego Kim,India
+Onyx Logistics,Enterprise,100,"$34,383",785,Casey Kim,United States
+Quantum Design Pty Ltd,Enterprise,100,"$13,572",348,Sam Smith,Ireland
+Sol Robotics GmbH,Enterprise,100,"$21,555",479,Sam Silva,Germany
+Tidal Academy Co.,Enterprise,100,"$17,394",446,Diego Kim,India
+Umbra Learning,Business,100,"$9,434",295,Casey Kim,United States
+,,,,,,,
+Enterprise total,,,"$3,100,970","85,287",,,
+Segment: Mid-Market,,,,,,,
+Falcon Cloud BV,Business,1,$975,25,Nina Chen,United States
+Summit Studio Inc.,Team,1,$879,47,Sofia Dubois,Argentina
+Pine Networks Pty Ltd,Business,6,"$1,756",57,Marcus Nguyen,Germany
+Lattice Media BV,Starter,8,$475,55,Nina Chen,United States
+Polar Robotics BV,Team,9,$353,22,Marcus Nguyen,Sweden
+River Labs,Starter,9,$427,45,Jordan Müller,France
+Raven Security GmbH,Enterprise,10,"$2,670",50,Nina Chen,Canada
+Sierra Design,Enterprise,10,"$2,703",53,Mateo Ivanova,South Korea
+Nova Apparel BV,Business,11,"$1,459",44,Ingrid Müller,United States
+Clear Mobility,Business,12,"$4,622",150,Daniel Tanaka,United States
+Raven Networks BV,Starter,12,$306,30,Daniel Fischer,France
+Summit Software Co.,Team,12,"$1,287",77,Daniel Tanaka,Mexico
+River Energy GmbH,Business,13,"$1,053",27,Riley Fischer,United States
+Apex Academy Ltd.,Team,15,$924,42,Omar Tanaka,India
+Hollow Retail GmbH,Team,15,"$1,152",68,Riley Walker,United States
+Summit Solutions GmbH,Business,15,$839,25,Sofia Dubois,Argentina
+Red Learning BV,Starter,16,$734,72,Chloe Kowalski,Japan
+Summit Works,Team,16,"$1,328",71,Chloe Kowalski,Australia
+Indigo Health GmbH,Business,18,"$2,122",64,Marcus Nguyen,United Kingdom
+Maple Learning S.A.,Starter,18,$426,39,Sofia Dubois,Brazil
+Willow Digital Inc.,Business,18,"$2,184",56,Chloe Kowalski,Japan
+Silver Software Ltd.,Enterprise,19,"$4,500",75,Kenji Singh,France
+Tidal Partners LLC,Team,19,$807,39,Sofia Dubois,Brazil
+River Cloud Inc.,Team,20,$655,35,Ingrid Müller,United States
+Green Academy,Team,23,$977,60,Daniel Fischer,United Kingdom
+Swift Software Pty Ltd,Business,23,"$4,602",118,Jordan Müller,United Kingdom
+North Solutions,Team,24,$830,49,Daniel Tanaka,Canada
+Summit Data Co.,Team,24,$486,26,Nina Chen,United States
+Ember Partners,Team,26,$324,16,Mateo Ivanova,New Zealand
+Granite Foods,Starter,26,"$1,263",112,Marcus Nguyen,Germany
+Stone Retail Pty Ltd,Enterprise,26,"$6,783",133,Riley Fischer,United States
+Mesa Networks Co.,Business,27,"$2,808",72,Mateo Ivanova,India
+North Mobility BV,Team,27,$716,35,Sofia Dubois,Brazil
+Delta Foods Co.,Business,28,"$4,237",153,Jordan Müller,United Kingdom
+Indigo Digital Inc.,Team,28,$474,28,Chloe Kowalski,India
+Nova Software S.A.,Enterprise,28,"$2,856",56,Daniel Fischer,Spain
+Drift Collective,Team,29,"$1,612",99,Nina Chen,United States
+Kite Group Co.,Team,29,$449,24,Daniel Tanaka,United States
+Nimbus Apparel Pty Ltd,Team,29,"$1,216",65,Nina Chen,United States
+Polar Collective S.A.,Team,29,$243,12,Daniel Tanaka,United States
+Apex AI,Team,30,$987,51,Mateo Ivanova,South Korea
+Fern Apparel Pty Ltd,Team,30,$437,28,Ingrid Müller,United States
+Indigo Robotics,Enterprise,30,"$5,580",93,Riley Fischer,United States
+Lumen Legal GmbH,Business,30,"$8,775",225,Kenji Singh,Germany
+Quantum Clinics Inc.,Team,30,$744,36,Nina Chen,United States
+Sierra Group,Team,30,"$3,476",158,Mateo Ivanova,South Korea
+Willow Capital,Team,30,"$1,634",99,Mateo Ivanova,Singapore
+Bright Software S.A.,Business,31,"$1,982",66,Daniel Fischer,France
+Ember Legal S.A.,Business,31,"$3,732",104,Ingrid Müller,United States
+Falcon Academy,Team,31,$614,31,Sam Chen,United States
+Pioneer Supply Co.,Enterprise,31,"$2,854",67,Nina Chen,United States
+Kestrel Health S.A.,Team,32,"$2,024",100,Riley Walker,United States
+Nova Retail,Starter,32,$337,33,Riley Walker,United States
+Pine Data LLC,Team,32,"$1,390",71,Chloe Kowalski,Australia
+Prism Group,Business,32,"$1,040",31,Sam Chen,United States
+River Clinics,Business,32,"$1,704",56,Sam Chen,Canada
+Sol Collective Ltd.,Business,33,$502,14,Riley Walker,United States
+Bay Cloud LLC,Team,34,"$1,758",94,Daniel Tanaka,United States
+Green Media BV,Team,34,"$2,996",153,Daniel Tanaka,United States
+Hollow Apparel,Business,34,"$10,647",273,Sofia Dubois,Brazil
+Iron Apparel LLC,Business,34,$587,16,Kenji Singh,Italy
+Swift Digital LLC,Enterprise,34,"$2,684",63,Sofia Dubois,Brazil
+Atlas Studio LLC,Team,35,"$1,716",78,Sofia Dubois,Chile
+Bay Learning Ltd.,Team,35,"$1,540",70,Morgan Dubois,United States
+Granite Capital Ltd.,Team,35,$748,34,Riley Walker,United States
+Nova Games BV,Business,35,"$2,730",70,Sam Chen,United States
+Quantum Works S.A.,Business,35,"$1,492",45,Riley Walker,United States
+Falcon AI Ltd.,Team,36,$678,44,Daniel Tanaka,United States
+Mesa Games,Team,36,"$1,469",89,Sofia Dubois,Brazil
+Pioneer Interactive,Team,36,$518,31,Daniel Tanaka,Canada
+Polar Retail Ltd.,Enterprise,36,"$2,970",55,Morgan Dubois,United States
+Tidal Logistics S.A.,Team,36,$528,32,Marcus Nguyen,Israel
+Atlas Media BV,Team,37,"$3,235",173,Daniel Fischer,Israel
+Blue Systems,Team,37,$393,21,Daniel Fischer,Netherlands
+Maple Academy,Enterprise,37,"$2,601",51,Ingrid Müller,Canada
+Tidal Health,Team,37,$655,35,Jordan Müller,Spain
+Arc Robotics,Starter,38,$908,89,Nina Chen,United States
+Atlas Travel S.A.,Business,38,"$1,392",42,Riley Walker,United States
+Granite Data BV,Team,38,$765,44,Nina Chen,United States
+Orbit Design LLC,Business,38,"$9,224",275,Riley Fischer,United States
+Zenith Consulting Co.,Team,38,$890,57,Sofia Dubois,Colombia
+Apex Studio GmbH,Team,39,$598,32,Kenji Singh,United Kingdom
+Bay Partners,Team,39,"$1,144",52,Morgan Dubois,Mexico
+Blue Group S.A.,Team,39,$972,48,Omar Tanaka,India
+Copper Systems Inc.,Enterprise,39,"$4,845",95,Daniel Fischer,South Africa
+Nimbus Digital Inc.,Starter,39,$144,12,Mateo Ivanova,Japan
+Swift Labs GmbH,Team,39,$792,50,Mateo Ivanova,Australia
+Tidal Academy S.A.,Enterprise,39,"$3,723",73,Ingrid Müller,United States
+Tidal Legal Inc.,Team,39,$990,45,Mateo Ivanova,Australia
+Bay Networks Co.,Team,40,"$2,496",122,Riley Walker,United States
+Echo Ventures GmbH,Enterprise,40,"$2,902",62,Sofia Dubois,Chile
+Green Learning,Business,40,"$4,485",115,Jordan Müller,Sweden
+Juniper AI Pty Ltd,Business,40,"$3,783",97,Daniel Tanaka,Canada
+Lumen Learning GmbH,Starter,40,"$1,061",104,Morgan Dubois,United States
+Nimbus Energy Pty Ltd,Team,40,$524,28,Daniel Tanaka,United States
+North Bio LLC,Enterprise,40,"$3,960",66,Riley Fischer,Canada
+Umbra Analytics LLC,Team,40,$785,42,Sofia Dubois,Brazil
+Willow Analytics,Business,40,$730,26,Priya Cohen,Netherlands
+Apex Academy Pty Ltd,Business,41,"$1,866",52,Ingrid Müller,Canada
+Falcon Supply BV,Team,41,"$3,029",162,Sam Chen,United States
+Lattice Software,Team,41,$308,14,Sam Chen,Canada
+North Works Inc.,Team,41,"$1,945",104,Marcus Nguyen,United Kingdom
+Quill Capital BV,Business,41,"$3,075",83,Marcus Nguyen,Netherlands
+Swift Design S.A.,Team,41,$418,19,Chloe Kowalski,Japan
+Umbra Labs,Team,41,$318,17,Daniel Tanaka,Canada
+Zenith Security Inc.,Business,41,"$1,260",38,Chloe Kowalski,South Korea
+Clear Studio Ltd.,Team,42,"$7,722",351,Chloe Kowalski,India
+Lark Learning BV,Team,42,"$1,945",104,Daniel Tanaka,Canada
+Onyx Collective Inc.,Team,42,"$2,552",116,Riley Walker,United States
+Prism Systems Inc.,Team,42,$804,43,Riley Walker,United States
+Summit Collective GmbH,Business,42,"$1,658",50,Jordan Müller,Germany
+Swift Retail Co.,Business,42,"$4,901",177,Jordan Müller,Germany
+Willow Clinics,Team,42,"$1,562",71,Mateo Ivanova,India
+Glacier Academy GmbH,Business,43,"$4,973",150,Nina Chen,United States
+Lark Academy BV,Business,43,$923,26,Daniel Fischer,France
+Lattice Ventures,Team,43,$999,51,Chloe Kowalski,Japan
+Nova Media Co.,Team,43,"$2,486",113,Mateo Ivanova,India
+Pioneer Bio Inc.,Team,43,"$1,518",69,Mateo Ivanova,India
+Silver Mobility Pty Ltd,Team,43,"$4,224",192,Sam Chen,United States
+Stone Dynamics S.A.,Enterprise,43,"$2,805",55,Priya Cohen,United Kingdom
+Umbra Mobility GmbH,Team,43,"$5,786",263,Jordan Müller,Sweden
+Cedar Labs S.A.,Team,44,"$3,740",200,Daniel Tanaka,United States
+Nimbus Supply Ltd.,Business,44,$975,25,Daniel Tanaka,Canada
+Pine Home,Business,44,"$4,056",130,Sofia Dubois,Argentina
+Quill Learning Pty Ltd,Team,44,"$1,664",89,Daniel Tanaka,United States
+Silver Group LLC,Team,44,$318,17,Daniel Tanaka,Canada
+Vertex Travel BV,Team,44,"$1,758",94,Daniel Fischer,Spain
+Bay Home,Business,45,$973,32,Sofia Dubois,Chile
+Copper Dynamics,Starter,45,$377,37,Nina Chen,United States
+Copper Labs LLC,Business,45,"$1,227",37,Ingrid Müller,United States
+Green Supply LLC,Business,45,$829,25,Nina Chen,United States
+Quill Foods,Business,45,"$3,879",117,Kenji Singh,South Africa
+Umbra Design,Business,45,$796,24,Riley Fischer,United States
+Arc Security Pty Ltd,Enterprise,46,"$2,958",58,Ingrid Müller,United States
+Bright Labs Ltd.,Starter,46,$576,60,Ingrid Müller,United States
+Crest Capital GmbH,Business,46,"$1,404",36,Daniel Tanaka,United States
+Glacier Consulting Inc.,Enterprise,46,"$2,550",50,Daniel Tanaka,United States
+Lattice Security,Enterprise,46,"$2,654",56,Ingrid Müller,United States
+Lumen Consulting,Team,46,"$1,234",66,Nina Chen,United States
+Maple Software Co.,Team,46,$440,20,Daniel Tanaka,United States
+Quill Group Pty Ltd,Team,46,$610,36,Kenji Singh,Poland
+Apex Travel GmbH,Enterprise,47,"$8,040",134,Priya Cohen,Sweden
+Bay Bio Pty Ltd,Team,47,"$5,181",256,Nina Chen,United States
+Crest Energy,Business,47,"$1,160",35,Mateo Ivanova,India
+Granite Energy LLC,Enterprise,47,"$8,039",154,Riley Fischer,Canada
+Nova Clinics GmbH,Team,47,"$3,322",151,Morgan Dubois,Canada
+Pioneer Learning,Business,47,"$2,785",84,Daniel Tanaka,United States
+Raven Clinics Ltd.,Team,47,$374,17,Nina Chen,United States
+Summit Security Co.,Team,47,$274,14,Kenji Singh,United Kingdom
+Apex Home Pty Ltd,Team,48,"$4,708",214,Daniel Fischer,Spain
+Maple Apparel LLC,Business,48,"$5,967",153,Priya Cohen,Netherlands
+Orbit Studio GmbH,Team,48,"$1,272",68,Jordan Müller,United Kingdom
+Prism Bio,Enterprise,48,"$2,398",54,Mateo Ivanova,India
+Quantum Interactive Co.,Team,48,"$1,302",74,Chloe Kowalski,India
+Vantage Home Co.,Team,48,$355,19,Nina Chen,Canada
+Atlas Media,Enterprise,49,"$5,820",97,Daniel Tanaka,United States
+Bright Networks S.A.,Team,49,"$1,777",95,Riley Walker,United States
+Hollow Analytics,Enterprise,49,"$3,276",78,Sofia Dubois,Brazil
+Horizon Data Pty Ltd,Team,49,"$1,232",56,Ingrid Müller,United States
+Indigo Group Ltd.,Business,49,"$1,227",37,Kenji Singh,Spain
+Kestrel Capital,Business,49,"$2,730",70,Sofia Dubois,Brazil
+Kestrel Software Co.,Starter,49,$755,74,Omar Tanaka,South Korea
+Lattice Collective Pty Ltd,Enterprise,49,"$2,550",50,Jordan Müller,France
+Lumen Partners LLC,Team,49,"$1,515",81,Ingrid Müller,United States
+Orbit Foods,Enterprise,49,"$3,360",56,Sofia Dubois,Colombia
+Pioneer Software GmbH,Team,49,"$1,232",56,Riley Walker,United States
+Raven Collective Ltd.,Business,49,"$4,243",128,Nina Chen,United States
+Red Design Pty Ltd,Starter,49,$255,25,Daniel Tanaka,United States
+Sierra Solutions GmbH,Business,49,"$2,884",87,Riley Fischer,United States
+Vertex Legal Co.,Enterprise,49,"$2,550",50,Riley Walker,United States
+Zenith Security Co.,Enterprise,49,"$2,340",50,Jordan Müller,Ireland
+Granite Studio Ltd.,Business,50,"$1,482",38,Riley Fischer,United States
+Harbor Games,Team,50,$572,26,Omar Tanaka,Japan
+Hollow Travel S.A.,Business,50,"$3,276",84,Riley Walker,United States
+Indigo Labs Pty Ltd,Business,50,$790,27,Marcus Nguyen,Italy
+Nimbus Dynamics LLC,Enterprise,50,"$6,890",132,Ingrid Müller,United States
+North Retail,Team,50,$902,41,Morgan Dubois,Canada
+Pine Legal BV,Business,50,"$1,870",51,Mateo Ivanova,India
+Quantum Systems Inc.,Team,50,"$1,029",55,Sofia Dubois,Argentina
+Raven Works BV,Team,50,$486,26,Mateo Ivanova,Australia
+Sol Supply,Team,50,$812,41,Morgan Dubois,United States
+Drift Health LLC,Business,51,$491,18,Omar Tanaka,Australia
+Ember Cloud,Business,51,$843,23,Daniel Fischer,Germany
+Harbor Systems Co.,Enterprise,51,"$3,154",72,Daniel Tanaka,Canada
+Hollow Logistics GmbH,Business,51,"$2,136",74,Riley Walker,Canada
+Indigo Analytics BV,Team,51,"$2,750",125,Morgan Dubois,United States
+Indigo Systems Inc.,Business,51,$791,26,Chloe Kowalski,India
+Lark Solutions GmbH,Team,51,"$4,616",244,Nina Chen,United States
+Nova Works Co.,Team,51,$326,19,Sofia Dubois,Brazil
+Quantum Clinics,Enterprise,51,"$11,322",222,Jordan Müller,Sweden
+Raven Studio S.A.,Starter,51,"$2,192",261,Jordan Müller,Germany
+Summit Group GmbH,Team,51,"$1,991",116,Morgan Dubois,United States
+Copper Interactive Co.,Starter,52,$204,20,Nina Chen,United States
+Copper Solutions,Enterprise,52,"$7,956",156,Marcus Nguyen,United Kingdom
+Glacier Bio LLC,Team,52,"$2,955",158,Ingrid Müller,United States
+Glacier Clinics LLC,Team,52,$721,36,Kenji Singh,Poland
+Hollow Bio Ltd.,Business,52,"$1,127",34,Kenji Singh,Spain
+Hollow Home,Enterprise,52,"$9,120",152,Marcus Nguyen,Germany
+Juniper Ventures,Business,52,"$5,536",182,Morgan Dubois,United States
+Kestrel Capital Inc.,Team,52,$468,25,Mateo Ivanova,Japan
+Pine Academy,Enterprise,52,"$4,029",79,Priya Cohen,France
+Polar Labs LLC,Team,52,"$1,034",50,Jordan Müller,Netherlands
+Sierra Cloud,Business,52,"$1,541",50,Kenji Singh,Italy
+Sol Design S.A.,Team,52,"$1,617",98,Daniel Fischer,Netherlands
+Stone Retail,Team,52,$262,14,Ingrid Müller,United States
+Fern Data,Business,53,"$1,065",30,Kenji Singh,Germany
+Horizon Digital GmbH,Team,53,"$2,955",158,Ingrid Müller,United States
+Nova Data Co.,Team,53,"$2,107",133,Daniel Fischer,Sweden
+Quantum Consulting GmbH,Business,53,"$5,068",178,Riley Walker,United States
+Quantum Supply LLC,Business,53,$702,25,Nina Chen,Canada
+Quill Retail GmbH,Business,53,$829,25,Kenji Singh,United Kingdom
+Red Labs,Business,53,"$8,288",250,Chloe Kowalski,India
+Tidal Clinics Ltd.,Starter,53,$739,79,Kenji Singh,Netherlands
+Arc Studio GmbH,Enterprise,54,"$4,947",97,Nina Chen,United States
+Atlas AI Co.,Team,54,$767,41,Riley Fischer,United States
+Echo Security,Business,54,$517,17,Morgan Dubois,United States
+Mesa Works S.A.,Team,54,"$1,309",70,Sofia Dubois,Brazil
+North Systems Inc.,Business,54,"$3,432",88,Nina Chen,United States
+Polar Digital BV,Team,54,"$1,141",61,Priya Cohen,Italy
+Raven Digital,Enterprise,54,"$6,502",126,Kenji Singh,Israel
+Silver Supply Pty Ltd,Team,54,"$1,276",58,Morgan Dubois,Canada
+Swift Consulting,Team,54,$561,30,Morgan Dubois,United States
+Zenith Networks,Business,54,$468,12,Daniel Fischer,Italy
+Bay AI,Enterprise,55,"$2,820",50,Omar Tanaka,India
+Copper Learning Pty Ltd,Team,55,"$2,510",163,Ingrid Müller,United States
+Fern Energy,Team,55,"$2,394",128,Mateo Ivanova,Australia
+Glacier Clinics,Team,55,$616,28,Nina Chen,United States
+Kite Design Inc.,Team,55,$262,14,Riley Fischer,United States
+Mesa Media,Team,55,$594,38,Daniel Tanaka,United States
+Sierra Security,Business,55,"$1,292",46,Morgan Dubois,United States
+Summit Systems,Starter,55,$467,54,Daniel Tanaka,United States
+Umbra Ventures Ltd.,Starter,55,$253,27,Ingrid Müller,United States
+Vantage Labs LLC,Enterprise,55,"$8,058",158,Priya Cohen,Sweden
+Vertex Networks GmbH,Team,55,"$2,693",144,Riley Walker,United States
+Zenith Studio,Business,55,"$1,236",44,Riley Walker,United States
+Atlas Ventures Co.,Business,56,"$4,077",123,Riley Fischer,United States
+Bay Dynamics Ltd.,Starter,56,"$1,249",137,Nina Chen,United States
+Delta Digital,Team,56,"$1,758",94,Nina Chen,United States
+Drift Travel GmbH,Business,56,"$2,562",90,Jordan Müller,Germany
+Horizon Software Co.,Business,56,"$3,083",93,Marcus Nguyen,Israel
+Juniper Games,Team,56,"$3,511",168,Morgan Dubois,United States
+Kestrel Labs Ltd.,Enterprise,56,"$2,808",52,Kenji Singh,United Kingdom
+Kite Studio,Business,56,"$2,055",62,Daniel Fischer,Ireland
+Kite Supply Pty Ltd,Starter,56,"$1,200",100,Kenji Singh,Spain
+Lumen Studio Pty Ltd,Business,56,"$1,443",50,Priya Cohen,France
+Orbit Travel,Business,56,"$4,416",149,Marcus Nguyen,Germany
+Quantum Group Pty Ltd,Team,56,$505,27,Sofia Dubois,Brazil
+Raven Legal GmbH,Team,56,$916,49,Daniel Tanaka,United States
+Red Retail S.A.,Business,56,"$2,785",84,Omar Tanaka,Japan
+Sol Home,Team,56,"$1,406",83,Omar Tanaka,Australia
+Sol Logistics Pty Ltd,Business,56,$498,18,Riley Fischer,Canada
+Willow Consulting,Enterprise,56,"$2,550",50,Nina Chen,United States
+Zenith Collective Inc.,Enterprise,56,"$12,151",263,Marcus Nguyen,Ireland
+Bright Logistics,Enterprise,57,"$24,276",476,Nina Chen,United States
+Crest Collective GmbH,Business,57,"$1,833",47,Sam Chen,United States
+Crest Software Ltd.,Business,57,$796,24,Omar Tanaka,India
+Horizon Dynamics Co.,Enterprise,57,"$3,111",61,Priya Cohen,United Arab Emirates
+Lark Security,Business,57,$464,14,Sofia Dubois,Brazil
+Maple Learning Pty Ltd,Team,57,"$2,057",110,Priya Cohen,Ireland
+Quantum Capital LLC,Team,57,$284,15,Daniel Tanaka,United States
+River Studio BV,Team,57,"$1,408",64,Jordan Müller,United Kingdom
+Sierra Bio Co.,Business,57,"$1,270",44,Riley Walker,United States
+Vantage Data S.A.,Enterprise,57,"$3,000",50,Ingrid Müller,United States
+Apex Cloud BV,Team,58,$636,34,Morgan Dubois,Canada
+Blue Consulting S.A.,Team,58,"$1,870",100,Morgan Dubois,Mexico
+Drift Games S.A.,Team,58,$757,37,Daniel Tanaka,United States
+Fern Health,Starter,58,$504,42,Jordan Müller,United Kingdom
+Hollow Academy Ltd.,Team,58,"$1,562",91,Daniel Fischer,Sweden
+North Bio,Business,58,"$1,293",39,Omar Tanaka,Australia
+Pine Learning LLC,Business,58,"$5,304",136,Kenji Singh,Israel
+Summit Networks BV,Team,58,"$1,328",71,Priya Cohen,Germany
+Umbra Solutions,Business,58,"$7,293",220,Nina Chen,United States
+Vantage Health,Team,58,$385,25,Mateo Ivanova,Singapore
+Apex Clinics Ltd.,Enterprise,59,"$10,320",172,Priya Cohen,United Kingdom
+Clear Partners,Team,59,"$2,809",168,Mateo Ivanova,Australia
+Delta Media,Business,59,"$8,619",260,Nina Chen,Canada
+Green Energy GmbH,Enterprise,59,"$2,890",56,Nina Chen,United States
+Hollow Solutions BV,Team,59,"$1,848",84,Kenji Singh,United Arab Emirates
+Onyx Security,Business,59,$819,21,Sam Chen,United States
+Orbit Health LLC,Business,59,"$1,591",48,Priya Cohen,United Kingdom
+Prism Home GmbH,Enterprise,59,"$2,844",60,Jordan Müller,United Kingdom
+Stone Group,Team,59,$352,16,Omar Tanaka,India
+Summit Analytics,Starter,59,$281,30,Marcus Nguyen,Germany
+Tidal Consulting,Business,59,$431,13,Nina Chen,United States
+Vantage Home Pty Ltd,Business,59,"$3,680",111,Jordan Müller,Sweden
+Blue Networks GmbH,Team,60,$974,59,Omar Tanaka,India
+Drift Bio Ltd.,Business,60,"$2,697",91,Sofia Dubois,Brazil
+Drift Mobility GmbH,Team,60,$748,40,Jordan Müller,Germany
+Falcon Supply LLC,Business,60,"$1,299",37,Morgan Dubois,United States
+Indigo Cloud,Business,60,$702,25,Sam Chen,United States
+Indigo Design,Business,60,"$2,586",78,Sam Chen,Canada
+Lumen Cloud S.A.,Business,60,"$1,392",42,Sofia Dubois,Brazil
+Maple Academy GmbH,Business,60,$590,17,Nina Chen,Canada
+North Studio BV,Team,60,$978,57,Kenji Singh,Netherlands
+Onyx AI Ltd.,Team,60,"$7,461",399,Nina Chen,United States
+Silver Group,Business,60,"$1,017",33,Daniel Tanaka,United States
+Silver Interactive GmbH,Enterprise,60,"$11,271",221,Sam Chen,United States
+Summit Interactive GmbH,Team,60,"$2,134",97,Daniel Tanaka,United States
+Zenith Apparel LLC,Business,60,"$3,627",93,Priya Cohen,Germany
+Drift Software Inc.,Team,61,"$1,164",67,Kenji Singh,Italy
+Green AI Pty Ltd,Enterprise,61,"$2,550",50,Kenji Singh,Ireland
+Nimbus Data Co.,Starter,61,$388,38,Sam Chen,United States
+Orbit Retail Inc.,Business,61,"$2,418",62,Jordan Müller,Spain
+Polar Bio GmbH,Business,61,"$1,989",51,Riley Walker,United States
+Polar Digital,Business,61,$961,29,Omar Tanaka,India
+Quantum Ventures,Team,61,"$2,506",134,Daniel Tanaka,United States
+Red Legal LLC,Team,61,"$4,133",221,Sam Chen,United States
+Arc Partners GmbH,Team,62,"$2,207",118,Marcus Nguyen,United Kingdom
+Cedar Retail,Business,62,"$1,521",50,Kenji Singh,Italy
+Harbor Works Ltd.,Team,62,$990,45,Sam Chen,Canada
+Iron Works Co.,Team,62,$682,33,Kenji Singh,United Arab Emirates
+Kestrel Logistics,Business,62,"$4,807",145,Riley Walker,United States
+Lumen Clinics LLC,Business,62,$995,30,Ingrid Müller,United States
+Nova Retail Ltd.,Enterprise,62,"$2,939",69,Morgan Dubois,Mexico
+Onyx Cloud Ltd.,Team,62,$308,14,Nina Chen,United States
+Pine Ventures,Starter,62,$111,12,Marcus Nguyen,Germany
+Polar Energy,Business,62,"$3,514",99,Marcus Nguyen,Netherlands
+Sierra Logistics,Team,62,$858,50,Jordan Müller,Germany
+Sol Capital,Team,62,"$1,739",93,Sofia Dubois,Brazil
+Stone Home LLC,Team,62,$634,32,Chloe Kowalski,India
+Vantage Media,Team,62,"$1,187",71,Mateo Ivanova,India
+Vantage Solutions Ltd.,Starter,62,$388,38,Sofia Dubois,Brazil
+Apex Software GmbH,Enterprise,63,"$2,370",50,Sam Chen,United States
+Atlas Security Pty Ltd,Enterprise,63,"$3,373",77,Morgan Dubois,United States
+Bay Clinics,Business,63,"$3,119",93,Morgan Dubois,Canada
+Bright Labs,Enterprise,63,"$2,550",50,Sam Chen,United States
+Cedar Collective Co.,Team,63,"$1,010",54,Kenji Singh,United Kingdom
+Copper Clinics Co.,Enterprise,63,"$3,060",51,Omar Tanaka,Australia
+Delta Cloud,Enterprise,63,"$13,280",238,Daniel Fischer,Germany
+Glacier Ventures Ltd.,Team,63,"$3,023",151,Nina Chen,United States
+Harbor Studio Inc.,Enterprise,63,"$2,754",54,Kenji Singh,Netherlands
+Hollow Health Ltd.,Business,63,"$3,939",101,Riley Fischer,United States
+Polar Supply BV,Business,63,"$1,404",48,Riley Fischer,United States
+Quantum Retail BV,Team,63,"$1,643",83,Nina Chen,Mexico
+Quantum Security,Business,63,"$10,890",358,Ingrid Müller,United States
+Raven Capital,Team,63,"$1,034",47,Priya Cohen,Sweden
+Silver Apparel Pty Ltd,Team,63,"$1,384",74,Sofia Dubois,Brazil
+Silver Studio LLC,Business,63,"$3,225",106,Chloe Kowalski,Japan
+Stone Digital,Business,63,"$1,404",36,Marcus Nguyen,Germany
+Summit Networks LLC,Team,63,"$2,327",141,Daniel Fischer,France
+Swift Clinics GmbH,Enterprise,63,"$2,981",54,Marcus Nguyen,United Kingdom
+Swift Data BV,Business,63,$780,23,Kenji Singh,Germany
+Swift Digital GmbH,Business,63,"$4,152",117,Ingrid Müller,United States
+Willow Data,Business,63,$933,26,Mateo Ivanova,Australia
+Apex Media Co.,Business,64,"$11,135",332,Daniel Fischer,France
+Falcon Dynamics,Business,64,"$6,929",189,Daniel Tanaka,Mexico
+Hollow Foods BV,Enterprise,64,"$2,520",56,Sofia Dubois,Brazil
+Kestrel Capital Pty Ltd,Business,64,"$1,108",40,Sam Chen,United States
+Lark Collective BV,Business,64,"$1,482",50,Riley Fischer,United States
+Lumen Retail,Business,64,"$2,145",55,Riley Fischer,United States
+Maple Logistics Pty Ltd,Team,64,$486,26,Riley Walker,United States
+Mesa Travel Inc.,Enterprise,64,"$3,003",55,Daniel Tanaka,United States
+Onyx Consulting LLC,Business,64,"$7,890",238,Priya Cohen,United Kingdom
+Prism Supply BV,Starter,64,"$4,103",393,Priya Cohen,Germany
+Raven Capital Co.,Team,64,$484,22,Riley Walker,Canada
+Raven Ventures,Business,64,"$1,750",51,Nina Chen,United States
+Silver Travel Ltd.,Team,64,"$2,057",110,Morgan Dubois,United States
+Zenith Home Inc.,Business,64,"$1,493",44,Marcus Nguyen,Netherlands
+Bay Partners BV,Business,65,"$3,354",86,Riley Walker,United States
+Delta Retail,Business,65,"$2,102",70,Marcus Nguyen,Poland
+Harbor Consulting,Team,65,$264,12,Riley Walker,United States
+Kestrel Home,Business,65,$431,13,Jordan Müller,United Kingdom
+Lumen Legal Ltd.,Team,65,$655,35,Sam Chen,United States
+Maple Solutions LLC,Business,65,"$1,193",36,Nina Chen,United States
+Maple Supply GmbH,Enterprise,65,"$3,000",50,Riley Fischer,United States
+Pine Labs Co.,Team,65,"$2,233",141,Daniel Tanaka,Canada
+Prism Security,Team,65,"$1,010",54,Daniel Fischer,Netherlands
+Drift Partners,Team,66,"$1,433",74,Daniel Tanaka,United States
+Harbor Legal,Business,66,$936,24,Mateo Ivanova,India
+Kite Interactive,Business,66,$995,30,Riley Fischer,United States
+Lumen Travel,Team,66,$391,25,Omar Tanaka,Australia
+Mesa Games Ltd.,Business,66,"$1,293",39,Jordan Müller,South Africa
+Prism Design S.A.,Team,66,$187,12,Ingrid Müller,United States
+Raven Energy Ltd.,Team,66,"$1,694",77,Riley Fischer,United States
+Silver Energy GmbH,Business,66,$940,33,Kenji Singh,Germany
+Atlas Media S.A.,Team,67,"$1,216",65,Sofia Dubois,Argentina
+Copper Ventures Inc.,Business,67,"$3,381",102,Daniel Tanaka,United States
+Ember Media BV,Team,67,"$1,344",65,Omar Tanaka,Japan
+Glacier Ventures Pty Ltd,Enterprise,67,"$3,825",75,Chloe Kowalski,India
+Lark Group,Business,67,"$19,445",683,Jordan Müller,France
+Nova Labs LLC,Team,67,"$1,034",47,Jordan Müller,Poland
+Nova Solutions S.A.,Business,67,"$3,235",105,Priya Cohen,Germany
+Onyx Learning LLC,Team,67,"$1,188",54,Sofia Dubois,Brazil
+Onyx Mobility BV,Business,67,"$2,223",57,Nina Chen,United States
+Tidal Academy Pty Ltd,Business,67,$696,21,Daniel Tanaka,United States
+Blue Dynamics LLC,Team,68,$655,35,Jordan Müller,Ireland
+Blue Studio S.A.,Business,68,$796,24,Daniel Fischer,United Kingdom
+Echo Clinics Ltd.,Business,68,"$2,566",70,Jordan Müller,United Kingdom
+Falcon Cloud Inc.,Business,68,"$1,624",49,Kenji Singh,United Kingdom
+Kite Capital,Business,68,"$3,749",108,Riley Fischer,Mexico
+Lark Design Ltd.,Team,68,$748,40,Jordan Müller,Germany
+Nimbus AI GmbH,Team,68,$580,31,Daniel Tanaka,United States
+Pine Home Pty Ltd,Business,68,$826,29,Sofia Dubois,Argentina
+Quantum Media Pty Ltd,Business,68,"$2,342",79,Priya Cohen,Ireland
+Raven Supply Co.,Team,68,$871,55,Riley Fischer,United States
+Red Interactive Inc.,Business,68,$762,23,Sam Chen,United States
+Sierra Consulting Co.,Business,68,"$1,716",44,Riley Fischer,United States
+Silver Analytics,Team,68,"$1,440",77,Jordan Müller,United Kingdom
+Sol Mobility LLC,Starter,68,"$1,616",148,Daniel Tanaka,United States
+Falcon Home,Team,69,"$1,265",81,Omar Tanaka,Singapore
+Green Analytics,Business,69,"$4,251",109,Jordan Müller,South Africa
+Green Cloud LLC,Team,69,"$1,028",64,Sofia Dubois,Brazil
+Kite Works S.A.,Team,69,$308,14,Daniel Tanaka,United States
+Polar Dynamics,Enterprise,69,"$2,550",50,Morgan Dubois,United States
+Prism Games,Enterprise,69,"$3,570",70,Marcus Nguyen,United Kingdom
+Swift Software,Business,69,"$1,658",50,Chloe Kowalski,India
+Apex Consulting Co.,Team,70,"$1,408",64,Ingrid Müller,United States
+Apex Travel Co.,Business,70,"$1,423",48,Omar Tanaka,New Zealand
+Bay Data,Starter,70,$122,12,Daniel Tanaka,United States
+Drift Interactive BV,Business,70,"$1,392",42,Riley Fischer,United States
+Ember Capital LLC,Enterprise,70,"$3,326",63,Marcus Nguyen,Netherlands
+Fern Media,Business,70,"$3,377",111,Nina Chen,United States
+Granite Media Pty Ltd,Enterprise,70,"$9,690",190,Riley Fischer,United States
+Hollow Networks Co.,Enterprise,70,"$3,003",65,Sofia Dubois,Colombia
+Juniper Health Co.,Enterprise,70,"$8,170",153,Daniel Tanaka,United States
+Juniper Retail GmbH,Enterprise,70,"$2,672",61,Daniel Tanaka,United States
+Kestrel Academy,Team,70,$594,27,Daniel Tanaka,United States
+Kite Consulting Co.,Business,70,$936,24,Daniel Tanaka,United States
+Mesa Digital,Team,70,$281,15,Nina Chen,United States
+Nimbus Apparel,Team,70,$716,35,Sofia Dubois,Colombia
+Onyx Games BV,Business,70,"$1,558",47,Nina Chen,United States
+Orbit Home,Enterprise,70,"$2,430",54,Daniel Tanaka,United States
+Orbit Systems,Enterprise,70,"$2,958",58,Morgan Dubois,United States
+Quill Legal Co.,Enterprise,70,"$3,060",60,Morgan Dubois,United States
+Raven Energy Co.,Business,70,"$1,521",39,Morgan Dubois,United States
+River Capital S.A.,Business,70,"$2,070",61,Jordan Müller,Germany
+Swift Games Pty Ltd,Enterprise,70,"$2,280",50,Daniel Fischer,Italy
+Willow Interactive Inc.,Team,70,"$3,982",181,Daniel Tanaka,United States
+Copper Media S.A.,Enterprise,71,"$3,000",50,Kenji Singh,Ireland
+Copper Robotics LLC,Business,71,$464,14,Sofia Dubois,Argentina
+Delta Cloud Co.,Team,71,$594,27,Daniel Tanaka,United States
+Drift Ventures,Team,71,$598,32,Daniel Tanaka,United States
+Ember Interactive Inc.,Business,71,$748,27,Sofia Dubois,Colombia
+Falcon Travel Pty Ltd,Starter,71,"$1,008",112,Mateo Ivanova,South Korea
+Granite Software Inc.,Business,71,"$1,425",43,Daniel Tanaka,United States
+Kestrel Apparel GmbH,Team,71,$486,26,Nina Chen,Canada
+Lark Capital Pty Ltd,Team,71,$803,48,Chloe Kowalski,India
+Polar Labs Pty Ltd,Business,71,"$1,571",53,Omar Tanaka,India
+Prism AI Inc.,Team,71,"$3,505",179,Daniel Fischer,Italy
+Prism Apparel,Business,71,"$1,787",58,Riley Walker,United States
+Quill Data Inc.,Business,71,$398,12,Morgan Dubois,United States
+Stone Collective BV,Team,71,$449,24,Marcus Nguyen,France
+Summit Group LLC,Team,71,"$2,118",125,Riley Fischer,United States
+Vantage Analytics,Business,71,"$1,521",39,Riley Walker,United States
+Blue Analytics,Business,72,"$8,477",247,Morgan Dubois,United States
+Cedar Cloud Ltd.,Enterprise,72,"$2,550",50,Sofia Dubois,Brazil
+Copper AI LLC,Team,72,"$1,100",50,Omar Tanaka,Australia
+Copper Home Inc.,Business,72,"$1,404",36,Sofia Dubois,Brazil
+Copper Solutions Inc.,Team,72,"$1,047",67,Riley Walker,United States
+Fern Cloud,Team,72,"$2,471",144,Daniel Fischer,Italy
+Glacier Interactive,Team,72,$561,30,Nina Chen,Canada
+Granite Learning S.A.,Business,72,$571,19,Morgan Dubois,United States
+Harbor Partners BV,Team,72,"$2,655",142,Omar Tanaka,India
+Hollow Collective Co.,Team,72,"$1,828",117,Jordan Müller,Spain
+Hollow Health BV,Enterprise,72,"$3,000",50,Daniel Tanaka,United States
+Pine Systems,Business,72,"$7,995",205,Riley Walker,United States
+Quantum Media Inc.,Enterprise,72,"$3,887",82,Riley Fischer,United States
+Quill Learning Inc.,Team,72,"$1,608",86,Sam Chen,United States
+Red Labs Inc.,Team,72,$651,40,Nina Chen,United States
+Arc Robotics BV,Business,73,"$1,443",37,Morgan Dubois,United States
+Bright Analytics GmbH,Team,73,$561,30,Daniel Tanaka,United States
+Bright Cloud S.A.,Enterprise,73,"$7,293",143,Mateo Ivanova,India
+Bright Collective Co.,Team,73,$946,43,Jordan Müller,Poland
+Echo Dynamics S.A.,Business,73,"$3,547",107,Nina Chen,United States
+Horizon Labs GmbH,Enterprise,73,"$5,610",110,Riley Walker,United States
+Lark Data,Enterprise,73,"$2,280",50,Riley Fischer,United States
+Raven Networks Pty Ltd,Business,73,"$4,357",147,Marcus Nguyen,Italy
+Swift Cloud GmbH,Team,73,"$1,720",92,Sofia Dubois,Chile
+Umbra Capital LLC,Starter,73,$377,37,Mateo Ivanova,India
+Vantage Networks,Starter,73,$392,43,Daniel Tanaka,United States
+Vertex Games GmbH,Enterprise,73,"$2,897",68,Nina Chen,United States
+Bay Group BV,Business,74,"$3,724",124,Jordan Müller,Italy
+Crest AI Inc.,Team,74,$484,22,Jordan Müller,Germany
+Crest Partners Co.,Team,74,"$1,665",86,Riley Fischer,United States
+Echo Academy GmbH,Team,74,$830,49,Riley Walker,United States
+Ember Apparel Ltd.,Enterprise,74,"$2,958",58,Sofia Dubois,Argentina
+Glacier Labs,Enterprise,74,"$5,832",135,Riley Walker,United States
+Maple Software,Team,74,"$2,046",93,Riley Fischer,United States
+Onyx Bio,Business,74,"$1,293",39,Riley Walker,United States
+Orbit Systems Inc.,Team,74,$530,28,Daniel Tanaka,United States
+Quantum Analytics Pty Ltd,Business,74,"$3,879",117,Marcus Nguyen,United Kingdom
+River Digital Pty Ltd,Team,74,"$2,068",94,Riley Walker,Canada
+Vantage Labs Pty Ltd,Enterprise,74,"$2,220",50,Daniel Fischer,Italy
+Crest Foods,Business,75,"$2,516",86,Riley Fischer,United States
+Granite Digital BV,Team,75,"$3,581",217,Nina Chen,United States
+Harbor Clinics,Team,75,"$1,331",84,Nina Chen,United States
+Maple Retail GmbH,Enterprise,75,"$8,580",143,Riley Fischer,United States
+Nimbus Works GmbH,Team,75,"$2,312",113,Nina Chen,United States
+Pioneer Capital LLC,Business,75,"$1,287",33,Sofia Dubois,Argentina
+Quill Works GmbH,Enterprise,75,"$6,324",124,Priya Cohen,Germany
+Sierra Games Co.,Team,75,$539,34,Jordan Müller,United Kingdom
+Silver Travel,Enterprise,75,"$4,230",75,Jordan Müller,Germany
+Stone Data Co.,Team,75,$842,45,Chloe Kowalski,Singapore
+Vantage Travel BV,Team,75,"$2,281",122,Ingrid Müller,United States
+Vertex Legal Inc.,Team,75,"$2,354",107,Daniel Fischer,United Kingdom
+Zenith Home,Team,75,$430,23,Riley Walker,United States
+Arc Capital GmbH,Team,76,"$7,568",344,Daniel Fischer,Germany
+Ember Home BV,Team,76,$618,39,Riley Walker,United States
+Falcon Retail,Team,76,"$4,202",269,Ingrid Müller,United States
+Granite Studio BV,Enterprise,76,"$2,993",58,Riley Walker,United States
+Juniper Apparel Pty Ltd,Business,76,"$1,014",26,Mateo Ivanova,Australia
+Kite Learning LLC,Business,76,"$1,326",34,Marcus Nguyen,Netherlands
+River Design,Business,76,$829,25,Priya Cohen,United Kingdom
+Harbor Media Inc.,Business,77,"$1,459",44,Daniel Tanaka,United States
+Horizon Capital BV,Business,77,$722,25,Ingrid Müller,United States
+Iron Design GmbH,Team,77,$781,39,Riley Fischer,Canada
+Kestrel Interactive BV,Enterprise,77,"$7,800",130,Chloe Kowalski,Australia
+Lark Analytics,Team,77,$189,11,Riley Fischer,Canada
+Onyx Learning,Team,77,"$2,225",119,Sofia Dubois,Brazil
+Sierra Cloud Inc.,Enterprise,77,"$2,550",50,Riley Walker,United States
+Sol Digital BV,Business,77,"$4,179",114,Mateo Ivanova,Australia
+Summit Systems Pty Ltd,Team,77,"$1,562",71,Kenji Singh,Germany
+Vantage Group Co.,Business,77,"$3,291",97,Riley Walker,United States
+Vertex Data,Business,77,"$7,662",209,Daniel Tanaka,Canada
+Blue Systems LLC,Business,78,"$2,184",56,Daniel Tanaka,United States
+Fern Design,Team,78,"$1,907",102,Daniel Tanaka,United States
+Horizon Studio GmbH,Team,78,"$1,253",67,Nina Chen,United States
+Iron Bio Pty Ltd,Team,78,"$2,575",154,Daniel Fischer,Germany
+Juniper Supply LLC,Business,78,"$1,136",31,Omar Tanaka,South Korea
+Kestrel Games Pty Ltd,Business,78,"$1,560",43,Kenji Singh,Germany
+Lumen Software,Starter,78,$745,73,Jordan Müller,United Kingdom
+Nimbus Works,Business,78,"$1,492",45,Marcus Nguyen,Germany
+Onyx Networks,Starter,78,"$1,332",111,Chloe Kowalski,India
+Pine Energy Pty Ltd,Enterprise,78,"$3,900",65,Sofia Dubois,Colombia
+Pine Robotics Co.,Business,78,"$3,879",117,Jordan Müller,South Africa
+Pioneer Home BV,Team,78,"$1,702",91,Riley Fischer,Canada
+Silver Studio Pty Ltd,Enterprise,78,"$2,790",50,Riley Walker,United States
+Stone Ventures BV,Business,78,"$1,193",36,Ingrid Müller,United States
+Arc Software,Team,79,$355,19,Riley Walker,Canada
+Fern Analytics LLC,Enterprise,79,"$3,000",50,Daniel Fischer,France
+Granite Consulting,Business,79,"$2,952",86,Daniel Fischer,South Africa
+Hollow Energy Co.,Business,79,"$1,510",49,Sam Chen,United States
+Iron Learning,Team,79,"$3,604",210,Nina Chen,United States
+Lattice Foods Ltd.,Team,79,$898,48,Jordan Müller,Netherlands
+Mesa Works Inc.,Business,79,$895,27,Daniel Tanaka,United States
+Pioneer Analytics BV,Team,79,$538,26,Nina Chen,United States
+Raven Robotics Inc.,Team,79,"$1,562",71,Kenji Singh,Netherlands
+Silver Apparel Inc.,Business,79,"$2,028",52,Marcus Nguyen,Sweden
+Silver Software,Team,79,$549,29,Riley Fischer,Canada
+Sol Travel Pty Ltd,Business,79,"$1,708",60,Nina Chen,United States
+Vantage Home S.A.,Business,79,"$1,823",55,Daniel Tanaka,United States
+Willow Mobility S.A.,Business,79,"$1,278",42,Jordan Müller,Germany
+Atlas Networks LLC,Business,80,$819,21,Sofia Dubois,Brazil
+Clear Robotics Ltd.,Business,80,"$3,276",84,Sofia Dubois,Chile
+Crest Design Pty Ltd,Team,80,"$2,178",99,Kenji Singh,United Kingdom
+Crest Digital BV,Team,80,$721,36,Sofia Dubois,Brazil
+Echo Solutions,Starter,80,$249,27,Priya Cohen,Italy
+Harbor Home Inc.,Business,80,"$4,111",124,Riley Fischer,Canada
+Iron Systems,Business,80,$995,34,Daniel Fischer,Spain
+Lark Apparel BV,Enterprise,80,"$2,782",61,Jordan Müller,United Kingdom
+Mesa Software S.A.,Business,80,"$4,721",136,Daniel Fischer,United Kingdom
+North Academy,Enterprise,80,"$7,752",152,Marcus Nguyen,Germany
+Nova AI Ltd.,Team,80,"$2,201",115,Riley Fischer,Canada
+Orbit Cloud Ltd.,Business,80,"$3,448",104,Daniel Fischer,Germany
+Prism Consulting,Team,80,"$1,711",101,Mateo Ivanova,Singapore
+Prism Logistics,Team,80,"$4,376",234,Daniel Fischer,South Africa
+Raven Dynamics,Enterprise,80,"$2,310",50,Priya Cohen,Netherlands
+Red Data BV,Business,80,"$1,293",39,Daniel Tanaka,United States
+Silver Energy Ltd.,Business,80,"$2,586",78,Riley Fischer,United States
+Stone Consulting Co.,Team,80,$505,27,Morgan Dubois,United States
+Summit Capital Inc.,Team,80,$506,23,Daniel Fischer,Italy
+Zenith Health Ltd.,Enterprise,80,"$6,838",154,Priya Cohen,South Africa
+Blue Capital Inc.,Enterprise,81,"$4,947",97,Daniel Fischer,Spain
+Blue Collective Pty Ltd,Business,81,"$3,276",84,Nina Chen,United States
+Cedar Ventures Ltd.,Business,81,"$2,138",63,Riley Walker,United States
+Clear Bio Co.,Business,81,$878,30,Riley Walker,United States
+Clear Logistics Pty Ltd,Enterprise,81,"$8,109",159,Jordan Müller,United Kingdom
+Drift Foods S.A.,Business,81,$696,21,Ingrid Müller,United States
+Harbor Works,Business,81,"$1,363",46,Sofia Dubois,Argentina
+Hollow Learning Co.,Enterprise,81,"$6,987",137,Kenji Singh,France
+Indigo Robotics GmbH,Business,81,"$1,441",48,Marcus Nguyen,France
+Lattice Analytics Co.,Business,81,"$3,282",99,Nina Chen,Canada
+Mesa Data,Team,81,$462,21,Priya Cohen,Spain
+Onyx Capital Co.,Team,81,$524,28,Sam Chen,United States
+Onyx Design,Business,81,"$1,794",46,Ingrid Müller,United States
+Raven Logistics,Team,81,"$2,094",122,Daniel Tanaka,United States
+River Solutions Pty Ltd,Team,81,$935,50,Sofia Dubois,Argentina
+Summit Partners,Starter,81,"$1,132",111,Priya Cohen,Netherlands
+Swift Group Co.,Business,81,"$5,901",178,Nina Chen,United States
+Arc Interactive GmbH,Enterprise,82,"$7,080",118,Riley Fischer,United States
+Ember Group S.A.,Team,82,"$2,552",116,Priya Cohen,Spain
+Horizon Health Inc.,Business,82,"$1,482",38,Kenji Singh,United Kingdom
+Lattice Bio,Business,82,"$1,482",38,Daniel Fischer,Italy
+Maple Networks,Business,82,"$1,790",54,Kenji Singh,Netherlands
+Polar Clinics S.A.,Business,82,"$4,343",131,Marcus Nguyen,Netherlands
+Sierra Learning,Team,82,"$1,469",75,Kenji Singh,France
+Sol Design Ltd.,Business,82,"$7,178",214,Chloe Kowalski,Australia
+Bright Collective Inc.,Business,83,$585,15,Ingrid Müller,Canada
+Crest Works Inc.,Business,83,"$4,407",113,Daniel Tanaka,Mexico
+Falcon Clinics Ltd.,Starter,83,$832,95,Daniel Tanaka,Canada
+Iron Dynamics S.A.,Team,83,"$1,881",95,Morgan Dubois,United States
+Iron Health LLC,Business,83,"$10,647",273,Jordan Müller,Germany
+Lumen Media Pty Ltd,Starter,83,$918,90,Riley Fischer,Canada
+North Clinics,Business,83,"$5,992",167,Ingrid Müller,United States
+North Travel Pty Ltd,Team,83,$697,44,Sam Chen,United States
+Onyx Group,Starter,83,$153,15,Ingrid Müller,United States
+Onyx Robotics,Enterprise,83,"$7,301",169,Daniel Tanaka,United States
+Onyx Travel Pty Ltd,Team,83,"$1,104",66,Jordan Müller,United Kingdom
+Polar Interactive,Team,83,$621,31,Daniel Fischer,United Kingdom
+Quill Mobility Co.,Enterprise,83,"$2,856",56,Priya Cohen,Germany
+Vertex Media Inc.,Business,83,"$3,237",83,Riley Fischer,United States
+Apex Apparel,Business,84,"$4,674",141,Riley Walker,United States
+Cedar Cloud LLC,Business,84,"$1,193",36,Nina Chen,Canada
+Fern Software LLC,Enterprise,84,"$2,160",50,Daniel Tanaka,United States
+Juniper Security GmbH,Enterprise,84,"$6,579",129,Chloe Kowalski,Australia
+Orbit Collective GmbH,Team,84,"$1,066",57,Sam Chen,Canada
+Pioneer Collective LLC,Business,84,"$5,006",151,Ingrid Müller,United States
+River Solutions Co.,Team,84,$559,33,Mateo Ivanova,South Korea
+Sierra Bio Pty Ltd,Team,84,"$2,502",121,Daniel Tanaka,United States
+Silver Home Pty Ltd,Team,84,$726,33,Daniel Fischer,Germany
+Umbra Ventures Pty Ltd,Team,84,"$3,614",191,Ingrid Müller,United States
+Arc Software BV,Team,85,"$1,782",81,Daniel Tanaka,United States
+Bay Works Inc.,Business,85,"$1,326",40,Chloe Kowalski,Japan
+Bright Energy LLC,Business,85,"$6,921",195,Daniel Tanaka,Canada
+Granite Systems S.A.,Team,85,"$2,543",136,Daniel Tanaka,United States
+Harbor Capital Co.,Business,85,"$1,558",47,Daniel Fischer,United Kingdom
+Harbor Ventures BV,Team,85,"$1,964",105,Ingrid Müller,United States
+Kestrel Collective LLC,Business,85,$709,23,Ingrid Müller,United States
+Mesa Media Pty Ltd,Team,85,"$3,329",178,Jordan Müller,Germany
+Nova Travel,Enterprise,85,"$2,805",55,Ingrid Müller,United States
+Nova Travel GmbH,Enterprise,85,"$2,550",50,Nina Chen,Canada
+Quill Group,Business,85,"$4,774",144,Omar Tanaka,India
+Sol Networks,Business,85,"$1,890",57,Ingrid Müller,Mexico
+Swift Bio,Enterprise,85,"$2,550",50,Priya Cohen,United Kingdom
+Umbra Works Ltd.,Business,85,"$1,160",35,Riley Walker,United States
+Vertex Works GmbH,Business,85,"$2,751",83,Morgan Dubois,United States
+Zenith Robotics Pty Ltd,Business,85,"$1,833",47,Riley Fischer,United States
+Atlas Energy GmbH,Business,86,"$2,067",53,Riley Walker,United States
+Atlas Interactive Pty Ltd,Team,86,$704,32,Daniel Tanaka,United States
+Cedar Networks Pty Ltd,Business,86,"$1,107",33,Morgan Dubois,United States
+Clear Collective,Business,86,"$2,321",70,Riley Walker,United States
+Delta Data,Business,86,"$2,134",76,Nina Chen,Canada
+Granite Health LLC,Team,86,"$1,121",56,Daniel Tanaka,United States
+Harbor Bio LLC,Team,86,"$1,739",93,Ingrid Müller,Canada
+Harbor Clinics Pty Ltd,Team,86,$804,43,Daniel Fischer,Spain
+Hollow Bio,Business,86,"$6,696",202,Daniel Tanaka,United States
+Nova Digital Pty Ltd,Team,86,$713,41,Riley Walker,Canada
+Nova Security Ltd.,Enterprise,86,"$2,907",57,Ingrid Müller,United States
+Polar Logistics Co.,Team,86,$498,29,Marcus Nguyen,France
+Quill Learning LLC,Business,86,"$1,529",49,Marcus Nguyen,United Kingdom
+Stone Software S.A.,Team,86,"$2,618",140,Chloe Kowalski,Singapore
+Tidal Dynamics BV,Team,86,$752,45,Morgan Dubois,Canada
+Willow Labs S.A.,Business,86,"$1,823",55,Nina Chen,United States
+Apex Partners LLC,Enterprise,87,"$4,488",88,Kenji Singh,Netherlands
+Atlas Group Pty Ltd,Team,87,"$2,090",95,Daniel Tanaka,United States
+Cedar Health Inc.,Business,87,"$2,067",53,Daniel Tanaka,United States
+Cedar Legal Ltd.,Team,87,$729,39,Nina Chen,United States
+Glacier Dynamics GmbH,Enterprise,87,"$2,700",50,Sam Chen,Canada
+Kestrel Studio Co.,Business,87,"$2,886",74,Daniel Tanaka,United States
+Lark Logistics,Enterprise,87,"$4,896",96,Omar Tanaka,Japan
+North Bio S.A.,Enterprise,87,"$7,803",153,Omar Tanaka,India
+North Logistics Pty Ltd,Team,87,$711,38,Riley Fischer,United States
+Orbit Studio,Team,87,"$1,457",92,Mateo Ivanova,Japan
+Sierra Capital,Business,87,"$3,574",119,Nina Chen,United States
+Umbra Bio,Business,87,"$2,022",61,Kenji Singh,France
+Umbra Group,Enterprise,87,"$5,355",105,Daniel Fischer,United Kingdom
+Vertex Works S.A.,Business,87,"$1,392",42,Daniel Tanaka,United States
+Atlas Group LLC,Team,88,"$1,588",95,Daniel Fischer,United Kingdom
+Delta Travel,Business,88,"$1,599",41,Priya Cohen,Spain
+Fern Apparel S.A.,Enterprise,88,"$3,000",50,Daniel Tanaka,United States
+Fern Learning Co.,Business,88,"$1,841",59,Morgan Dubois,United States
+Juniper Retail Ltd.,Team,88,$636,34,Jordan Müller,Spain
+Quantum Energy S.A.,Business,88,"$4,251",109,Daniel Fischer,Italy
+Sol Software Inc.,Enterprise,88,"$7,029",165,Daniel Fischer,France
+Arc Mobility,Enterprise,89,"$4,260",71,Mateo Ivanova,New Zealand
+Granite Games Ltd.,Starter,89,"$1,285",126,Nina Chen,United States
+Indigo Clinics,Business,89,"$6,123",157,Marcus Nguyen,Germany
+Juniper Bio S.A.,Business,89,$790,27,Morgan Dubois,United States
+Lumen Learning Co.,Enterprise,89,"$5,406",106,Riley Walker,Canada
+Nimbus Software GmbH,Team,89,$860,46,Chloe Kowalski,Australia
+Nova Partners S.A.,Business,89,$821,27,Riley Fischer,United States
+Nova Studio BV,Business,89,"$1,911",49,Sam Chen,Canada
+Onyx Data Inc.,Business,89,"$1,260",38,Daniel Fischer,Italy
+Orbit Learning,Business,89,"$3,939",101,Priya Cohen,Germany
+Copper Software Inc.,Team,90,$834,48,Sofia Dubois,Brazil
+Drift Security,Team,90,$682,31,Nina Chen,United States
+Hollow Labs BV,Business,90,"$5,304",136,Mateo Ivanova,India
+Lark Collective Ltd.,Enterprise,90,"$6,571",148,Jordan Müller,Germany
+Lumen Legal Co.,Team,90,"$2,300",123,Jordan Müller,Germany
+North Mobility Co.,Business,90,"$2,519",76,Nina Chen,United States
+Onyx Group Co.,Business,90,"$2,925",75,Morgan Dubois,United States
+Polar Dynamics GmbH,Enterprise,90,"$7,686",183,Kenji Singh,Germany
+River Energy,Business,90,"$1,053",27,Riley Walker,United States
+Willow Ventures S.A.,Enterprise,90,"$5,967",117,Daniel Tanaka,United States
+Bright Group BV,Team,91,"$1,777",95,Sofia Dubois,Brazil
+Falcon Software Inc.,Starter,91,$275,27,Ingrid Müller,United States
+Lattice Solutions S.A.,Enterprise,91,"$3,315",65,Nina Chen,United States
+Mesa Analytics LLC,Team,91,"$2,288",104,Marcus Nguyen,France
+Nimbus Studio Inc.,Team,91,$449,24,Mateo Ivanova,Australia
+Prism Apparel Co.,Team,91,$337,18,Daniel Tanaka,United States
+Quill Media Ltd.,Team,91,"$2,920",168,Sam Chen,United States
+Sol Cloud Co.,Enterprise,91,"$2,550",50,Riley Fischer,Mexico
+Sol Software,Team,91,"$1,833",98,Marcus Nguyen,Germany
+Summit Studio GmbH,Team,91,"$2,244",120,Kenji Singh,France
+Tidal Mobility Co.,Business,91,"$3,900",100,Marcus Nguyen,Germany
+Umbra Systems GmbH,Business,91,"$7,332",188,Riley Fischer,Mexico
+Zenith Interactive,Enterprise,91,"$7,089",139,Marcus Nguyen,France
+Arc Security LLC,Team,92,"$1,683",90,Nina Chen,United States
+Blue Retail BV,Enterprise,92,"$5,304",104,Nina Chen,United States
+Blue Systems Co.,Enterprise,92,"$3,000",50,Ingrid Müller,United States
+Copper Labs GmbH,Team,92,"$4,744",227,Jordan Müller,Sweden
+Drift Clinics Inc.,Enterprise,92,"$5,966",113,Kenji Singh,United Kingdom
+Fern Works,Business,92,$995,30,Sam Chen,United States
+Glacier Data S.A.,Team,92,"$5,012",268,Chloe Kowalski,Japan
+Glacier Dynamics,Enterprise,92,"$6,579",129,Daniel Fischer,United Kingdom
+Green Consulting,Enterprise,92,"$4,539",89,Nina Chen,Canada
+Horizon Solutions S.A.,Team,92,$902,41,Omar Tanaka,India
+Indigo Data GmbH,Team,92,$765,49,Riley Fischer,United States
+Lumen Dynamics BV,Enterprise,92,"$2,761",59,Daniel Fischer,Poland
+Mesa Analytics S.A.,Business,92,"$1,260",38,Nina Chen,United States
+North Cloud S.A.,Team,92,"$4,769",255,Sofia Dubois,Chile
+Onyx Solutions BV,Business,92,"$1,321",44,Daniel Tanaka,United States
+Quill Supply Ltd.,Team,92,$355,19,Daniel Tanaka,United States
+Summit Logistics Pty Ltd,Enterprise,92,"$3,013",54,Riley Walker,United States
+Umbra Capital Co.,Enterprise,92,"$9,180",180,Sam Chen,United States
+Umbra Digital,Team,92,"$5,528",349,Chloe Kowalski,Australia
+Willow Games,Business,92,"$3,149",95,Jordan Müller,United Kingdom
+Indigo Systems,Team,93,"$1,296",83,Daniel Fischer,Germany
+Kestrel Interactive GmbH,Team,93,$726,33,Sam Chen,United States
+Nova Solutions Pty Ltd,Enterprise,93,"$3,000",50,Marcus Nguyen,United Kingdom
+Pioneer Dynamics GmbH,Team,93,$430,23,Marcus Nguyen,Netherlands
+Silver Logistics GmbH,Team,93,"$2,232",139,Nina Chen,Canada
+Umbra Supply Inc.,Enterprise,93,"$3,445",66,Jordan Müller,Spain
+Zenith Learning S.A.,Business,93,"$5,602",169,Priya Cohen,Netherlands
+Atlas Foods,Business,94,"$7,260",219,Sofia Dubois,Chile
+Cedar Studio,Business,94,"$1,293",39,Daniel Fischer,United Kingdom
+Fern Robotics Pty Ltd,Team,94,"$1,365",73,Kenji Singh,Germany
+Green Games,Team,94,"$1,085",58,Omar Tanaka,India
+Horizon Health,Team,94,"$1,281",82,Nina Chen,United States
+Lattice Apparel,Enterprise,94,"$6,120",120,Marcus Nguyen,Germany
+Nova Cloud,Business,94,$762,23,Riley Fischer,Canada
+Onyx Media Ltd.,Business,94,"$2,301",59,Daniel Tanaka,Canada
+Onyx Ventures,Enterprise,94,"$11,760",196,Riley Fischer,Canada
+Pine Capital Co.,Business,94,"$5,304",136,Omar Tanaka,Australia
+Raven Solutions Pty Ltd,Team,94,$566,33,Chloe Kowalski,India
+Summit Labs,Business,94,"$1,591",48,Sofia Dubois,Colombia
+Zenith Retail Ltd.,Enterprise,94,"$2,462",54,Ingrid Müller,United States
+Copper Bio S.A.,Starter,95,$435,39,Jordan Müller,United Kingdom
+Echo Consulting,Enterprise,95,"$5,967",117,Daniel Tanaka,United States
+Echo Consulting Co.,Enterprise,95,"$2,220",50,Ingrid Müller,United States
+Hollow Ventures,Business,95,$663,17,Kenji Singh,Germany
+Mesa Cloud LLC,Business,95,"$1,293",39,Marcus Nguyen,Germany
+Mesa Software GmbH,Business,95,"$1,989",60,Sofia Dubois,Brazil
+Quill Energy,Business,95,"$4,327",146,Daniel Fischer,Israel
+Zenith Media LLC,Team,95,$396,25,Ingrid Müller,United States
+Apex Digital LLC,Business,96,"$2,484",91,Riley Fischer,United States
+Arc Cloud Ltd.,Team,96,"$4,675",250,Marcus Nguyen,Poland
+Ember Labs BV,Business,96,"$2,432",81,Riley Fischer,United States
+Falcon Robotics S.A.,Team,96,"$1,144",52,Jordan Müller,Germany
+Glacier Capital Co.,Enterprise,96,"$3,660",61,Daniel Fischer,Poland
+Granite AI Ltd.,Business,96,"$1,691",51,Marcus Nguyen,United Kingdom
+Harbor Partners Co.,Business,96,"$1,097",38,Priya Cohen,Spain
+Stone Dynamics,Business,96,"$2,586",78,Riley Fischer,United States
+Stone Partners,Business,96,"$1,843",63,Daniel Tanaka,United States
+Arc Health BV,Business,97,"$2,619",79,Riley Fischer,United States
+Glacier Group LLC,Enterprise,97,"$3,000",50,Ingrid Müller,Canada
+Polar Apparel LLC,Team,97,$880,40,Ingrid Müller,United States
+Quill Dynamics S.A.,Team,97,"$2,002",91,Riley Walker,United States
+Zenith Digital Inc.,Team,97,"$1,047",61,Daniel Tanaka,United States
+Apex Energy S.A.,Team,98,"$1,278",66,Kenji Singh,Germany
+Clear Legal,Business,98,"$1,492",45,Chloe Kowalski,Japan
+Horizon Group BV,Team,98,$749,46,Jordan Müller,Sweden
+Kestrel Media BV,Team,98,$301,19,Riley Fischer,United States
+North Security,Business,98,"$6,928",209,Priya Cohen,Netherlands
+Orbit Data Pty Ltd,Team,98,"$2,506",134,Omar Tanaka,Australia
+Orbit Software Ltd.,Team,98,"$2,487",133,Morgan Dubois,United States
+Umbra Foods,Starter,98,$520,57,Daniel Tanaka,Canada
+Copper Legal Co.,Team,99,$673,36,Ingrid Müller,United States
+Falcon Retail S.A.,Team,99,$561,30,Riley Fischer,United States
+Fern Cloud LLC,Business,99,"$2,012",60,Ingrid Müller,Canada
+Indigo Robotics S.A.,Business,99,"$2,321",70,Omar Tanaka,New Zealand
+North AI LLC,Enterprise,99,"$3,600",60,Daniel Fischer,United Kingdom
+Pioneer Capital,Team,99,"$1,103",59,Nina Chen,United States
+Polar Solutions Inc.,Business,99,$762,23,Omar Tanaka,India
+Apex Foods,Enterprise,100,"$4,560",76,Nina Chen,United States
+Bay Consulting,Business,100,"$4,565",154,Sofia Dubois,Argentina
+Bay Legal BV,Business,100,$577,20,Jordan Müller,Germany
+Bright Academy Ltd.,Team,100,$299,16,Daniel Fischer,Spain
+Cedar Health S.A.,Team,100,"$2,112",96,Daniel Tanaka,United States
+Copper Interactive BV,Team,100,$968,44,Nina Chen,United States
+Crest Design S.A.,Business,100,"$2,321",70,Daniel Tanaka,United States
+Drift Games GmbH,Team,100,$860,46,Jordan Müller,Italy
+Granite Analytics,Business,100,"$1,443",37,Riley Fischer,United States
+Granite Clinics GmbH,Enterprise,100,"$2,640",50,Mateo Ivanova,Australia
+Green Learning S.A.,Team,100,$531,34,Riley Walker,United States
+Green Studio Ltd.,Team,100,$337,18,Daniel Tanaka,United States
+Harbor Studio LLC,Business,100,"$1,638",42,Nina Chen,United States
+Indigo Games Co.,Business,100,$860,29,Sofia Dubois,Brazil
+Kite Consulting GmbH,Enterprise,100,"$2,550",50,Daniel Fischer,Poland
+Kite Health Pty Ltd,Business,100,"$5,801",175,Jordan Müller,United Kingdom
+Maple Capital Inc.,Enterprise,100,"$3,417",67,Nina Chen,United States
+Maple Games LLC,Team,100,"$10,186",463,Daniel Tanaka,United States
+Nova Partners GmbH,Business,100,"$4,107",117,Ingrid Müller,Canada
+Onyx Security Ltd.,Enterprise,100,"$2,370",50,Daniel Tanaka,United States
+Orbit Games Co.,Team,100,"$1,496",80,Nina Chen,Canada
+Orbit Works LLC,Team,100,"$2,024",92,Sam Chen,United States
+Pine Analytics Pty Ltd,Starter,100,$225,26,Priya Cohen,South Africa
+Quantum Partners,Team,100,"$6,956",372,Ingrid Müller,United States
+Raven Foods GmbH,Starter,100,$396,33,Daniel Fischer,Sweden
+River AI Ltd.,Business,100,$663,20,Morgan Dubois,Canada
+River Retail Ltd.,Team,100,$814,50,Riley Fischer,United States
+Sol Interactive Pty Ltd,Team,100,"$2,712",145,Riley Fischer,United States
+Stone Solutions,Business,100,"$1,459",44,Daniel Tanaka,United States
+Swift Labs,Business,100,"$1,025",37,Riley Walker,United States
+Tidal Partners BV,Business,100,$762,23,Marcus Nguyen,Spain
+Tidal Studio Ltd.,Business,100,"$2,067",53,Kenji Singh,Ireland
+Umbra Security BV,Business,100,$526,19,Nina Chen,United States
+Vantage Capital,Enterprise,100,"$4,297",93,Ingrid Müller,United States
+Vantage Energy,Enterprise,100,"$2,683",52,Riley Walker,United States
+Vertex Analytics GmbH,Enterprise,100,"$2,970",55,Riley Walker,United States
+Vertex Networks S.A.,Team,100,"$3,406",172,Nina Chen,United States
+,,,,,,,
+Mid-Market total,,,"$1,980,830","65,030",,,
+Segment: SMB,,,,,,,
+Umbra Labs Inc.,Starter,1,$180,15,,France
+Horizon Retail Co.,Team,7,$131,7,,United States
+Nimbus Works Pty Ltd,Team,7,$220,10,,Germany
+Kestrel Collective Inc.,Starter,10,$108,9,,Japan
+Copper Systems,Starter,15,$48,4,,Canada
+Summit Group S.A.,Starter,16,$96,8,,United Kingdom
+Apex Learning,Starter,17,$10,1,,France
+Bay Interactive,Starter,17,$48,4,,Colombia
+Atlas Consulting GmbH,Team,18,$286,13,,United States
+Indigo Design Co.,Starter,18,$168,14,,United States
+Blue Collective Inc.,Team,19,$110,5,,New Zealand
+Lumen Labs,Starter,20,$24,2,,United States
+Silver Legal Co.,Business,20,$390,10,,United States
+Zenith Data GmbH,Starter,20,$276,23,,India
+Granite Retail,Starter,21,$60,5,,United States
+River Energy S.A.,Team,21,$242,11,,United States
+Quantum Studio S.A.,Starter,24,$71,7,,United States
+Stone Mobility BV,Starter,24,$108,9,,Brazil
+Tidal Games Pty Ltd,Starter,24,$12,1,,France
+Granite Retail Inc.,Team,26,$132,6,,Canada
+Kestrel Systems Co.,Starter,26,$12,1,,United Kingdom
+Tidal Labs S.A.,Starter,26,$72,6,,United States
+Summit Bio Co.,Starter,27,$132,11,,Australia
+Copper Robotics Co.,Team,28,$112,6,,Ireland
+Drift Interactive Pty Ltd,Starter,28,$41,4,,Australia
+Lark Health Inc.,Team,28,$150,8,,United States
+River Games BV,Starter,28,$96,8,,United States
+Falcon Software Co.,Starter,29,$60,5,,France
+Arc Analytics Inc.,Business,30,$431,13,,Germany
+Clear Systems Co.,Starter,30,$72,6,,Canada
+Mesa Retail Co.,Starter,30,$51,5,,Canada
+Drift Supply GmbH,Business,31,$332,10,,Singapore
+Tidal Learning,Team,31,$66,3,,United States
+Clear Apparel,Starter,32,$132,11,,Argentina
+Fern Studio Pty Ltd,Team,32,$330,15,,United States
+Granite Clinics Ltd.,Starter,32,$31,3,,Brazil
+Lark Cloud,Starter,32,$60,5,,United States
+Nova Analytics,Business,32,$858,22,,Mexico
+Raven Labs BV,Team,32,$56,3,,United Kingdom
+Tidal Analytics Co.,Business,32,$390,10,,United States
+Vantage Data,Starter,32,$71,7,,United States
+Zenith Clinics,Starter,32,$12,1,,Brazil
+Bright Health,Team,33,$132,6,,United States
+Lark Data Inc.,Team,33,$132,6,,United States
+Mesa Cloud Ltd.,Team,33,$56,3,,France
+Quill Partners Inc.,Starter,33,$31,3,,United States
+Sierra Networks GmbH,Team,33,$729,39,,Australia
+Cedar Robotics LLC,Starter,34,$20,2,,Canada
+Juniper Studio S.A.,Starter,34,$72,6,,United States
+Kestrel Learning LLC,Team,34,$396,18,,United States
+Kestrel Systems,Team,34,$242,11,,Germany
+Mesa Energy Inc.,Starter,34,$60,5,,Australia
+Pine Works,Starter,34,$36,3,,Singapore
+River AI LLC,Starter,34,$288,24,,Germany
+Apex Data S.A.,Team,35,$243,13,,Japan
+Blue Collective,Team,35,$176,8,,India
+Copper Home,Starter,35,$156,13,,United States
+Red Retail GmbH,Starter,35,$48,4,,United States
+Bay Collective,Team,36,$374,20,,United States
+Lark Learning,Team,36,$187,10,,Netherlands
+North Consulting Ltd.,Starter,36,$156,13,,Poland
+Tidal Group Inc.,Team,36,$224,12,,United States
+Falcon Home S.A.,Starter,38,$228,19,,India
+Kite Labs,Starter,38,$72,6,,Canada
+Maple Robotics BV,Starter,38,$51,5,,Chile
+Drift Apparel GmbH,Team,39,$112,6,,United States
+Granite Robotics LLC,Team,39,$198,9,,Canada
+Kestrel Dynamics LLC,Starter,39,$235,23,,Canada
+Lark Media LLC,Team,39,$66,3,,United Kingdom
+Maple Home GmbH,Starter,39,$60,5,,United States
+Mesa Interactive Pty Ltd,Starter,39,$60,5,,Italy
+Vertex Partners,Starter,39,$60,5,,United States
+Kite Apparel,Starter,40,$36,3,,Brazil
+Lattice Cloud,Business,40,$390,10,,United States
+Nimbus Supply Pty Ltd,Team,40,$56,3,,Japan
+Swift Ventures Pty Ltd,Starter,40,$31,3,,Spain
+Nimbus Capital LLC,Starter,41,$31,3,,Canada
+Pine Retail Pty Ltd,Starter,41,$324,27,,Canada
+Bay Retail Co.,Team,42,$66,3,,United Kingdom
+Bay Systems S.A.,Business,42,$390,10,,United States
+Echo Analytics,Team,42,$150,8,,Canada
+Fern Collective,Starter,42,$24,2,,Netherlands
+Glacier Design S.A.,Team,42,$220,10,,United States
+Glacier Health,Starter,42,$132,11,,United States
+Iron Ventures Ltd.,Team,42,$131,7,,United States
+Lark AI S.A.,Starter,42,$120,10,,United States
+Lattice Data,Team,42,$150,8,,Netherlands
+North Design,Starter,42,$96,8,,United States
+Polar Academy GmbH,Starter,42,$168,14,,Brazil
+Polar Clinics BV,Starter,42,$132,11,,United States
+Raven Health,Team,42,$75,4,,Ireland
+Red Home Pty Ltd,Business,42,$546,14,,Sweden
+Tidal AI,Team,42,$264,12,,United States
+Bright Ventures S.A.,Starter,43,$168,14,,United States
+Copper Security Co.,Starter,43,$61,6,,United States
+Delta Energy Co.,Team,43,$264,12,,United States
+Lumen Robotics Inc.,Starter,43,$156,13,,Sweden
+Nimbus Travel BV,Starter,43,$72,6,,United States
+North Bio Inc.,Starter,43,$60,5,,United States
+Polar Labs BV,Team,43,$56,3,,United States
+Stone Software BV,Team,43,$110,5,,United States
+Ember Learning GmbH,Starter,44,$10,1,,United States
+Green Apparel,Team,44,$66,3,,United States
+Lark Data GmbH,Starter,44,$204,17,,United States
+Orbit Capital GmbH,Team,44,$75,4,,United States
+Stone Energy GmbH,Team,44,$299,16,,United States
+Zenith Data Co.,Starter,44,$300,25,,Ireland
+Echo Bio Co.,Starter,45,$240,20,,Argentina
+Echo Retail Pty Ltd,Starter,45,$120,10,,Singapore
+Stone Works S.A.,Starter,45,$143,14,,United States
+Tidal Data GmbH,Starter,45,$275,27,,Argentina
+Vantage Academy LLC,Team,45,$110,5,,United States
+Vertex Collective,Business,45,$398,12,,United States
+Atlas AI Pty Ltd,Team,46,$88,4,,United States
+Cedar Retail Co.,Team,46,$330,15,,United States
+Drift Interactive LLC,Enterprise,46,"$3,000",50,,United States
+Glacier Networks GmbH,Team,46,$56,3,,Poland
+Harbor Data Inc.,Team,46,$56,3,,United States
+Nimbus Robotics Ltd.,Team,46,$550,25,,United Kingdom
+Quill Consulting,Starter,46,$48,4,,Brazil
+Raven Networks S.A.,Business,46,$895,27,,United Kingdom
+Sierra Networks Inc.,Starter,46,$71,7,,United Kingdom
+Tidal Labs,Starter,46,$132,11,,United States
+Echo Legal,Starter,47,$180,15,,United States
+Fern Clinics S.A.,Starter,47,$24,2,,United States
+Nova Cloud GmbH,Starter,47,$24,2,,Colombia
+Orbit Mobility BV,Team,47,$168,9,,United States
+Red Systems Pty Ltd,Starter,47,$156,13,,Canada
+River Solutions GmbH,Starter,47,$20,2,,Germany
+Zenith Capital Ltd.,Starter,47,$528,44,,South Korea
+Bay Games Ltd.,Starter,48,$264,22,,United States
+Echo Learning BV,Starter,48,$120,10,,United States
+Green Design S.A.,Team,48,$66,3,,United States
+Iron Health Ltd.,Team,48,$131,7,,Canada
+Lumen Software Co.,Team,48,$66,3,,Spain
+Nimbus Cloud Co.,Starter,48,$92,9,,United States
+Onyx Analytics Co.,Business,48,$390,10,,United States
+Onyx Cloud Inc.,Team,48,$330,15,,Germany
+Raven Cloud,Starter,48,$120,10,,Mexico
+Raven Interactive Pty Ltd,Starter,48,$72,6,,Mexico
+Silver Data Pty Ltd,Business,48,$332,10,,South Korea
+Silver Health LLC,Starter,48,$408,34,,United States
+Sol Energy Pty Ltd,Starter,48,$194,19,,United States
+Sol Health,Starter,48,$20,2,,Canada
+Zenith Works,Starter,48,$276,23,,United States
+Bay Analytics Ltd.,Team,49,$66,3,,United States
+Bright Apparel,Enterprise,49,"$3,000",50,,United States
+Echo Solutions Pty Ltd,Business,49,$390,10,,Germany
+Kite Legal BV,Team,49,$299,16,,United States
+Lark Mobility Pty Ltd,Team,49,$88,4,,Chile
+Lattice Logistics LLC,Team,49,$154,7,,United States
+Nimbus Robotics S.A.,Starter,49,$348,29,,Canada
+Onyx Digital GmbH,Starter,49,$102,10,,United Kingdom
+Pioneer Ventures,Business,49,$624,16,,India
+Sierra AI,Starter,49,$36,3,,Germany
+Vantage Data LLC,Team,49,$66,3,,United States
+Echo Legal Co.,Team,50,$66,3,,Australia
+Echo Software,Starter,50,$92,9,,United States
+Glacier Travel Pty Ltd,Starter,50,$288,24,,Italy
+Harbor Analytics Co.,Team,50,$132,6,,France
+Horizon Networks Ltd.,Business,50,$390,10,,India
+Horizon Travel BV,Starter,50,$36,3,,Canada
+Orbit Mobility Inc.,Starter,50,$61,6,,United States
+Quill AI BV,Team,50,$220,10,,Netherlands
+Stone Security,Team,50,$56,3,,India
+Swift Interactive GmbH,Team,50,$132,6,,United States
+Willow Ventures BV,Team,50,$330,15,,United States
+Arc Health Co.,Team,51,$486,26,,Brazil
+Atlas Works Co.,Starter,51,$36,3,,Canada
+Bright Analytics,Enterprise,51,"$3,240",54,,United Kingdom
+Drift Legal,Starter,51,$541,53,,United States
+Falcon AI,Team,51,$396,18,,United States
+Falcon Games Inc.,Starter,51,$10,1,,United States
+Green Foods LLC,Team,51,$75,4,,United States
+Hollow Clinics GmbH,Starter,51,$265,26,,United States
+Indigo Bio Ltd.,Starter,51,$163,16,,United States
+Juniper AI Inc.,Starter,51,$168,14,,Italy
+Mesa Studio LLC,Team,51,$88,4,,United States
+Pine Robotics LLC,Team,51,$396,18,,United States
+Raven Travel LLC,Team,51,$168,9,,India
+Red Learning GmbH,Starter,51,$61,6,,Mexico
+River Ventures,Starter,51,$12,1,,United States
+Swift Software BV,Starter,51,$144,12,,United States
+Umbra Media Inc.,Team,51,$243,13,,Ireland
+Drift Cloud,Enterprise,52,"$3,000",50,,Ireland
+Echo Mobility LLC,Starter,52,$60,5,,United States
+Ember Retail LLC,Team,52,$66,3,,France
+Glacier Supply Co.,Team,52,$94,5,,Brazil
+Green Collective S.A.,Starter,52,$214,21,,New Zealand
+Hollow Home Pty Ltd,Starter,52,$51,5,,United States
+Kite Bio,Starter,52,$36,3,,Colombia
+Lark Clinics LLC,Starter,52,$132,11,,United States
+Lark Networks,Team,52,$56,3,,United States
+Lattice Games,Starter,52,$133,13,,Mexico
+Mesa Home GmbH,Team,52,$66,3,,United States
+Pioneer AI Ltd.,Starter,52,$240,20,,United States
+Sol Digital GmbH,Starter,52,$71,7,,Germany
+Summit Data BV,Starter,52,$224,22,,Germany
+Vertex Digital Pty Ltd,Starter,52,$96,8,,United States
+Falcon Studio Pty Ltd,Team,53,$187,10,,United States
+Hollow Learning Inc.,Starter,53,$300,25,,United States
+Lattice Group,Starter,53,$153,15,,United States
+Maple Legal,Team,53,$150,8,,United Kingdom
+Onyx Studio GmbH,Team,53,$308,14,,Sweden
+Raven Bio LLC,Starter,53,$72,6,,United States
+Red Learning Ltd.,Team,53,$110,5,,United States
+Red Supply,Team,53,$56,3,,United States
+Sierra Home LLC,Starter,53,$122,12,,United States
+Umbra Media LLC,Team,53,$132,6,,Italy
+Apex Health LLC,Starter,54,$122,12,,Spain
+Copper Group LLC,Starter,54,$112,11,,Ireland
+Echo Digital BV,Starter,54,$24,2,,United States
+Maple Dynamics GmbH,Team,54,$66,3,,India
+North Group,Team,54,$352,16,,Japan
+Pine Digital,Business,54,$398,12,,Australia
+Pioneer AI LLC,Starter,54,$122,12,,Brazil
+Polar Foods GmbH,Team,54,$352,16,,Germany
+Quantum Interactive S.A.,Starter,54,$96,8,,United States
+Swift Security GmbH,Starter,54,$31,3,,India
+Atlas Academy Inc.,Team,55,$56,3,,United States
+Atlas Interactive S.A.,Team,55,$94,5,,Spain
+Lark Energy Ltd.,Starter,55,$72,6,,Mexico
+Mesa Group Inc.,Starter,55,$102,10,,United States
+Nimbus Logistics GmbH,Starter,55,$120,10,,Canada
+Orbit Ventures GmbH,Starter,55,$48,4,,United Kingdom
+Polar Logistics GmbH,Starter,55,$48,4,,United States
+Quill Capital Pty Ltd,Starter,55,$41,4,,France
+Bright Design GmbH,Team,56,$374,17,,France
+Cedar Security GmbH,Enterprise,56,"$2,550",50,,United States
+Cedar Works S.A.,Starter,56,$12,1,,United States
+Copper Group Ltd.,Starter,56,$122,12,,France
+Fern Capital S.A.,Starter,56,$36,3,,United States
+Horizon Supply,Starter,56,$24,2,,Canada
+Juniper Security,Enterprise,56,"$3,000",50,,Brazil
+Lumen Studio,Starter,56,$120,10,,Mexico
+Prism Travel Co.,Starter,56,$265,26,,Spain
+River Systems LLC,Starter,56,$102,10,,United States
+Stone Data Inc.,Team,56,$330,15,,United States
+Vertex Design Inc.,Team,56,$468,25,,India
+Copper Collective S.A.,Team,57,$355,19,,Sweden
+Drift Apparel Ltd.,Team,57,$418,19,,United States
+Echo Health Co.,Starter,57,$96,8,,United States
+Glacier Home GmbH,Team,57,$262,14,,United States
+Horizon Data LLC,Business,57,$390,10,,United States
+North Learning Pty Ltd,Starter,57,$10,1,,United States
+Pine Foods S.A.,Business,57,$468,12,,United States
+Red Games,Starter,57,$31,3,,France
+Swift Partners Co.,Team,57,$66,3,,Italy
+Apex Labs BV,Business,58,$464,14,,Australia
+Atlas Legal Pty Ltd,Starter,58,$96,8,,United States
+Blue Learning Ltd.,Starter,58,$168,14,,Israel
+Drift Digital Co.,Team,58,$396,18,,Brazil
+Echo Energy S.A.,Starter,58,$10,1,,Singapore
+Echo Group GmbH,Starter,58,$216,18,,United States
+Echo Home Inc.,Starter,58,$41,4,,United States
+Fern Mobility GmbH,Team,58,$154,7,,Brazil
+Hollow Analytics LLC,Starter,58,$60,5,,United States
+Iron Dynamics GmbH,Starter,58,$132,11,,Netherlands
+Iron Mobility LLC,Starter,58,$228,19,,Netherlands
+Kestrel Health,Starter,58,$48,4,,United States
+Lattice Consulting S.A.,Starter,58,$122,12,,Poland
+Lattice Data LLC,Starter,58,$82,8,,United States
+Stone Bio S.A.,Team,58,$374,17,,Brazil
+Granite Home Ltd.,Starter,59,$326,32,,Spain
+Hollow Logistics LLC,Starter,59,$48,4,,United States
+Lark Cloud Inc.,Starter,59,$61,6,,Australia
+Orbit Games Ltd.,Starter,59,$144,12,,United States
+Polar Legal BV,Starter,59,$92,9,,Australia
+Quill Home,Starter,59,$48,4,,Sweden
+Silver Foods Pty Ltd,Team,59,$66,3,,Chile
+Sol Foods,Starter,59,$252,21,,Germany
+Swift Systems Inc.,Team,59,$94,5,,Chile
+Arc Data Co.,Starter,60,$10,1,,Spain
+Delta Labs Ltd.,Starter,60,$133,13,,Canada
+Drift Analytics Pty Ltd,Starter,60,$264,22,,Canada
+Green Health Pty Ltd,Team,60,$88,4,,Italy
+Indigo Design S.A.,Team,60,$56,3,,United States
+Indigo Mobility,Team,60,$56,3,,United States
+Quantum Systems BV,Team,60,$66,3,,Italy
+Quill Apparel,Team,60,$220,10,,United States
+Vertex Travel Inc.,Starter,60,$82,8,,United States
+Apex Legal GmbH,Team,61,$220,10,,Germany
+Arc Foods Pty Ltd,Starter,61,$84,7,,Canada
+Atlas Capital Inc.,Team,61,$66,3,,India
+Atlas Home,Team,61,$66,3,,Brazil
+Bay Consulting Inc.,Starter,61,$133,13,,Germany
+Bay Foods Pty Ltd,Starter,61,$72,6,,United States
+Clear Robotics BV,Starter,61,$224,22,,United Kingdom
+Falcon Home Co.,Team,61,$318,17,,United States
+Fern Dynamics,Starter,61,$224,22,,Australia
+Hollow Cloud Pty Ltd,Starter,61,$240,20,,France
+Indigo Logistics Inc.,Team,61,$56,3,,Spain
+Nova Partners,Team,61,$198,9,,United States
+Polar Retail Inc.,Business,61,$332,10,,Poland
+Red Travel Pty Ltd,Starter,61,$61,6,,Italy
+Silver Bio BV,Business,61,$585,15,,Canada
+Tidal Collective GmbH,Starter,61,$133,13,,Ireland
+Willow Apparel Co.,Business,61,$429,11,,Australia
+Apex Clinics,Team,62,$56,3,,United States
+Apex Mobility Inc.,Business,62,$507,13,,Mexico
+Apex Works,Team,62,$66,3,,Australia
+Atlas Group Ltd.,Business,62,$332,10,,United States
+Bright Design LLC,Team,62,$206,11,,Italy
+Cedar Travel GmbH,Team,62,$75,4,,Spain
+Copper Systems Ltd.,Team,62,$484,22,,Poland
+Crest Networks LLC,Starter,62,$255,25,,United States
+Echo Works S.A.,Team,62,$88,4,,United States
+Maple Energy,Team,62,$264,12,,United States
+Nova Foods Inc.,Team,62,$150,8,,United States
+Onyx Energy,Starter,62,$240,20,,United States
+Orbit Mobility,Starter,62,$163,16,,Australia
+Pioneer AI,Starter,62,$48,4,,Ireland
+Polar Systems GmbH,Starter,62,$72,6,,Spain
+Prism Ventures Co.,Starter,62,$84,7,,United States
+Quantum Home S.A.,Starter,62,$48,4,,Canada
+Raven Group Pty Ltd,Starter,62,$112,11,,United States
+Raven Mobility,Starter,62,$20,2,,United States
+Silver Logistics S.A.,Starter,62,$48,4,,Spain
+Willow Cloud S.A.,Business,62,$429,11,,Singapore
+Arc Digital,Team,63,$110,5,,Argentina
+Arc Supply BV,Team,63,$242,11,,United Kingdom
+Blue Home Pty Ltd,Team,63,$66,3,,United Kingdom
+Crest Systems Ltd.,Team,63,$462,21,,New Zealand
+Drift Studio S.A.,Business,63,$624,16,,United States
+Falcon Legal Ltd.,Starter,63,$133,13,,India
+Hollow Labs,Starter,63,$240,20,,United States
+Hollow Works Pty Ltd,Business,63,"$1,950",50,,Canada
+Indigo Labs GmbH,Business,63,$332,10,,United States
+Iron Software,Starter,63,$84,7,,United States
+Kestrel Foods LLC,Starter,63,$132,11,,France
+Lumen Analytics BV,Starter,63,$224,22,,Germany
+Nova Home Inc.,Business,63,$390,10,,Mexico
+Nova Security LLC,Team,63,$56,3,,Germany
+Nova Ventures,Starter,63,$192,16,,United Kingdom
+Red Bio Ltd.,Starter,63,$51,5,,United States
+Stone Supply,Starter,63,$192,16,,Colombia
+Tidal Design Co.,Starter,63,$48,4,,United States
+Vertex Studio S.A.,Starter,63,$31,3,,United States
+Atlas Energy Inc.,Starter,64,$36,3,,United States
+Bright Interactive Ltd.,Starter,64,$20,2,,Netherlands
+Clear Group LLC,Starter,64,$71,7,,Germany
+Crest Foods Co.,Starter,64,$41,4,,United States
+Falcon Group S.A.,Starter,64,$214,21,,United States
+Fern Dynamics Ltd.,Team,64,$66,3,,United States
+Glacier Retail Pty Ltd,Team,64,$299,16,,Brazil
+Green Analytics Inc.,Team,64,$66,3,,United States
+Lark Software LLC,Team,64,$154,7,,United States
+Lark Supply S.A.,Starter,64,$224,22,,Singapore
+Onyx Studio,Starter,64,$204,17,,United Kingdom
+Onyx Travel LLC,Team,64,$110,5,,Colombia
+Red Academy BV,Team,64,$88,4,,Canada
+Summit Logistics BV,Starter,64,$180,15,,France
+Arc Home S.A.,Starter,65,$120,10,,Australia
+Blue Games S.A.,Team,65,$198,9,,India
+Crest Mobility,Starter,65,$36,3,,Canada
+Ember Legal GmbH,Team,65,$330,15,,United States
+Lattice Logistics S.A.,Team,65,$154,7,,United States
+Pine Consulting BV,Team,65,$374,17,,Ireland
+Pine Networks S.A.,Business,65,$365,11,,Australia
+Pioneer Solutions BV,Starter,65,$51,5,,Ireland
+Quantum Consulting Ltd.,Starter,65,$420,35,,United States
+Quill AI LLC,Business,65,$390,10,,Canada
+Sierra Apparel,Team,65,$243,13,,United Kingdom
+Silver Systems,Starter,65,$20,2,,Canada
+Sol Collective Pty Ltd,Team,65,$264,12,,United States
+Stone Labs GmbH,Starter,65,$41,4,,United States
+Summit Studio,Team,65,$132,6,,Canada
+Vantage Partners,Starter,65,$216,18,,United States
+Willow Supply Inc.,Starter,65,$51,5,,United States
+Bright Solutions GmbH,Starter,66,$184,18,,Mexico
+Copper Foods,Business,66,$390,10,,Poland
+Delta Capital Co.,Team,66,$75,4,,United States
+Echo Legal LLC,Starter,66,$92,9,,Sweden
+Falcon Bio LLC,Team,66,$94,5,,United States
+Falcon Learning,Business,66,$464,14,,Germany
+Glacier Mobility Inc.,Starter,66,$96,8,,Japan
+Horizon Legal Co.,Starter,66,$180,15,,United States
+Indigo Logistics Pty Ltd,Team,66,$110,5,,Canada
+North Software,Starter,66,$20,2,,United States
+Nova Labs,Starter,66,$180,15,,Canada
+Quill Software S.A.,Team,66,$131,7,,United Arab Emirates
+Tidal Media,Starter,66,$156,13,,India
+Vertex Security Ltd.,Starter,66,$84,7,,United States
+Zenith Networks GmbH,Team,66,$418,19,,Japan
+Arc Cloud,Starter,67,$156,13,,United States
+Bright Apparel Ltd.,Business,67,$365,11,,Canada
+Clear Dynamics Co.,Starter,67,$60,5,,United States
+Glacier AI Pty Ltd,Starter,67,$133,13,,United States
+Hollow Media Pty Ltd,Team,67,$198,9,,United States
+North Apparel Co.,Team,67,$187,10,,United States
+Nova Interactive Ltd.,Team,67,$56,3,,Poland
+Prism Cloud Pty Ltd,Team,67,$88,4,,Argentina
+Sol Ventures Pty Ltd,Team,67,$66,3,,India
+Stone Foods Co.,Team,67,$224,12,,Germany
+Summit Dynamics,Team,67,$94,5,,United Kingdom
+Tidal Digital,Team,67,$66,3,,United States
+Arc Games Inc.,Team,68,$66,3,,Spain
+Bright Solutions Inc.,Starter,68,$144,12,,South Africa
+Ember Digital,Starter,68,$168,14,,United States
+Green Apparel Co.,Team,68,$308,14,,Colombia
+Indigo Design GmbH,Team,68,$468,25,,United Kingdom
+Lumen Partners,Starter,68,$48,4,,Canada
+Nova Games Co.,Team,68,$330,15,,Netherlands
+Onyx Partners Co.,Starter,68,$10,1,,United States
+Quill Retail,Starter,68,$24,2,,United States
+Quill Travel Pty Ltd,Business,68,$546,14,,Chile
+Silver Legal LLC,Business,68,$741,19,,Canada
+Stone AI Pty Ltd,Team,68,$224,12,,United States
+Summit Academy Ltd.,Team,68,$440,20,,Spain
+Drift Consulting Ltd.,Starter,69,$194,19,,United States
+Fern Retail Co.,Team,69,$264,12,,United States
+Granite Ventures GmbH,Team,69,$396,18,,United States
+Indigo Software,Team,69,$110,5,,Singapore
+Orbit Collective Co.,Team,69,$66,3,,Canada
+Polar Consulting GmbH,Team,69,$88,4,,United States
+Stone Consulting Pty Ltd,Team,69,$88,4,,United States
+Stone Labs,Starter,69,$20,2,,South Korea
+Swift Security Co.,Starter,69,$108,9,,United States
+Apex Data Pty Ltd,Starter,70,$102,10,,India
+Blue Retail S.A.,Starter,70,$48,4,,United States
+Copper Software,Business,70,$390,10,,United States
+Glacier Travel S.A.,Starter,70,$224,22,,United States
+Horizon Dynamics LLC,Starter,70,$48,4,,Brazil
+Juniper Digital Co.,Starter,70,$60,5,,United States
+Nimbus Health,Starter,70,$72,6,,Poland
+North Data Ltd.,Starter,70,$48,4,,United States
+Orbit Energy Ltd.,Starter,70,$10,1,,United States
+Red Solutions,Starter,70,$214,21,,United States
+River Labs S.A.,Starter,70,$168,14,,Canada
+Vantage Solutions,Starter,70,$71,7,,India
+Arc Legal Inc.,Business,71,$332,10,,India
+Arc Travel BV,Starter,71,$180,15,,Poland
+Bright Legal Ltd.,Starter,71,$48,4,,United States
+Bright Systems,Starter,71,$60,5,,United States
+Cedar Home,Business,71,$390,10,,Brazil
+Falcon Interactive,Starter,71,$24,2,,United States
+Granite Home GmbH,Team,71,$308,14,,United Kingdom
+Horizon Clinics,Starter,71,$156,13,,Netherlands
+Horizon Design,Business,71,$429,11,,Mexico
+Kestrel Studio BV,Starter,71,$300,25,,United States
+Maple Mobility,Team,71,$411,22,,France
+Mesa Security Pty Ltd,Business,71,$663,17,,United States
+Mesa Systems BV,Starter,71,$48,4,,France
+Nova Collective Pty Ltd,Business,71,$398,12,,Australia
+Raven Games Pty Ltd,Business,71,$332,10,,Spain
+Sierra Clinics,Team,71,$112,6,,United Kingdom
+Stone Games,Business,71,$780,20,,United States
+Stone Security LLC,Business,71,$390,10,,United States
+Swift Media BV,Team,71,$176,8,,United States
+Vertex Travel S.A.,Team,71,$206,11,,United Kingdom
+Apex Digital BV,Team,72,$110,5,,Singapore
+Cedar Cloud Co.,Starter,72,$41,4,,United States
+Glacier AI Inc.,Starter,72,$96,8,,United States
+Horizon Software Pty Ltd,Starter,72,$20,2,,United States
+Juniper Academy,Team,72,$198,9,,Netherlands
+Juniper Collective Co.,Business,72,$390,10,,United States
+Lattice Collective,Team,72,$94,5,,United States
+Lattice Mobility,Starter,72,$61,6,,Brazil
+Pine Travel Inc.,Team,72,$168,9,,South Africa
+Polar Labs,Starter,72,$133,13,,United States
+Quantum Energy Co.,Team,72,$66,3,,United Kingdom
+Quantum Travel GmbH,Team,72,$66,3,,United States
+River Cloud,Starter,72,$36,3,,United States
+Sol Academy,Team,72,$131,7,,India
+Summit Games S.A.,Starter,72,$92,9,,Canada
+Vantage AI,Starter,72,$48,4,,United States
+Vantage Apparel Ltd.,Team,72,$132,6,,United States
+Willow Legal,Team,72,$75,4,,Germany
+Arc Learning Inc.,Team,73,$66,3,,Argentina
+Copper Consulting S.A.,Starter,73,$41,4,,United States
+Falcon Data Ltd.,Team,73,$66,3,,Canada
+Green Energy,Team,73,$88,4,,Canada
+Harbor Ventures Ltd.,Starter,73,$60,5,,United States
+Indigo Bio Inc.,Team,73,$132,6,,Singapore
+Kite Digital Inc.,Starter,73,$173,17,,United States
+Lark Learning Co.,Starter,73,$132,11,,Argentina
+Lattice Analytics LLC,Starter,73,$84,7,,United States
+Maple Media Ltd.,Team,73,$187,10,,Canada
+North Data S.A.,Starter,73,$120,10,,United States
+Nova Studio Inc.,Business,73,$464,14,,Australia
+Onyx Labs,Team,73,$88,4,,United States
+Onyx Solutions,Starter,73,$348,29,,United States
+Onyx Supply Ltd.,Team,73,$206,11,,United States
+Sierra Robotics Pty Ltd,Team,73,$56,3,,United States
+Vantage Clinics Co.,Starter,73,$36,3,,United States
+Bay Design,Starter,74,$60,5,,Brazil
+Blue Bio GmbH,Team,74,$198,9,,United States
+Ember Games BV,Business,74,$431,13,,Chile
+Fern Robotics BV,Starter,74,$252,21,,Canada
+Horizon Group,Starter,74,$10,1,,Netherlands
+Kestrel Interactive S.A.,Team,74,$484,22,,Netherlands
+Kestrel Studio Inc.,Team,74,$198,9,,Japan
+Prism Foods Pty Ltd,Starter,74,$360,30,,France
+Raven Labs Inc.,Team,74,$318,17,,Brazil
+Sierra Labs S.A.,Starter,74,$48,4,,India
+Sierra Robotics Co.,Team,74,$308,14,,Brazil
+Silver Group BV,Starter,74,$143,14,,Germany
+Sol Interactive BV,Starter,74,$84,7,,United States
+Tidal Software LLC,Starter,74,$240,20,,Poland
+Umbra Foods Co.,Starter,74,$20,2,,United States
+Vertex Legal,Starter,74,$24,2,,Canada
+Arc Energy Pty Ltd,Team,75,$94,5,,United States
+Clear AI Pty Ltd,Business,75,$741,19,,United Kingdom
+Green Media S.A.,Team,75,$374,20,,Australia
+Lattice Energy LLC,Business,75,$429,11,,Canada
+Polar Bio Inc.,Team,75,$56,3,,Germany
+Quantum Ventures GmbH,Business,75,$858,22,,United States
+Silver Partners,Team,75,$154,7,,France
+Tidal Capital BV,Starter,75,$48,4,,Australia
+Vertex Security BV,Team,75,$168,9,,Germany
+Copper Security,Team,76,$66,3,,France
+Crest Bio,Starter,76,$214,21,,United States
+Delta Logistics,Business,76,$332,10,,Germany
+Glacier Bio S.A.,Business,76,$429,11,,United States
+Juniper Capital LLC,Team,76,$88,4,,United States
+Kestrel Apparel Co.,Starter,76,$120,10,,United States
+Orbit Energy Pty Ltd,Business,76,"$1,658",50,,Netherlands
+Polar Media,Starter,76,$132,11,,United States
+Red Home,Starter,76,$348,29,,Canada
+Umbra Academy,Team,76,$550,25,,United States
+Vantage Retail BV,Business,76,$630,19,,United Kingdom
+Crest Travel,Starter,77,$120,10,,France
+Falcon Collective,Starter,77,$12,1,,Germany
+Fern Partners,Starter,77,$143,14,,United Kingdom
+Green Analytics Co.,Team,77,$112,6,,United States
+Indigo Consulting,Starter,77,$84,7,,United States
+Juniper Group S.A.,Starter,77,$48,4,,United States
+Lark Networks LLC,Team,77,$187,10,,United States
+Lark Software GmbH,Business,77,$332,10,,Canada
+Lattice Security Ltd.,Starter,77,$120,10,,United States
+Orbit AI,Business,77,$390,10,,Australia
+Orbit Data Co.,Starter,77,$204,17,,Italy
+Raven Games,Business,77,$429,11,,United States
+Red Analytics Co.,Starter,77,$132,11,,Singapore
+Red Health Co.,Team,77,$154,7,,United States
+Sol Dynamics,Business,77,$390,10,,Germany
+Vantage Health S.A.,Team,77,$66,3,,Brazil
+Atlas Energy,Business,78,$390,10,,Sweden
+Blue Labs GmbH,Team,78,$337,18,,Brazil
+Copper Design LLC,Team,78,$206,11,,Germany
+Delta Systems BV,Team,78,$168,9,,Brazil
+Juniper Systems,Starter,78,$163,16,,United States
+Kite Bio Inc.,Team,78,$88,4,,United States
+Kite Legal GmbH,Team,78,$396,18,,Brazil
+Lark Logistics LLC,Business,78,$365,11,,Netherlands
+Lark Travel LLC,Team,78,$132,6,,United States
+Maple Home,Team,78,$88,4,,United States
+Onyx Cloud,Starter,78,$72,6,,Australia
+Prism Retail BV,Starter,78,$122,12,,United Kingdom
+Tidal Software Co.,Business,78,$530,16,,Canada
+Atlas Data Inc.,Starter,79,$112,11,,Japan
+Bright Home,Enterprise,79,"$3,000",50,,Canada
+Drift Data S.A.,Team,79,$131,7,,Netherlands
+Echo Home BV,Team,79,$264,12,,United States
+Hollow Group,Starter,79,$51,5,,France
+Horizon AI,Team,79,$198,9,,Singapore
+Lattice Apparel S.A.,Team,79,$198,9,,Japan
+Lattice Partners GmbH,Starter,79,$108,9,,United States
+Mesa AI GmbH,Starter,79,$61,6,,New Zealand
+Orbit Retail Co.,Starter,79,$36,3,,Mexico
+Quill Group Co.,Business,79,$365,11,,United States
+Sierra Supply GmbH,Business,79,"$1,260",38,,United States
+Juniper Networks,Starter,80,$41,4,,Argentina
+Kite Cloud,Starter,80,$48,4,,United States
+Maple Systems Co.,Starter,80,$51,5,,Australia
+Mesa Data GmbH,Team,80,$411,22,,India
+Nova Home Pty Ltd,Starter,80,$92,9,,India
+Red Bio Co.,Starter,80,$92,9,,Germany
+Red Security S.A.,Starter,80,$31,3,,Australia
+Sierra Data Co.,Team,80,$220,10,,United States
+Sierra Systems GmbH,Starter,80,$71,7,,United States
+Willow Games GmbH,Starter,80,$96,8,,United States
+Bright Interactive Pty Ltd,Starter,81,$228,19,,United Kingdom
+Bright Mobility S.A.,Starter,81,$132,11,,United States
+Crest Media,Starter,81,$36,3,,United States
+Echo Mobility,Starter,81,$228,19,,United States
+Iron Robotics Inc.,Starter,81,$51,5,,United States
+Kestrel Group,Business,81,$390,10,,Netherlands
+Orbit Analytics Ltd.,Starter,81,$31,3,,Singapore
+Stone Labs BV,Team,81,$220,10,,Germany
+Bay Apparel Pty Ltd,Starter,82,$72,6,,Netherlands
+Blue Academy Pty Ltd,Business,82,$530,16,,New Zealand
+Cedar Networks LLC,Team,82,$66,3,,Germany
+Cedar Robotics Ltd.,Team,82,$330,15,,Israel
+Clear Security LLC,Team,82,$66,3,,United States
+Delta Clinics,Starter,82,$60,5,,United Kingdom
+Echo Energy Ltd.,Business,82,$468,12,,United Kingdom
+Fern Works Co.,Team,82,$440,20,,United States
+Harbor AI LLC,Team,82,$198,9,,United States
+Iron Design Ltd.,Team,82,$150,8,,Brazil
+Kite Security LLC,Business,82,$468,12,,Germany
+Maple Bio Inc.,Team,82,$66,3,,Mexico
+Polar AI Ltd.,Team,82,$94,5,,United States
+Quantum AI Inc.,Starter,82,$173,17,,Germany
+Sol AI S.A.,Starter,82,$108,9,,Poland
+Summit Bio Inc.,Starter,82,$120,10,,France
+Tidal Energy S.A.,Team,82,$318,17,,United States
+Vantage Software LLC,Team,82,$110,5,,United States
+Zenith Bio Co.,Starter,82,$112,11,,Canada
+Atlas Group,Enterprise,83,"$2,652",52,,United States
+Bay Solutions Inc.,Team,83,$187,10,,Mexico
+Echo Robotics Pty Ltd,Starter,83,$168,14,,United Kingdom
+Ember Collective Ltd.,Business,83,$390,10,,Mexico
+Nimbus Legal,Business,83,$398,12,,United States
+River Works S.A.,Starter,83,$31,3,,United States
+Swift Solutions Inc.,Team,83,$243,13,,Japan
+Tidal Ventures S.A.,Team,83,$66,3,,India
+Umbra Partners,Team,83,$220,10,,Germany
+Arc Academy S.A.,Starter,84,$31,3,,Australia
+Blue AI,Starter,84,$36,3,,France
+Blue Security Inc.,Business,84,$597,18,,United States
+Cedar Partners GmbH,Team,84,$88,4,,United States
+Clear Media,Team,84,$56,3,,United States
+Crest AI BV,Starter,84,$71,7,,Israel
+Juniper Bio Pty Ltd,Team,84,$110,5,,Canada
+Juniper Capital,Starter,84,$156,13,,South Africa
+Nova Group Co.,Business,84,$564,17,,United States
+Orbit Security BV,Team,84,$286,13,,United States
+Quantum Digital GmbH,Starter,84,$84,7,,South Korea
+Red Logistics Ltd.,Starter,84,$24,2,,United States
+Sol Logistics Co.,Starter,84,$60,5,,United States
+Stone Health,Team,84,$75,4,,Germany
+Tidal Solutions Pty Ltd,Starter,84,$51,5,,Germany
+Tidal Supply Ltd.,Business,84,$741,19,,Chile
+Vantage Travel GmbH,Team,84,$396,18,,United States
+Apex Clinics S.A.,Starter,85,$336,28,,India
+Apex Retail GmbH,Business,85,$390,10,,United States
+Copper Dynamics BV,Starter,85,$84,7,,Poland
+Ember Energy Co.,Starter,85,$204,17,,Ireland
+Green Energy Ltd.,Team,85,$150,8,,United States
+Horizon Media Pty Ltd,Team,85,$264,12,,Colombia
+Lattice AI,Starter,85,$41,4,,Canada
+Nimbus Interactive BV,Enterprise,85,"$3,060",51,,Australia
+Onyx Energy Co.,Enterprise,85,"$3,000",50,,Poland
+Pine Foods,Business,85,$390,10,,United States
+Pioneer Networks,Business,85,$332,10,,Spain
+Raven Legal S.A.,Business,85,$390,10,,South Africa
+Swift Mobility S.A.,Enterprise,85,"$2,550",50,,United States
+Bright Academy,Starter,86,$31,3,,United States
+Clear Ventures Inc.,Starter,86,$24,2,,France
+Drift Legal Ltd.,Starter,86,$84,7,,United States
+Echo Cloud Pty Ltd,Starter,86,$143,14,,Canada
+Harbor Labs,Starter,86,$224,22,,United States
+Lark Retail GmbH,Team,86,$198,9,,United States
+Mesa Bio BV,Team,86,$75,4,,New Zealand
+Mesa Bio Inc.,Team,86,$154,7,,Brazil
+Onyx Digital,Starter,86,$61,6,,United States
+Pine Apparel Pty Ltd,Starter,86,$96,8,,United States
+Polar Digital GmbH,Team,86,$66,3,,Germany
+Prism Digital,Starter,86,$194,19,,United States
+Umbra Apparel BV,Team,86,$561,30,,Germany
+Apex Group Ltd.,Business,87,$429,11,,South Africa
+Glacier Security S.A.,Starter,87,$156,13,,United States
+Lark Ventures BV,Team,87,$308,14,,Canada
+Sierra Foods,Starter,87,$31,3,,United States
+Stone Cloud LLC,Team,87,$440,20,,United States
+Bright Clinics LLC,Team,88,$308,14,,United States
+Clear Supply,Team,88,$396,18,,Japan
+Echo Analytics Co.,Team,88,$112,6,,United States
+Hollow Health Co.,Team,88,$66,3,,France
+Horizon Software Ltd.,Team,88,$430,23,,United States
+Indigo Foods Ltd.,Starter,88,$96,8,,United States
+Juniper Robotics,Starter,88,$20,2,,United States
+Lattice Networks LLC,Starter,88,$108,9,,United States
+Mesa Solutions,Business,88,$332,10,,United States
+Mesa Travel Pty Ltd,Starter,88,$24,2,,Argentina
+Polar Data Pty Ltd,Starter,88,$61,6,,Colombia
+Silver Studio,Business,88,$332,10,,France
+Vantage Interactive Co.,Team,88,$330,15,,United States
+Clear Group,Team,89,$112,6,,Germany
+Crest Travel S.A.,Business,89,$365,11,,United Kingdom
+Falcon Games S.A.,Team,89,$66,3,,Japan
+Fern Academy Pty Ltd,Starter,89,$36,3,,United Kingdom
+Granite Mobility GmbH,Business,89,"$1,558",47,,France
+Kestrel Health Ltd.,Starter,89,$48,4,,Australia
+Orbit Games S.A.,Starter,89,$324,27,,United States
+Tidal Solutions Co.,Team,89,$66,3,,Germany
+Arc Cloud LLC,Team,90,$286,13,,United States
+Arc Solutions,Team,90,$243,13,,United States
+Bright Retail,Team,90,$110,5,,Argentina
+Kestrel Bio Co.,Team,90,$330,15,,Australia
+Kestrel Design,Starter,90,$204,20,,Netherlands
+Raven Analytics,Team,90,$281,15,,Canada
+River Partners,Team,90,$131,7,,United States
+Silver Travel GmbH,Starter,90,$132,11,,Japan
+Zenith AI S.A.,Team,90,$242,11,,United States
+Glacier Travel,Enterprise,91,"$2,550",50,,United Kingdom
+Kestrel Learning,Starter,91,$61,6,,Israel
+North Analytics Ltd.,Team,91,$94,5,,Chile
+Silver Health Ltd.,Starter,91,$61,6,,United States
+Lattice Legal GmbH,Team,92,$88,4,,Australia
+Lumen Travel LLC,Starter,92,$36,3,,Ireland
+Pioneer Ventures Inc.,Starter,92,$306,30,,United States
+Silver Studio GmbH,Business,92,$741,19,,Colombia
+Tidal Ventures,Team,92,$66,3,,New Zealand
+Atlas Dynamics Ltd.,Starter,93,$133,13,,United States
+Hollow Cloud,Starter,93,$71,7,,United States
+Indigo Solutions Pty Ltd,Starter,93,$184,18,,Poland
+Silver Design BV,Starter,93,$41,4,,United States
+Summit Apparel BV,Starter,93,$180,15,,United States
+Vantage Retail Ltd.,Starter,93,$300,25,,United States
+Iron Logistics BV,Starter,94,$31,3,,United States
+Iron Networks LLC,Starter,94,$60,5,,Germany
+Lark Collective Inc.,Starter,94,$31,3,,United States
+Lattice Foods S.A.,Team,94,$56,3,,United States
+Mesa Cloud Inc.,Starter,94,$20,2,,Israel
+Orbit Academy S.A.,Business,94,$332,10,,United States
+Prism Labs LLC,Team,94,$112,6,,United States
+Raven AI Co.,Starter,94,$24,2,,United States
+Sierra Labs Inc.,Starter,94,$51,5,,Germany
+Tidal Cloud BV,Starter,94,$252,21,,Brazil
+Willow Clinics LLC,Business,94,$729,22,,Israel
+Horizon Retail BV,Starter,95,$173,17,,Canada
+Kestrel Media Ltd.,Starter,95,$84,7,,Germany
+Nova Bio Pty Ltd,Starter,95,$449,44,,United States
+Polar Robotics S.A.,Team,95,$110,5,,United Kingdom
+Prism Analytics,Starter,95,$60,5,,United States
+River Security,Team,95,$88,4,,Brazil
+Apex Systems Pty Ltd,Team,96,$187,10,,United States
+Atlas Home BV,Team,96,$355,19,,Ireland
+Indigo Networks BV,Business,96,$332,10,,United States
+Nova Security,Business,96,$897,23,,Ireland
+Pine Collective Ltd.,Starter,96,$306,30,,United States
+Prism Networks GmbH,Starter,96,$163,16,,United States
+Summit Data Ltd.,Team,96,$286,13,,Japan
+Iron Home Inc.,Starter,97,$31,3,,Colombia
+Raven Design Inc.,Starter,97,$51,5,,United States
+River Health BV,Starter,97,$24,2,,United States
+Zenith Security,Starter,97,$108,9,,United States
+Iron Learning Ltd.,Starter,98,$41,4,,Chile
+Bay Games Co.,Business,99,$332,10,,United States
+Crest Travel Pty Ltd,Business,99,$390,10,,Colombia
+Nimbus Capital Pty Ltd,Team,99,$355,19,,United Kingdom
+Quantum Legal LLC,Business,99,$390,10,,New Zealand
+Umbra Capital BV,Starter,99,$184,18,,United States
+Vertex Retail Co.,Team,99,$56,3,,United States
+Apex Apparel S.A.,Starter,100,$102,10,,United States
+Arc Home,Starter,100,$153,15,,Colombia
+Atlas Analytics Inc.,Team,100,$220,10,,United States
+Atlas Logistics,Starter,100,$480,40,,United States
+Bay Learning,Business,100,$332,10,,United Kingdom
+Clear Analytics BV,Team,100,$418,19,,Singapore
+Delta Health,Business,100,$497,15,,Canada
+Fern Design GmbH,Team,100,$75,4,,Ireland
+Granite Design S.A.,Team,100,$262,14,,Spain
+Horizon Analytics LLC,Team,100,$56,3,,United States
+Indigo Academy Inc.,Starter,100,$326,32,,United States
+Kestrel Learning Ltd.,Team,100,$243,13,,United States
+Kite AI BV,Team,100,$262,14,,United States
+Lattice Studio Pty Ltd,Business,100,$332,10,,South Africa
+Lumen Data GmbH,Starter,100,$10,1,,Chile
+Mesa Logistics Pty Ltd,Team,100,$88,4,,United States
+Nimbus Solutions S.A.,Starter,100,$300,25,,Mexico
+Pine Ventures Inc.,Enterprise,100,"$3,660",61,,Poland
+Prism Collective,Team,100,$66,3,,Canada
+Prism Energy Inc.,Team,100,$168,9,,United States
+Raven Clinics BV,Team,100,$262,14,,United States
+Raven Mobility LLC,Business,100,$398,12,,Canada
+Silver Mobility,Starter,100,$96,8,,New Zealand
+Silver Robotics,Starter,100,$112,11,,United States
+Summit Partners LLC,Team,100,$56,3,,United Kingdom
+Vantage Systems Ltd.,Team,100,$224,12,,Canada
+Willow Supply GmbH,Business,100,$429,11,,Australia
+Zenith Solutions Pty Ltd,Team,100,$56,3,,Germany
+,,,,,,,
+SMB total,,,"$181,788","8,371",,,
+,,,,,,,
+Grand total,,,"$5,263,588","158,688",,,

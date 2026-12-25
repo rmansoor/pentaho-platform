@@ -1,6 +1,6 @@
 # Report export golden files (CWBA-51)
 
-Sample reports are rendered on a real server in every format the server offers. Each output is compared with its golden file in `expected/`, and each report's key figures are checked against SQL on the sample data. The workflow `.github/workflows/report-goldens.yml` runs it every night, beside the console e2e tests, and on pull requests that change it.
+The healthcare, SaaS and retail sample reports (CWBA-525: all of their designer and Quick reports, in `reports.ts`) are rendered on a real server in every format the server offers. Each output is compared with its golden file in `expected/`, and each report's key figures are checked against SQL on the sample data. The workflow `.github/workflows/report-goldens.yml` runs it every night, beside the console e2e tests, and on pull requests that change it.
 
 ## What is compared
 
@@ -19,7 +19,7 @@ Sample reports are rendered on a real server in every format the server offers. 
 
 ## What is normalised, and nothing else
 
-- **Today's date.** Taken from the server's own clock (its `Date` header) and replaced with `<TODAY>`, in the ways reports print it (`December 17, 2026`, `12/17/2026`, `2026-12-17`, Java's `Thu Dec 17 03:30:28 UTC 2026`…), with a time right after it.
+- **Today's date.** Taken from the server's own clock (its `Date` header) and replaced with `<TODAY>`, in the ways reports print it (`December 17, 2026`, `17 Dec 2026`, `12/17/2026`, `2026-12-17`, Java's `Thu Dec 17 03:30:28 UTC 2026`…), with a time right after it.
   - Only today: the sample data's dates are compared as they are.
   - In PDF pictures the date's words are painted over (their positions come from poppler). In the HTML on screen, the text is replaced in the page.
 - **The server's own address:** drill links carry it (`http://localhost:8080/pentaho/…`), so an origin followed by `/pentaho/` becomes `<SERVER>`. The repository is public: no server addresses or local paths go into a golden.
@@ -38,11 +38,15 @@ Reports are rendered with fixed parameter values (`reports.ts`), never with a de
 
 ## Known bugs kept in the goldens
 
-A golden keeps a bug that is filed, with a note in `reports.ts` (`knownIssues`, one issue per note), so its fix shows up as an intended difference:
+A golden keeps a bug that is filed, with a note in `reports.ts` (`knownIssues`, one issue per note), so its fix shows up as an intended difference. The Steel Wheels reports and their notes (CWBA-487, CWBA-488, CWBA-497) were replaced by the new sample reports (CWBA-525).
 
-- `invoice`: CWBA-487, Price/Unit shows the line total.
-- `top-customers`: CWBA-488, the charts' axes end below the largest bar.
-- `invoice`: CWBA-497. Without Tahoma on the Linux server, the table formats cut "Qty Ordered" to "Qty.." and use serif stand-ins.
+- CWBA-960: the 13 reports made from Quick reports (Order Sheet, Returns by Reason, Sales Review, Stock-outs, Store Scorecard, Top Products, Critical Lab Results, Denied Claims Worklist, Inpatient Discharge Register, Service Line Financial Summary, Account Health Register, Churned Accounts by Reason, Failed and Overdue Invoices) print the day they were saved in their page footer.
+
+## The fast CSV export
+
+The server exports a report that its fast export can handle (`ReportStructureValidator`) as plain data: no groups or totals, and a header of column ids (`LC_STOCK_STOCK_MONTH_STOCKOUT_DAYS_SUM`) instead of the column labels. Four Quick reports are exported this way (Stock-outs, Service Line Financial Summary, Critical Lab Results, Failed and Overdue Invoices). Their figures sum a column (`columnSum`) or count the rows (`dataRows`).
+
+Chart Gallery has no figures: its CSV holds titles only (`noFigures`).
 
 ## Making goldens
 
