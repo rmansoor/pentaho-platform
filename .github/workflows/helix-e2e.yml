@@ -36,6 +36,12 @@ on:
         description: "Optional: a pentaho-server-ce run id whose server zip (and commit) to test"
         type: string
         default: ''
+      # to try a branch's tests and CI scripts before they are merged: the tests then come from the branch you run this
+      # workflow on, not from the server's commit
+      tests_from_branch:
+        description: "Use the tests and CI scripts of the branch this runs on (not those of the server's commit)"
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'helix-console/**'
@@ -97,7 +103,7 @@ jobs:
       # the tests that belong to the server; a pull request runs its own
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event_name == 'pull_request' && github.ref || steps.build.outputs.sha }}
+          ref: ${{ (github.event_name == 'pull_request' || inputs.tests_from_branch) && github.sha || steps.build.outputs.sha }}
           sparse-checkout: |
             .github
             helix-console
