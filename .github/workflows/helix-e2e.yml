@@ -140,6 +140,7 @@ jobs:
         if: ${{ matrix.variant == 'sso' }}
         env:
           HELIX_URL: http://localhost:8080
+          KEYCLOAK_WAIT: '480'
         run: |
           kc=helix-sso-plugin/src/test/keycloak/keycloak.sh
           for which in "" automation; do echo "::add-mask::$($kc secret $which)"; done
