@@ -91,7 +91,7 @@ describe('Permissions', () => {
     const groups = within(nav).getAllByRole('heading', { level: 2 }).map((h) => [h.textContent, [...h.nextElementSibling!.querySelectorAll('button')].map((b) => b.textContent)]);
     expect(groups).toEqual([
       ['People & access', ['Users', 'Roles', 'Permissions', 'Tokens for scripts']],
-      ['Data & pipelines', ['Pipeline runs', 'Connections', 'Data storage', 'Modeling assistant']],
+      ['Data & pipelines', ['Pipeline runs', 'Connections', 'Data storage', 'AI providers']],
       ['Server', ['Mail server', 'Maintenance']],
       ['Plugins', ['Installed plugins', 'Plugins from the portal']],
     ]);

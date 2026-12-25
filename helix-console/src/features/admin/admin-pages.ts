@@ -16,7 +16,7 @@ export type PageId =
   | 'pdi'
   | 'connections'
   | 'storage'
-  | 'assistant'
+  | 'ai-providers'
   | 'drivers'
   | 'mail'
   | 'maintenance'
@@ -51,13 +51,14 @@ export interface PageContext {
 
 export const GROUPS: GroupId[] = ['people', 'data', 'server', 'plugins'];
 
-const BUILT_IN: PageId[] = ['users', 'roles', 'permissions', 'sso', 'tokens', 'pdi', 'connections', 'storage', 'assistant', 'drivers', 'mail', 'maintenance', 'plugins', 'catalog'];
+const BUILT_IN: PageId[] = ['users', 'roles', 'permissions', 'sso', 'tokens', 'pdi', 'connections', 'storage', 'ai-providers', 'drivers', 'mail', 'maintenance', 'plugins', 'catalog'];
 
 /**
  * The old tabs' ids (until CWBA-786): kept for at least one release so saved links and bookmarks still open the
- * right page. Settings held the connections, storage, assistant and maintenance cards; it opens Connections.
+ * right page. Settings held the connections, storage, assistant and maintenance cards; it opens Connections. The
+ * Modeling assistant page became AI providers (CWBA-969).
  */
-const OLD: Record<string, PageId> = { settings: 'connections' };
+const OLD: Record<string, PageId> = { settings: 'connections', assistant: 'ai-providers' };
 
 /** A plugin panel about data or pipelines (Tray, PDI) sits with Pipeline runs; any other with the plugins. */
 export const isDataPanel = (p: PluginPanelInfo) => /tray|pipeline|kettle|pdi/i.test(`${p.id} ${p.url}`);
@@ -77,7 +78,7 @@ export function adminPages(c: PageContext): AdminPageEntry[] {
     ...c.panels.filter(isDataPanel).map(panel),
     { id: 'connections', group: 'data', label: t('admin.pages.connections'), cards: [t('datasets.vfs.title'), t('datasets.apiConnections.title'), t('datasets.fileAccess.title')] },
     { id: 'storage', group: 'data', label: t('admin.pages.storage'), cards: [t('datasets.staging.title'), t('datasets.ktrSettings.title')] },
-    { id: 'assistant', group: 'data', label: t('admin.pages.assistant'), cards: [] },
+    { id: 'ai-providers', group: 'data', label: t('admin.pages.aiProviders'), cards: [t('admin.ai.title'), t('datasets.assistantSettings.title')] },
     ...(c.drivers ? [{ id: 'drivers' as const, group: 'data' as const, label: t('admin.pages.drivers'), cards: [] }] : []),
     { id: 'mail', group: 'server', label: t('admin.tabs.mail'), cards: [] },
     {

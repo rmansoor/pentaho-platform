@@ -3,6 +3,7 @@ import { Eye } from 'lucide-react';
 import { t } from '../../i18n';
 import { StagingSettingsCard } from '../datasets/StagingSettingsCard';
 import { AssistantSettingsCard } from '../datasets/AssistantSettingsCard';
+import { AiProvidersCard } from './AiProvidersCard';
 import { ApiConnectionsCard } from '../datasets/ApiConnectionsCard';
 import { VfsConnectionsCard } from '../datasets/VfsConnectionsCard';
 import { FileConnectionAccessCard } from '../datasets/FileConnectionAccessCard';
@@ -44,10 +45,11 @@ export function StoragePage() {
   );
 }
 
-/** Modeling assistant. */
-export function AssistantPage() {
+/** AI providers (CWBA-969): the provider of all assistants, then whether Datasets offers its modeling assistant. */
+export function AiProvidersPage() {
   return (
-    <div className="flex max-w-[720px] flex-col gap-5">
+    <div className="flex max-w-[860px] flex-col gap-5">
+      <AiProvidersCard />
       <AssistantSettingsCard />
     </div>
   );

@@ -33,7 +33,7 @@ import { PortalPlugins } from './PortalPlugins';
 import { ClusterWarnings, useClusterDanger } from './ClusterWarnings';
 import { AdminNav } from './AdminNav';
 import { adminPages, pageOf, type PageId } from './admin-pages';
-import { AssistantPage, ConnectionsPage, StoragePage } from './DataSettingsPages';
+import { AiProvidersPage, ConnectionsPage, StoragePage } from './DataSettingsPages';
 import { askToLeaveAdminPanel } from '../../compat/plugin-state';
 import { MaintenancePage } from './MaintenancePage';
 import { SsoTab } from './SsoTab';
@@ -142,8 +142,8 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
             <ConnectionsPage />
           ) : page === 'storage' ? (
             <StoragePage />
-          ) : page === 'assistant' ? (
-            <AssistantPage />
+          ) : page === 'ai-providers' ? (
+            <AiProvidersPage />
           ) : page === 'drivers' ? (
             <DriversPage onOpenPlugins={() => setPage('plugins')} />
           ) : page === 'maintenance' ? (

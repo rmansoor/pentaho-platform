@@ -643,41 +643,89 @@ export interface DatasetImpact {
 }
 
 /**
- * The modeling assistant's language model (CWBA-79, CWBA-751): none (rules on the server only), Claude, OpenAI, Azure
- * OpenAI, Google Gemini, or another OpenAI-compatible endpoint (ON_PREM, its name from before CWBA-751).
+ * The AI provider the modeling assistant uses, as Datasets names it: since CWBA-968 the one shared by all assistants
+ * (none while it isn't set up). ON_PREM is another OpenAI-compatible endpoint (its name from before CWBA-751).
  */
-export type AssistantProvider = 'NONE' | 'CLAUDE' | 'OPENAI' | 'AZURE_OPENAI' | 'GEMINI' | 'ON_PREM';
+export type AssistantProvider = 'NONE' | 'CLAUDE' | 'OPENAI' | 'AZURE_OPENAI' | 'GEMINI' | 'BEDROCK' | 'ON_PREM';
 
-/** The result of the settings' Test button: one small call to the language model, nothing saved (CWBA-751). */
+/** The result of a Test button: one small call to the AI provider, nothing saved. */
 export interface AssistantTest {
   ok: boolean;
-  /** The provider's own words when it failed, without the key. */
+  /** The provider's own words when it failed, without any key. */
   error?: string;
 }
 
-/** The modeling assistant's settings as the server shows them: the API key is never returned. */
+/** The modeling assistant's settings as anyone who may see datasets sees them: on or off, and the shared provider. */
 export interface AssistantSettings {
   enabled: boolean;
   provider: AssistantProvider;
+  /** The provider's name as administrators see it, such as AWS Bedrock. */
+  providerLabel?: string;
+  /** The model (for Azure OpenAI, the deployment). */
   model?: string;
-  endpoint?: string;
-  /** Azure OpenAI only. */
-  deployment?: string;
-  apiVersion?: string;
+  /** Whether the shared AI provider is set up completely. */
   apiKeySet: boolean;
-  /** Suggestions send column names, statistics and a few values outside the server (Claude, OpenAI, Azure, Gemini). */
+  /** Suggestions send column names, statistics and a few values outside the server (every provider but ON_PREM). */
   sendsData: boolean;
 }
 
-/** What an administrator saves: `apiKey` left out keeps the saved key, '' removes it. */
+/** What an administrator changes on Datasets' own assistant: only whether it is offered (CWBA-968). */
 export interface AssistantSettingsChange {
   enabled: boolean;
-  provider: AssistantProvider;
+}
+
+/** The AI providers to choose from (CWBA-969), by the server's ids. */
+export type AiProviderId = 'claude' | 'openai' | 'azure-openai' | 'gemini' | 'bedrock' | 'openai-compatible';
+
+/** A provider and the fields it uses, as the server lists them. */
+export interface AiProviderInfo {
+  id: AiProviderId;
+  label: string;
+  usesModel: boolean;
+  usesEndpoint: boolean;
+  usesDeployment: boolean;
+  needsKey: boolean;
+  usesAws: boolean;
+}
+
+/**
+ * The AI provider of all assistants (Datasets, Studio Pipelines, Studio Dashboards), as administrators see it: keys,
+ * secret access keys and session tokens are never returned, only whether one is saved.
+ */
+export interface AiProvidersSetting {
+  provider: AiProviderId | null;
+  model: string;
+  endpoint: string;
+  deployment: string;
+  apiVersion: string;
+  keySaved: boolean;
+  region: string;
+  accessKeyId: string;
+  sessionTokenSaved: boolean;
+  ready: boolean;
+  /** The fields still missing, by name (model, endpoint, deployment, apiVersion, apiKey, region, accessKeyId, secretAccessKey). */
+  missing: string[];
+  updatedBy?: string | null;
+  updatedAt?: number;
+  /** Why the saved setting can't be used, if so. */
+  problem?: string;
+  providers: AiProviderInfo[];
+}
+
+/** A change: a key left out (or empty) keeps the saved one while the provider stays; '' as provider is none. */
+export interface AiProvidersChange {
+  provider?: AiProviderId | '';
   model?: string;
   endpoint?: string;
   deployment?: string;
   apiVersion?: string;
   apiKey?: string;
+  clearApiKey?: boolean;
+  region?: string;
+  accessKeyId?: string;
+  secretAccessKey?: string;
+  sessionToken?: string;
+  clearSessionToken?: boolean;
 }
 
 export type SuggestionKind = 'TYPE' | 'MEASURE' | 'HIERARCHY' | 'DESCRIPTION' | 'JOIN';
@@ -1001,10 +1049,14 @@ export interface DatasetSource {
   suggestions(id: string, definition?: Definition, signal?: AbortSignal): Promise<Suggestions>;
   /** The modeling assistant's settings (the console hides the assistant when it is off). */
   assistant(signal?: AbortSignal): Promise<AssistantSettings>;
-  /** Administrators: turn the assistant on or off and choose its language model. */
+  /** Administrators: turn the modeling assistant on or off (its provider is the shared one). */
   setAssistant(settings: AssistantSettingsChange): Promise<AssistantSettings>;
-  /** Administrators: one small call to the language model as the form stands (a key left out: the saved one). */
-  testAssistant(settings: AssistantSettingsChange): Promise<AssistantTest>;
+  /** Administrators: the AI provider of all assistants (CWBA-969). */
+  aiProviders(signal?: AbortSignal): Promise<AiProvidersSetting>;
+  /** Administrators: change the AI provider of all assistants. */
+  setAiProviders(change: AiProvidersChange): Promise<AiProvidersSetting>;
+  /** Administrators: one small call to the AI provider as the form stands (a key left out: the saved one); nothing saved. */
+  testAiProviders(change: AiProvidersChange): Promise<AssistantTest>;
   /** Database connection names, for SQL and TABLES sources. */
   connections(signal?: AbortSignal): Promise<string[]>;
   /** The tables and views on a connection, for a TABLES source. */
@@ -1056,6 +1108,7 @@ export const datasetKeys = {
   staging: ['datasets', 'staging'] as const,
   stagingMove: ['datasets', 'staging', 'move'] as const,
   assistant: ['datasets', 'assistant'] as const,
+  aiProviders: ['datasets', 'ai-providers'] as const,
   suggestions: (id: string) => ['datasets', 'suggestions', id] as const,
   lineage: (id: string) => ['datasets', 'lineage', id] as const,
   fileConnections: ['datasets', 'file-connections'] as const,
