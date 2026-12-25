@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>e2e-customers</name>
+    <description>CWBA-984 test pipeline: three made-up customers, then a column list</description>
+    <trans_type>Normal</trans_type>
+    <parameters/>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <capture_step_performance>N</capture_step_performance>
+  </info>
+  <notepads/>
+  <order>
+    <hop><from>Customers</from><to>Columns</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>Customers</name>
+    <type>RowGenerator</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <fields>
+      <field><name>customer</name><type>String</type><format/><currency/><decimal/><group/><nullif>Ada Example</nullif><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>customer_ssn</name><type>String</type><format/><currency/><decimal/><group/><nullif>000-00-0000</nullif><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>city</name><type>String</type><format/><currency/><decimal/><group/><nullif>Springfield</nullif><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+    </fields>
+    <limit>3</limit>
+    <never_ending>N</never_ending>
+    <interval_in_ms>5000</interval_in_ms>
+    <row_time_field>now</row_time_field>
+    <last_time_field>FiveSecondsAgo</last_time_field>
+    <GUI><xloc>96</xloc><yloc>96</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Columns</name>
+    <type>SelectValues</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <fields>
+      <field><name>customer</name><rename/><length>-2</length><precision>-2</precision></field>
+      <field><name>customer_ssn</name><rename/><length>-2</length><precision>-2</precision></field>
+      <field><name>city</name><rename/><length>-2</length><precision>-2</precision></field>
+      <select_unspecified>N</select_unspecified>
+    </fields>
+    <GUI><xloc>288</xloc><yloc>96</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

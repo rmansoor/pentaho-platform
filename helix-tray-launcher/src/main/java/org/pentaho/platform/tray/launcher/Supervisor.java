@@ -194,8 +194,19 @@ final class Supervisor {
       tray.nextStart = Instant.now().plus( tray.backoff );
       return "port " + s.trayPort() + " on 127.0.0.1 is taken by another program; Tray can't start";
     }
-    List<String> cmd = new ArrayList<>( List.of( java(), "-Xmx" + s.trayHeap(), "-Dfile.encoding=UTF-8", "-jar",
-      l.trayJar().toString(), "--server.address=127.0.0.1", "--server.port=" + s.trayPort(),
+    ProcessBuilder pb = new ProcessBuilder( trayCommand() ).directory( l.data().toFile() );
+    // Tokens go through the environment, so the process list doesn't show them.
+    pb.environment().put( "SPRING_APPLICATION_JSON", trayJson() );
+    if ( !start( tray, pb ) ) {
+      return "Tray can't start; see " + log( TRAY );
+    }
+    return awaitTray();
+  }
+
+  /** Tray's command line. */
+  List<String> trayCommand() {
+    List<String> cmd = new ArrayList<>( jvm( s.trayHeap() ) );
+    cmd.addAll( List.of( "-jar", l.trayJar().toString(), "--server.address=127.0.0.1", "--server.port=" + s.trayPort(),
       "--spring.datasource.url=" + ( s.databaseUrl().isEmpty()
         ? "jdbc:h2:file:" + l.data().resolve( "tray-db" ).toAbsolutePath() : s.databaseUrl() ),
       "--tray.server-runs.servers.studio-pipelines=" + serverUrl,
@@ -206,12 +217,10 @@ final class Supervisor {
     if ( !s.databaseUser().isEmpty() ) {
       cmd.add( "--spring.datasource.username=" + s.databaseUser() );
     }
-    ProcessBuilder pb = new ProcessBuilder( cmd ).directory( l.data().toFile() );
-    // Tokens go through the environment, so the process list doesn't show them.
-    pb.environment().put( "SPRING_APPLICATION_JSON", trayJson() );
-    if ( !start( tray, pb ) ) {
-      return "Tray can't start; see " + log( TRAY );
-    }
+    return cmd;
+  }
+
+  private String awaitTray() throws InterruptedException {
     long until = System.nanoTime() + TimeUnit.SECONDS.toNanos( s.trayStartWaitSeconds() );
     while ( System.nanoTime() < until && tray.alive() ) {
       if ( healthy( "http://127.0.0.1:" + s.trayPort() + "/actuator/health" ) ) {
@@ -255,13 +264,7 @@ final class Supervisor {
     } catch ( IOException e ) {
       return "the worker's folders can't be set up: " + e.getMessage();
     }
-    List<String> cmd = new ArrayList<>( List.of( java(), "-Xmx" + s.workerHeap(), "-Dfile.encoding=UTF-8",
-      "-DKETTLE_PLUGIN_BASE_FOLDERS=" + l.kettlePlugins() + "," + l.workerPlugins(), "-cp", workerClasspath( false ) ) );
-    for ( String open : OPENS ) {
-      cmd.add( "--add-opens=" + open + "=ALL-UNNAMED" );
-    }
-    cmd.addAll( List.of( "org.pentaho.di.www.Carte", "127.0.0.1", Integer.toString( s.workerPort() ) ) );
-    ProcessBuilder pb = new ProcessBuilder( cmd ).directory( l.workerRun().toFile() );
+    ProcessBuilder pb = new ProcessBuilder( workerCommand() ).directory( l.workerRun().toFile() );
     Map<String, String> env = pb.environment();
     env.put( "KETTLE_HOME", l.workerHome().toString() );
     env.put( "TRAY_ENABLED", "true" );
@@ -277,6 +280,39 @@ final class Supervisor {
     env.remove( "TRAY_WORKER_SECRET" );
     connectorSettings( env, l, s );
     return start( worker, pb ) ? null : "the worker can't start; see " + log( WORKER );
+  }
+
+  /** The worker's command line. */
+  List<String> workerCommand() {
+    List<String> cmd = new ArrayList<>( jvm( s.workerHeap() ) );
+    cmd.addAll( List.of( "-DKETTLE_PLUGIN_BASE_FOLDERS=" + l.kettlePlugins() + "," + l.workerPlugins(), "-cp",
+      workerClasspath( false ) ) );
+    for ( String open : OPENS ) {
+      cmd.add( "--add-opens=" + open + "=ALL-UNNAMED" );
+    }
+    cmd.addAll( List.of( "org.pentaho.di.www.Carte", "127.0.0.1", Integer.toString( s.workerPort() ) ) );
+    return cmd;
+  }
+
+  /**
+   * Java and the options both children start with. CWDI-436: a process that runs out of memory ends (exit code 3)
+   * instead of staying up with its timers and heartbeats dead, so the launcher starts it again.
+   */
+  static List<String> jvm( String heap ) {
+    return List.of( java(), "-Xmx" + heap, "-XX:+ExitOnOutOfMemoryError", "-Dfile.encoding=UTF-8" );
+  }
+
+  /** The exit code of a JVM that ended on OutOfMemoryError with {@code -XX:+ExitOnOutOfMemoryError}. */
+  static final int OUT_OF_MEMORY = 3;
+
+  /** The log line for a child that ended by itself; one that ran out of memory says which setting to change. */
+  static String endLine( String name, int exitCode, String heapKey, String heap ) {
+    String line = name + " stopped by itself (exit code " + exitCode + ")";
+    if ( exitCode == OUT_OF_MEMORY ) {
+      line += ": it ran out of memory (" + heapKey + "=" + heap + "). Raise " + heapKey
+        + ( "worker.heap".equals( heapKey ) ? " or lower worker.slots" : "" ) + " in bundled.properties";
+    }
+    return line + ".";
   }
 
   /**
@@ -297,7 +333,9 @@ final class Supervisor {
    */
   private boolean noteEnd( Child c ) {
     if ( c.process != null && c.started != null ) {
-      Log.line( c.name + " stopped by itself (exit code " + c.process.exitValue() + ")." );
+      boolean isTray = c == tray;
+      Log.line( endLine( c.name, c.process.exitValue(), isTray ? "tray.heap" : "worker.heap",
+        isTray ? s.trayHeap() : s.workerHeap() ) );
       Pids.remove( l.pids(), c.name );
       boolean stable = Duration.between( c.started, Instant.now() ).compareTo( STABLE ) >= 0;
       c.backoff = stable ? FIRST_BACKOFF : min( c.backoff.multipliedBy( 2 ), LONGEST_BACKOFF );
