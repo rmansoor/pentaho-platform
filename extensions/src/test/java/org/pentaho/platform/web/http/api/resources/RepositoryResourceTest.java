@@ -293,6 +293,48 @@ public class RepositoryResourceTest {
 
   // region PVFS Path Tests
   @Test
+  public void doServiceAnswersNotFoundForAMissingRepositoryFile() throws Exception {
+    // CWBA-959: a link to a file that isn't there answered 500
+    for ( String resourceId : new String[] { "report", "viewer", "generatedContent" } ) {
+      try ( MockedStatic<FileResource> fileResource = Mockito.mockStatic( FileResource.class ) ) {
+        fileResource.when( () -> FileResource.idToPath( nullable( String.class ) ) ).thenCallRealMethod();
+        doReturn( null ).when( repository ).getFile( "/public/Gone/Missing.prpt" );
+
+        Response response = repositoryResource.doService( ":public:Gone:Missing.prpt", resourceId );
+
+        assertEquals( resourceId, Response.Status.NOT_FOUND.getStatusCode(), response.getStatus() );
+        verify( repositoryResource, never() ).getContentGeneratorResponse( any() );
+      }
+    }
+  }
+
+  @Test
+  public void doServiceAnswersNotFoundForParametersOfAMissingFileNoGeneratorServes() throws Exception {
+    try ( MockedStatic<FileResource> fileResource = Mockito.mockStatic( FileResource.class ) ) {
+      fileResource.when( () -> FileResource.idToPath( nullable( String.class ) ) ).thenCallRealMethod();
+      doReturn( null ).when( repository ).getFile( "/public/Gone/Missing.prpt" );
+      doReturn( null ).when( repositoryResource ).tryParameterContentGenerator( "parameter" );
+
+      Response response = repositoryResource.doService( ":public:Gone:Missing.prpt", "parameter" );
+
+      assertEquals( Response.Status.NOT_FOUND.getStatusCode(), response.getStatus() );
+    }
+  }
+
+  @Test
+  public void doServiceStillServesParametersOfASystemJobThatIsNoFile() throws Exception {
+    try ( MockedStatic<FileResource> fileResource = Mockito.mockStatic( FileResource.class ) ) {
+      fileResource.when( () -> FileResource.idToPath( nullable( String.class ) ) ).thenCallRealMethod();
+      doReturn( null ).when( repository ).getFile( "/public/SystemJob.xaction" );
+      doReturn( Response.ok().build() ).when( repositoryResource ).tryParameterContentGenerator( "parameter" );
+
+      Response response = repositoryResource.doService( ":public:SystemJob.xaction", "parameter" );
+
+      assertEquals( Response.Status.OK.getStatusCode(), response.getStatus() );
+    }
+  }
+
+  @Test
   public void testDoService_PvfsPath_ExistingFile_Success() throws Exception {
     String contextId = "pvfs\t::file.prpt";
     String resourceId = "viewer";

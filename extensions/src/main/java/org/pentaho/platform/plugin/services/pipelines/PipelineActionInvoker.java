@@ -27,7 +27,8 @@ import java.util.function.Supplier;
  * {@link ScheduledRunEndListener} records how it ended.
  *
  * <p>While {@link PipelineRunSettings#useRunService()} is off, everything is passed on as it is: same arguments, same
- * status object or exception, nothing else done. While it is on, a pipeline never runs in the server instead: without a
+ * status object or exception, nothing else done. The one exception (CWDI-347): a pipeline's empty due time, schedule name
+ * and output folder are filled in, on a copy of the arguments ({@link ScheduleValues}). While it is on, a pipeline never runs in the server instead: without a
  * run service, or when the service refuses it, the schedule's run fails with the reason.
  *
  * <p>While an earlier run of the same schedule hasn't ended, the new one is skipped and the schedule goes on. A run that
@@ -62,7 +63,8 @@ public class PipelineActionInvoker implements IActionInvoker {
     if ( !settings.useRunService() ) {
       // CWDI-327: runs inside the server are allowed, and each one is recorded
       recordServerRun( user, params );
-      return delegate.invokeAction( action, user, params );
+      // CWDI-347: the same arguments, except that empty due time, schedule name and output folder are filled in
+      return delegate.invokeAction( action, user, offered( params ) );
     }
     ActionInvokeStatus status = new ActionInvokeStatus();
     status.setStreamProvider( params.get( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER ) );
@@ -98,7 +100,7 @@ public class PipelineActionInvoker implements IActionInvoker {
   private void handOver( String user, Map<String, Object> params ) throws PipelineRunRefused {
     ScheduledPipeline pipeline = null;
     try {
-      pipeline = ScheduledPipeline.of( params );
+      pipeline = ScheduledPipeline.of( offered( params ) );
       IPipelineRunService runs = service.get();
       if ( runs == null ) {
         throw new PipelineRunRefused( PipelineRunRefused.Kind.NOT_CONFIGURED, "No place to run pipelines is set up on this server." );
@@ -136,6 +138,18 @@ public class PipelineActionInvoker implements IActionInvoker {
       if ( !queued ) {
         records.recipients().delete( kept );
       }
+    }
+  }
+
+  /**
+   * The parameters with what the schedule offers filled in (CWDI-347). A schedule that names no file is left as it is: the
+   * PDI action, or the hand-over, says why it can't run.
+   */
+  static Map<String, Object> offered( Map<String, Object> params ) {
+    try {
+      return ScheduleValues.offered( params, ScheduledPipeline.of( params ).schedule(), java.time.ZoneId.systemDefault() );
+    } catch ( IllegalArgumentException e ) {
+      return params;
     }
   }
 
