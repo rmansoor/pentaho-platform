@@ -34,7 +34,7 @@ Harbor Apparel Inc.  Enterprise  38  $9,477  243  Sam Silva  Netherlands
 Nova Mobility  Enterprise  39  $10,062  258  Sam Silva  Netherlands
 Quantum Software Co.  Enterprise  39  $15,028  363  Casey Kim  United States
 
-Account Health Register  Dec 22, 2026  Page 1 of 55
+Account Health Register  <TODAY>  Page 1 of 55
 --- page 2
 Account  Plan  Health  MRR  Seats  Owner  Country
 Raven Retail LLC  Business  39  $2,757  101  Taylor Murphy  United States
@@ -71,7 +71,7 @@ Granite Travel  Enterprise  52  $17,608  402  Taylor Murphy  United States
 Hollow Interactive BV  Enterprise  52  $8,307  195  Diego Kim  India
 Onyx Software  Team  52  $3,632  254  Casey Kim  United States
 
-Account Health Register  Dec 22, 2026  Page 2 of 55
+Account Health Register  <TODAY>  Page 2 of 55
 --- page 3
 Account  Plan  Health  MRR  Seats  Owner  Country
 Raven Studio  Enterprise  52  $9,867  253  Diego Kim  India
@@ -108,7 +108,7 @@ River Group GmbH  Enterprise  60  $16,070  372  Sam Smith  United Kingdom
 Silver Capital Ltd.  Enterprise  60  $2,730  70  Taylor Murphy  United States
 Apex Networks GmbH  Enterprise  61  $7,059  181  Diego Kim  India
 
-Account Health Register  Dec 22, 2026  Page 3 of 55
+Account Health Register  <TODAY>  Page 3 of 55
 --- page 4
 Account  Plan  Health  MRR  Seats  Owner  Country
 Bright Mobility Ltd.  Enterprise  61  $7,907  191  Taylor Murphy  United States
@@ -145,7 +145,7 @@ North Dynamics  Enterprise  72  $17,680  373  Casey Kim  United States
 Prism Bio GmbH  Enterprise  72  $7,839  201  Casey Kim  United States
 Raven Mobility Ltd.  Business  72  $13,182  520  Taylor Murphy  United States
 
-Account Health Register  Dec 22, 2026  Page 4 of 55
+Account Health Register  <TODAY>  Page 4 of 55
 --- page 5
 Account  Plan  Health  MRR  Seats  Owner  Country
 Red Mobility Inc.  Enterprise  72  $9,385  237  Casey Kim  United States
@@ -182,7 +182,7 @@ Summit Clinics S.A.  Enterprise  82  $8,229  211  Casey Kim  United States
 Copper Software S.A.  Business  83  $15,337  605  Taylor Murphy  United States
 Drift Energy Co.  Enterprise  83  $11,491  266  Taylor Murphy  United States
 
-Account Health Register  Dec 22, 2026  Page 5 of 55
+Account Health Register  <TODAY>  Page 5 of 55
 --- page 6
 Account  Plan  Health  MRR  Seats  Owner  Country
 Apex Collective  Business  84  $9,828  319  Sam Smith  Spain
@@ -219,7 +219,7 @@ Lumen Home  Enterprise  90  $13,010  278  Daniel Chen  United States
 River Foods S.A.  Business  90  $8,036  317  Sam Smith  Netherlands
 Arc Logistics Ltd.  Enterprise  91  $33,072  848  Sam Silva  United Kingdom
 
-Account Health Register  Dec 22, 2026  Page 6 of 55
+Account Health Register  <TODAY>  Page 6 of 55
 --- page 7
 Account  Plan  Health  MRR  Seats  Owner  Country
 Echo Games  Business  91  $10,647  420  Sam Silva  Germany
@@ -256,7 +256,7 @@ Tidal Academy Co.  Enterprise  100  $17,394  446  Diego Kim  India
 Umbra Learning  Business  100  $9,434  295  Casey Kim  United States
 Enterprise total  $3,100,970  85,287
 
-Account Health Register  Dec 22, 2026  Page 7 of 55
+Account Health Register  <TODAY>  Page 7 of 55
 --- page 8
 Account  Plan  Health  MRR  Seats  Owner  Country
 Segment: Mid-Market
@@ -293,7 +293,7 @@ Granite Foods  Starter  26  $1,263  112  Marcus Nguyen  Germany
 Stone Retail Pty Ltd  Enterprise  26  $6,783  133  Riley Fischer  United States
 Mesa Networks Co.  Business  27  $2,808  72  Mateo Ivanova  India
 
-Account Health Register  Dec 22, 2026  Page 8 of 55
+Account Health Register  <TODAY>  Page 8 of 55
 --- page 9
 Account  Plan  Health  MRR  Seats  Owner  Country
 North Mobility BV  Team  27  $716  35  Sofia Dubois  Brazil
@@ -330,7 +330,7 @@ Atlas Studio LLC  Team  35  $1,716  78  Sofia Dubois  Chile
 Bay Learning Ltd.  Team  35  $1,540  70  Morgan Dubois  United States
 Granite Capital Ltd.  Team  35  $748  34  Riley Walker  United States
 
-Account Health Register  Dec 22, 2026  Page 9 of 55
+Account Health Register  <TODAY>  Page 9 of 55
 --- page 10
 Account  Plan  Health  MRR  Seats  Owner  Country
 Nova Games BV  Business  35  $2,730  70  Sam Chen  United States
@@ -367,7 +367,7 @@ North Bio LLC  Enterprise  40  $3,960  66  Riley Fischer  Canada
 Umbra Analytics LLC  Team  40  $785  42  Sofia Dubois  Brazil
 Willow Analytics  Business  40  $730  26  Priya Cohen  Netherlands
 
-Account Health Register  Dec 22, 2026  Page 10 of 55
+Account Health Register  <TODAY>  Page 10 of 55
 --- page 11
 Account  Plan  Health  MRR  Seats  Owner  Country
 Apex Academy Pty Ltd  Business  41  $1,866  52  Ingrid Müller  Canada
@@ -404,7 +404,7 @@ Copper Dynamics  Starter  45  $377  37  Nina Chen  United States
 Copper Labs LLC  Business  45  $1,227  37  Ingrid Müller  United States
 Green Supply LLC  Business  45  $829  25  Nina Chen  United States
 
-Account Health Register  Dec 22, 2026  Page 11 of 55
+Account Health Register  <TODAY>  Page 11 of 55
 --- page 12
 Account  Plan  Health  MRR  Seats  Owner  Country
 Quill Foods  Business  45  $3,879  117  Kenji Singh  South Africa
@@ -441,7 +441,7 @@ Kestrel Software Co.  Starter  49  $755  74  Omar Tanaka  South Korea
 Lattice Collective Pty Ltd  Enterprise  49  $2,550  50  Jordan Müller  France
 Lumen Partners LLC  Team  49  $1,515  81  Ingrid Müller  United States
 
-Account Health Register  Dec 22, 2026  Page 12 of 55
+Account Health Register  <TODAY>  Page 12 of 55
 --- page 13
 Account  Plan  Health  MRR  Seats  Owner  Country
 Orbit Foods  Enterprise  49  $3,360  56  Sofia Dubois  Colombia
@@ -478,7 +478,7 @@ Glacier Bio LLC  Team  52  $2,955  158  Ingrid Müller  United States
 Glacier Clinics LLC  Team  52  $721  36  Kenji Singh  Poland
 Hollow Bio Ltd.  Business  52  $1,127  34  Kenji Singh  Spain
 
-Account Health Register  Dec 22, 2026  Page 13 of 55
+Account Health Register  <TODAY>  Page 13 of 55
 --- page 14
 Account  Plan  Health  MRR  Seats  Owner  Country
 Hollow Home  Enterprise  52  $9,120  152  Marcus Nguyen  Germany
@@ -515,7 +515,7 @@ Kite Design Inc.  Team  55  $262  14  Riley Fischer  United States
 Mesa Media  Team  55  $594  38  Daniel Tanaka  United States
 Sierra Security  Business  55  $1,292  46  Morgan Dubois  United States
 
-Account Health Register  Dec 22, 2026  Page 14 of 55
+Account Health Register  <TODAY>  Page 14 of 55
 --- page 15
 Account  Plan  Health  MRR  Seats  Owner  Country
 Summit Systems  Starter  55  $467  54  Daniel Tanaka  United States
@@ -553,7 +553,7 @@ River Studio BV  Team  57  $1,408  64  Jordan Müller  United Kingdom
 Sierra Bio Co.  Business  57  $1,270  44  Riley Walker  United States
 
 
-Account Health Register  Dec 22, 2026  Page 15 of 55
+Account Health Register  <TODAY>  Page 15 of 55
 --- page 16
 Account  Plan  Health  MRR  Seats  Owner  Country
 Vantage Data S.A.  Enterprise  57  $3,000  50  Ingrid Müller  United States
@@ -591,7 +591,7 @@ Maple Academy GmbH  Business  60  $590  17  Nina Chen  Canada
 North Studio BV  Team  60  $978  57  Kenji Singh  Netherlands
 
 
-Account Health Register  Dec 22, 2026  Page 16 of 55
+Account Health Register  <TODAY>  Page 16 of 55
 --- page 17
 Account  Plan  Health  MRR  Seats  Owner  Country
 Onyx AI Ltd.  Team  60  $7,461  399  Nina Chen  United States
@@ -629,7 +629,7 @@ Bay Clinics  Business  63  $3,119  93  Morgan Dubois  Canada
 Bright Labs  Enterprise  63  $2,550  50  Sam Chen  United States
 
 
-Account Health Register  Dec 22, 2026  Page 17 of 55
+Account Health Register  <TODAY>  Page 17 of 55
 --- page 18
 Account  Plan  Health  MRR  Seats  Owner  Country
 Cedar Collective Co.  Team  63  $1,010  54  Kenji Singh  United Kingdom
@@ -666,7 +666,7 @@ Silver Travel Ltd.  Team  64  $2,057  110  Morgan Dubois  United States
 Zenith Home Inc.  Business  64  $1,493  44  Marcus Nguyen  Netherlands
 Bay Partners BV  Business  65  $3,354  86  Riley Walker  United States
 
-Account Health Register  Dec 22, 2026  Page 18 of 55
+Account Health Register  <TODAY>  Page 18 of 55
 --- page 19
 Account  Plan  Health  MRR  Seats  Owner  Country
 Delta Retail  Business  65  $2,102  70  Marcus Nguyen  Poland
@@ -703,7 +703,7 @@ Kite Capital  Business  68  $3,749  108  Riley Fischer  Mexico
 Lark Design Ltd.  Team  68  $748  40  Jordan Müller  Germany
 Nimbus AI GmbH  Team  68  $580  31  Daniel Tanaka  United States
 
-Account Health Register  Dec 22, 2026  Page 19 of 55
+Account Health Register  <TODAY>  Page 19 of 55
 --- page 20
 Account  Plan  Health  MRR  Seats  Owner  Country
 Pine Home Pty Ltd  Business  68  $826  29  Sofia Dubois  Argentina
@@ -740,7 +740,7 @@ Orbit Systems  Enterprise  70  $2,958  58  Morgan Dubois  United States
 Quill Legal Co.  Enterprise  70  $3,060  60  Morgan Dubois  United States
 Raven Energy Co.  Business  70  $1,521  39  Morgan Dubois  United States
 
-Account Health Register  Dec 22, 2026  Page 20 of 55
+Account Health Register  <TODAY>  Page 20 of 55
 --- page 21
 Account  Plan  Health  MRR  Seats  Owner  Country
 River Capital S.A.  Business  70  $2,070  61  Jordan Müller  Germany
@@ -777,7 +777,7 @@ Pine Systems  Business  72  $7,995  205  Riley Walker  United States
 Quantum Media Inc.  Enterprise  72  $3,887  82  Riley Fischer  United States
 Quill Learning Inc.  Team  72  $1,608  86  Sam Chen  United States
 
-Account Health Register  Dec 22, 2026  Page 21 of 55
+Account Health Register  <TODAY>  Page 21 of 55
 --- page 22
 Account  Plan  Health  MRR  Seats  Owner  Country
 Red Labs Inc.  Team  72  $651  40  Nina Chen  United States
@@ -814,7 +814,7 @@ Pioneer Capital LLC  Business  75  $1,287  33  Sofia Dubois  Argentina
 Quill Works GmbH  Enterprise  75  $6,324  124  Priya Cohen  Germany
 Sierra Games Co.  Team  75  $539  34  Jordan Müller  United Kingdom
 
-Account Health Register  Dec 22, 2026  Page 22 of 55
+Account Health Register  <TODAY>  Page 22 of 55
 --- page 23
 Account  Plan  Health  MRR  Seats  Owner  Country
 Silver Travel  Enterprise  75  $4,230  75  Jordan Müller  Germany
@@ -851,7 +851,7 @@ Nimbus Works  Business  78  $1,492  45  Marcus Nguyen  Germany
 Onyx Networks  Starter  78  $1,332  111  Chloe Kowalski  India
 Pine Energy Pty Ltd  Enterprise  78  $3,900  65  Sofia Dubois  Colombia
 
-Account Health Register  Dec 22, 2026  Page 23 of 55
+Account Health Register  <TODAY>  Page 23 of 55
 --- page 24
 Account  Plan  Health  MRR  Seats  Owner  Country
 Pine Robotics Co.  Business  78  $3,879  117  Jordan Müller  South Africa
@@ -888,7 +888,7 @@ Prism Consulting  Team  80  $1,711  101  Mateo Ivanova  Singapore
 Prism Logistics  Team  80  $4,376  234  Daniel Fischer  South Africa
 Raven Dynamics  Enterprise  80  $2,310  50  Priya Cohen  Netherlands
 
-Account Health Register  Dec 22, 2026  Page 24 of 55
+Account Health Register  <TODAY>  Page 24 of 55
 --- page 25
 Account  Plan  Health  MRR  Seats  Owner  Country
 Red Data BV  Business  80  $1,293  39  Daniel Tanaka  United States
@@ -925,7 +925,7 @@ Bright Collective Inc.  Business  83  $585  15  Ingrid Müller  Canada
 Crest Works Inc.  Business  83  $4,407  113  Daniel Tanaka  Mexico
 Falcon Clinics Ltd.  Starter  83  $832  95  Daniel Tanaka  Canada
 
-Account Health Register  Dec 22, 2026  Page 25 of 55
+Account Health Register  <TODAY>  Page 25 of 55
 --- page 26
 Account  Plan  Health  MRR  Seats  Owner  Country
 Iron Dynamics S.A.  Team  83  $1,881  95  Morgan Dubois  United States
@@ -962,7 +962,7 @@ Nova Travel GmbH  Enterprise  85  $2,550  50  Nina Chen  Canada
 Quill Group  Business  85  $4,774  144  Omar Tanaka  India
 Sol Networks  Business  85  $1,890  57  Ingrid Müller  Mexico
 
-Account Health Register  Dec 22, 2026  Page 26 of 55
+Account Health Register  <TODAY>  Page 26 of 55
 --- page 27
 Account  Plan  Health  MRR  Seats  Owner  Country
 Swift Bio  Enterprise  85  $2,550  50  Priya Cohen  United Kingdom
@@ -999,7 +999,7 @@ Sierra Capital  Business  87  $3,574  119  Nina Chen  United States
 Umbra Bio  Business  87  $2,022  61  Kenji Singh  France
 Umbra Group  Enterprise  87  $5,355  105  Daniel Fischer  United Kingdom
 
-Account Health Register  Dec 22, 2026  Page 27 of 55
+Account Health Register  <TODAY>  Page 27 of 55
 --- page 28
 Account  Plan  Health  MRR  Seats  Owner  Country
 Vertex Works S.A.  Business  87  $1,392  42  Daniel Tanaka  United States
@@ -1036,7 +1036,7 @@ Lattice Solutions S.A.  Enterprise  91  $3,315  65  Nina Chen  United States
 Mesa Analytics LLC  Team  91  $2,288  104  Marcus Nguyen  France
 Nimbus Studio Inc.  Team  91  $449  24  Mateo Ivanova  Australia
 
-Account Health Register  Dec 22, 2026  Page 28 of 55
+Account Health Register  <TODAY>  Page 28 of 55
 --- page 29
 Account  Plan  Health  MRR  Seats  Owner  Country
 Prism Apparel Co.  Team  91  $337  18  Daniel Tanaka  United States
@@ -1073,7 +1073,7 @@ Nova Solutions Pty Ltd  Enterprise  93  $3,000  50  Marcus Nguyen  United Kingdo
 Pioneer Dynamics GmbH  Team  93  $430  23  Marcus Nguyen  Netherlands
 Silver Logistics GmbH  Team  93  $2,232  139  Nina Chen  Canada
 
-Account Health Register  Dec 22, 2026  Page 29 of 55
+Account Health Register  <TODAY>  Page 29 of 55
 --- page 30
 Account  Plan  Health  MRR  Seats  Owner  Country
 Umbra Supply Inc.  Enterprise  93  $3,445  66  Jordan Müller  Spain
@@ -1110,7 +1110,7 @@ Stone Dynamics  Business  96  $2,586  78  Riley Fischer  United States
 Stone Partners  Business  96  $1,843  63  Daniel Tanaka  United States
 Arc Health BV  Business  97  $2,619  79  Riley Fischer  United States
 
-Account Health Register  Dec 22, 2026  Page 30 of 55
+Account Health Register  <TODAY>  Page 30 of 55
 --- page 31
 Account  Plan  Health  MRR  Seats  Owner  Country
 Glacier Group LLC  Enterprise  97  $3,000  50  Ingrid Müller  Canada
@@ -1147,7 +1147,7 @@ Green Studio Ltd.  Team  100  $337  18  Daniel Tanaka  United States
 Harbor Studio LLC  Business  100  $1,638  42  Nina Chen  United States
 Indigo Games Co.  Business  100  $860  29  Sofia Dubois  Brazil
 
-Account Health Register  Dec 22, 2026  Page 31 of 55
+Account Health Register  <TODAY>  Page 31 of 55
 --- page 32
 Account  Plan  Health  MRR  Seats  Owner  Country
 Kite Consulting GmbH  Enterprise  100  $2,550  50  Daniel Fischer  Poland
@@ -1184,7 +1184,7 @@ Summit Group S.A.  Starter  16  $96  8  United Kingdom
 Apex Learning  Starter  17  $10  1  France
 Bay Interactive  Starter  17  $48  4  Colombia
 
-Account Health Register  Dec 22, 2026  Page 32 of 55
+Account Health Register  <TODAY>  Page 32 of 55
 --- page 33
 Account  Plan  Health  MRR  Seats  Owner  Country
 Atlas Consulting GmbH  Team  18  $286  13  United States
@@ -1221,7 +1221,7 @@ Raven Labs BV  Team  32  $56  3  United Kingdom
 Tidal Analytics Co.  Business  32  $390  10  United States
 Vantage Data  Starter  32  $71  7  United States
 
-Account Health Register  Dec 22, 2026  Page 33 of 55
+Account Health Register  <TODAY>  Page 33 of 55
 --- page 34
 Account  Plan  Health  MRR  Seats  Owner  Country
 Zenith Clinics  Starter  32  $12  1  Brazil
@@ -1258,7 +1258,7 @@ Vertex Partners  Starter  39  $60  5  United States
 Kite Apparel  Starter  40  $36  3  Brazil
 Lattice Cloud  Business  40  $390  10  United States
 
-Account Health Register  Dec 22, 2026  Page 34 of 55
+Account Health Register  <TODAY>  Page 34 of 55
 --- page 35
 Account  Plan  Health  MRR  Seats  Owner  Country
 Nimbus Supply Pty Ltd  Team  40  $56  3  Japan
@@ -1295,7 +1295,7 @@ Orbit Capital GmbH  Team  44  $75  4  United States
 Stone Energy GmbH  Team  44  $299  16  United States
 Zenith Data Co.  Starter  44  $300  25  Ireland
 
-Account Health Register  Dec 22, 2026  Page 35 of 55
+Account Health Register  <TODAY>  Page 35 of 55
 --- page 36
 Account  Plan  Health  MRR  Seats  Owner  Country
 Echo Bio Co.  Starter  45  $240  20  Argentina
@@ -1332,7 +1332,7 @@ Onyx Cloud Inc.  Team  48  $330  15  Germany
 Raven Cloud  Starter  48  $120  10  Mexico
 Raven Interactive Pty Ltd  Starter  48  $72  6  Mexico
 
-Account Health Register  Dec 22, 2026  Page 36 of 55
+Account Health Register  <TODAY>  Page 36 of 55
 --- page 37
 Account  Plan  Health  MRR  Seats  Owner  Country
 Silver Data Pty Ltd  Business  48  $332  10  South Korea
@@ -1369,7 +1369,7 @@ Drift Legal  Starter  51  $541  53  United States
 Falcon AI  Team  51  $396  18  United States
 Falcon Games Inc.  Starter  51  $10  1  United States
 
-Account Health Register  Dec 22, 2026  Page 37 of 55
+Account Health Register  <TODAY>  Page 37 of 55
 --- page 38
 Account  Plan  Health  MRR  Seats  Owner  Country
 Green Foods LLC  Team  51  $75  4  United States
@@ -1406,7 +1406,7 @@ Onyx Studio GmbH  Team  53  $308  14  Sweden
 Raven Bio LLC  Starter  53  $72  6  United States
 Red Learning Ltd.  Team  53  $110  5  United States
 
-Account Health Register  Dec 22, 2026  Page 38 of 55
+Account Health Register  <TODAY>  Page 38 of 55
 --- page 39
 Account  Plan  Health  MRR  Seats  Owner  Country
 Red Supply  Team  53  $56  3  United States
@@ -1443,7 +1443,7 @@ River Systems LLC  Starter  56  $102  10  United States
 Stone Data Inc.  Team  56  $330  15  United States
 Vertex Design Inc.  Team  56  $468  25  India
 
-Account Health Register  Dec 22, 2026  Page 39 of 55
+Account Health Register  <TODAY>  Page 39 of 55
 --- page 40
 Account  Plan  Health  MRR  Seats  Owner  Country
 Copper Collective S.A.  Team  57  $355  19  Sweden
@@ -1480,7 +1480,7 @@ Silver Foods Pty Ltd  Team  59  $66  3  Chile
 Sol Foods  Starter  59  $252  21  Germany
 Swift Systems Inc.  Team  59  $94  5  Chile
 
-Account Health Register  Dec 22, 2026  Page 40 of 55
+Account Health Register  <TODAY>  Page 40 of 55
 --- page 41
 Account  Plan  Health  MRR  Seats  Owner  Country
 Arc Data Co.  Starter  60  $10  1  Spain
@@ -1517,7 +1517,7 @@ Bright Design LLC  Team  62  $206  11  Italy
 Cedar Travel GmbH  Team  62  $75  4  Spain
 Copper Systems Ltd.  Team  62  $484  22  Poland
 
-Account Health Register  Dec 22, 2026  Page 41 of 55
+Account Health Register  <TODAY>  Page 41 of 55
 --- page 42
 Account  Plan  Health  MRR  Seats  Owner  Country
 Crest Networks LLC  Starter  62  $255  25  United States
@@ -1554,7 +1554,7 @@ Stone Supply  Starter  63  $192  16  Colombia
 Tidal Design Co.  Starter  63  $48  4  United States
 Vertex Studio S.A.  Starter  63  $31  3  United States
 
-Account Health Register  Dec 22, 2026  Page 42 of 55
+Account Health Register  <TODAY>  Page 42 of 55
 --- page 43
 Account  Plan  Health  MRR  Seats  Owner  Country
 Atlas Energy Inc.  Starter  64  $36  3  United States
@@ -1591,7 +1591,7 @@ Willow Supply Inc.  Starter  65  $51  5  United States
 Bright Solutions GmbH  Starter  66  $184  18  Mexico
 Copper Foods  Business  66  $390  10  Poland
 
-Account Health Register  Dec 22, 2026  Page 43 of 55
+Account Health Register  <TODAY>  Page 43 of 55
 --- page 44
 Account  Plan  Health  MRR  Seats  Owner  Country
 Delta Capital Co.  Team  66  $75  4  United States
@@ -1629,7 +1629,7 @@ Lumen Partners  Starter  68  $48  4  Canada
 Nova Games Co.  Team  68  $330  15  Netherlands
 
 
-Account Health Register  Dec 22, 2026  Page 44 of 55
+Account Health Register  <TODAY>  Page 44 of 55
 --- page 45
 Account  Plan  Health  MRR  Seats  Owner  Country
 Onyx Partners Co.  Starter  68  $10  1  United States
@@ -1666,7 +1666,7 @@ Bright Systems  Starter  71  $60  5  United States
 Cedar Home  Business  71  $390  10  Brazil
 Falcon Interactive  Starter  71  $24  2  United States
 
-Account Health Register  Dec 22, 2026  Page 45 of 55
+Account Health Register  <TODAY>  Page 45 of 55
 --- page 46
 Account  Plan  Health  MRR  Seats  Owner  Country
 Granite Home GmbH  Team  71  $308  14  United Kingdom
@@ -1703,7 +1703,7 @@ Vantage Apparel Ltd.  Team  72  $132  6  United States
 Willow Legal  Team  72  $75  4  Germany
 Arc Learning Inc.  Team  73  $66  3  Argentina
 
-Account Health Register  Dec 22, 2026  Page 46 of 55
+Account Health Register  <TODAY>  Page 46 of 55
 --- page 47
 Account  Plan  Health  MRR  Seats  Owner  Country
 Copper Consulting S.A.  Starter  73  $41  4  United States
@@ -1740,7 +1740,7 @@ Umbra Foods Co.  Starter  74  $20  2  United States
 Vertex Legal  Starter  74  $24  2  Canada
 Arc Energy Pty Ltd  Team  75  $94  5  United States
 
-Account Health Register  Dec 22, 2026  Page 47 of 55
+Account Health Register  <TODAY>  Page 47 of 55
 --- page 48
 Account  Plan  Health  MRR  Seats  Owner  Country
 Clear AI Pty Ltd  Business  75  $741  19  United Kingdom
@@ -1777,7 +1777,7 @@ Raven Games  Business  77  $429  11  United States
 Red Analytics Co.  Starter  77  $132  11  Singapore
 Red Health Co.  Team  77  $154  7  United States
 
-Account Health Register  Dec 22, 2026  Page 48 of 55
+Account Health Register  <TODAY>  Page 48 of 55
 --- page 49
 Account  Plan  Health  MRR  Seats  Owner  Country
 Sol Dynamics  Business  77  $390  10  Germany
@@ -1814,7 +1814,7 @@ Mesa Data GmbH  Team  80  $411  22  India
 Nova Home Pty Ltd  Starter  80  $92  9  India
 Red Bio Co.  Starter  80  $92  9  Germany
 
-Account Health Register  Dec 22, 2026  Page 49 of 55
+Account Health Register  <TODAY>  Page 49 of 55
 --- page 50
 Account  Plan  Health  MRR  Seats  Owner  Country
 Red Security S.A.  Starter  80  $31  3  Australia
@@ -1851,7 +1851,7 @@ Zenith Bio Co.  Starter  82  $112  11  Canada
 Atlas Group  Enterprise  83  $2,652  52  United States
 Bay Solutions Inc.  Team  83  $187  10  Mexico
 
-Account Health Register  Dec 22, 2026  Page 50 of 55
+Account Health Register  <TODAY>  Page 50 of 55
 --- page 51
 Account  Plan  Health  MRR  Seats  Owner  Country
 Echo Robotics Pty Ltd  Starter  83  $168  14  United Kingdom
@@ -1888,7 +1888,7 @@ Lattice AI  Starter  85  $41  4  Canada
 Nimbus Interactive BV  Enterprise  85  $3,060  51  Australia
 Onyx Energy Co.  Enterprise  85  $3,000  50  Poland
 
-Account Health Register  Dec 22, 2026  Page 51 of 55
+Account Health Register  <TODAY>  Page 51 of 55
 --- page 52
 Account  Plan  Health  MRR  Seats  Owner  Country
 Pine Foods  Business  85  $390  10  United States
@@ -1925,7 +1925,7 @@ Mesa Solutions  Business  88  $332  10  United States
 Mesa Travel Pty Ltd  Starter  88  $24  2  Argentina
 Polar Data Pty Ltd  Starter  88  $61  6  Colombia
 
-Account Health Register  Dec 22, 2026  Page 52 of 55
+Account Health Register  <TODAY>  Page 52 of 55
 --- page 53
 Account  Plan  Health  MRR  Seats  Owner  Country
 Silver Studio  Business  88  $332  10  France
@@ -1962,7 +1962,7 @@ Indigo Solutions Pty Ltd  Starter  93  $184  18  Poland
 Silver Design BV  Starter  93  $41  4  United States
 Summit Apparel BV  Starter  93  $180  15  United States
 
-Account Health Register  Dec 22, 2026  Page 53 of 55
+Account Health Register  <TODAY>  Page 53 of 55
 --- page 54
 Account  Plan  Health  MRR  Seats  Owner  Country
 Vantage Retail Ltd.  Starter  93  $300  25  United States
@@ -1999,7 +1999,7 @@ Bay Games Co.  Business  99  $332  10  United States
 Crest Travel Pty Ltd  Business  99  $390  10  Colombia
 Nimbus Capital Pty Ltd  Team  99  $355  19  United Kingdom
 
-Account Health Register  Dec 22, 2026  Page 54 of 55
+Account Health Register  <TODAY>  Page 54 of 55
 --- page 55
 Account  Plan  Health  MRR  Seats  Owner  Country
 Quantum Legal LLC  Business  99  $390  10  New Zealand
@@ -2036,4 +2036,4 @@ Zenith Solutions Pty Ltd  Team  100  $56  3  Germany
 SMB total  $181,788  8,371
 Grand total  $5,263,588  158,688
 
-Account Health Register  Dec 22, 2026  Page 55 of 55
+Account Health Register  <TODAY>  Page 55 of 55

@@ -55,7 +55,7 @@ INV-0126180  Oct 23, 2026 Swift Logistics Ltd.  Failed  $180.00
 INV-0126114  Oct 21, 2026 Cedar Retail Co.  Failed  $330.00
 
 
-Failed and Overdue  Dec 22, 2026  Page 1 of 21
+Failed and Overdue  <TODAY>  Page 1 of 21
 Invoices
 
 
@@ -115,7 +115,7 @@ INV-0124376  Aug 19, 2026 Bay Analytics Ltd.  Failed  $66.00
 INV-0124331  Aug 18, 2026 Granite Clinics GmbH  Failed  $2,851.20
 
 
-Failed and Overdue  Dec 22, 2026  Page 2 of 21
+Failed and Overdue  <TODAY>  Page 2 of 21
 Invoices
 
 
@@ -175,7 +175,7 @@ INV-0122880  Jun 23, 2026 Tidal Supply Ltd.  Failed  $829.92
 INV-0122887  Jun 23, 2026 Nimbus Travel BV  Failed  $48.00
 
 
-Failed and Overdue  Dec 22, 2026  Page 3 of 21
+Failed and Overdue  <TODAY>  Page 3 of 21
 Invoices
 
 
@@ -235,7 +235,7 @@ INV-0121522  May 2, 2026  Kite Bio Inc.  Failed  $88.00
 INV-0121414  Apr 28, 2026 Atlas Media  Failed  $6,780.00
 
 
-Failed and Overdue  Dec 22, 2026  Page 4 of 21
+Failed and Overdue  <TODAY>  Page 4 of 21
 Invoices
 
 
@@ -295,7 +295,7 @@ INV-0119908  Feb 28, 2026 Nimbus Analytics GmbH  Failed  $765.60
 INV-0119941  Feb 28, 2026 Lattice Capital Ltd.  Failed  $758.16
 
 
-Failed and Overdue  Dec 22, 2026  Page 5 of 21
+Failed and Overdue  <TODAY>  Page 5 of 21
 Invoices
 
 
@@ -355,7 +355,7 @@ INV-0118539  Jan 2, 2026  Crest Media  Failed  $24.00
 INV-0118501  Dec 28, 2025 Umbra Partners  Failed  $237.60
 
 
-Failed and Overdue  Dec 22, 2026  Page 6 of 21
+Failed and Overdue  <TODAY>  Page 6 of 21
 Invoices
 
 
@@ -415,7 +415,7 @@ INV-0116860  Oct 17, 2025 Maple Learning S.A.  Failed  $476.99
 INV-0116871  Oct 17, 2025 Bay Design  Failed  $67.20
 
 
-Failed and Overdue  Dec 22, 2026  Page 7 of 21
+Failed and Overdue  <TODAY>  Page 7 of 21
 Invoices
 
 
@@ -475,7 +475,7 @@ INV-0115832  Aug 28, 2025 Vantage AI Co.  Failed  $242.00
 INV-0115866  Aug 28, 2025 Arc AI BV  Failed  $96.00
 
 
-Failed and Overdue  Dec 22, 2026  Page 8 of 21
+Failed and Overdue  <TODAY>  Page 8 of 21
 Invoices
 
 
@@ -535,7 +535,7 @@ INV-0114276  Jun 8, 2025  Sierra Networks BV  Failed  $84.00
 INV-0114238  Jun 7, 2025  Echo Robotics Pty Ltd  Failed  $201.60
 
 
-Failed and Overdue  Dec 22, 2026  Page 9 of 21
+Failed and Overdue  <TODAY>  Page 9 of 21
 Invoices
 
 
@@ -595,7 +595,7 @@ INV-0112786  Mar 19, 2025 Granite Retail  Failed  $72.00
 INV-0112761  Mar 18, 2025 Swift Software Pty Ltd  Failed  $5,522.40
 
 
-Failed and Overdue  Dec 22, 2026  Page 10 of 21
+Failed and Overdue  <TODAY>  Page 10 of 21
 Invoices
 
 
@@ -655,7 +655,7 @@ INV-0110920  Dec 5, 2024  Copper Travel Pty Ltd  Failed  $80.00
 INV-0110879  Dec 3, 2024  Umbra Consulting Co.  Failed  $130.00
 
 
-Failed and Overdue  Dec 22, 2026  Page 11 of 21
+Failed and Overdue  <TODAY>  Page 11 of 21
 Invoices
 
 
@@ -715,7 +715,7 @@ INV-0109366  Sep 2, 2024  Umbra Games  Failed  $3,300.00
 INV-0109349  Sep 1, 2024  Polar Collective Inc.  Failed  $657.72
 INV-0109298  Aug 28, 2024 Maple Labs Pty Ltd  Failed  $7,062.00
 
-Failed and Overdue  Dec 22, 2026  Page 12 of 21
+Failed and Overdue  <TODAY>  Page 12 of 21
 Invoices
 
 
@@ -775,7 +775,7 @@ INV-0107487  Apr 24, 2024 Arc Solutions  Failed  $1,428.00
 INV-0107462  Apr 22, 2024 Kestrel Logistics Ltd.  Failed  $260.00
 
 
-Failed and Overdue  Dec 22, 2026  Page 13 of 21
+Failed and Overdue  <TODAY>  Page 13 of 21
 Invoices
 
 
@@ -835,7 +835,7 @@ INV-0106115  Jan 4, 2024  Kestrel Design BV  Failed  $86.40
 INV-0106088  Jan 1, 2024  Vantage Retail Ltd.  Failed  $540.00
 
 
-Failed and Overdue  Dec 22, 2026  Page 14 of 21
+Failed and Overdue  <TODAY>  Page 14 of 21
 Invoices
 
 
@@ -895,7 +895,7 @@ INV-0104599  Aug 16, 2023 North Data S.A.  Failed  $100.00
 INV-0104483  Aug 4, 2023  Stone Labs  Failed  $550.80
 
 
-Failed and Overdue  Dec 22, 2026  Page 15 of 21
+Failed and Overdue  <TODAY>  Page 15 of 21
 Invoices
 
 
@@ -955,7 +955,7 @@ INV-0103082  Mar 7, 2023  Hollow Travel Co.  Failed  $160.00
 INV-0103084  Mar 7, 2023  Echo Robotics Pty Ltd  Failed  $130.00
 
 
-Failed and Overdue  Dec 22, 2026  Page 16 of 21
+Failed and Overdue  <TODAY>  Page 16 of 21
 Invoices
 
 
@@ -1015,7 +1015,7 @@ INV-0101743  Sep 28, 2022 Maple Logistics  Failed  $259.20
 INV-0101702  Sep 26, 2022 River Labs  Failed  $11,755.20
 
 
-Failed and Overdue  Dec 22, 2026  Page 17 of 21
+Failed and Overdue  <TODAY>  Page 17 of 21
 Invoices
 
 
@@ -1075,7 +1075,7 @@ INV-0100256  Feb 16, 2022 Vertex Travel Ltd.  Failed  $108.00
 INV-0100248  Feb 14, 2022 Juniper Supply LLC  Failed  $588.82
 
 
-Failed and Overdue  Dec 22, 2026  Page 18 of 21
+Failed and Overdue  <TODAY>  Page 18 of 21
 Invoices
 
 
@@ -1135,7 +1135,7 @@ INV-0126944  Nov 19, 2026 Lark Collective Ltd.  Open  $78,854.40
 INV-0126957  Nov 19, 2026 Granite Works Inc.  Open  $115,596.00
 
 
-Failed and Overdue  Dec 22, 2026  Page 19 of 21
+Failed and Overdue  <TODAY>  Page 19 of 21
 Invoices
 
 
@@ -1195,7 +1195,7 @@ INV-0126354  Oct 28, 2026 Fern Labs S.A.  Overdue  $22,418.14
 INV-0126374  Oct 28, 2026 Red Digital Inc.  Overdue  $50,173.20
 
 
-Failed and Overdue  Dec 22, 2026  Page 20 of 21
+Failed and Overdue  <TODAY>  Page 20 of 21
 Invoices
 
 
@@ -1255,7 +1255,7 @@ Grand total  $5,331,796.4
 
 
 
-Failed and Overdue  Dec 22, 2026  Page 21 of 21
+Failed and Overdue  <TODAY>  Page 21 of 21
 Invoices
 
 

@@ -44,7 +44,7 @@ Red Labs Ltd.  Enterprise  31  $5,400  120  Daniel Chen  Canada
 Apex Group LLC  Enterprise  33  $17,538  395  Daniel Chen  Canada
 
 
-Account Health Register  Dec 22, 2026  Page 1 of 72
+Account Health Register  <TODAY>  Page 1 of 72
 
 
 
@@ -92,7 +92,7 @@ Atlas Robotics Co.  Enterprise  49  $6,191  154  Sam Silva  Poland
 
 Bay Security  Enterprise  49  $13,260  340  Casey Kim  United States
 
-Account Health Register  Dec 22, 2026  Page 2 of 72
+Account Health Register  <TODAY>  Page 2 of 72
 
 
 
@@ -140,7 +140,7 @@ Willow Energy Pty Ltd  Enterprise  55  $9,618  229  Daniel Chen  United States
 Atlas Design Inc.  Enterprise  56  $42,689  847  Taylor Murphy  Canada
 
 
-Account Health Register  Dec 22, 2026  Page 3 of 72
+Account Health Register  <TODAY>  Page 3 of 72
 
 
 
@@ -188,7 +188,7 @@ Vantage Collective BV  Enterprise  61  $22,503  577  Taylor Murphy  United State
 Drift Supply Co.  Starter  62  $1,874  220  Sam Silva  France
 
 
-Account Health Register  Dec 22, 2026  Page 4 of 72
+Account Health Register  <TODAY>  Page 4 of 72
 
 
 
@@ -236,7 +236,7 @@ Stone Media GmbH  Enterprise  71  $13,377  343  Diego Kim  Japan
 
 Tidal Systems Pty Ltd  Enterprise  71  $4,447  109  Sam Silva  Netherlands
 
-Account Health Register  Dec 22, 2026  Page 5 of 72
+Account Health Register  <TODAY>  Page 5 of 72
 
 
 
@@ -284,7 +284,7 @@ Green Design Inc.  Enterprise  78  $20,451  401  Casey Kim  United States
 Mesa Works LLC  Enterprise  78  $35,726  827  Casey Kim  United States
 
 
-Account Health Register  Dec 22, 2026  Page 6 of 72
+Account Health Register  <TODAY>  Page 6 of 72
 
 
 
@@ -332,7 +332,7 @@ Cedar Labs Inc.  Enterprise  86  $5,421  139  Taylor Murphy  United States
 Indigo Consulting Inc.  Enterprise  86  $19,912  431  Taylor Murphy  United States
 
 
-Account Health Register  Dec 22, 2026  Page 7 of 72
+Account Health Register  <TODAY>  Page 7 of 72
 
 
 
@@ -380,7 +380,7 @@ Crest Studio LLC  Enterprise  93  $18,160  409  Casey Kim  United States
 Echo Apparel BV  Enterprise  93  $11,856  304  Sam Silva  Germany
 
 
-Account Health Register  Dec 22, 2026  Page 8 of 72
+Account Health Register  <TODAY>  Page 8 of 72
 
 
 
@@ -428,7 +428,7 @@ Umbra Learning  Business  100  $9,434  295  Casey Kim  United States
 Enterprise total  $3,100,970  85,287
 
 
-Account Health Register  Dec 22, 2026  Page 9 of 72
+Account Health Register  <TODAY>  Page 9 of 72
 
 
 
@@ -476,7 +476,7 @@ Silver Software Ltd.  Enterprise  19  $4,500  75  Kenji Singh  France
 
 Tidal Partners LLC  Team  19  $807  39  Sofia Dubois  Brazil
 
-Account Health Register  Dec 22, 2026  Page 10 of 72
+Account Health Register  <TODAY>  Page 10 of 72
 
 
 
@@ -524,7 +524,7 @@ Sierra Group  Team  30  $3,476  158  Mateo Ivanova  South Korea
 
 Willow Capital  Team  30  $1,634  99  Mateo Ivanova  Singapore
 
-Account Health Register  Dec 22, 2026  Page 11 of 72
+Account Health Register  <TODAY>  Page 11 of 72
 
 
 
@@ -572,7 +572,7 @@ Tidal Logistics S.A.  Team  36  $528  32  Marcus Nguyen  Israel
 
 
 
-Account Health Register  Dec 22, 2026  Page 12 of 72
+Account Health Register  <TODAY>  Page 12 of 72
 
 
 
@@ -620,7 +620,7 @@ Nimbus Energy Pty Ltd  Team  40  $524  28  Daniel Tanaka  United States
 North Bio LLC  Enterprise  40  $3,960  66  Riley Fischer  Canada
 
 
-Account Health Register  Dec 22, 2026  Page 13 of 72
+Account Health Register  <TODAY>  Page 13 of 72
 
 
 
@@ -668,7 +668,7 @@ Pioneer Bio Inc.  Team  43  $1,518  69  Mateo Ivanova  India
 Silver Mobility Pty Ltd  Team  43  $4,224  192  Sam Chen  United States
 
 
-Account Health Register  Dec 22, 2026  Page 14 of 72
+Account Health Register  <TODAY>  Page 14 of 72
 
 
 
@@ -716,7 +716,7 @@ Crest Energy  Business  47  $1,160  35  Mateo Ivanova  India
 
 Granite Energy LLC  Enterprise  47  $8,039  154  Riley Fischer  Canada
 
-Account Health Register  Dec 22, 2026  Page 15 of 72
+Account Health Register  <TODAY>  Page 15 of 72
 
 
 
@@ -764,7 +764,7 @@ Red Design Pty Ltd  Starter  49  $255  25  Daniel Tanaka  United States
 Sierra Solutions GmbH  Business  49  $2,884  87  Riley Fischer  United States
 
 
-Account Health Register  Dec 22, 2026  Page 16 of 72
+Account Health Register  <TODAY>  Page 16 of 72
 
 
 
@@ -812,7 +812,7 @@ Copper Solutions  Enterprise  52  $7,956  156  Marcus Nguyen  United
 Kingdom
 
 
-Account Health Register  Dec 22, 2026  Page 17 of 72
+Account Health Register  <TODAY>  Page 17 of 72
 
 
 
@@ -860,7 +860,7 @@ Mesa Works S.A.  Team  54  $1,309  70  Sofia Dubois  Brazil
 North Systems Inc.  Business  54  $3,432  88  Nina Chen  United States
 
 
-Account Health Register  Dec 22, 2026  Page 18 of 72
+Account Health Register  <TODAY>  Page 18 of 72
 
 
 
@@ -908,7 +908,7 @@ Kite Studio  Business  56  $2,055  62  Daniel  Ireland
 Fischer
 
 
-Account Health Register  Dec 22, 2026  Page 19 of 72
+Account Health Register  <TODAY>  Page 19 of 72
 
 
 
@@ -956,7 +956,7 @@ Kingdom
 
 
 
-Account Health Register  Dec 22, 2026  Page 20 of 72
+Account Health Register  <TODAY>  Page 20 of 72
 
 
 
@@ -1004,7 +1004,7 @@ Indigo Cloud  Business  60  $702  25  Sam Chen  United States
 
 Indigo Design  Business  60  $2,586  78  Sam Chen  Canada
 
-Account Health Register  Dec 22, 2026  Page 21 of 72
+Account Health Register  <TODAY>  Page 21 of 72
 
 
 
@@ -1052,7 +1052,7 @@ Pine Ventures  Starter  62  $111  12  Marcus Nguyen  Germany
 
 Polar Energy  Business  62  $3,514  99  Marcus Nguyen  Netherlands
 
-Account Health Register  Dec 22, 2026  Page 22 of 72
+Account Health Register  <TODAY>  Page 22 of 72
 
 
 
@@ -1100,7 +1100,7 @@ Fischer
 
 
 
-Account Health Register  Dec 22, 2026  Page 23 of 72
+Account Health Register  <TODAY>  Page 23 of 72
 
 
 
@@ -1148,7 +1148,7 @@ Lumen Legal Ltd.  Team  65  $655  35  Sam Chen  United States
 Maple Solutions LLC  Business  65  $1,193  36  Nina Chen  United States
 
 
-Account Health Register  Dec 22, 2026  Page 24 of 72
+Account Health Register  <TODAY>  Page 24 of 72
 
 
 
@@ -1196,7 +1196,7 @@ Echo Clinics Ltd.  Business  68  $2,566  70  Jordan Müller  United
 Kingdom
 
 
-Account Health Register  Dec 22, 2026  Page 25 of 72
+Account Health Register  <TODAY>  Page 25 of 72
 
 
 
@@ -1244,7 +1244,7 @@ Ember Capital LLC  Enterprise  70  $3,326  63  Marcus Nguyen  Netherlands
 Fern Media  Business  70  $3,377  111  Nina Chen  United States
 
 
-Account Health Register  Dec 22, 2026  Page 26 of 72
+Account Health Register  <TODAY>  Page 26 of 72
 
 
 
@@ -1292,7 +1292,7 @@ Kowalski
 
 Polar Labs Pty Ltd  Business  71  $1,571  53  Omar Tanaka  India
 
-Account Health Register  Dec 22, 2026  Page 27 of 72
+Account Health Register  <TODAY>  Page 27 of 72
 
 
 
@@ -1340,7 +1340,7 @@ Bright Collective Co.  Team  73  $946  43  Jordan Müller  Poland
 
 Echo Dynamics S.A.  Business  73  $3,547  107  Nina Chen  United States
 
-Account Health Register  Dec 22, 2026  Page 28 of 72
+Account Health Register  <TODAY>  Page 28 of 72
 
 
 
@@ -1388,7 +1388,7 @@ Pioneer Capital LLC  Business  75  $1,287  33  Sofia Dubois  Argentina
 
 Quill Works GmbH  Enterprise  75  $6,324  124  Priya Cohen  Germany
 
-Account Health Register  Dec 22, 2026  Page 29 of 72
+Account Health Register  <TODAY>  Page 29 of 72
 
 
 
@@ -1436,7 +1436,7 @@ Summit Systems Pty Ltd  Team  77  $1,562  71  Kenji Singh  Germany
 Vantage Group Co.  Business  77  $3,291  97  Riley Walker  United States
 
 
-Account Health Register  Dec 22, 2026  Page 30 of 72
+Account Health Register  <TODAY>  Page 30 of 72
 
 
 
@@ -1484,7 +1484,7 @@ Pioneer Analytics BV  Team  79  $538  26  Nina Chen  United States
 
 Raven Robotics Inc.  Team  79  $1,562  71  Kenji Singh  Netherlands
 
-Account Health Register  Dec 22, 2026  Page 31 of 72
+Account Health Register  <TODAY>  Page 31 of 72
 
 
 
@@ -1532,7 +1532,7 @@ Silver Energy Ltd.  Business  80  $2,586  78  Riley Fischer  United States
 Stone Consulting Co.  Team  80  $505  27  Morgan Dubois  United States
 
 
-Account Health Register  Dec 22, 2026  Page 32 of 72
+Account Health Register  <TODAY>  Page 32 of 72
 
 
 
@@ -1580,7 +1580,7 @@ Fischer
 
 Maple Networks  Business  82  $1,790  54  Kenji Singh  Netherlands
 
-Account Health Register  Dec 22, 2026  Page 33 of 72
+Account Health Register  <TODAY>  Page 33 of 72
 
 
 
@@ -1628,7 +1628,7 @@ Pioneer Collective LLC  Business  84  $5,006  151  Ingrid Müller  United States
 River Solutions Co.  Team  84  $559  33  Mateo Ivanova  South Korea
 
 
-Account Health Register  Dec 22, 2026  Page 34 of 72
+Account Health Register  <TODAY>  Page 34 of 72
 
 
 
@@ -1676,7 +1676,7 @@ Clear Collective  Business  86  $2,321  70  Riley Walker  United States
 Delta Data  Business  86  $2,134  76  Nina Chen  Canada
 
 
-Account Health Register  Dec 22, 2026  Page 35 of 72
+Account Health Register  <TODAY>  Page 35 of 72
 
 
 
@@ -1724,7 +1724,7 @@ Umbra Group  Enterprise  87  $5,355  105  Daniel  United
 Fischer  Kingdom
 
 
-Account Health Register  Dec 22, 2026  Page 36 of 72
+Account Health Register  <TODAY>  Page 36 of 72
 
 
 
@@ -1772,7 +1772,7 @@ Lumen Legal Co.  Team  90  $2,300  123  Jordan Müller  Germany
 
 North Mobility Co.  Business  90  $2,519  76  Nina Chen  United States
 
-Account Health Register  Dec 22, 2026  Page 37 of 72
+Account Health Register  <TODAY>  Page 37 of 72
 
 
 
@@ -1820,7 +1820,7 @@ Glacier Dynamics  Enterprise  92  $6,579  129  Daniel  United
 Fischer  Kingdom
 
 
-Account Health Register  Dec 22, 2026  Page 38 of 72
+Account Health Register  <TODAY>  Page 38 of 72
 
 
 
@@ -1868,7 +1868,7 @@ Fern Robotics Pty Ltd  Team  94  $1,365  73  Kenji Singh  Germany
 Green Games  Team  94  $1,085  58  Omar Tanaka  India
 
 
-Account Health Register  Dec 22, 2026  Page 39 of 72
+Account Health Register  <TODAY>  Page 39 of 72
 
 
 
@@ -1916,7 +1916,7 @@ Kingdom
 
 Harbor Partners Co.  Business  96  $1,097  38  Priya Cohen  Spain
 
-Account Health Register  Dec 22, 2026  Page 40 of 72
+Account Health Register  <TODAY>  Page 40 of 72
 
 
 
@@ -1964,7 +1964,7 @@ Bay Legal BV  Business  100  $577  20  Jordan Müller  Germany
 
 
 
-Account Health Register  Dec 22, 2026  Page 41 of 72
+Account Health Register  <TODAY>  Page 41 of 72
 
 
 
@@ -2012,7 +2012,7 @@ River AI Ltd.  Business  100  $663  20  Morgan Dubois  Canada
 River Retail Ltd.  Team  100  $814  50  Riley Fischer  United States
 
 
-Account Health Register  Dec 22, 2026  Page 42 of 72
+Account Health Register  <TODAY>  Page 42 of 72
 
 
 
@@ -2060,7 +2060,7 @@ Silver Legal Co.  Business  20  $390  10  United States
 Zenith Data GmbH  Starter  20  $276  23  India
 
 
-Account Health Register  Dec 22, 2026  Page 43 of 72
+Account Health Register  <TODAY>  Page 43 of 72
 
 
 
@@ -2108,7 +2108,7 @@ Kingdom
 
 Tidal Analytics Co.  Business  32  $390  10  United States
 
-Account Health Register  Dec 22, 2026  Page 44 of 72
+Account Health Register  <TODAY>  Page 44 of 72
 
 
 
@@ -2156,7 +2156,7 @@ Drift Apparel GmbH  Team  39  $112  6  United States
 Granite Robotics LLC  Team  39  $198  9  Canada
 
 
-Account Health Register  Dec 22, 2026  Page 45 of 72
+Account Health Register  <TODAY>  Page 45 of 72
 
 
 
@@ -2204,7 +2204,7 @@ Red Home Pty Ltd  Business  42  $546  14  Sweden
 
 Tidal AI  Team  42  $264  12  United States
 
-Account Health Register  Dec 22, 2026  Page 46 of 72
+Account Health Register  <TODAY>  Page 46 of 72
 
 
 
@@ -2252,7 +2252,7 @@ Nimbus Robotics Ltd.  Team  46  $550  25  United
 Kingdom
 
 
-Account Health Register  Dec 22, 2026  Page 47 of 72
+Account Health Register  <TODAY>  Page 47 of 72
 
 
 
@@ -2300,7 +2300,7 @@ Sol Health  Starter  48  $20  2  Canada
 
 Zenith Works  Starter  48  $276  23  United States
 
-Account Health Register  Dec 22, 2026  Page 48 of 72
+Account Health Register  <TODAY>  Page 48 of 72
 
 
 
@@ -2348,7 +2348,7 @@ Kingdom
 
 Drift Legal  Starter  51  $541  53  United States
 
-Account Health Register  Dec 22, 2026  Page 49 of 72
+Account Health Register  <TODAY>  Page 49 of 72
 
 
 
@@ -2396,7 +2396,7 @@ Sol Digital GmbH  Starter  52  $71  7  Germany
 Summit Data BV  Starter  52  $224  22  Germany
 
 
-Account Health Register  Dec 22, 2026  Page 50 of 72
+Account Health Register  <TODAY>  Page 50 of 72
 
 
 
@@ -2444,7 +2444,7 @@ Mesa Group Inc.  Starter  55  $102  10  United States
 Nimbus Logistics GmbH  Starter  55  $120  10  Canada
 
 
-Account Health Register  Dec 22, 2026  Page 51 of 72
+Account Health Register  <TODAY>  Page 51 of 72
 
 
 
@@ -2492,7 +2492,7 @@ Apex Labs BV  Business  58  $464  14  Australia
 Atlas Legal Pty Ltd  Starter  58  $96  8  United States
 
 
-Account Health Register  Dec 22, 2026  Page 52 of 72
+Account Health Register  <TODAY>  Page 52 of 72
 
 
 
@@ -2540,7 +2540,7 @@ Green Health Pty Ltd  Team  60  $88  4  Italy
 Indigo Design S.A.  Team  60  $56  3  United States
 
 
-Account Health Register  Dec 22, 2026  Page 53 of 72
+Account Health Register  <TODAY>  Page 53 of 72
 
 
 
@@ -2588,7 +2588,7 @@ Atlas Group Ltd.  Business  62  $332  10  United States
 Bright Design LLC  Team  62  $206  11  Italy
 
 
-Account Health Register  Dec 22, 2026  Page 54 of 72
+Account Health Register  <TODAY>  Page 54 of 72
 
 
 
@@ -2636,7 +2636,7 @@ Indigo Labs GmbH  Business  63  $332  10  United States
 
 Iron Software  Starter  63  $84  7  United States
 
-Account Health Register  Dec 22, 2026  Page 55 of 72
+Account Health Register  <TODAY>  Page 55 of 72
 
 
 
@@ -2684,7 +2684,7 @@ Blue Games S.A.  Team  65  $198  9  India
 
 Crest Mobility  Starter  65  $36  3  Canada
 
-Account Health Register  Dec 22, 2026  Page 56 of 72
+Account Health Register  <TODAY>  Page 56 of 72
 
 
 
@@ -2732,7 +2732,7 @@ Nova Labs  Starter  66  $180  15  Canada
 Quill Software S.A.  Team  66  $131  7  United Arab
 Emirates
 
-Account Health Register  Dec 22, 2026  Page 57 of 72
+Account Health Register  <TODAY>  Page 57 of 72
 
 
 
@@ -2780,7 +2780,7 @@ Quill Travel Pty Ltd  Business  68  $546  14  Chile
 
 Silver Legal LLC  Business  68  $741  19  Canada
 
-Account Health Register  Dec 22, 2026  Page 58 of 72
+Account Health Register  <TODAY>  Page 58 of 72
 
 
 
@@ -2828,7 +2828,7 @@ Bright Legal Ltd.  Starter  71  $48  4  United States
 Bright Systems  Starter  71  $60  5  United States
 
 
-Account Health Register  Dec 22, 2026  Page 59 of 72
+Account Health Register  <TODAY>  Page 59 of 72
 
 
 
@@ -2876,7 +2876,7 @@ Lattice Mobility  Starter  72  $61  6  Brazil
 Pine Travel Inc.  Team  72  $168  9  South Africa
 
 
-Account Health Register  Dec 22, 2026  Page 60 of 72
+Account Health Register  <TODAY>  Page 60 of 72
 
 
 
@@ -2924,7 +2924,7 @@ Sierra Robotics Pty Ltd  Team  73  $56  3  United States
 Vantage Clinics Co.  Starter  73  $36  3  United States
 
 
-Account Health Register  Dec 22, 2026  Page 61 of 72
+Account Health Register  <TODAY>  Page 61 of 72
 
 
 
@@ -2972,7 +2972,7 @@ Vertex Security BV  Team  75  $168  9  Germany
 Copper Security  Team  76  $66  3  France
 
 
-Account Health Register  Dec 22, 2026  Page 62 of 72
+Account Health Register  <TODAY>  Page 62 of 72
 
 
 
@@ -3020,7 +3020,7 @@ Sol Dynamics  Business  77  $390  10  Germany
 
 Vantage Health S.A.  Team  77  $66  3  Brazil
 
-Account Health Register  Dec 22, 2026  Page 63 of 72
+Account Health Register  <TODAY>  Page 63 of 72
 
 
 
@@ -3068,7 +3068,7 @@ Sierra Supply GmbH  Business  79  $1,260  38  United States
 Juniper Networks  Starter  80  $41  4  Argentina
 
 
-Account Health Register  Dec 22, 2026  Page 64 of 72
+Account Health Register  <TODAY>  Page 64 of 72
 
 
 
@@ -3116,7 +3116,7 @@ Kingdom
 Fern Works Co.  Team  82  $440  20  United States
 
 
-Account Health Register  Dec 22, 2026  Page 65 of 72
+Account Health Register  <TODAY>  Page 65 of 72
 
 
 
@@ -3164,7 +3164,7 @@ Clear Media  Team  84  $56  3  United States
 Crest AI BV  Starter  84  $71  7  Israel
 
 
-Account Health Register  Dec 22, 2026  Page 66 of 72
+Account Health Register  <TODAY>  Page 66 of 72
 
 
 
@@ -3212,7 +3212,7 @@ Clear Ventures Inc.  Starter  86  $24  2  France
 Drift Legal Ltd.  Starter  86  $84  7  United States
 
 
-Account Health Register  Dec 22, 2026  Page 67 of 72
+Account Health Register  <TODAY>  Page 67 of 72
 
 
 
@@ -3260,7 +3260,7 @@ Polar Data Pty Ltd  Starter  88  $61  6  Colombia
 Silver Studio  Business  88  $332  10  France
 
 
-Account Health Register  Dec 22, 2026  Page 68 of 72
+Account Health Register  <TODAY>  Page 68 of 72
 
 
 
@@ -3308,7 +3308,7 @@ Lumen Travel LLC  Starter  92  $36  3  Ireland
 Pioneer Ventures Inc.  Starter  92  $306  30  United States
 
 
-Account Health Register  Dec 22, 2026  Page 69 of 72
+Account Health Register  <TODAY>  Page 69 of 72
 
 
 
@@ -3356,7 +3356,7 @@ River Security  Team  95  $88  4  Brazil
 Apex Systems Pty Ltd  Team  96  $187  10  United States
 
 
-Account Health Register  Dec 22, 2026  Page 70 of 72
+Account Health Register  <TODAY>  Page 70 of 72
 
 
 
@@ -3404,7 +3404,7 @@ Fern Design GmbH  Team  100  $75  4  Ireland
 
 Granite Design S.A.  Team  100  $262  14  Spain
 
-Account Health Register  Dec 22, 2026  Page 71 of 72
+Account Health Register  <TODAY>  Page 71 of 72
 
 
 
@@ -3452,6 +3452,6 @@ Grand total  $5,263,588  158,688
 
 
 
-Account Health Register  Dec 22, 2026  Page 72 of 72
+Account Health Register  <TODAY>  Page 72 of 72
 
 

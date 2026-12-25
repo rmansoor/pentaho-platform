@@ -43,7 +43,7 @@ Feb 18, 2026  MRN10096862  Sepsis, unspecified organism  8.0  Skilled nursing  1
 9:30:00 AM  facility
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 1 of 16
+Inpatient Discharge Register  <TODAY>  Page 1 of 16
 --- page 2
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Meridian Bayou  4.6  1  $764,756
@@ -88,7 +88,7 @@ May 29, 2026  MRN10026220  Fracture of unspecified part of neck of right  3.0  H
 4:00:00 AM  femur, initial encounter
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 2 of 16
+Inpatient Discharge Register  <TODAY>  Page 2 of 16
 --- page 3
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 May 3, 2026  MRN10071022  Sepsis, unspecified organism  7.0  Home  0  $44,444
@@ -133,7 +133,7 @@ Feb 8, 2026  MRN10072276  Pneumonia, unspecified organism  4.0  Home  1  $28,355
 8:15:00 AM
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 3 of 16
+Inpatient Discharge Register  <TODAY>  Page 3 of 16
 --- page 4
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Jan 16, 2026  MRN10093898  Chronic obstructive pulmonary disease with  5.0  Home  0  $43,716
@@ -178,7 +178,7 @@ Feb 6, 2026  MRN10008398  Chronic obstructive pulmonary disease with  4.0  Skill
 11:30:00 AM  acute exacerbation  facility
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 4 of 16
+Inpatient Discharge Register  <TODAY>  Page 4 of 16
 --- page 5
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Jan 24, 2026  MRN10054416  Chronic obstructive pulmonary disease with  4.0  Skilled nursing  0  $31,004
@@ -223,7 +223,7 @@ Mar 22, 2026  MRN10066234  Pneumonia, unspecified organism  2.0  Skilled nursing
 3:45:00 PM  facility
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 5 of 16
+Inpatient Discharge Register  <TODAY>  Page 5 of 16
 --- page 6
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Mar 17, 2026  MRN10007106  Fracture of unspecified part of neck of right  2.0  Home  0  $47,661
@@ -268,7 +268,7 @@ May 25, 2026  MRN10000988  Influenza with other respiratory  3.0  Home  0  $26,7
 10:15:00 AM  manifestations
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 6 of 16
+Inpatient Discharge Register  <TODAY>  Page 6 of 16
 --- page 7
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 May 22, 2026  MRN10000608  Heart failure, unspecified  18.0  Skilled nursing  0  $111,415
@@ -313,7 +313,7 @@ Aug 1, 2026  MRN10087096  Fracture of unspecified part of neck of right  5.0  Sk
 5:30:00 PM  femur, initial encounter  facility
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 7 of 16
+Inpatient Discharge Register  <TODAY>  Page 7 of 16
 --- page 8
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Jul 20, 2026  MRN10058672  Unilateral primary osteoarthritis, right knee  3.0  Home  0  $63,261
@@ -358,7 +358,7 @@ Meridian Hudson  3.8  2  $1,298,763
 Valley Hospital
 total
 
-Inpatient Discharge Register  Dec 22, 2026  Page 8 of 16
+Inpatient Discharge Register  <TODAY>  Page 8 of 16
 --- page 9
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Facility: Meridian Lakeshore Hospital
@@ -403,7 +403,7 @@ May 6, 2026  MRN10011894  Unspecified acute appendicitis  1.0  Home health  0  $
 May 6, 2026  MRN10030514  Fracture of unspecified part of neck of right  5.0  Home  0  $66,233
 10:30:00 AM  femur, initial encounter
 
-Inpatient Discharge Register  Dec 22, 2026  Page 9 of 16
+Inpatient Discharge Register  <TODAY>  Page 9 of 16
 --- page 10
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Apr 21, 2026  MRN10052592  Pneumonia, unspecified organism  3.0  Home health  0  $25,216
@@ -448,7 +448,7 @@ Oct 12, 2026  MRN10073682  Chronic obstructive pulmonary disease with  4.0  Home
 9:45:00 AM  acute exacerbation
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 10 of 16
+Inpatient Discharge Register  <TODAY>  Page 10 of 16
 --- page 11
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Sep 2, 2026  MRN10086336  Fracture of unspecified part of neck of right  9.0  Home  0  $102,962
@@ -493,7 +493,7 @@ Nov 8, 2026  MRN10049210  Influenza with other respiratory  4.0  Home  0  $28,64
 2:15:00 PM  manifestations
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 11 of 16
+Inpatient Discharge Register  <TODAY>  Page 11 of 16
 --- page 12
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Nov 4, 2026  MRN10087210  Sepsis, unspecified organism  5.0  Expired  0  $41,055
@@ -538,7 +538,7 @@ total
 Facility: Meridian Peachtree Hospital
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 12 of 16
+Inpatient Discharge Register  <TODAY>  Page 12 of 16
 --- page 13
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Nov 22, 2026  MRN10092340  Non-ST elevation myocardial infarction  4.0  Expired  0  $62,313
@@ -583,7 +583,7 @@ Nov 26, 2026  MRN10084246  Sepsis, unspecified organism  1.0  Home health  0  $1
 4:30:00 PM
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 13 of 16
+Inpatient Discharge Register  <TODAY>  Page 13 of 16
 --- page 14
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Oct 12, 2026  MRN10098002  Fracture of unspecified part of neck of right  5.0  Home  0  $42,255
@@ -628,7 +628,7 @@ Meridian Puget  4.7  2  $920,269
 Sound Hospital
 total
 
-Inpatient Discharge Register  Dec 22, 2026  Page 14 of 16
+Inpatient Discharge Register  <TODAY>  Page 14 of 16
 --- page 15
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 Facility: Meridian Schuylkill Hospital
@@ -673,7 +673,7 @@ Jun 30, 2026  MRN10100320  Unilateral primary osteoarthritis, right hip  4.0  Ho
 Jun 2, 2026  MRN10072922  Chronic obstructive pulmonary disease with  4.0  Home health  0  $31,256
 9:15:00 AM  acute exacerbation
 
-Inpatient Discharge Register  Dec 22, 2026  Page 15 of 16
+Inpatient Discharge Register  <TODAY>  Page 15 of 16
 --- page 16
 Discharged  MRN  Primary Diagnosis  LOS (days)  Disposition  Readmitted (30d)  Charges
 May 31, 2026  MRN10104196  Fracture of unspecified part of neck of right  13.0  Skilled nursing  0  $115,224
@@ -706,4 +706,4 @@ Grand total  4.4  31  $12,731,560
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 16 of 16
+Inpatient Discharge Register  <TODAY>  Page 16 of 16

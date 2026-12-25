@@ -56,7 +56,7 @@ sensitivi
 ty
 
 
-Critical Lab Results  Dec 22, 2026  Page 1 of 20
+Critical Lab Results  <TODAY>  Page 1 of 20
 
 
 
@@ -116,7 +116,7 @@ Mar 22,  MRN100240  C-reactiv  308.22  mg/L  $0.00  $10.00
 2025  16  e protein
 
 
-Critical Lab Results  Dec 22, 2026  Page 2 of 20
+Critical Lab Results  <TODAY>  Page 2 of 20
 
 
 
@@ -176,7 +176,7 @@ Apr 23,  MRN100862  Troponin  799.36  ng/L  $0.00  $34.00
 sensitivi
 ty
 
-Critical Lab Results  Dec 22, 2026  Page 3 of 20
+Critical Lab Results  <TODAY>  Page 3 of 20
 
 
 
@@ -236,7 +236,7 @@ ty
 
 
 
-Critical Lab Results  Dec 22, 2026  Page 4 of 20
+Critical Lab Results  <TODAY>  Page 4 of 20
 
 
 
@@ -296,7 +296,7 @@ Aug 11,  MRN100558  Creatinin  9.78  mg/dL  $0.60  $1.30
 
 
 
-Critical Lab Results  Dec 22, 2026  Page 5 of 20
+Critical Lab Results  <TODAY>  Page 5 of 20
 
 
 
@@ -356,7 +356,7 @@ ty
 
 
 
-Critical Lab Results  Dec 22, 2026  Page 6 of 20
+Critical Lab Results  <TODAY>  Page 6 of 20
 
 
 
@@ -416,7 +416,7 @@ Jan 23,  MRN100327  Lactate  4.90  mmol/L  $0.50  $2.00
 
 
 
-Critical Lab Results  Dec 22, 2026  Page 7 of 20
+Critical Lab Results  <TODAY>  Page 7 of 20
 
 
 
@@ -476,7 +476,7 @@ Dec 9,  MRN100594  Vitamin  9.91  ng/mL  $30.00  $100.00
 y
 
 
-Critical Lab Results  Dec 22, 2026  Page 8 of 20
+Critical Lab Results  <TODAY>  Page 8 of 20
 
 
 
@@ -536,7 +536,7 @@ Feb 1,  MRN100365  Lactate  4.69  mmol/L  $0.50  $2.00
 
 
 
-Critical Lab Results  Dec 22, 2026  Page 9 of 20
+Critical Lab Results  <TODAY>  Page 9 of 20
 
 
 
@@ -596,7 +596,7 @@ Jan 28,  MRN100075  C-reactiv  501.46  mg/L  $0.00  $10.00
 Facility: Meridian Lakeshore Hospital
 
 
-Critical Lab Results  Dec 22, 2026  Page 10 of 20
+Critical Lab Results  <TODAY>  Page 10 of 20
 
 
 
@@ -656,7 +656,7 @@ ty
 
 
 
-Critical Lab Results  Dec 22, 2026  Page 11 of 20
+Critical Lab Results  <TODAY>  Page 11 of 20
 
 
 
@@ -716,7 +716,7 @@ ty
 Facility: Meridian Mission Bay Surgery Center
 
 
-Critical Lab Results  Dec 22, 2026  Page 12 of 20
+Critical Lab Results  <TODAY>  Page 12 of 20
 
 
 
@@ -776,7 +776,7 @@ sensitivi
 ty
 
 
-Critical Lab Results  Dec 22, 2026  Page 13 of 20
+Critical Lab Results  <TODAY>  Page 13 of 20
 
 
 
@@ -836,7 +836,7 @@ sensitivi
 ty
 
 
-Critical Lab Results  Dec 22, 2026  Page 14 of 20
+Critical Lab Results  <TODAY>  Page 14 of 20
 
 
 
@@ -896,7 +896,7 @@ Mar 9,  MRN100068  Lactate  4.15  mmol/L  $0.50  $2.00
 2026  02
 
 
-Critical Lab Results  Dec 22, 2026  Page 15 of 20
+Critical Lab Results  <TODAY>  Page 15 of 20
 
 
 
@@ -956,7 +956,7 @@ Jun 10,  MRN100392  Vitamin  8.48  ng/mL  $30.00  $100.00
 y
 
 
-Critical Lab Results  Dec 22, 2026  Page 16 of 20
+Critical Lab Results  <TODAY>  Page 16 of 20
 
 
 
@@ -1016,7 +1016,7 @@ Mar 26,  MRN100520  Lactate  5.14  mmol/L  $0.50  $2.00
 2024  22
 
 
-Critical Lab Results  Dec 22, 2026  Page 17 of 20
+Critical Lab Results  <TODAY>  Page 17 of 20
 
 
 
@@ -1076,7 +1076,7 @@ Jul 15,  MRN100837  Potassium  2.75  mmol/L  $3.50  $5.10
 
 
 
-Critical Lab Results  Dec 22, 2026  Page 18 of 20
+Critical Lab Results  <TODAY>  Page 18 of 20
 
 
 
@@ -1136,7 +1136,7 @@ y
 
 
 
-Critical Lab Results  Dec 22, 2026  Page 19 of 20
+Critical Lab Results  <TODAY>  Page 19 of 20
 
 
 
@@ -1196,6 +1196,6 @@ y
 
 
 
-Critical Lab Results  Dec 22, 2026  Page 20 of 20
+Critical Lab Results  <TODAY>  Page 20 of 20
 
 

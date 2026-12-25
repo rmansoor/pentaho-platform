@@ -55,7 +55,7 @@ Ember Games  Mid-Market  Sep 13,  2026  $2,457
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 1 of 44
+Churned Accounts by  <TODAY>  Page 1 of 44
 Reason
 
 
@@ -115,7 +115,7 @@ Iron Collective Co.  SMB  Jun 17,  2026  $968
 Harbor Ventures  SMB  Jun 16,  2025  $444
 2026
 
-Churned Accounts by  Dec 22, 2026  Page 2 of 44
+Churned Accounts by  <TODAY>  Page 2 of 44
 Reason
 
 
@@ -175,7 +175,7 @@ Kite Ventures Pty Ltd  SMB  Mar 11,  2024  $7,344
 2026
 
 
-Churned Accounts by  Dec 22, 2026  Page 3 of 44
+Churned Accounts by  <TODAY>  Page 3 of 44
 Reason
 
 
@@ -235,7 +235,7 @@ Echo Software Co.  SMB  Oct 4, 2025  2024  $3,394
 Zenith Bio  SMB  Sep 23,  2025  $3,256
 2025
 
-Churned Accounts by  Dec 22, 2026  Page 4 of 44
+Churned Accounts by  <TODAY>  Page 4 of 44
 Reason
 
 
@@ -295,7 +295,7 @@ Delta Studio  SMB  May 17,  2024  $868
 2025
 
 
-Churned Accounts by  Dec 22, 2026  Page 5 of 44
+Churned Accounts by  <TODAY>  Page 5 of 44
 Reason
 
 
@@ -355,7 +355,7 @@ Raven Media Ltd.  Mid-Market  Oct 9, 2024  2023  $28,090
 North Design Co.  SMB  Oct 2, 2024  2023  $820
 
 
-Churned Accounts by  Dec 22, 2026  Page 6 of 44
+Churned Accounts by  <TODAY>  Page 6 of 44
 Reason
 
 
@@ -415,7 +415,7 @@ Iron Supply  SMB  Aug 26,  2022  $1,470
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 7 of 44
+Churned Accounts by  <TODAY>  Page 7 of 44
 Reason
 
 
@@ -475,7 +475,7 @@ Zenith Mobility BV  SMB  May 27,  2022  $600
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 8 of 44
+Churned Accounts by  <TODAY>  Page 8 of 44
 Reason
 
 
@@ -535,7 +535,7 @@ Delta Security LLC  SMB  Feb 18,  2022  $9,620
 2026
 
 
-Churned Accounts by  Dec 22, 2026  Page 9 of 44
+Churned Accounts by  <TODAY>  Page 9 of 44
 Reason
 
 
@@ -595,7 +595,7 @@ Nimbus Health Pty Ltd  SMB  Jun 23,  2022  $2,992
 2025
 
 
-Churned Accounts by  Dec 22, 2026  Page 10 of 44
+Churned Accounts by  <TODAY>  Page 10 of 44
 Reason
 
 
@@ -655,7 +655,7 @@ Clear Systems  Mid-Market  Sep 26,  2023  $10,404
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 11 of 44
+Churned Accounts by  <TODAY>  Page 11 of 44
 Reason
 
 
@@ -715,7 +715,7 @@ Falcon Interactive  SMB  Nov 10,  2022  $540
 Ltd.  2022
 
 
-Churned Accounts by  Dec 22, 2026  Page 12 of 44
+Churned Accounts by  <TODAY>  Page 12 of 44
 Reason
 
 
@@ -775,7 +775,7 @@ Glacier Collective BV  Mid-Market  Jun 10,  2023  $25,776
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 13 of 44
+Churned Accounts by  <TODAY>  Page 13 of 44
 Reason
 
 
@@ -835,7 +835,7 @@ Silver Networks  SMB  Aug 14,  2024  $3,804
 2025
 
 
-Churned Accounts by  Dec 22, 2026  Page 14 of 44
+Churned Accounts by  <TODAY>  Page 14 of 44
 Reason
 
 
@@ -895,7 +895,7 @@ Quantum Digital  SMB  Sep 25,  2023  $630
 2024
 
 
-Churned Accounts by  Dec 22, 2026  Page 15 of 44
+Churned Accounts by  <TODAY>  Page 15 of 44
 Reason
 
 
@@ -955,7 +955,7 @@ Bay Group  SMB  Apr 9, 2023  2022  $720
 
 Vantage Clinics Ltd.  Mid-Market  Apr 5, 2023  2021  $50,142
 
-Churned Accounts by  Dec 22, 2026  Page 16 of 44
+Churned Accounts by  <TODAY>  Page 16 of 44
 Reason
 
 
@@ -1015,7 +1015,7 @@ Ember Digital Ltd.  Mid-Market  Sep 28,  2025  $29,172
 2026
 
 
-Churned Accounts by  Dec 22, 2026  Page 17 of 44
+Churned Accounts by  <TODAY>  Page 17 of 44
 Reason
 
 
@@ -1075,7 +1075,7 @@ North Consulting  Mid-Market  Jul 10,  2025  $42,229
 Onyx Games Co.  Mid-Market  Jul 10,  2024  $22,317
 2026
 
-Churned Accounts by  Dec 22, 2026  Page 18 of 44
+Churned Accounts by  <TODAY>  Page 18 of 44
 Reason
 
 
@@ -1135,7 +1135,7 @@ Sierra Networks BV  SMB  Apr 22,  2024  $1,442
 2026
 
 
-Churned Accounts by  Dec 22, 2026  Page 19 of 44
+Churned Accounts by  <TODAY>  Page 19 of 44
 Reason
 
 
@@ -1195,7 +1195,7 @@ Delta Health Inc.  Mid-Market  Jan 25,  2022  $14,839
 Zenith Ventures Pty  SMB  Jan 23,  2024  $1,795
 Ltd  2026
 
-Churned Accounts by  Dec 22, 2026  Page 20 of 44
+Churned Accounts by  <TODAY>  Page 20 of 44
 Reason
 
 
@@ -1255,7 +1255,7 @@ Summit Consulting  Mid-Market  Oct 6, 2025  2023  $62,480
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 21 of 44
+Churned Accounts by  <TODAY>  Page 21 of 44
 Reason
 
 
@@ -1315,7 +1315,7 @@ North Labs BV  Mid-Market  May 2, 2025  2024  $18,034
 Kestrel AI GmbH  SMB  May 1, 2025  2023  $3,550
 
 
-Churned Accounts by  Dec 22, 2026  Page 22 of 44
+Churned Accounts by  <TODAY>  Page 22 of 44
 Reason
 
 
@@ -1375,7 +1375,7 @@ Cedar Data GmbH  SMB  Jan 16,  2024  $168
 2025
 
 
-Churned Accounts by  Dec 22, 2026  Page 23 of 44
+Churned Accounts by  <TODAY>  Page 23 of 44
 Reason
 
 
@@ -1435,7 +1435,7 @@ Orbit Partners  Mid-Market  May 17,  2022  $45,646
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 24 of 44
+Churned Accounts by  <TODAY>  Page 24 of 44
 Reason
 
 
@@ -1495,7 +1495,7 @@ Hollow Energy  SMB  Nov 27,  2023  $340
 2023
 
 
-Churned Accounts by  Dec 22, 2026  Page 25 of 44
+Churned Accounts by  <TODAY>  Page 25 of 44
 Reason
 
 
@@ -1555,7 +1555,7 @@ Juniper Learning  Mid-Market  Mar 21,  2021  $16,340
 Falcon Home BV  SMB  Mar 5, 2023  2020  $9,060
 
 
-Churned Accounts by  Dec 22, 2026  Page 26 of 44
+Churned Accounts by  <TODAY>  Page 26 of 44
 Reason
 
 
@@ -1615,7 +1615,7 @@ Vantage Design LLC  Mid-Market  Nov 18,  2026  $19,874
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 27 of 44
+Churned Accounts by  <TODAY>  Page 27 of 44
 Reason
 
 
@@ -1675,7 +1675,7 @@ Sierra Solutions  SMB  Apr 1, 2026  2024  $3,296
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 28 of 44
+Churned Accounts by  <TODAY>  Page 28 of 44
 Reason
 
 
@@ -1735,7 +1735,7 @@ Delta Capital BV  SMB  Jun 9, 2025  2024  $4,957
 Falcon Group GmbH  Mid-Market  Jun 7, 2025  2023  $14,172
 
 
-Churned Accounts by  Dec 22, 2026  Page 29 of 44
+Churned Accounts by  <TODAY>  Page 29 of 44
 Reason
 
 
@@ -1795,7 +1795,7 @@ Prism Collective GmbH  Mid-Market  Sep 21,  2023  $13,957
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 30 of 44
+Churned Accounts by  <TODAY>  Page 30 of 44
 Reason
 
 
@@ -1855,7 +1855,7 @@ Granite Legal S.A.  Mid-Market  Feb 27,  2022  $17,952
 2023
 
 
-Churned Accounts by  Dec 22, 2026  Page 31 of 44
+Churned Accounts by  <TODAY>  Page 31 of 44
 Reason
 
 
@@ -1915,7 +1915,7 @@ Sierra Legal Ltd.  SMB  Feb 20,  2025  $1,650
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 32 of 44
+Churned Accounts by  <TODAY>  Page 32 of 44
 Reason
 
 
@@ -1975,7 +1975,7 @@ Copper Capital  SMB  Aug 17,  2022  $3,160
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 33 of 44
+Churned Accounts by  <TODAY>  Page 33 of 44
 Reason
 
 
@@ -2035,7 +2035,7 @@ Clear Software LLC  Mid-Market  Oct 21,  2024  $60,802
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 34 of 44
+Churned Accounts by  <TODAY>  Page 34 of 44
 Reason
 
 
@@ -2095,7 +2095,7 @@ Lattice Capital Ltd.  SMB  May 28,  2025  $3,510
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 35 of 44
+Churned Accounts by  <TODAY>  Page 35 of 44
 Reason
 
 
@@ -2155,7 +2155,7 @@ Stone Design Co.  SMB  Feb 8, 2026  2025  $462
 Glacier Collective  SMB  Feb 4, 2026  2023  $3,835
 
 
-Churned Accounts by  Dec 22, 2026  Page 36 of 44
+Churned Accounts by  <TODAY>  Page 36 of 44
 Reason
 
 
@@ -2215,7 +2215,7 @@ Bay Legal Inc.  SMB  Sep 12,  2024  $158
 2025
 
 
-Churned Accounts by  Dec 22, 2026  Page 37 of 44
+Churned Accounts by  <TODAY>  Page 37 of 44
 Reason
 
 
@@ -2275,7 +2275,7 @@ Atlas Foods Ltd.  SMB  Apr 25,  2025  $528
 2025
 
 
-Churned Accounts by  Dec 22, 2026  Page 38 of 44
+Churned Accounts by  <TODAY>  Page 38 of 44
 Reason
 
 
@@ -2335,7 +2335,7 @@ Quantum AI LLC  Mid-Market  Dec 24,  2020  $81,631
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 39 of 44
+Churned Accounts by  <TODAY>  Page 39 of 44
 Reason
 
 
@@ -2395,7 +2395,7 @@ North Digital S.A.  SMB  Jun 16,  2020  $1,320
 
 Blue Security Co.  SMB  Jun 2, 2024  2022  $6,100
 
-Churned Accounts by  Dec 22, 2026  Page 40 of 44
+Churned Accounts by  <TODAY>  Page 40 of 44
 Reason
 
 
@@ -2455,7 +2455,7 @@ Crest Networks  SMB  Jul 11,  2023  $1,020
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 41 of 44
+Churned Accounts by  <TODAY>  Page 41 of 44
 Reason
 
 
@@ -2515,7 +2515,7 @@ Crest Design Co.  SMB  Dec 8, 2022  2020  $7,300
 Glacier Learning S.A.  SMB  Oct 21,  2022  $300
 2022
 
-Churned Accounts by  Dec 22, 2026  Page 42 of 44
+Churned Accounts by  <TODAY>  Page 42 of 44
 Reason
 
 
@@ -2575,7 +2575,7 @@ Vantage Digital GmbH  SMB  Jan 16,  2021  $300
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 43 of 44
+Churned Accounts by  <TODAY>  Page 43 of 44
 Reason
 
 
@@ -2635,7 +2635,7 @@ Grand total  $20,175,451
 
 
 
-Churned Accounts by  Dec 22, 2026  Page 44 of 44
+Churned Accounts by  <TODAY>  Page 44 of 44
 Reason
 
 

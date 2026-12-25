@@ -44,7 +44,7 @@ May 20, 2026  MRN10107996  Encounter for full-term  3.0  Home  0  $36,384
 May 19, 2026  MRN10040660  Unspecified atrial  4.0  Home  0  $39,846
 4:30:00 PM  fibrillation
 
-Inpatient Discharge Register  Dec 22, 2026  Page 1 of 24
+Inpatient Discharge Register  <TODAY>  Page 1 of 24
 
 
 
@@ -92,7 +92,7 @@ Jun 24, 2026  MRN10057380  Unspecified acute  2.0  Home  0  $20,903
 2:15:00 PM  appendicitis
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 2 of 24
+Inpatient Discharge Register  <TODAY>  Page 2 of 24
 
 
 
@@ -140,7 +140,7 @@ Apr 27, 2026  MRN10009576  Cellulitis of right lower  3.0  Home  0  $26,303
 1:30:00 PM  limb
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 3 of 24
+Inpatient Discharge Register  <TODAY>  Page 3 of 24
 
 
 
@@ -188,7 +188,7 @@ Jun 6, 2026  MRN10023712  Heart failure, unspecified  5.0  Home  1  $35,477
 1:00:00 PM
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 4 of 24
+Inpatient Discharge Register  <TODAY>  Page 4 of 24
 
 
 
@@ -236,7 +236,7 @@ facility
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 5 of 24
+Inpatient Discharge Register  <TODAY>  Page 5 of 24
 
 
 
@@ -284,7 +284,7 @@ Jan 19, 2026  MRN10023256  Sepsis, unspecified organism  5.0  Home  0  $45,511
 Jan 18, 2026  MRN10001444  Cerebral infarction,  4.0  Home  0  $29,617
 2:45:00 PM  unspecified
 
-Inpatient Discharge Register  Dec 22, 2026  Page 6 of 24
+Inpatient Discharge Register  <TODAY>  Page 6 of 24
 
 
 
@@ -332,7 +332,7 @@ facility
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 7 of 24
+Inpatient Discharge Register  <TODAY>  Page 7 of 24
 
 
 
@@ -380,7 +380,7 @@ Nov 19, 2026  MRN10087932  Unilateral primary  2.0  Home  0  $20,350
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 8 of 24
+Inpatient Discharge Register  <TODAY>  Page 8 of 24
 
 
 
@@ -428,7 +428,7 @@ Apr 17, 2026  MRN10006536  Pneumonia, unspecified  5.0  Home  0  $39,672
 10:00:00 AM  organism
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 9 of 24
+Inpatient Discharge Register  <TODAY>  Page 9 of 24
 
 
 
@@ -476,7 +476,7 @@ Sep 3, 2026  MRN10096292  Non-ST elevation myocardial  2.0  Home  0  $56,992
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 10 of 24
+Inpatient Discharge Register  <TODAY>  Page 10 of 24
 
 
 
@@ -524,7 +524,7 @@ Apr 25, 2026  MRN10009918  Fracture of unspecified part  3.0  Skilled  0  $57,19
 initial encounter  facility
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 11 of 24
+Inpatient Discharge Register  <TODAY>  Page 11 of 24
 
 
 
@@ -572,7 +572,7 @@ on
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 12 of 24
+Inpatient Discharge Register  <TODAY>  Page 12 of 24
 
 
 
@@ -620,7 +620,7 @@ facility
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 13 of 24
+Inpatient Discharge Register  <TODAY>  Page 13 of 24
 
 
 
@@ -668,7 +668,7 @@ Feb 4, 2026  MRN10040090  Fracture of unspecified part  6.0  Home  0  $87,136
 11:45:00 AM  of neck of right femur,
 initial encounter
 
-Inpatient Discharge Register  Dec 22, 2026  Page 14 of 24
+Inpatient Discharge Register  <TODAY>  Page 14 of 24
 
 
 
@@ -716,7 +716,7 @@ exacerbation
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 15 of 24
+Inpatient Discharge Register  <TODAY>  Page 15 of 24
 
 
 
@@ -764,7 +764,7 @@ Feb 24, 2026  MRN10049742  Fracture of unspecified part  8.0  Skilled  0  $83,07
 initial encounter  facility
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 16 of 24
+Inpatient Discharge Register  <TODAY>  Page 16 of 24
 
 
 
@@ -812,7 +812,7 @@ Jul 26, 2026  MRN10039976  Non-ST elevation myocardial  6.0  Home health  0  $82
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 17 of 24
+Inpatient Discharge Register  <TODAY>  Page 17 of 24
 
 
 
@@ -860,7 +860,7 @@ facility
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 18 of 24
+Inpatient Discharge Register  <TODAY>  Page 18 of 24
 
 
 
@@ -908,7 +908,7 @@ May 18, 2026  MRN10038076  Heart failure, unspecified  3.0  Home health  0  $25,
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 19 of 24
+Inpatient Discharge Register  <TODAY>  Page 19 of 24
 
 
 
@@ -956,7 +956,7 @@ initial encounter
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 20 of 24
+Inpatient Discharge Register  <TODAY>  Page 20 of 24
 
 
 
@@ -1004,7 +1004,7 @@ Feb 3, 2026  MRN10030856  Urinary tract infection, site  5.0  Home  0  $39,600
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 21 of 24
+Inpatient Discharge Register  <TODAY>  Page 21 of 24
 
 
 
@@ -1052,7 +1052,7 @@ Aug 14, 2026  MRN10044688  Atherosclerotic heart disease  2.0  Home  0  $18,124
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 22 of 24
+Inpatient Discharge Register  <TODAY>  Page 22 of 24
 
 
 
@@ -1100,7 +1100,7 @@ May 8, 2026  MRN10069388  Calculus of gallbladder  4.0  Home  0  $60,027
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 23 of 24
+Inpatient Discharge Register  <TODAY>  Page 23 of 24
 
 
 
@@ -1148,6 +1148,6 @@ Grand total  4.4  31  $12,731,560
 
 
 
-Inpatient Discharge Register  Dec 22, 2026  Page 24 of 24
+Inpatient Discharge Register  <TODAY>  Page 24 of 24
 
 

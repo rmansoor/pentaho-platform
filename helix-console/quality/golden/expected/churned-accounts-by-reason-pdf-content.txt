@@ -42,7 +42,7 @@ Ember Ventures LLC  Mid-Market  Jul 8, 2026  2025  $73,165
 Maple Data Co.  SMB  Jul 7, 2026  2025  $480
 
 
-Churned Accounts by Reason  Dec 22, 2026  Page 1 of 24
+Churned Accounts by Reason  <TODAY>  Page 1 of 24
 --- page 2
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -86,7 +86,7 @@ River Mobility Inc.  SMB  Dec 8, 2025  2022  $4,328
 Lark Data Ltd.  SMB  Dec 7, 2025  2025  $240
 Stone Design BV  Mid-Market  Dec 4, 2025  2024  $21,113
 Green Retail S.A.  SMB  Dec 1, 2025  2024  $652
-Churned Accounts by Reason  Dec 22, 2026  Page 2 of 24
+Churned Accounts by Reason  <TODAY>  Page 2 of 24
 --- page 3
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -130,7 +130,7 @@ Green Foods S.A.  SMB  Mar 6, 2025  2023  $2,010
 North AI GmbH  SMB  Mar 1, 2025  2024  $1,216
 Apex Consulting  Mid-Market  Feb 20, 2025  2024  $3,383
 Atlas Capital Co.  SMB  Feb 18, 2025  2024  $228
-Churned Accounts by Reason  Dec 22, 2026  Page 3 of 24
+Churned Accounts by Reason  <TODAY>  Page 3 of 24
 --- page 4
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -174,7 +174,7 @@ Quantum Interactive  Mid-Market  Aug 23, 2023  2021  $35,978
 Glacier Travel Co.  SMB  Aug 13, 2023  2021  $5,280
 Hollow Works Ltd.  SMB  Aug 9, 2023  2023  $780
 Quantum Software BV  SMB  Jul 23, 2023  2023  $40
-Churned Accounts by Reason  Dec 22, 2026  Page 4 of 24
+Churned Accounts by Reason  <TODAY>  Page 4 of 24
 --- page 5
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -219,7 +219,7 @@ Pine Robotics Inc.  SMB  Mar 3, 2026  2022  $11,128
 Delta Security LLC  SMB  Feb 18, 2026  2022  $9,620
 
 
-Churned Accounts by Reason  Dec 22, 2026  Page 5 of 24
+Churned Accounts by Reason  <TODAY>  Page 5 of 24
 --- page 6
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -263,7 +263,7 @@ Nimbus Partners Ltd.  SMB  Dec 3, 2024  2023  $320
 Quantum Analytics  SMB  Nov 7, 2024  2023  $1,600
 Granite Digital  SMB  Oct 11, 2024  2023  $1,170
 Clear Systems  Mid-Market  Sep 26, 2024  2023  $10,404
-Churned Accounts by Reason  Dec 22, 2026  Page 6 of 24
+Churned Accounts by Reason  <TODAY>  Page 6 of 24
 --- page 7
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -308,7 +308,7 @@ Vertex Learning GmbH  SMB  Aug 22, 2026  2025  $276
 Polar Studio  SMB  Aug 15, 2026  2026  $240
 Umbra Collective LLC  Mid-Market  Aug 12, 2026  2023  $165,178
 
-Churned Accounts by Reason  Dec 22, 2026  Page 7 of 24
+Churned Accounts by Reason  <TODAY>  Page 7 of 24
 --- page 8
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -352,7 +352,7 @@ Umbra Games  Mid-Market  Jan 7, 2025  2024  $30,500
 Copper Design BV  SMB  Dec 7, 2024  2024  $540
 Blue Logistics S.A.  SMB  Nov 21, 2024  2023  $170
 Bay Dynamics  Mid-Market  Nov 8, 2024  2024  $22,440
-Churned Accounts by Reason  Dec 22, 2026  Page 8 of 24
+Churned Accounts by Reason  <TODAY>  Page 8 of 24
 --- page 9
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -397,7 +397,7 @@ Echo Cloud LLC  SMB  Nov 16, 2026  2026  $264
 Bay Systems  SMB  Nov 12, 2026  2025  $2,592
 
 
-Churned Accounts by Reason  Dec 22, 2026  Page 9 of 24
+Churned Accounts by Reason  <TODAY>  Page 9 of 24
 --- page 10
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -441,7 +441,7 @@ Kite Learning Inc.  SMB  Jun 26, 2026  2023  $3,280
 Stone Partners Pty Ltd  SMB  Jun 25, 2026  2025  $1,140
 Horizon Digital S.A.  SMB  Jun 24, 2026  2026  $468
 Atlas Mobility Co.  Mid-Market  Jun 15, 2026  2020  $380,661
-Churned Accounts by Reason  Dec 22, 2026  Page 10 of 24
+Churned Accounts by Reason  <TODAY>  Page 10 of 24
 --- page 11
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -485,7 +485,7 @@ Sol Consulting  SMB  Jan 22, 2026  2019  $1,236
 Nova Logistics BV  Mid-Market  Jan 21, 2026  2025  $13,778
 Kite Home BV  Mid-Market  Jan 17, 2026  2025  $6,501
 Harbor Partners LLC  SMB  Jan 5, 2026  2024  $5,550
-Churned Accounts by Reason  Dec 22, 2026  Page 11 of 24
+Churned Accounts by Reason  <TODAY>  Page 11 of 24
 --- page 12
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -529,7 +529,7 @@ Clear Learning Inc.  Mid-Market  May 12, 2025  2023  $107,534
 Iron Partners Ltd.  Mid-Market  May 6, 2025  2021  $108,514
 North Labs BV  Mid-Market  May 2, 2025  2024  $18,034
 Kestrel AI GmbH  SMB  May 1, 2025  2023  $3,550
-Churned Accounts by Reason  Dec 22, 2026  Page 12 of 24
+Churned Accounts by Reason  <TODAY>  Page 12 of 24
 --- page 13
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -573,7 +573,7 @@ Red Retail BV  SMB  Aug 9, 2024  2022  $4,080
 Indigo Collective S.A.  SMB  Jul 11, 2024  2024  $540
 River Apparel Pty Ltd  SMB  Jul 9, 2024  2023  $2,080
 Kestrel Clinics  SMB  Jul 3, 2024  2023  $300
-Churned Accounts by Reason  Dec 22, 2026  Page 13 of 24
+Churned Accounts by Reason  <TODAY>  Page 13 of 24
 --- page 14
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -617,7 +617,7 @@ Blue Clinics  SMB  Jul 26, 2023  2022  $4,080
 Onyx Design GmbH  SMB  Jul 15, 2023  2023  $480
 Vantage Interactive  SMB  Jul 3, 2023  2023  $1,800
 Blue Learning  Mid-Market  Jun 26, 2023  2019  $206,495
-Churned Accounts by Reason  Dec 22, 2026  Page 14 of 24
+Churned Accounts by Reason  <TODAY>  Page 14 of 24
 --- page 15
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -662,7 +662,7 @@ Delta Interactive Pty Ltd  SMB  Oct 5, 2026  2026  $594
 Pine Logistics Pty Ltd  SMB  Sep 9, 2026  2025  $504
 
 
-Churned Accounts by Reason  Dec 22, 2026  Page 15 of 24
+Churned Accounts by Reason  <TODAY>  Page 15 of 24
 --- page 16
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -706,7 +706,7 @@ Mesa Games S.A.  SMB  May 19, 2025  2024  $636
 Prism Software BV  SMB  May 15, 2025  2023  $1,110
 Lark Games BV  Mid-Market  Apr 19, 2025  2024  $13,759
 Blue Bio BV  SMB  Apr 17, 2025  2022  $2,984
-Churned Accounts by Reason  Dec 22, 2026  Page 16 of 24
+Churned Accounts by Reason  <TODAY>  Page 16 of 24
 --- page 17
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -750,7 +750,7 @@ Red Robotics S.A.  SMB  Nov 5, 2022  2022  $90
 Green Solutions Ltd.  SMB  Oct 24, 2022  2021  $1,670
 Sol Studio GmbH  SMB  Jul 11, 2022  2021  $760
 Green Partners GmbH  SMB  Mar 16, 2022  2019  $15,120
-Churned Accounts by Reason  Dec 22, 2026  Page 17 of 24
+Churned Accounts by Reason  <TODAY>  Page 17 of 24
 --- page 18
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -795,7 +795,7 @@ Mesa Supply  SMB  May 27, 2024  2022  $3,850
 Sol AI BV  Mid-Market  Apr 5, 2024  2023  $48,960
 
 
-Churned Accounts by Reason  Dec 22, 2026  Page 18 of 24
+Churned Accounts by Reason  <TODAY>  Page 18 of 24
 --- page 19
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -840,7 +840,7 @@ Copper Partners  SMB  Jun 17, 2026  2025  $3,590
 Vantage Foods Ltd.  Mid-Market  Jun 12, 2026  2026  $9,988
 
 
-Churned Accounts by Reason  Dec 22, 2026  Page 19 of 24
+Churned Accounts by Reason  <TODAY>  Page 19 of 24
 --- page 20
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -884,7 +884,7 @@ Quill Robotics S.A.  Mid-Market  Oct 6, 2025  2021  $41,079
 Maple Design  Mid-Market  Oct 3, 2025  2023  $54,270
 Ember Learning Pty Ltd  SMB  Sep 19, 2025  2025  $168
 Pine Works Pty Ltd  Mid-Market  Sep 19, 2025  2023  $89,849
-Churned Accounts by Reason  Dec 22, 2026  Page 20 of 24
+Churned Accounts by Reason  <TODAY>  Page 20 of 24
 --- page 21
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -928,7 +928,7 @@ Pioneer Networks LLC  Mid-Market  Feb 8, 2025  2025  $4,180
 Lark Supply LLC  SMB  Feb 7, 2025  2025  $780
 Copper Digital BV  SMB  Feb 3, 2025  2020  $17,340
 Apex Cloud  SMB  Jan 25, 2025  2024  $810
-Churned Accounts by Reason  Dec 22, 2026  Page 21 of 24
+Churned Accounts by Reason  <TODAY>  Page 21 of 24
 --- page 22
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -972,7 +972,7 @@ Umbra Learning Co.  SMB  Feb 14, 2024  2021  $2,830
 Tidal Consulting Inc.  SMB  Feb 5, 2024  2023  $1,200
 Kestrel Supply Pty Ltd  SMB  Jan 24, 2024  2023  $660
 Summit Supply S.A.  Mid-Market  Jan 18, 2024  2023  $10,540
-Churned Accounts by Reason  Dec 22, 2026  Page 22 of 24
+Churned Accounts by Reason  <TODAY>  Page 22 of 24
 --- page 23
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -1016,7 +1016,7 @@ Cedar Apparel GmbH  SMB  Sep 17, 2022  2022  $140
 Red Digital  Mid-Market  Sep 15, 2022  2021  $44,100
 Sierra Energy LLC  SMB  Aug 25, 2022  2020  $11,700
 Sierra Labs Pty Ltd  Mid-Market  Aug 7, 2022  2019  $38,352
-Churned Accounts by Reason  Dec 22, 2026  Page 23 of 24
+Churned Accounts by Reason  <TODAY>  Page 23 of 24
 --- page 24
 Account  Segment  Churned  Cohort  Lifetime
 Revenue
@@ -1040,4 +1040,4 @@ Grand total  $20,175,451
 
 
 
-Churned Accounts by Reason  Dec 22, 2026  Page 24 of 24
+Churned Accounts by Reason  <TODAY>  Page 24 of 24
