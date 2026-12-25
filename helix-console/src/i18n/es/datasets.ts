@@ -864,6 +864,8 @@ export const datasets: Catalog['datasets'] = {
     breaksTitle: '{count, plural, one {Publicar esto rompe # informe} other {Publicar esto rompe # informes}}',
     breaksDescription: 'Usan campos o medidas que este cambio quita. Publique de todos modos, o vuelva atrás y consérvelos.',
     publishAnyway: 'Publicar de todos modos',
+    uncheckedTitle: 'No se pudo comprobar qué informes se rompen',
+    uncheckedDescription: 'La comprobación falló, así que no se sabe qué informes rompe este cambio. Publique de todos modos o vuelva atrás e inténtelo más tarde.',
   },
   assistant: {
     title: 'Asistente de modelado',

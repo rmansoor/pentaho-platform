@@ -864,6 +864,8 @@ export const datasets: Catalog['datasets'] = {
     breaksTitle: '{count, plural, one {Cette publication casse # rapport} other {Cette publication casse # rapports}}',
     breaksDescription: 'Ils utilisent des champs ou mesures que ce changement retire. Publiez quand même, ou revenez en arrière pour les garder.',
     publishAnyway: 'Publier quand même',
+    uncheckedTitle: 'Impossible de vérifier les rapports concernés',
+    uncheckedDescription: 'La vérification a échoué : on ne sait pas quels rapports ce changement casse. Publiez quand même, ou revenez en arrière et réessayez plus tard.',
   },
   assistant: {
     title: 'Assistant de modélisation',

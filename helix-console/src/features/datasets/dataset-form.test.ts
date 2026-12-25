@@ -108,6 +108,18 @@ describe('dataset form', () => {
     });
   });
 
+  it('keeps what the server recorded about a loaded file while it is the same file (CWBA-1003)', () => {
+    // the impact check and publishing read the staged columns; a draft without them answered 422 and skipped the check
+    const stagedColumns = [{ name: 'REGION', column: 'REGION', type: 'STRING' }];
+    const appended = [{ path: 'a-2.csv', originalName: 'a (2).csv' }];
+    const base = { name: 'A', source: { type: 'FILE', connection: 'Hibernate', file: { path: 'a.csv', stagingTable: 'DS_A_1', stagedColumns, appended } } } as unknown as Definition;
+    const file = definitionFrom(formFrom(base), base).source?.file as Record<string, unknown>;
+    expect(file.stagedColumns).toEqual(stagedColumns);
+    expect(file.appended).toEqual(appended);
+    const other = definitionFrom({ ...formFrom(base), filePath: 'b.csv' }, base).source?.file as Record<string, unknown>;
+    expect([other.stagedColumns, other.appended]).toEqual([undefined, undefined]);
+  });
+
   it('reads an existing definition back into the form', () => {
     expect(formFrom({ name: 'Q', source: { type: 'TABLES', connection: 'c', tables: ['a', 'b'] } })).toMatchObject({
       sourceType: 'TABLES',
