@@ -82,6 +82,52 @@ public class WantedStartupTest {
     assertEquals( "keep", reportSteps().get( 0 ).get( "kind" ) );
   }
 
+  /** CWBA-568: catalog: <mirror> in plugins.yaml; the package comes from the mirror, checked like any other. */
+  @Test
+  public void aPluginsYamlNamingACatalogMirrorInstallsFromIt() throws Exception {
+    java.security.KeyPair catalogKey = TestHpk.newKey();
+    Files.writeString( folders.root().resolve( "catalog-keys.json" ), TestHpk.trustedKeysJson( "catalog", catalogKey ) );
+    Path folder = tmp.newFolder( "mirror" ).toPath();
+    Files.createDirectories( folder.resolve( "packages" ) );
+    Path built = TestHpk.server( "sales", "1.0.0" ).signedBy( key ).write( tmp.newFolder().toPath() );
+    byte[] bytes = Files.readAllBytes( built );
+    Files.write( folder.resolve( "packages/sales-1.0.0.hpk" ), bytes );
+    String sha = java.util.HexFormat.of().formatHex( java.security.MessageDigest.getInstance( "SHA-256" ).digest( bytes ) );
+    byte[] catalog = ( "{\"catalogVersion\":1,\"plugins\":[{\"id\":\"sales\",\"name\":\"Sales\",\"kind\":\"server\","
+      + "\"license\":\"none\",\"versions\":[{\"version\":\"1.0.0\",\"channel\":\"stable\",\"file\":\"sales-1.0.0.hpk\","
+      + "\"sha256\":\"" + sha + "\",\"size\":" + bytes.length + ",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"},"
+      + "\"withdrawn\":false}]}]}" ).getBytes( java.nio.charset.StandardCharsets.UTF_8 );
+    java.security.Signature sig = java.security.Signature.getInstance( "SHA256withECDSA" );
+    sig.initSign( catalogKey.getPrivate() );
+    sig.update( catalog );
+    Files.write( folder.resolve( "catalog.json" ), catalog );
+    Files.write( folder.resolve( "catalog.json.sig" ), java.util.Base64.getEncoder().encode( sig.sign() ) );
+    com.sun.net.httpserver.HttpServer web = com.sun.net.httpserver.HttpServer.create(
+      new java.net.InetSocketAddress( "127.0.0.1", 0 ), 0 );
+    String mirror = "http://127.0.0.1:" + web.getAddress().getPort() + "/m";
+    web.createContext( "/m/", x -> {
+      Path f = folder.resolve( x.getRequestURI().getPath().substring( 3 ) ).normalize();
+      byte[] b = f.startsWith( folder ) && Files.isRegularFile( f ) ? Files.readAllBytes( f ) : null;
+      x.sendResponseHeaders( b == null ? 404 : 200, b == null ? -1 : b.length );
+      if ( b != null ) x.getResponseBody().write( b );
+      x.close();
+    } );
+    web.start();
+    try {
+      Files.writeString( system.resolve( WantedStartup.FILE ), "catalog: " + mirror + "\nplugins:\n  sales: 1.0.x\n" );
+      assertEquals( 1, PluginStartup.apply( system, CLOCK ).size() );
+      assertEquals( "1.0.0", installedVersion( system, "sales" ) );
+      assertEquals( "install", reportSteps().get( 0 ).get( "kind" ) );
+    } finally {
+      web.stop( 0 );
+    }
+    // the mirror is gone: the server still starts, and the problem says why
+    Files.writeString( system.resolve( WantedStartup.FILE ), "catalog: " + mirror + "\nplugins:\n  sales: 2.0.x\n" );
+    PluginStartup.apply( system, CLOCK );
+    assertEquals( "problem", reportSteps().get( 0 ).get( "kind" ) );
+    assertTrue( String.valueOf( reportSteps().get( 0 ).get( "message" ) ).contains( "can't be read" ) );
+  }
+
   @Test
   public void aWantedPdiPluginGoesIntoTheServersKettlePluginsAndThenStaysInPlace() throws Exception {
     // CWBA-589

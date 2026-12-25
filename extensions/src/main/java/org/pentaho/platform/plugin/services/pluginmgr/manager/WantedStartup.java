@@ -8,6 +8,7 @@ import org.pentaho.helix.plugins.manifest.Manifest;
 import org.pentaho.helix.plugins.stage.Layout;
 import org.pentaho.helix.plugins.stage.Stager;
 import org.pentaho.helix.plugins.wanted.WantedPlan;
+import org.pentaho.helix.plugins.wanted.WantedSources;
 import org.pentaho.helix.plugins.wanted.WantedState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -111,11 +112,18 @@ public final class WantedStartup {
     }
     // what each waiting change does: one that already does what the file wants applies at this start (CWBA-712)
     List<org.pentaho.helix.plugins.stage.Stager.Change> pending = PluginParts.pending( system, clock );
-    List<WantedPlan.Available> available = wanted.packages().isPresent()
-      ? WantedPlan.scan( wanted.packages().get() ) : List.of();
-    WantedPlan plan = WantedPlan.compute( wanted, installed, builtIn, pending,
-      SignInSafety.KNOWN_SIGN_IN_PLUGINS::contains, available );
+    // packages from the packages folder and, with catalog: <mirror>, from the catalog mirror (CWBA-568)
+    try ( WantedSources sources = WantedSources.open( wanted, Layout.server( system ) ) ) {
+      sources.warnings().forEach( w -> log.warn( "Plugin Manager: plugins.yaml: {}", w ) );
+      WantedPlan plan = sources.fetch( WantedPlan.compute( wanted, installed, builtIn, pending,
+        SignInSafety.KNOWN_SIGN_IN_PLUGINS::contains, sources.available() ) );
+      return apply( folders, plan, sources, clock );
+    }
+  }
 
+  private static List<Map<String, Object>> apply( PluginManagerFolders folders, WantedPlan plan, WantedSources sources,
+                                                  Clock clock ) throws IOException {
+    Path system = folders.system();
     PluginManagerConfig config = null;
     List<Map<String, Object>> out = new ArrayList<>();
     for ( WantedPlan.Step step : plan.steps() ) {
@@ -132,7 +140,7 @@ public final class WantedStartup {
             PluginStager.Action action = step.kind() == WantedPlan.Kind.INSTALL ? PluginStager.Action.INSTALL
               : PluginStager.Action.UPGRADE;
             PluginStager.Staged s = new PluginStager( folders, config.trusted(), config.allowUnsigned(), clock ).stage( step.pkg(), step.pkg().getFileName().toString(), action, USER,
-              "plugins.yaml:" + step.pkg() );
+              "plugins.yaml:" + sources.source( step.pkg() ) );
             PluginAudit.line( "wanted-stage-" + action.json(), s.id(), s.version(), USER, "sha256=" + s.sha256()
               + ( s.signedBy() == null ? " unsigned" : " signedBy=" + s.signedBy() ) );
             log.info( "Plugin Manager: plugins.yaml: {} {} {} staged; it applies now", action.json(), s.id(),

@@ -298,6 +298,25 @@ license key. Without it, the page says so and nothing is offered.
 command line does the same from the same files: `helix-plugins --server <system> link | available | install <id>`
 (helix-plugin-core `docs/command-line.md`).
 
+### An internal mirror of the catalog
+
+Use a mirror (CWBA-568) when the servers can't reach the portal but can reach an internal web server.
+
+1. On one machine that can reach the portal, link a Helix installation, then run
+   `helix-plugins --server <system> mirror --out <folder>`. It writes the portal's catalog unchanged, its signature,
+   and every version that isn't withdrawn. Run it again on a schedule: it downloads only what is new, and versions
+   withdrawn since the last copy stay installable from the mirror until then.
+2. Serve the folder over https from the internal web server.
+3. On each server, set `catalog-mirror=https://…` in `plugin-manager.properties`. **Plugins from the portal** says
+   "This server reads the plugin catalog from the mirror …" and lists the catalog with no link. For servers started
+   from `plugins.yaml`, put `catalog: https://…` in the file instead: wanted versions then come from the mirror as
+   well as from `packages:`.
+
+The mirror is trusted no more than the network. The catalog must be signed with a key in `catalog-keys.json`, as from
+the portal. Every package must have the catalog's SHA-256 and passes the usual checks. A changed package is refused
+(`BAD_CHECKSUM`), and so is a changed catalog. No token is sent to the mirror. A mirror address must be https, or http
+to this computer only.
+
 ## What happens when the server starts
 
 At every start, before any plugin loads, the Plugin Manager:
@@ -514,6 +533,7 @@ The Plugin Manager keeps its files in `pentaho-solutions/system/.plugin-manager/
 | Setting | Default | What it does |
 |---|---|---|
 | `allow-unsigned` | `false` | `true` accepts packages without a signature. For test servers only. It never lets a package with a bad signature through. No page or API can turn it on. |
+| `catalog-mirror` | none | The address of an internal mirror of the portal's plugin catalog (CWBA-568), such as `https://intranet.example/helix-mirror`. **Plugins from the portal** and `helix-plugins available` then read it instead of the portal, with no link. See [An internal mirror](#an-internal-mirror-of-the-catalog). |
 | `auto-rollback` | `false` | `true` rolls back, at the following start, an upgrade whose plugin didn't load. |
 | `live-connectors` | `true` | `false` makes a new connector plugin wait for the next start like any other install. |
 

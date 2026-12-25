@@ -218,6 +218,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       badPortal: "L'adresse du portail est https://… (http seulement vers cet ordinateur)",
       enterToken: "Collez le jeton de lien serveur",
       linkedTo: "Lié à {portal} par {who} le {date}.",
+      mirror: "Ce serveur lit le catalogue des plugins depuis le miroir {mirror} (catalog-mirror dans plugin-manager.properties). Les paquets sont vérifiés comme depuis le portail.",
       unlink: "Délier",
       unlinked: "Délié du portail. Révoquez aussi le jeton dans le portail.",
       noCatalogKeys: "Ce serveur ne fait confiance à aucune clé de catalogue (catalog-keys.json) : aucun catalogue n'est accepté.",

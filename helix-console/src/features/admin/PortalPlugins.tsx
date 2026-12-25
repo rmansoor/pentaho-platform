@@ -30,9 +30,9 @@ export function usePortalOffers(actions: PluginActions, beta: boolean, enabled =
  * when the server isn't linked, the catalog can't be read, or nothing is withdrawn.
  */
 export function WithdrawnWarnings({ actions, nameOf, onOpenCatalog }: { actions: PluginActions; nameOf: (id: string) => string; onOpenCatalog?: () => void }) {
-  // the catalog is read only for a linked server, so an unlinked one asks the portal nothing
+  // the catalog is read only for a linked server or one with a catalog mirror, so another asks nothing
   const link = useQuery({ queryKey: portalKeys.link, queryFn: () => actions.portalLink(), staleTime: 60_000 });
-  const offers = usePortalOffers(actions, false, link.data?.linked === true);
+  const offers = usePortalOffers(actions, false, link.data?.linked === true || !!link.data?.mirror);
   const withdrawn = offers.data?.withdrawn ?? [];
   if (withdrawn.length === 0) return null;
   return (
@@ -65,7 +65,9 @@ export function PortalPlugins() {
   const link = useQuery({ queryKey: portalKeys.link, queryFn: () => actions.portalLink() });
   const [beta, setBeta] = useState(false);
   const linked = link.data?.linked === true;
-  const offers = usePortalOffers(actions, beta, linked);
+  // CWBA-568: a catalog mirror (set in plugin-manager.properties) is read instead of the portal, with no link
+  const mirror = link.data?.mirror ?? null;
+  const offers = usePortalOffers(actions, beta, linked || !!mirror);
   const [signIn, setSignIn] = useState<PortalOffer | null>(null);
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: portalKeys.link });
@@ -114,12 +116,13 @@ export function PortalPlugins() {
         ) : (
           <LinkForm actions={actions} onLinked={refresh} />
         )}
+        {mirror && <p className="m-0 text-[13.5px]">{t('admin.plugins.portal.mirror', { mirror })}</p>}
         {link.data && link.data.catalogKeys === 0 && (
           <p role="alert" className="m-0 text-[13px] text-danger-fg">{t('admin.plugins.portal.noCatalogKeys')}</p>
         )}
       </Card>
 
-      {linked && (
+      {(linked || mirror) && (
         <Card className="flex flex-col gap-4 p-[18px]">
           <div className="flex items-center gap-3">
             <h2 className="m-0 text-[15px] font-bold">{t('admin.plugins.portal.catalogTitle')}</h2>

@@ -217,6 +217,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       badPortal: "Die Portaladresse beginnt mit https://… (http nur zu diesem Computer)",
       enterToken: "Fügen Sie das Server-Verbindungstoken ein",
       linkedTo: "Verbunden mit {portal} von {who} am {date}.",
+      mirror: "Dieser Server liest den Plugin-Katalog vom Spiegel {mirror} (catalog-mirror in plugin-manager.properties). Pakete werden wie vom Portal geprüft.",
       unlink: "Trennen",
       unlinked: "Vom Portal getrennt. Widerrufen Sie das Token auch im Portal.",
       noCatalogKeys: "Dieser Server vertraut keinem Katalogschlüssel (catalog-keys.json), daher wird kein Katalog angenommen.",

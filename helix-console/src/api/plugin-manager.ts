@@ -183,6 +183,8 @@ export interface PortalLink {
   linkedBy: string | null;
   /** How many catalog keys the server trusts; with none, no catalog is accepted. */
   catalogKeys: number;
+  /** The internal mirror the catalog comes from instead of the portal (CWBA-568), or null. */
+  mirror: string | null;
 }
 
 export interface PortalOffer {
@@ -276,6 +278,7 @@ const portalLinkSchema = z.object({
   linkedAt: z.string().nullish(),
   linkedBy: z.string().nullish(),
   catalogKeys: z.number().nullish(),
+  mirror: z.string().nullish(),
 });
 const toPortalLink = (r: z.infer<typeof portalLinkSchema>): PortalLink => ({
   linked: r.linked,
@@ -283,6 +286,7 @@ const toPortalLink = (r: z.infer<typeof portalLinkSchema>): PortalLink => ({
   linkedAt: r.linkedAt ?? null,
   linkedBy: r.linkedBy ?? null,
   catalogKeys: r.catalogKeys ?? 0,
+  mirror: r.mirror ?? null,
 });
 
 const portalOfferSchema = z.object({

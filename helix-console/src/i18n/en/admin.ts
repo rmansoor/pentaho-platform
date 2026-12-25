@@ -215,6 +215,7 @@ export const admin = {
       badPortal: "The portal address is https://… (http only to this computer)",
       enterToken: "Paste the server link token",
       linkedTo: "Linked to {portal} by {who} on {date}.",
+      mirror: "This server reads the plugin catalog from the mirror {mirror} (catalog-mirror in plugin-manager.properties). Packages are checked as from the portal.",
       unlink: "Unlink",
       unlinked: "Unlinked from the portal. Revoke the token in the portal too.",
       noCatalogKeys: "This server trusts no catalog key (catalog-keys.json), so no catalog is accepted.",

@@ -81,6 +81,16 @@ describe('Plugins from the portal', () => {
     expect(await screen.findByRole('heading', { name: "In the portal's catalog" })).toBeInTheDocument();
   });
 
+  it('a server with a catalog mirror lists the catalog without a link, and can still be linked', async () => {
+    const mirror = 'https://intranet.example.test/helix-mirror';
+    const link = { linked: false, portal: null, linkedAt: null, linkedBy: null, catalogKeys: 1, mirror };
+    const { admin } = await open(createFixtureAdminSource({ portal: { ...SAMPLE_PORTAL, link } }));
+    expect(await screen.findByText(`This server reads the plugin catalog from the mirror ${mirror} (catalog-mirror in plugin-manager.properties). Packages are checked as from the portal.`)).toBeInTheDocument();
+    expect(screen.getByText("This server isn't linked to the portal.")).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Not installed yet' })).toHaveTextContent('CDC Input');
+    expect(admin.pluginActions.calls).toContain('portal-offers');
+  });
+
   it('unlinks', async () => {
     const { user, admin } = await open(createFixtureAdminSource({ portal: SAMPLE_PORTAL }));
     await user.click(await screen.findByRole('button', { name: 'Unlink' }));
@@ -92,7 +102,7 @@ describe('Plugins from the portal', () => {
 describe('httpPluginActions portal', () => {
   it('posts the link, reads the offers and installs from the portal', async () => {
     const send = vi.spyOn(http, 'send').mockResolvedValueOnce(
-      new Response(JSON.stringify({ linked: true, portal: 'https://p.test', linkedAt: null, linkedBy: 'admin', catalogKeys: 1 }), { status: 200 }),
+      new Response(JSON.stringify({ linked: true, portal: 'https://p.test', linkedAt: null, linkedBy: 'admin', catalogKeys: 1, mirror: null }), { status: 200 }),
     );
     const linked = await httpPluginActions.linkPortal('https://p.test', 'pdil_x');
     expect(linked.linked).toBe(true);
