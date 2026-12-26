@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Lock, LogIn, Plus, Search, Shield, Trash2, User, Users } from 'lucide-react';
 import { Button, Card, Checkbox, cn, Dialog, toast } from '@helix/ui';
@@ -38,6 +38,9 @@ import { askToLeaveAdminPanel } from '../../compat/plugin-state';
 import { MaintenancePage } from './MaintenancePage';
 import { SsoTab } from './SsoTab';
 import { t } from '../../i18n';
+
+// CWBA-1020: the audit trail's page is loaded only when it is opened
+const AuditPage = lazy(() => import('./AuditPage'));
 
 /**
  * Administration (CWBA-786): grouped pages, one job each: People & access, Data & pipelines, Server and Plugins, with
@@ -132,6 +135,16 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
             <PermissionsTab />
           ) : page === 'tokens' ? (
             <TokensPage />
+          ) : page === 'audit' ? (
+            <Suspense
+              fallback={
+                <p role="status" className="m-0 text-fg-muted">
+                  {t('common.loading')}
+                </p>
+              }
+            >
+              <AuditPage />
+            </Suspense>
           ) : page === 'pdi' ? (
             <div className="flex flex-col gap-5">
               <ClusterWarnings />
