@@ -1,5 +1,6 @@
 import { ApiError } from '../http';
-import { parseJobsResponse, type SchedulerSource, type SchedulerStatus, type CloudOutputTarget } from '../scheduler';
+import { type SchedulerSource, type SchedulerStatus, type CloudOutputTarget } from '../scheduler';
+import { parseJobsResponse } from '../scheduler-http';
 import { parseClusterHealth, parseFailedOnce, parseJobHistory } from '../scheduler-cluster';
 
 /*

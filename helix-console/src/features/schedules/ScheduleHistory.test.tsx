@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource, SAMPLE_JOBS, type FixtureJob } from '../../api/mock/scheduler-fixture';
-import { parseJobsResponse } from '../../api/scheduler';
+import { parseJobsResponse } from '../../api/scheduler-http';
 import { parseJobEvents } from '../../api/scheduler-cluster';
 import { applyLanguage } from '../../i18n';
 import { historyRows, lastSkipOf } from './schedule-events';
