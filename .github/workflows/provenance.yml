@@ -1,0 +1,42 @@
+# Copyright (c) 2026 CrossWalk Data. All rights reserved.
+# helix-10.1 is upstream 10.1 plus our own changes, with nothing from upstream after its switch to the
+# Business Source License. This job fails a pull request, or a push to helix-10.1, that brings any in.
+name: provenance
+
+on:
+  pull_request:
+    branches: [ helix-10.1 ]
+  push:
+    branches: [ helix-10.1 ]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # upstream 10.1 and the last upstream commit before the licence switch: open history, pinned
+      T10: 4161c8117ff3a01b5a64be66f9869bed36f1a0f0
+      PRE: 03376fa78c80bf21ceba04710a56de13842bd0db
+      # the upstream commits that switched to the Business Source License
+      BSL: 8e738b98667e8a14095ed171a48a93508ecc8b18,98288a2053b1b1e18657ca711fbf45fa0e9142c0,082b3c01baf3adb261406483eeb853f5a0a2c0de
+      # helix-rebrand was imported from upstream at this commit, after the switch
+      POST: 40ec4ed0a319c191f8f44afc5fa1c0c35fa66801
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch upstream and helix-rebrand
+        run: |
+          git remote add upstream https://github.com/pentaho/pentaho-platform.git
+          git fetch --no-tags --quiet upstream '+refs/heads/*:refs/remotes/upstream/*'
+          git fetch --no-tags --quiet origin '+refs/heads/helix-rebrand:refs/remotes/origin/helix-rebrand'
+      - name: Test the scanner
+        run: python3 .github/provenance/test_scan.py
+      - name: Scan
+        run: >
+          python3 .github/provenance/scan.py --branch HEAD
+          --t10 "$T10" --pre "$PRE" --bsl "$BSL" --upstream-refs 'refs/remotes/upstream/*'
+          --rebrand refs/remotes/origin/helix-rebrand --post "$POST"
