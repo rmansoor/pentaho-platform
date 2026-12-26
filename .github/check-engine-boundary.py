@@ -9,12 +9,23 @@ Fails when core code takes a new dependency on an engine. Today's dependencies a
   - a core module's pom gains an engine dependency (compile, runtime or provided scope) that isn't listed;
   - a listed entry no longer depends on the engine: remove it from the list (or rerun with --write).
 
-Engines, by package:  pipelines  org.pentaho.di.*
+Engines, by package:  pipelines  org.pentaho.di.*, except the Kettle base layer (below)
                       reporting  org.pentaho.reporting.engine.*
                       analysis   mondrian.*, org.olap4j.*
-and by artifact:      pipelines  pentaho-kettle:*, *:pdi-*
+and by artifact:      pipelines  pentaho-kettle:*, *:pdi-*, *:kettle-*, except the base layer's artifacts
                       reporting  org.pentaho.reporting.engine:*
                       analysis   *:mondrian*, *:olap4j*
+
+The Kettle base layer stays in core (decision of 26 Dec on the plan "core starts without each engine", Confluence
+6226766, question 1): kettle-core, kettle-dbdialog, metastore and pentaho-encryption-support. Their org.pentaho.di
+classes are listed, class by class, in .github/engine-boundary-kettle-base.txt; an import of one of them is not a use
+of the Pipelines engine. Every other org.pentaho.di class is the engine layer (kettle-engine, kettle-ui-swt) and is a
+use. A wildcard import counts as base only when its package holds base classes and no engine class. Regenerate the
+list after a Kettle upgrade:
+
+  check-engine-boundary.py --self-test checks the import rules on a few known names.
+  check-engine-boundary.py --write-kettle-base <kettle-core.jar> <kettle-dbdialog.jar> <metastore.jar>
+                           <pentaho-encryption-support.jar> -- <kettle-engine.jar> <kettle-ui-swt.jar>
 
 Core modules are every module of this repository with Java sources; the assemblies (which package the engines today,
 rule 2) are reported by the server build, not here. Test sources and test-scoped dependencies are not checked.
@@ -32,23 +43,61 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOWED = ROOT / '.github' / 'engine-boundary-allowed.txt'
+KETTLE_BASE = ROOT / '.github' / 'engine-boundary-kettle-base.txt'
+# the Kettle base layer's artifacts: they stay in core (see the module doc)
+KETTLE_BASE_ARTIFACTS = {'kettle-core', 'kettle-dbdialog', 'metastore', 'pentaho-encryption-support'}
 SKIP_MODULES = {'assemblies', 'helix-console', 'docs', '.github'}
 
-IMPORT = re.compile(r'^\s*import\s+(?:static\s+)?([\w.]+)', re.M)
+IMPORT = re.compile(r'^\s*import\s+(?:static\s+)?([\w.]+(?:\.\*)?)', re.M)
 PACKAGES = [('org.pentaho.di.', 'pipelines'), ('org.pentaho.reporting.engine.', 'reporting'),
             ('mondrian.', 'analysis'), ('org.olap4j.', 'analysis')]
 ENGINES = ('reporting', 'pipelines', 'analysis')
 POM = '{http://maven.apache.org/POM/4.0.0}'
 
 
+def read_kettle_base():
+    """(set of base classes, set of packages that hold base classes and no engine class)"""
+    classes, packages, section = set(), set(), None
+    if not KETTLE_BASE.exists():
+        return classes, packages
+    for line in KETTLE_BASE.read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if line.startswith('# packages'):
+            section = 'packages'
+        elif line.startswith('# classes'):
+            section = 'classes'
+        elif line and not line.startswith('#'):
+            (packages if section == 'packages' else classes).add(line)
+    return classes, packages
+
+
+BASE_CLASSES, BASE_ONLY_PACKAGES = read_kettle_base()
+
+
+def is_kettle_base(name):
+    """Whether an imported name (a class, a nested class or member of one, or a package wildcard) is the base layer."""
+    if name.endswith('.*'):
+        package = name[:-2]
+        return package in BASE_ONLY_PACKAGES or any(package == c for c in BASE_CLASSES)
+    parts = name.split('.')
+    for end in range(len(parts), 3, -1):  # the longest prefix that is a listed class: Foo, Foo.Bar, Foo.MEMBER
+        if '.'.join(parts[:end]) in BASE_CLASSES:
+            return True
+    return False
+
+
 def engine_of_import(name):
     for prefix, engine in PACKAGES:
         if name.startswith(prefix):
+            if engine == 'pipelines' and is_kettle_base(name):
+                return None
             return engine
     return None
 
 
 def engine_of_artifact(group, artifact):
+    if artifact in KETTLE_BASE_ARTIFACTS:
+        return None
     if group == 'pentaho-kettle' or artifact.startswith('pdi-') or artifact.startswith('kettle-'):
         return 'pipelines'
     if group == 'org.pentaho.reporting.engine':
@@ -150,7 +199,68 @@ def summary(sources, poms):
     return '\n'.join(out) + '\n'
 
 
+def write_kettle_base(base_jars, engine_jars):
+    import zipfile
+
+    def classes(jars):
+        out = set()
+        for jar in jars:
+            for n in zipfile.ZipFile(jar).namelist():
+                if n.endswith('.class') and '$' not in n and not n.endswith(('package-info.class', 'module-info.class')):
+                    out.add(n[:-6].replace('/', '.'))
+        return {c for c in out if c.startswith('org.pentaho.di.')}
+
+    base, engine = classes(base_jars), classes(engine_jars)
+    engine_packages = {c.rsplit('.', 1)[0] for c in engine}
+    only = sorted({c.rsplit('.', 1)[0] for c in base} - engine_packages)
+    lines = ['# The Kettle base layer (engine plugins, rule 7; decision 26 Dec on Confluence 6226766, question 1): these',
+             '# org.pentaho.di classes stay in core, so importing them is not a use of the Pipelines engine. Generated by',
+             '# .github/check-engine-boundary.py --write-kettle-base from ' + ', '.join(Path(j).name for j in base_jars),
+             '# (engine layer: ' + ', '.join(Path(j).name for j in engine_jars) + ').', '',
+             '# packages that hold base classes and no engine class (a wildcard import of one of them is base)']
+    lines += only + ['', '# classes'] + sorted(base)
+    KETTLE_BASE.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    return len(base), len(only)
+
+
+def self_test():
+    """Checks of the import rules (run with --self-test)."""
+    cases = [
+        ('org.pentaho.di.core.database.DatabaseMeta', None),         # base class
+        ('org.pentaho.di.core.encryption.Encr', None),                # base class
+        ('org.pentaho.di.core.Const.KETTLE_PROPERTIES', None),        # a member of a base class (static import)
+        ('org.pentaho.di.core.database.*', None),                     # a base-only package
+        ('org.pentaho.di.trans.Trans', 'pipelines'),                  # engine layer
+        ('org.pentaho.di.repository.Repository', 'pipelines'),        # engine layer, though it sounds basic
+        ('org.pentaho.di.core.*', 'pipelines'),                       # a package with base and engine classes
+        ('org.pentaho.di.trans.*', 'pipelines'),                      # an engine package
+        ('org.pentaho.reporting.engine.classic.core.MasterReport', 'reporting'),
+        ('mondrian.olap.Util', 'analysis'),
+        ('org.pentaho.platform.api.engine.IPentahoSession', None),
+    ]
+    bad = [(name, want, engine_of_import(name)) for name, want in cases if engine_of_import(name) != want]
+    arts = [(('pentaho-kettle', 'kettle-core'), None), (('pentaho-kettle', 'kettle-engine'), 'pipelines'),
+            (('pentaho', 'metastore'), None), (('pentaho-kettle', 'kettle-ui-swt'), 'pipelines'),
+            (('pentaho', 'pdi-engine-api'), 'pipelines')]
+    bad += [(a, want, engine_of_artifact(*a)) for a, want in arts if engine_of_artifact(*a) != want]
+    for name, want, got in bad:
+        print(f'FAIL: {name}: expected {want}, got {got}')
+    print('self-test: ' + ( 'ok' if not bad else f'{len(bad)} failed' ))
+    return 1 if bad else 0
+
+
 def main():
+    if '--self-test' in sys.argv:
+        return self_test()
+    if '--write-kettle-base' in sys.argv:
+        args = sys.argv[sys.argv.index('--write-kettle-base') + 1:]
+        if '--' not in args:
+            print('usage: check-engine-boundary.py --write-kettle-base <base jars...> -- <engine jars...>')
+            return 2
+        cut = args.index('--')
+        n, p = write_kettle_base(args[:cut], args[cut + 1:])
+        print(f'Wrote {KETTLE_BASE.relative_to(ROOT)}: {n} classes, {p} base-only packages')
+        return 0
     sources = {path: set(counts) for path, counts in source_uses().items()}
     poms = pom_uses()
     if '--write' in sys.argv:
