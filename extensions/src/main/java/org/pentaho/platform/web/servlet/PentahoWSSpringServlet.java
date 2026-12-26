@@ -21,7 +21,6 @@
 package org.pentaho.platform.web.servlet;
 
 import com.sun.xml.ws.transport.http.servlet.ServletAdapterList;
-import com.sun.xml.ws.transport.http.servlet.SpringBinding;
 import com.sun.xml.ws.transport.http.servlet.WSServletDelegate;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.springframework.context.ApplicationContext;
@@ -36,19 +35,12 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.File;
-import java.util.LinkedHashSet;
-import java.util.Set;
 
-@SuppressWarnings( "serial" )
 /**
- * Services soap requests to JAX-WS Spring beans found in system/pentahoServices.spring.xml
- * 
- * This class is a workaround since we cannot figure out how to lazily init the ws- and wss- namespaced beans. 
- * Possibly related bug: https://issues.apache.org/jira/browse/XBEAN-97 (The ws and wss use XBean.)
- * 
- * If the beans could be lazily initialized, then we could replace this servlet with 
- * <a href="https://jax-ws-commons.dev.java.net/spring/">com.sun.xml.ws.transport.http.servlet.WSSpringServlet</a>.
+ * Services soap requests to the {@link PentahoWebServiceBinding} beans found in system/pentahoServices.spring.xml,
+ * using Metro's servlet transport.
  */
+@SuppressWarnings( "serial" )
 public class PentahoWSSpringServlet extends HttpServlet {
   private WSServletDelegate delegate;
 
@@ -58,20 +50,11 @@ public class PentahoWSSpringServlet extends HttpServlet {
     delegate = createPluginWSDelegate( servletConfig );
   }
 
-  @SuppressWarnings( "unchecked" )
   protected WSServletDelegate createPluginWSDelegate( ServletConfig servletConfig ) {
     ApplicationContext appContext = getAppContext();
 
-    Set<SpringBinding> bindings = new LinkedHashSet<SpringBinding>();
-
-    bindings.addAll( appContext.getBeansOfType( SpringBinding.class ).values() );
-
-    ServletAdapterList adapters = new ServletAdapterList();
-    for ( SpringBinding binding : bindings ) {
-      binding.create( adapters );
-    }
-
-    return new WSServletDelegate( adapters, getServletContext() );
+    return PentahoWebServiceSupport.createDelegate( appContext, getServletContext(),
+        new ServletAdapterList( getServletContext() ) );
   }
 
   protected ApplicationContext getAppContext() {
