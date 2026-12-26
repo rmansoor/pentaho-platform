@@ -36,3 +36,50 @@ Saved connections of these types are kept with all their settings. Until their d
 gives "The connection [ <name> ] needs the JDBC driver <class>, which isn't installed on this server", not a stack
 trace. Linking them to their connector when it is
 installed is CWBA-999.
+
+## Existing connections get their connector (CWBA-999)
+
+At every start, the server moves each saved connection of a built-in type (made before connectors) to the connector
+that replaced its driver, **if that connector is installed**. No connector is pre-installed: install the ones your
+connections need, before or after the upgrade. A connection whose connector you install later moves at the next start.
+
+| Connection type | Connector to install |
+|---|---|
+| PostgreSQL (`POSTGRESQL`) | **install the postgresql connector**. Customer PostgreSQL connections no longer use the platform's own PostgreSQL driver in `tomcat/lib` |
+| Greenplum | greenplum |
+| Amazon Redshift | redshift |
+| SQL Server (`MSSQLNATIVE`, and `MSSQL`, which was jTDS) | sqlserver |
+| Azure SQL Database | azuresql |
+| MySQL | mysql (its driver you install yourself, see above) |
+| MariaDB | mariadb (its driver you install yourself) |
+| Snowflake | snowflake |
+| Google BigQuery | bigquery-jdbc |
+| Databricks | databricks |
+| SQLite | sqlite |
+| Exasol | exasol (its driver you install yourself) |
+| Vertica | vertica (its driver you install yourself) |
+
+The sample data and the platform's own HSQLDB and H2 connections stay as they are. Other types (Oracle, DB2, Athena,
+MonetDB, Informix, …) have no connector yet: those connections stay as they are and can't connect.
+
+What moves:
+- **Host, port, database and user** stay. **The password** is stored again, encrypted with the server's key; the old
+  Kettle-obfuscated form is removed.
+- **Extra options** that are settings of the connector move to those settings. Other options stay on the connection,
+  unused, and are listed in the report.
+- **Security is never weakened.** A security option (TLS or SSL, `sslmode`, `encrypt`, `trustServerCertificate`,
+  certificate and key store paths, the sign-in mechanism, Kerberos and the like) that the connector can't take exactly
+  leaves the connection as it is, marked **"needs an administrator: &lt;option&gt;"**. So does a password that uses a
+  variable. Open the connection, choose its connector and set the option there.
+- **Connections to databases without TLS will need an administrator.** The connectors' own security defaults are
+  stricter than the old drivers' (for example `sslmode=require` for PostgreSQL, `encrypt=true` for SQL Server), and
+  the report lists them for each connection it moved. A database that doesn't offer TLS then refuses the connection
+  until an administrator opens it and changes that setting.
+
+**The report**: Data Sources shows "Connections made before connectors" with each connection that still waits, and
+why. The file `pentaho-solutions/system/logs/connections-upgrade.txt` lists every connection of a built-in type found at
+the last start, with no values. Each change also writes one line to the audit log
+(`org.pentaho.helix.audit.connectors`, `action=connection-upgrade`).
+
+A connection that wasn't moved fails with "The connection [ name ] was made before connectors and wasn't moved to one:
+&lt;why&gt;" instead of "driver not found".

@@ -116,6 +116,21 @@ public class PooledDatasourceHelper {
         connectionName, driverClass ) );
   }
 
+  /**
+   * CWBA-999: a connection keeps a type this server no longer offers (a built-in type whose driver Helix doesn't ship,
+   * such as Firebird, IBM i or MonetDB since CWBA-631): it says its driver isn't installed, as CWBA-631 promised, and
+   * start-up logs it as one warning (not wrapped, like ERROR_0001, CWBA-869). Its cause is a
+   * DriverNotInitializedException, which data-access takes as a driver problem.
+   */
+  private static DialectNotAvailableException typeNotInstalled( IDatabaseConnection databaseConnection ) {
+    String message = Messages.getInstance().getErrorString( "PooledDatasourceHelper.ERROR_0015_TYPE_NOT_INSTALLED",
+      databaseConnection.getName(), databaseConnection.getDatabaseType().getShortName() );
+    DialectNotAvailableException e = new DialectNotAvailableException( message );
+    // a driver problem to those who look for one (data-access's datasets, CWBA-1054), not "no connection named"
+    e.initCause( new DriverNotInitializedException( message ) );
+    return e;
+  }
+
   private static DriverNotInitializedException notInstalled( String connectionName, String driverClass ) {
     return new DriverNotInitializedException( Messages.getInstance().getErrorString(
       "PooledDatasourceHelper.ERROR_0013_DRIVER_NOT_INSTALLED", connectionName, driverClass ) );
@@ -294,6 +309,9 @@ public class PooledDatasourceHelper {
     }
     IDatabaseDialect dialect = databaseDialectService.getDialect( databaseConnection );
     requireLoadedConnector( databaseConnection, dialect );
+    if ( dialect == null && databaseConnection.getDatabaseType() != null ) {
+      throw typeNotInstalled( databaseConnection );
+    }
     if ( dialect == null || dialect.getDatabaseType() == null ) {
       throw new DialectNotAvailableException( Messages.getInstance().getErrorString(
         "PooledDatasourceHelper.ERROR_0004_UNABLE_TO_POOL_DATASOURCE_NO_DIALECT", databaseConnection.getName() ) );
@@ -318,7 +336,18 @@ public class PooledDatasourceHelper {
         "PooledDatasourceHelper.ERROR_0012_CONNECTOR_NOT_LOADED", databaseConnection.getName(),
         type.substring( CONNECTOR_TYPE.length() ).toLowerCase( java.util.Locale.ROOT ).replace( '_', '-' ) ) );
     }
+    // CWBA-999: a connection of a built-in type that the upgrade couldn't move says why (its connector isn't
+    // installed, or an administrator must look at a security setting), instead of "driver not found"
+    java.util.Map<String, String> attributes = databaseConnection.getAttributes();
+    String status = attributes == null ? null : attributes.get( UPGRADE_STATUS );
+    if ( status != null && !status.isBlank() && ( type == null || !type.startsWith( CONNECTOR_TYPE ) ) ) {
+      throw new DBDatasourceServiceException( Messages.getInstance().getErrorString(
+        "PooledDatasourceHelper.ERROR_0014_NOT_UPGRADED", databaseConnection.getName(), status ) );
+    }
   }
+
+  /** The attribute the connections upgrade (CWBA-999) leaves on a connection it couldn't move. */
+  public static final String UPGRADE_STATUS = "HELIX_UPGRADE";
 
   private static void throwDBDatasourceServiceException( String dbName, String errorString ) throws DBDatasourceServiceException {
     throw new DBDatasourceServiceException( Messages.getInstance().getErrorString( errorString, dbName ) );
@@ -364,6 +393,9 @@ public class PooledDatasourceHelper {
       // We do not have enough information to create a DataSource. Throwing exception
       throw new DialectNotAvailableException( Messages.getInstance().getErrorString(
           "PooledDatasourceHelper.ERROR_0001_DATASOURCE_CREATE_ERROR_NO_DIALECT", databaseConnection.getName() ) );
+    }
+    if ( dialect == null ) {
+      throw typeNotInstalled( databaseConnection );
     }
 
     if ( dialect instanceof IConnectorDialect connector ) {

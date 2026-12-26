@@ -247,4 +247,77 @@ public class MondrianImportHandlerTest {
 
     assertEquals( catalog.getDataSourceInfo(), expectedValue );
   }
+
+  // ---- CWBA-892: the well-formed check reads the schema without the Analysis engine, and fetches nothing
+
+  /** Imports {@code schema} with an HTTP server running; answers how many requests reached that server. */
+  private int requestsWhileImporting( String schemaTemplate ) throws Exception {
+    java.util.concurrent.atomic.AtomicInteger hits = new java.util.concurrent.atomic.AtomicInteger();
+    com.sun.net.httpserver.HttpServer server =
+      com.sun.net.httpserver.HttpServer.create( new java.net.InetSocketAddress( "127.0.0.1", 0 ), 0 );
+    server.createContext( "/", exchange -> {
+      hits.incrementAndGet();
+      byte[] body = "<!ENTITY leaked \"fetched\">".getBytes();
+      exchange.sendResponseHeaders( 200, body.length );
+      exchange.getResponseBody().write( body );
+      exchange.close();
+    } );
+    server.start();
+    try {
+      String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/x.dtd";
+      when( bundle.getInputStream() ).thenReturn( new ByteArrayInputStream( schemaTemplate.replace( "URL", url ).getBytes() ) );
+      when( bundle.getProperty( eq( MondrianImportHandler.DOMAIN_ID ) ) ).thenReturn( MondrianImportHandler.DOMAIN_ID );
+      try {
+        new MondrianImportHandler( mimeTypes, mondrianImporter ).importFile( bundle );
+      } catch ( PlatformImportException refused ) {
+        // a refusal is fine too: what matters is that nothing was fetched
+      }
+      return hits.get();
+    } finally {
+      server.stop( 0 );
+    }
+  }
+
+  @Test
+  public void testImportFile_anExternalDtdIsNotFetched() throws Exception {
+    assertEquals( 0, requestsWhileImporting( "<?xml version=\"1.0\"?><!DOCTYPE Schema SYSTEM \"URL\"><Schema name=\"s\"/>" ) );
+  }
+
+  @Test
+  public void testImportFile_anExternalEntityIsNotFetched() throws Exception {
+    assertEquals( 0, requestsWhileImporting( "<?xml version=\"1.0\"?><!DOCTYPE Schema [<!ENTITY e SYSTEM \"URL\">]>"
+      + "<Schema name=\"&e;\"/>" ) );
+  }
+
+  @Test
+  public void testImportFile_anExternalParameterEntityIsNotFetched() throws Exception {
+    assertEquals( 0, requestsWhileImporting( "<?xml version=\"1.0\"?><!DOCTYPE Schema [<!ENTITY % p SYSTEM \"URL\"> %p;]>"
+      + "<Schema name=\"s\"/>" ) );
+  }
+
+  @Test
+  public void testImportFile_aSchemaThatIsNotWellFormedIsRefused() throws Exception {
+    when( bundle.getInputStream() ).thenReturn( new ByteArrayInputStream( "<Schema name=\"s\">".getBytes() ) );
+    when( bundle.getProperty( eq( MondrianImportHandler.DOMAIN_ID ) ) ).thenReturn( MondrianImportHandler.DOMAIN_ID );
+    try {
+      new MondrianImportHandler( mimeTypes, mondrianImporter ).importFile( bundle );
+      fail( "not well-formed" );
+    } catch ( PlatformImportException expected ) {
+      verify( mondrianImporter, org.mockito.Mockito.never() ).addCatalog( any(), any(), anyBoolean(), any() );
+    }
+  }
+
+  @Test
+  public void testFindParameters_readsTheConnectStringAsTheEngineDid() throws Exception {
+    when( bundle.getProperty( eq( MondrianImportHandler.PARAMETERS ) ) )
+      .thenReturn( "Provider=mondrian;DataSource='My;Source';EnableXmla=false" );
+    when( bundle.getProperty( eq( MondrianImportHandler.DOMAIN_ID ) ) ).thenReturn( MondrianImportHandler.DOMAIN_ID );
+    ArgumentCaptor<MondrianCatalog> catalog = ArgumentCaptor.forClass( MondrianCatalog.class );
+    new MondrianImportHandler( mimeTypes, mondrianImporter ).importFile( bundle );
+    verify( mondrianImporter ).addCatalog( any(), catalog.capture(), anyBoolean(), any() );
+    String info = catalog.getValue().getDataSourceInfo();
+    assertTrue( info, info.startsWith( "DataSource=\"My;Source\";Provider=\"mondrian\"" ) );
+    assertTrue( info, info.contains( "EnableXmla=\"false\"" ) );
+  }
+
 }

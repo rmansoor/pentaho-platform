@@ -9,6 +9,7 @@ import {
   useDatabaseTypes,
   useDataSourceSource,
   type ConnectionForm,
+  UPGRADE_STATUS,
 } from '../../api/datasources';
 import { ApiError } from '../../api/http';
 import { QueryError } from '../files/QueryError';
@@ -101,6 +102,8 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   // CWBA-772: types whose connector waits for a driver are listed but can't be picked
   const needingDriver = (driverNeeded.data ?? []).filter((d) => !d.type || !types.data.some((ty) => ty.shortName === d.type));
   const waitsForDriver = notInstalled ? (driverNeeded.data ?? []).find((d) => d.type === form.typeShortName) : undefined;
+  // CWBA-999: a connection of a built-in type the server couldn't move to its connector says why
+  const upgradeStatus = isConnector ? undefined : (form.raw.attributes as Record<string, string> | undefined)?.[UPGRADE_STATUS];
   const notInstalledText = waitsForDriver
     ? t('datasources.connector.waitsForDriver', { name: waitsForDriver.name, driver: waitsForDriver.driver ?? waitsForDriver.name })
     : t('datasources.connector.notInstalled');
@@ -282,6 +285,11 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
           </div>
         </fieldset>
 
+        {upgradeStatus && (
+          <p role="status" className="m-0 rounded-card bg-warning-bg px-4 py-3 text-warning-fg">
+            {t('datasources.upgrade.notMoved', { status: upgradeStatus })}
+          </p>
+        )}
         {notInstalled ? (
           <p role="alert" className="m-0 rounded-card bg-danger-bg px-4 py-3 text-danger-fg">
             {notInstalledText}

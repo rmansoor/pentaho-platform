@@ -19,6 +19,9 @@ import {
   STEP_MS,
   type TrayWorker,
   type TrayWorkerDetail,
+  type PluginPackage,
+  type WantedSet,
+  type PluginStatus,
 } from '../tray';
 import environmentJson from './tray/environment.json';
 import workersJson from './tray/workers.json';
@@ -136,6 +139,32 @@ export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now 
       return runsInServer;
     },
     getPipelineReaders: async () => (await wait(), readers),
+    // CWDI-366: Tray has no plugin fixtures yet; a small sample in the shape of its OpenAPI
+    getPluginPackages: async (): Promise<PluginPackage[]> => {
+      await wait();
+      return [
+      { sha256: 'a1'.repeat(32), id: 'cdc-plugin', version: '1.3.0', kind: 'pdi', fileName: 'cdc-plugin-1.3.0.hpk', size: 2_480_133, uploadedAt: new Date(now - 3 * 3600_000).toISOString(), uploadedBy: 'admin' },
+      { sha256: 'b2'.repeat(32), id: 'cdc-plugin', version: '1.2.0', kind: 'pdi', fileName: 'cdc-plugin-1.2.0.hpk', size: 2_301_870, uploadedAt: new Date(now - 9 * 86400_000).toISOString(), uploadedBy: 'admin' },
+      { sha256: 'c3'.repeat(32), id: 'helix-connectors', version: '2.0.1', kind: 'both', fileName: 'helix-connectors-2.0.1.hpk', size: 14_022_511, uploadedAt: new Date(now - 2 * 86400_000).toISOString(), uploadedBy: 'admin' },
+    ];
+    },
+    getWantedPlugins: async (): Promise<WantedSet[]> => {
+      await wait();
+      return [
+      { selector: '*', plugins: { 'helix-connectors': '2.0.1' }, removeOthers: false, updatedAt: new Date(now - 2 * 86400_000).toISOString(), updatedBy: 'admin' },
+      { selector: 'region=eu-west', plugins: { 'cdc-plugin': '1.3.0' }, removeOthers: false, updatedAt: new Date(now - 3 * 3600_000).toISOString(), updatedBy: 'admin' },
+    ];
+    },
+    getPluginStatus: async (): Promise<PluginStatus[]> => {
+      await wait();
+      return [
+      { workerId: 'carte-worker-7f9c', name: 'worker-01', labels: { region: 'eu-west', tier: 'heavy' }, selectors: ['*', 'region=eu-west'], wanted: { 'cdc-plugin': '1.3.0', 'helix-connectors': '2.0.1' }, removeOthers: false, reported: { 'cdc-plugin': '1.2.0', 'helix-connectors': '2.0.1' }, changes: [{ kind: 'change', id: 'cdc-plugin', from: '1.2.0', to: '1.3.0' }], state: 'waiting_for_runs', message: null, waitingRuns: 2, since: new Date(now - 4 * 60_000).toISOString(), wantedId: 'f00d' },
+      { workerId: 'carte-worker-21ab', name: 'worker-02', labels: { region: 'eu-west', tier: 'heavy' }, selectors: ['*', 'region=eu-west'], wanted: { 'cdc-plugin': '1.3.0', 'helix-connectors': '2.0.1' }, removeOthers: false, reported: { 'cdc-plugin': '1.2.0', 'helix-connectors': '2.0.1' }, changes: [{ kind: 'change', id: 'cdc-plugin', from: '1.2.0', to: '1.3.0' }], state: 'queued', message: null, waitingRuns: null, since: null, wantedId: 'f00d' },
+      { workerId: 'carte-worker-5d03', name: 'worker-03', labels: { region: 'us-east', tier: 'light' }, selectors: ['*'], wanted: { 'helix-connectors': '2.0.1' }, removeOthers: false, reported: { 'helix-connectors': '2.0.1' }, changes: [], state: 'in_step', message: null, waitingRuns: null, since: null, wantedId: 'beef' },
+      { workerId: 'carte-worker-90e1', name: 'worker-04', labels: { region: 'us-east', tier: 'light' }, selectors: ['*'], wanted: { 'helix-connectors': '2.0.1' }, removeOthers: false, reported: {}, changes: [{ kind: 'install', id: 'helix-connectors', from: null, to: '2.0.1' }], state: 'failed', message: 'install helix-connectors-2.0.1.hpk was refused: no trusted key signed it', waitingRuns: null, since: new Date(now - 3600_000).toISOString(), wantedId: 'beef' },
+      { workerId: 'legacy-etl-box', name: 'etl-box (9.4)', labels: {}, selectors: ['*'], wanted: { 'helix-connectors': '2.0.1' }, removeOthers: false, reported: null, changes: [{ kind: 'install', id: 'helix-connectors', from: null, to: '2.0.1' }], state: 'not_supported', message: "the worker's Tray plugin can't update its plugins (it doesn't advertise plugin-sync)", waitingRuns: null, since: null, wantedId: 'beef' },
+    ];
+    },
     scanPipelineReaders: async () => {
       await wait();
       readers = {

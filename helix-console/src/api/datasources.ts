@@ -188,6 +188,8 @@ export interface DataSourceSource {
   connectors?(signal?: AbortSignal): Promise<Connector[]>;
   /** Connection types that need a driver an administrator installs first (CWBA-772); none when the server has none. */
   driverNeeded?(signal?: AbortSignal): Promise<DriverNeeded[]>;
+  /** What the server's last start did with connections of built-in types (CWBA-999); null when it can't say. */
+  upgradeReport?(signal?: AbortSignal): Promise<UpgradeReport | null>;
   /** Native connector connections (CWBA-717); none on a server without them. */
   connectorConnections?: ConnectorConnectionsApi;
   /**
@@ -314,3 +316,22 @@ export function useDatabaseTypes(enabled = true) {
   const source = useContext(Context);
   return useQuery({ queryKey: dataSourceKeys.types, queryFn: ({ signal }) => source.databaseTypes(signal), enabled, staleTime: Infinity });
 }
+
+/** CWBA-999: one connection of a built-in type, as the last start left it. Names only, never a value. */
+export interface UpgradedConnection {
+  name: string;
+  type: string;
+  result: 'upgraded' | 'connector-not-installed' | 'needs-administrator' | 'no-connector';
+  connector: string | null;
+  detail: string | null;
+  notCarried: string[];
+  securityDefaults: string[];
+}
+
+export interface UpgradeReport {
+  at: string | null;
+  connections: UpgradedConnection[];
+}
+
+/** The attribute the server leaves on a connection of a built-in type it couldn't move to its connector (CWBA-999). */
+export const UPGRADE_STATUS = 'HELIX_UPGRADE';

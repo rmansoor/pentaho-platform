@@ -84,9 +84,15 @@ public class PrptUnpackLimitTest {
   public void theImportHandlerChecksFirst() {
     System.setProperty( PrptUnpackLimit.UNPACKED_MB, "1" );
     PRPTImportHandler handler = new PRPTImportHandler( java.util.Collections.emptyList() );
-    PlatformImportException e = assertThrows( PlatformImportException.class,
-      () -> handler.extractMetaData( with( 1, "resources/fill%d.bin", 2 * MB, false, false ) ) );
-    assertTrue( e.getMessage(), e.getMessage().contains( "MB unpacked" ) );
+    // with the Reporting service present the size is checked before the service reads the file
+    try ( org.mockito.MockedStatic<org.pentaho.platform.engine.core.system.PentahoSystem> system =
+            org.mockito.Mockito.mockStatic( org.pentaho.platform.engine.core.system.PentahoSystem.class ) ) {
+      system.when( () -> org.pentaho.platform.engine.core.system.PentahoSystem.get( org.pentaho.helix.engines.reporting.ReportingService.class ) )
+        .thenReturn( org.mockito.Mockito.mock( org.pentaho.helix.engines.reporting.ReportingService.class ) );
+      PlatformImportException e = assertThrows( PlatformImportException.class,
+        () -> handler.extractMetaData( with( 1, "resources/fill%d.bin", 2 * MB, false, false ) ) );
+      assertTrue( e.getMessage(), e.getMessage().contains( "MB unpacked" ) );
+    }
   }
 
   @Test

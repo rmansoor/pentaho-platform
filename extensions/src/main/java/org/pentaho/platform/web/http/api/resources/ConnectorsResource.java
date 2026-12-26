@@ -29,6 +29,8 @@ import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.connectors.ConnectorDialect;
+import org.pentaho.platform.plugin.services.connectors.ConnectionUpgrade;
+import org.pentaho.platform.plugin.services.connectors.ConnectionsUpgradeSystemListener;
 import org.pentaho.platform.plugin.services.connectors.Connectors;
 import org.pentaho.platform.security.policy.rolebased.actions.RepositoryCreateAction;
 
@@ -81,6 +83,38 @@ public class ConnectorsResource {
     Map<String, Object> out = new LinkedHashMap<>();
     out.put( "connectors", list );
     out.put( "driverNeeded", needed );
+    return Response.ok( JSON.writeValueAsString( out ), APPLICATION_JSON ).build();
+  }
+
+  /**
+   * CWBA-999: what the last start did with the connections of built-in types (see
+   * {@code ConnectionsUpgradeSystemListener}): {@code {"at": ..., "connections": [{"name", "type", "result", "connector",
+   * "detail", "notCarried", "securityDefaults"}]}}. Names only, never a value. Empty when there was nothing to do.
+   */
+  @GET
+  @Path( "/upgrade-report" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response upgradeReport() throws JsonProcessingException {
+    if ( !mayManage() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    ConnectionsUpgradeSystemListener.Report r = ConnectionsUpgradeSystemListener.last();
+    List<Map<String, Object>> list = new ArrayList<>();
+    for ( ConnectionUpgrade.Outcome o : r.outcomes() ) {
+      Map<String, Object> m = new LinkedHashMap<>();
+      m.put( "name", o.connection() );
+      m.put( "type", o.type() );
+      m.put( "result", o.kind().name().toLowerCase( Locale.ROOT ).replace( '_', '-' ) );
+      m.put( "connector", o.connectorId() );
+      m.put( "detail", o.detail() );
+      m.put( "notCarried", o.notCarried() );
+      m.put( "securityDefaults", o.securityDefaults() );
+      list.add( m );
+    }
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put( "at", r.at() == null ? null : r.at().toString() );
+    out.put( "connections", list );
     return Response.ok( JSON.writeValueAsString( out ), APPLICATION_JSON ).build();
   }
 

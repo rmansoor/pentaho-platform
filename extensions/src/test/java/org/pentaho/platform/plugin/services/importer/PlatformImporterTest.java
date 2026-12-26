@@ -16,6 +16,9 @@ package org.pentaho.platform.plugin.services.importer;
 
 import org.apache.logging.log4j.Level;
 import org.junit.Test;
+import org.pentaho.di.core.exception.KettleMissingPluginsException;
+import org.pentaho.di.core.plugins.StepPluginType;
+import org.pentaho.platform.api.repository2.unified.ConverterException;
 import org.pentaho.platform.api.mimetype.IMimeType;
 import org.pentaho.platform.api.repository2.unified.Converter;
 import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
@@ -33,7 +36,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.Mockito.*;
 
 /**
@@ -151,5 +156,31 @@ public class PlatformImporterTest {
     importer.importFile( bundle1 );
 
     verify( mockDefaultImportHandler, times( 1 ) ).importFile( bundle1 );
+  }
+
+  /** CWBA-991: a transformation using the removed MongoDB steps is refused with words that name them. */
+  @Test
+  public void aFileWithTheRemovedMongoDbStepsIsRefusedWithAClearMessage() throws Exception {
+    IPlatformImportHandler handler = mock( IPlatformImportHandler.class );
+    when( handler.getMimeTypes() ).thenReturn(
+      Collections.singletonList( (IMimeType) new MimeType( "application/vnd.pentaho.transformation", "ktr" ) ) );
+    KettleMissingPluginsException missing = new KettleMissingPluginsException( "missing" );
+    missing.addMissingPluginDetails( StepPluginType.class, "MongoDbInput" );
+    doThrow( new ConverterException( "convert", missing ) ).when( handler ).importFile( any() );
+
+    PentahoPlatformImporter importer = new PentahoPlatformImporter( Collections.singletonList( handler ),
+      new DefaultRepositoryContentConverterHandler( new HashMap<String, Converter>() ) );
+    importer.setRepositoryImportLogger( new Log4JRepositoryImportLogger() );
+    IPlatformImportBundle bundle = new RepositoryFileImportBundle.Builder()
+      .input( new java.io.ByteArrayInputStream( "<transformation/>".getBytes() ) ).charSet( "UTF-8" ).hidden( false )
+      .mime( "application/vnd.pentaho.transformation" ).name( "orders.ktr" ).path( "/public" ).build();
+    try {
+      importer.importFile( bundle );
+      fail( "a file using the removed steps is not imported" );
+    } catch ( PlatformImportException e ) {
+      assertEquals( PlatformImportException.PUBLISH_JOB_OR_TRANS_WITH_MISSING_PLUGINS, e.getErrorStatus() );
+      assertTrue( e.getMessage(), e.getMessage().contains( "MongoDbInput" ) );
+      assertTrue( e.getMessage(), e.getMessage().contains( "MongoDB connector" ) );
+    }
   }
 }

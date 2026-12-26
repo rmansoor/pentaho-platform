@@ -124,6 +124,32 @@ export const httpDataSourceSource: Omit<DataSourceSource, 'connectorConnections'
     });
     return (await getJson('/connectors/v1/installed', schema, signal)).connectors;
   },
+  async upgradeReport(signal) {
+    const text = z.catch(z.nullable(z.optional(z.string())), null);
+    const schema = z.object({
+      at: text,
+      connections: z.catch(
+        z.array(
+          z.object({
+            name: z.string(),
+            type: z.string(),
+            result: z.enum(['upgraded', 'connector-not-installed', 'needs-administrator', 'no-connector']),
+            connector: text,
+            detail: text,
+            notCarried: z.catch(z.array(z.string()), []),
+            securityDefaults: z.catch(z.array(z.string()), []),
+          }),
+        ),
+        [],
+      ),
+    });
+    try {
+      const r = await getJson('/connectors/v1/upgrade-report', schema, signal);
+      return { at: r.at ?? null, connections: r.connections.map((c) => ({ ...c, connector: c.connector ?? null, detail: c.detail ?? null })) };
+    } catch {
+      return null; // not allowed, or an older server
+    }
+  },
   async driverNeeded(signal) {
     const text = z.catch(z.nullable(z.optional(z.string())), null);
     const schema = z.object({

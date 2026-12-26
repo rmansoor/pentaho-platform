@@ -137,6 +137,21 @@ public class TrayResourceRoutingTest extends JerseyTest {
   private static final String JOB = "6f1c2d7e-0001-4a1b-8c2d-000000000001";
 
   @Test
+  public void thePluginReadsReachTrayAndNothingChangesPlugins() {
+    assertEquals( 200, target( "helix-tray/api/plugins/packages" ).queryParam( "x", "1" ).request().get().getStatus() );
+    assertEquals( 200, target( "helix-tray/api/plugins/wanted" ).request().get().getStatus() );
+    assertEquals( 200, target( "helix-tray/api/plugins/status" ).request().get().getStatus() );
+    assertEquals( List.of( "GET /api/v1/plugins/packages", "GET /api/v1/plugins/wanted", "GET /api/v1/plugins/status" ),
+      List.copyOf( seen ) );
+    // CWDI-366: uploads and wanted sets go through Tray's command line, not this proxy
+    assertEquals( 405, target( "helix-tray/api/plugins/packages" ).request().post( Entity.text( "" ) ).getStatus() );
+    assertEquals( 404, target( "helix-tray/api/plugins/wanted/region=eu" ).request().put( Entity.json( "{}" ) )
+      .getStatus() );
+    assertEquals( 404, target( "helix-tray/api/plugins/packages/" + "a".repeat( 64 ) ).request().delete().getStatus() );
+    assertEquals( 3, seen.size() );
+  }
+
+  @Test
   public void routesTheQueueEndpointsToTray() {
     assertEquals( 200, target( "helix-tray/api/jobs" ).queryParam( "state", "QUEUED" ).queryParam( "state", "RUNNING" )
       .queryParam( "limit", "50" ).queryParam( "worker", "w1" ).request().get().getStatus() );

@@ -20,6 +20,7 @@ import { ConnectionSheet, type ConnectionTarget } from './ConnectionSheet';
 import { useEngines } from '../../api/engines';
 import { EngineMissing } from '../files/EngineMissing';
 import { ConnectorConnectionsCard } from './ConnectorConnectionsCard';
+import { ConnectionsUpgradeCard } from './ConnectionsUpgradeCard';
 import { t } from '../../i18n';
 import { entryState } from '../../api/plugin-extensions';
 import { datasetKeys, useDatasetSource } from '../../api/datasets';
@@ -240,6 +241,7 @@ export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?
       </Card>
 
       <ConnectorConnectionsCard />
+      <ConnectionsUpgradeCard />
       </div>
           )
         }
