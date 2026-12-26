@@ -33,6 +33,10 @@
     <spring.version>6.2.19</spring.version>
     <spring-security.version>6.5.11</spring-security.version>
     <spring-ldap.version>3.3.8</spring-ldap.version>
+    <jersey3.version>3.1.12</jersey3.version>
+    <jakarta.websocket.version>2.1.1</jakarta.websocket.version>
+    <jakarta.xml.soap.version>3.0.2</jakarta.xml.soap.version>
+    <gwt-servlet-jakarta.version>2.13.1</gwt-servlet-jakarta.version>
     <junit-jupiter.version>5.10.2</junit-jupiter.version>
     <ehcache-core.version>2.5.1</ehcache-core.version>
     <urlrewrite.version>3.2.0</urlrewrite.version>
@@ -230,6 +234,13 @@
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>org.glassfish.jersey</groupId>
+        <artifactId>jersey-bom</artifactId>
+        <version>${jersey3.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>org.apache.tomcat</groupId>
         <artifactId>tomcat-jdbc</artifactId>
