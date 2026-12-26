@@ -291,8 +291,12 @@ that this server can run, and installs them through the same staged path as a pa
 version is never offered or installed.
 
 **Trust.** The catalog is accepted only when it is signed with a key in `.plugin-manager/catalog-keys.json`. That list
-ships with Helix, is separate from `trusted-keys.json` (packages), and holds the portal's catalog key, never its
-license key. Without it, the page says so and nothing is offered.
+is separate from `trusted-keys.json` (packages), and holds the portal's catalog key, never its license key. Without
+it, the page says so and nothing is offered.
+
+Helix doesn't ship a `catalog-keys.json` yet. It will ship with the public catalog's signing key once the public
+catalog is published (CWBA-1107); no such key exists before then. Until then, an administrator who links a server to
+a portal writes the file with that portal's catalog key, in the format of `trusted-keys.json`.
 
 **Servers without internet** keep using **Install or upgrade…** with package files, `plugins.yaml` and bundles. The
 command line does the same from the same files: `helix-plugins --server <system> link | available | install <id>`
@@ -565,7 +569,7 @@ with `allow-unsigned=true`.
 | `journal.json` | The step reached while changes are applied, used to finish them after a crash. Empty otherwise. |
 | `provides.json` | What this server provides (its version, libraries), which packages are checked against. Comes with Helix. |
 | `trusted-keys.json`, `plugin-manager.properties` | See [Settings](#settings). |
-| `catalog-keys.json` | The keys the portal's plugin catalog must be signed with (CWBA-588). Comes with Helix. |
+| `catalog-keys.json` | The keys the portal's plugin catalog must be signed with (CWBA-588). Not shipped yet: it comes with the public catalog's key once that catalog is published (CWBA-1107). |
 | `portal-link.json`, `portal-link.token` | The license portal this server is linked to, and its server link token (readable by the server's user only). Written by **Plugins from the portal** or `helix-plugins link`. |
 | `record.key` | A key the server makes to protect its records of script tokens. Keep it private, and back it up with the rest of the folder. |
 
