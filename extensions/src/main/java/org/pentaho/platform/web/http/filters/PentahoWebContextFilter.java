@@ -38,7 +38,6 @@ import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.repository2.ClientRepositoryPaths;
 import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryFileUtils;
 import org.pentaho.platform.util.messages.LocaleHelper;
-import org.pentaho.platform.web.http.ConfigurationAdminNonOsgiProxy;
 import org.pentaho.platform.web.http.api.resources.services.FileService;
 
 import javax.servlet.Filter;
@@ -54,7 +53,6 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Collection;
-import java.util.Dictionary;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -77,7 +75,6 @@ public class PentahoWebContextFilter implements Filter {
   static final String DEFAULT_SERVICES_ROOT = "cxf/";
 
   static final String PLATFORM_OSGI_BRIDGE_ID = "proxy";
-  private static final String SERVICES_PERSISTENCE_ID = "org.apache.cxf.osgi";
   private static final String SERVICES_CONTEXT_PROPERTY = "org.apache.cxf.servlet.context";
 
   static final String USE_FULL_URL_PARAM = "useFullyQualifiedUrl";
@@ -103,11 +100,9 @@ public class PentahoWebContextFilter implements Filter {
   protected static ICacheManager cache = PentahoSystem.getCacheManager( null );
 
   private LazyInitializer<String> lazyServicesPath;
-  private ConfigurationAdminNonOsgiProxy configurationAdminProxy;
 
   @Override
   public void init( FilterConfig filterConfig ) throws ServletException {
-    this.configurationAdminProxy = new ConfigurationAdminNonOsgiProxy();
     this.lazyServicesPath = new LazyInitializer<String>() {
 
       @Override
@@ -724,18 +719,8 @@ public class PentahoWebContextFilter implements Filter {
   }
 
   String initializeServicesPath() {
-    Dictionary<String, Object> properties = this.configurationAdminProxy.getProperties( SERVICES_PERSISTENCE_ID );
-
-    String servicesRoot = "";
-    if ( properties != null ) {
-      servicesRoot = (String) properties.get( SERVICES_CONTEXT_PROPERTY );
-    }
-
-    if ( StringUtils.isEmpty( servicesRoot ) ) {
-      servicesRoot = DEFAULT_SERVICES_ROOT;
-    }
-
-    return normalizeURL( servicesRoot );
+    // Without an OSGi container there is no CXF configuration to read, so the default root is used.
+    return normalizeURL( DEFAULT_SERVICES_ROOT );
   }
 
   public String getSsoEnabled() {

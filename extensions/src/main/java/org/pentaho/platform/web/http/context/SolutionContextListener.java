@@ -27,7 +27,6 @@ import org.pentaho.platform.api.util.IVersionHelper;
 import org.pentaho.platform.engine.core.system.PathBasedSystemSettings;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.PentahoSystemPublisher;
-import org.pentaho.platform.engine.core.system.status.PeriodicStatusLogger;
 import org.pentaho.platform.util.messages.LocaleHelper;
 import org.pentaho.platform.web.http.PentahoHttpSessionHelper;
 import org.pentaho.platform.web.http.messages.Messages;
@@ -153,14 +152,12 @@ public class SolutionContextListener implements ServletContextListener {
 
     serverStatusProvider.setStatus( IServerStatusProvider.ServerStatus.STARTING );
     serverStatusProvider.setStatusMessages( new String[] { "Caution, the system is initializing. Do not shut down or restart the system at this time." } );
-    PeriodicStatusLogger.start();
 
     boolean initOk = false;
     try {
       initOk = PentahoSystem.init( applicationContext );
     } finally {
       updateStatusMessages( initOk );
-      PeriodicStatusLogger.stop();
     }
     // This line signals to the scheduler that the system has initialized and that the scheduler can
     // start processing jobs
