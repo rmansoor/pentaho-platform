@@ -129,13 +129,11 @@ async function readText(admin: AdminApi, path: string) {
   return (await response.text()).replace(/^\uFEFF/, '');
 }
 
-/**
- * CWBA-1076: a model published through Data Sources isn't listed in Studio Analysis until the OLAP cache is refreshed
- * (and one removed stays listed). Refresh it after publishing or removing the test model; remove once fixed.
- */
-async function refreshOlapList(admin: AdminApi) {
-  const response = await admin.request.get('/pentaho/api/system/refresh/mondrianSchemaCache');
-  expect(response.ok(), `refresh the OLAP cache: ${response.status()}`).toBe(true);
+/** The models Studio Analysis lists for `admin`, by name. */
+async function listedCatalogs(admin: AdminApi): Promise<Set<string>> {
+  const response = await admin.request.get(`${OLAP}/cubes`, { timeout: 60_000 });
+  expect(response.ok(), `list the cubes: ${response.status()}`).toBe(true);
+  return new Set(((await response.json()) as { catalog: string }[]).map((c) => c.catalog));
 }
 
 /** The layout's zone items (Rows, Columns, Measures, Filters) as the buttons' names. */
@@ -269,7 +267,8 @@ test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
       await admin.write('put', `/userroledao/createRole?roleName=${WEB_ONLY}`);
       await admin.makeUser(user, secret, [WEB_ONLY]);
       await publishRoleCatalog(admin);
-      await refreshOlapList(admin);
+      // CWBA-1076: a model published through Data Sources is listed at once, without a refresh of the OLAP cache
+      expect(await listedCatalogs(admin)).toContain(ROLE_CATALOG);
       await admin.server.createFolder(folder);
       await put(admin, path, analysis('E2E roles', ROLE_CATALOG));
 
@@ -305,8 +304,9 @@ test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
       await removeRoleCatalog(admin);
       await admin.server.deleteUser(user);
       await admin.server.deleteRole(WEB_ONLY);
-      await refreshOlapList(admin);
     }
+    // CWBA-1076: and a removed one leaves the list at once
+    expect(await listedCatalogs(admin)).not.toContain(ROLE_CATALOG);
   });
 
   test('a saved analysis is scheduled as CSV with other values for its filter, and the run writes them', async ({ userPage: page, admin, userApi, folder }) => {
@@ -325,8 +325,7 @@ test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
   });
 
   test('a scheduled CSV output downloads with its content for an administrator', async ({ userPage: page, admin, userApi, folder }) => {
-    test.fail(true, 'CWBA-1077: the download of a scheduled CSV output is empty');
-    test.info().annotations.push({ type: 'bug', description: 'CWBA-1077' });
+    // CWBA-1077 (fixed): .csv had no mime type, so the exporter left the file out
     test.setTimeout(240_000);
     const name = unique('e2e a981 download');
     try {
@@ -334,7 +333,7 @@ test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
       const path = `${folder}/output/${written}`;
       const stored = await readText(admin, path);
       expect(stored.length).toBeGreaterThan(0);
-      // as the console's Files page downloads one file, by an administrator (its owner gets the content)
+      // as the console's Files page downloads one file, by an administrator
       const download = await admin.request.get(`/pentaho/api/repo/files/${pathId(path)}/download?withManifest=false`);
       expect(download.status()).toBe(200);
       expect((await download.body()).toString('utf8').replace(/^\uFEFF/, '')).toBe(stored);
