@@ -23,6 +23,57 @@
 
   <dependencyManagement>
     <dependencies>
+      <!-- helix-10.1: versions without known advisories (grype): jackson 2.14.2, commons-io 2.13.0, jackrabbit 2.21.19 and postgresql 42.5.6 have them -->
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-core</artifactId>
+        <version>2.18.13</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>2.18.13</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-annotations</artifactId>
+        <version>2.18.13</version>
+      </dependency>
+      <dependency>
+        <groupId>commons-io</groupId>
+        <artifactId>commons-io</artifactId>
+        <version>2.22.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.jackrabbit</groupId>
+        <artifactId>jackrabbit-core</artifactId>
+        <version>2.22.2</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.jackrabbit</groupId>
+        <artifactId>jackrabbit-data</artifactId>
+        <version>2.22.2</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.jackrabbit</groupId>
+        <artifactId>jackrabbit-jcr-commons</artifactId>
+        <version>2.22.2</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.jackrabbit</groupId>
+        <artifactId>jackrabbit-spi</artifactId>
+        <version>2.22.2</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.jackrabbit</groupId>
+        <artifactId>jackrabbit-spi-commons</artifactId>
+        <version>2.22.2</version>
+      </dependency>
+      <dependency>
+        <groupId>org.postgresql</groupId>
+        <artifactId>postgresql</artifactId>
+        <version>42.7.15</version>
+      </dependency>
       <dependency>
         <groupId>org.apache.jackrabbit</groupId>
         <artifactId>oak-jackrabbit-api</artifactId>
@@ -77,6 +128,13 @@
       </exclusions>
     </dependency>
     <dependency>
+      <!-- helix-10.1: Jackrabbit 2 core reads the old repository's search index with Tika; jackrabbit-core comes without it -->
+      <groupId>org.apache.tika</groupId>
+      <artifactId>tika-core</artifactId>
+      <version>3.2.3</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
       <!-- tests build Jackrabbit 2 sources shaped like Pentaho's (PentahoUserManagerImpl) -->
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-repository-jackrabbit2</artifactId>
@@ -112,7 +170,7 @@
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
-      <version>${postgresql.version}</version>
+      <!-- version from dependencyManagement above (42.7.15; the parent's 42.5.6 has GHSA-98qh-xjc8-98pq) -->
       <scope>runtime</scope>
     </dependency>
     <!-- CWBA-185: the migration tests into MySQL (-Dmigration.targetUrl), opt-in; not shipped with the tool -->
