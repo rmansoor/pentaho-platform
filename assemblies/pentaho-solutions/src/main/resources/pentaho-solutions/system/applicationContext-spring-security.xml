@@ -532,9 +532,19 @@
 
   <bean id="sas" class="org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy" />
 
-  <bean id="loginAttemptService" class="org.pentaho.platform.engine.security.LoginAttemptService" scope="singleton">
-    <constructor-arg name="maxAttempt" value="10"></constructor-arg>
-    <constructor-arg name="cacheMinutes" value="1440"></constructor-arg>
+  <!-- [helix] CWBA-956/948: failed password sign-ins are counted per account and per address (the address Tomcat
+       sees; behind a proxy, set up Tomcat's RemoteIpValve with the proxy's addresses). A key locks after its
+       threshold; each further lock is twice as long, up to the maximum. Lengths in minutes. -->
+  <bean id="loginAttemptService" class="org.pentaho.platform.engine.security.SignInGuard" scope="singleton">
+    <constructor-arg name="accountThreshold" value="5"/>
+    <constructor-arg name="accountFirstLockMinutes" value="1"/>
+    <constructor-arg name="accountMaxLockMinutes" value="15"/>
+    <constructor-arg name="addressThreshold" value="20"/>
+    <constructor-arg name="addressWindowMinutes" value="15"/>
+    <constructor-arg name="addressFirstLockMinutes" value="5"/>
+    <constructor-arg name="addressMaxLockMinutes" value="60"/>
+    <constructor-arg name="quietResetMinutes" value="1440"/>
+    <constructor-arg name="maxKeys" value="100000"/>
   </bean>
 
   <bean id="preventBruteForceAuthenticationFailureListener"
