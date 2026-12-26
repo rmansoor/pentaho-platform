@@ -82,7 +82,9 @@ public class UserAccountChangeInterceptorTest {
   private MicroPlatform platform;
 
   @Before
-  public void setUp() {
+  public void setUp() throws java.io.IOException {
+    org.pentaho.platform.engine.security.UserAccountChanges.useCountFile(
+      java.nio.file.Files.createTempDirectory( "account-changes" ).resolve( "count" ) );
     platform = new MicroPlatform( "src/test/resources/solution" );
     recorder = new Recorder();
     registrations.add( PentahoSystem.registerObject( recorder ) );
@@ -93,6 +95,7 @@ public class UserAccountChangeInterceptorTest {
 
   @After
   public void tearDown() {
+    org.pentaho.platform.engine.security.UserAccountChanges.useCountFile( null );
     registrations.forEach( IPentahoObjectRegistration::remove );
     PentahoSessionHolder.removeSession();
   }

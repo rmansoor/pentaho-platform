@@ -121,8 +121,11 @@ public final class UserAccountChanges {
     return Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) ).resolve( COUNT_FILE );
   }
 
-  /** For tests: keep the count in {@code f} (null: the solution's system folder), starting from what is there. */
-  static void useCountFile( Path f ) {
+  /**
+   * For tests only: keep the count in {@code f} (null: the solution's system folder again), starting from what is
+   * there, so a test never writes into a real solution.
+   */
+  public static void useCountFile( Path f ) {
     synchronized ( COUNT_LOCK ) {
       countFile = f;
       last = 0;
