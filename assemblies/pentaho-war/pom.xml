@@ -826,11 +826,8 @@
       <artifactId>log4j-api</artifactId>
       <version>${log4j.version}</version>
     </dependency>
-    <dependency>
-      <groupId>monetdb</groupId>
-      <artifactId>monetdb-jdbc</artifactId>
-      <version>${monetdb-jdbc.version}</version>
-    </dependency>
+    <!-- CWBA-631: monetdb-jdbc is no longer in WEB-INF/lib (user decision of 2026-12-25): MonetDB's driver is
+         customer-installed -->
     <!-- CWBA-631: snowflake-jdbc is no longer in WEB-INF/lib; Snowflake is reached through the snowflake connector plugin
          (rmansoor/helix-connectors), installed with the Plugin Manager -->
     <dependency>
