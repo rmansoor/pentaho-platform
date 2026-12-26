@@ -15,6 +15,9 @@
 package org.pentaho.platform.repository2.unified.webservices;
 
 import java.io.Serializable;
+import org.pentaho.platform.api.audit.AuditEvent;
+import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
+import org.pentaho.platform.engine.core.audit.AuditTrail;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -261,7 +264,9 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public void deleteFile( String fileId, String versionMessage ) {
     dataSourceFiles().checkTreeChangeById( fileId );
+    String path = pathOf( fileId );
     repo.deleteFile( fileId, versionMessage );
+    audit( AuditEvent.DELETE, path, "moved to the trash" );
   }
 
   public void deleteFileAtVersion( String fileId, String versionId ) {
@@ -271,7 +276,9 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public void deleteFileWithPermanentFlag( String fileId, boolean permanent, String versionMessage ) {
     dataSourceFiles().checkTreeChangeById( fileId );
+    String path = pathOf( fileId );
     repo.deleteFile( fileId, permanent, versionMessage );
+    audit( AuditEvent.DELETE, path, permanent ? "deleted for good" : "moved to the trash" );
   }
 
   public List<RepositoryFileDto> getDeletedFiles() {
@@ -314,6 +321,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   public void undeleteFile( String fileId, String versionMessage ) {
     dataSourceFiles().checkUndelete( fileId );
     repo.undeleteFile( fileId, versionMessage );
+    audit( AuditEvent.DELETE, pathOf( fileId ), "restored from the trash" );
   }
 
   public void unlockFile( String fileId ) {
@@ -327,8 +335,10 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
     if ( !file.isFolder() && !isEtcChildFolderId( parentFolderId ) ) {
       validateMimeTypeForWriteOperation( file.getName() );
     }
-    return repositoryFileAdapter.marshal( repo.createFile( parentFolderId, repositoryFileAdapter.unmarshal( file ),
-        nodeRepositoryFileDataAdapter.unmarshal( data ), versionMessage ) );
+    RepositoryFileDto created = repositoryFileAdapter.marshal( repo.createFile( parentFolderId,
+        repositoryFileAdapter.unmarshal( file ), nodeRepositoryFileDataAdapter.unmarshal( data ), versionMessage ) );
+    auditSaved( created, "saved (new)" );
+    return created;
   }
 
   public RepositoryFileDto createFileWithAcl( String parentFolderId, RepositoryFileDto file,
@@ -338,15 +348,20 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
     if ( !file.isFolder() && !isEtcChildFolderId( parentFolderId ) ) {
       validateMimeTypeForWriteOperation( file.getName() );
     }
-    return repositoryFileAdapter.marshal( repo.createFile( parentFolderId, repositoryFileAdapter.unmarshal( file ),
-        nodeRepositoryFileDataAdapter.unmarshal( data ), repositoryFileAclAdapter.unmarshal( acl ), versionMessage ) );
+    RepositoryFileDto created = repositoryFileAdapter.marshal( repo.createFile( parentFolderId,
+        repositoryFileAdapter.unmarshal( file ), nodeRepositoryFileDataAdapter.unmarshal( data ),
+        repositoryFileAclAdapter.unmarshal( acl ), versionMessage ) );
+    auditSaved( created, "saved (new)" );
+    return created;
   }
 
   public RepositoryFileDto updateFile( RepositoryFileDto file, NodeRepositoryFileDataDto data, String versionMessage ) {
     dataSourceFiles().checkFileChangeById( file.getId() );
     NodeRepositoryFileDataDto kept = passwords().in( file.getId(), data );
-    return repositoryFileAdapter.marshal( repo.updateFile( repositoryFileAdapter.unmarshal( file ),
+    RepositoryFileDto saved = repositoryFileAdapter.marshal( repo.updateFile( repositoryFileAdapter.unmarshal( file ),
         nodeRepositoryFileDataAdapter.unmarshal( kept ), versionMessage ) );
+    auditSaved( saved, "saved over the earlier version" );
+    return saved;
   }
 
   public boolean canUnlockFile( String fileId ) {
@@ -390,7 +405,43 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public RepositoryFileAclDto updateAcl( RepositoryFileAclDto acl ) {
     dataSourceFiles().checkTreeChangeById( acl.getId() );
-    return repositoryFileAclAdapter.marshal( repo.updateAcl( repositoryFileAclAdapter.unmarshal( acl ) ) );
+    RepositoryFileAcl before = auditing() ? repo.getAcl( acl.getId() ) : null;
+    RepositoryFileAcl after = repo.updateAcl( repositoryFileAclAdapter.unmarshal( acl ) );
+    if ( auditing() ) {
+      audit( AuditEvent.PERMISSION, pathOf( acl.getId() ), AclChange.describe( before, after ) );
+    }
+    return repositoryFileAclAdapter.marshal( after );
+  }
+
+  // --- CWBA-1020: the audit trail
+
+  /** Whether anything will be recorded (not while recording is held back for a larger action). */
+  private static boolean auditing() {
+    return !AuditTrail.isQuiet();
+  }
+
+  private String pathOf( Serializable fileId ) {
+    if ( !auditing() ) {
+      return null;
+    }
+    try {
+      RepositoryFile file = repo.getFileById( fileId );
+      return file != null ? file.getPath() : "id " + fileId;
+    } catch ( RuntimeException e ) {
+      return "id " + fileId;
+    }
+  }
+
+  private static void audit( String type, String target, String detail ) {
+    if ( auditing() ) {
+      AuditTrail.record( AuditEvent.of( type ).target( target ).detail( detail ) );
+    }
+  }
+
+  private static void auditSaved( RepositoryFileDto file, String detail ) {
+    if ( file != null && !file.isFolder() ) {
+      audit( AuditEvent.PUBLISH, file.getPath(), detail );
+    }
   }
 
   public List<VersionSummaryDto> getVersionSummaries( String fileId ) {

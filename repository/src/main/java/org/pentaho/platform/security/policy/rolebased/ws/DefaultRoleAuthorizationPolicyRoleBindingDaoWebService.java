@@ -81,6 +81,9 @@ public class DefaultRoleAuthorizationPolicyRoleBindingDaoWebService implements
   @Override
   public void setRoleBindings( final String runtimeRoleName, final List<String> logicalRolesNames ) {
     roleBindingDao.setRoleBindings( runtimeRoleName, logicalRolesNames );
+    org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
+      .of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( "role " + runtimeRoleName )
+      .detail( "system permissions set: " + ( logicalRolesNames == null || logicalRolesNames.isEmpty() ? "none" : String.join( ", ", logicalRolesNames ) ) ) ); // CWBA-1020
   }
 
   @Override
@@ -96,6 +99,9 @@ public class DefaultRoleAuthorizationPolicyRoleBindingDaoWebService implements
   @Override
   public void setRoleBindingsForTenant( Tenant tenant, String runtimeRoleName, List<String> logicalRolesNames ) {
     roleBindingDao.setRoleBindings( tenant, runtimeRoleName, logicalRolesNames );
+    org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
+      .of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( "role " + runtimeRoleName )
+      .detail( "system permissions set: " + ( logicalRolesNames == null || logicalRolesNames.isEmpty() ? "none" : String.join( ", ", logicalRolesNames ) ) ) ); // CWBA-1020
   }
 
   @Override

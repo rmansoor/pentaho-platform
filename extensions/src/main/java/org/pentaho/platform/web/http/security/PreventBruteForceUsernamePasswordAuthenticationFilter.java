@@ -33,6 +33,12 @@ public class PreventBruteForceUsernamePasswordAuthenticationFilter extends Usern
   @Override public Authentication attemptAuthentication( HttpServletRequest request, HttpServletResponse response ) {
     String clientIp = getClientIp( request );
     if ( this.loginAttemptService.isBlocked( clientIp ) ) {
+      // CWBA-1020: a blocked sign-in raises no authentication event, so it is recorded here
+      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
+        .of( org.pentaho.platform.api.audit.AuditEvent.SIGN_IN )
+        .outcome( org.pentaho.platform.api.audit.AuditEvent.Outcome.REFUSED )
+        .actor( AuditSignInListener.existingUserOrUnknown( obtainUsername( request ) ) )
+        .detail( "blocked after repeated failures" ) );
       throw new PreventBruteForceException( "Authentication blocked to prevent brute force login" );
     }
     return super.attemptAuthentication( request, response );

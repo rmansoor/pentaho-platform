@@ -16,6 +16,8 @@ package org.pentaho.platform.web.http.api.resources;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.pentaho.platform.api.audit.AuditEvent;
+import org.pentaho.platform.engine.core.audit.AuditTrail;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
@@ -381,7 +383,16 @@ public class RepositoryImportResource {
         bundleBuilder.mime( mimeTypeFromFile );
         importer.getRepositoryImportLogger().setPerformingRestore( false );
         try {
-          importer.importFile( bundle );
+          AuditTrail.quietlyChecked( () -> {
+            importer.importFile( bundle );
+            return null;
+          } );
+          // CWBA-1020: one entry per uploaded file (an archive's contents are in the import log)
+          String lower = fileName.toLowerCase( java.util.Locale.ROOT );
+          AuditTrail.record( AuditEvent.of( AuditEvent.PUBLISH )
+            .target( importDir + ( importDir.endsWith( "/" ) ? "" : "/" ) + fileName )
+            .detail( ( lower.endsWith( ".zip" ) ? "archive uploaded and unpacked" : "uploaded" )
+              + ( overwriteFileFlag ? ", replacing files of the same name" : "" ) ) );
         } catch ( PlatformImportException ex ) {
           if ( ex.getErrorStatus() == PlatformImportException.PUBLISH_PARTIAL_UPLOAD ) {
             return Response.ok( "INVALID_MIME_TYPE_PARTIAL", MediaType.TEXT_HTML ).build();

@@ -46,6 +46,8 @@ public class HelixAuditLog implements IAuditLog {
   private final Supplier<AuditStore> storeSupplier;
   private final BlockingDeque<AuditEvent> queue;
   private final AtomicLong dropped = new AtomicLong();
+  /** Dropped events not yet noted in the store (guarded by flush). */
+  private long unrecordedGap;
   private volatile AuditStore store;
   private volatile ScheduledExecutorService worker;
   private volatile long lastWarning;
@@ -114,7 +116,7 @@ public class HelixAuditLog implements IAuditLog {
   }
 
   /** Writes what is waiting, in batches; returns how many were written. */
-  int flush() {
+  synchronized int flush() {
     int written = 0;
     List<AuditEvent> batch = new ArrayList<>( BATCH_SIZE );
     while ( queue.drainTo( batch, BATCH_SIZE ) > 0 ) {
@@ -130,6 +132,19 @@ public class HelixAuditLog implements IAuditLog {
     long lost = dropped.getAndSet( 0 );
     if ( lost > 0 ) {
       warn( lost + " audit entries were dropped (queue full or database unavailable); they are in the helix.audit log" );
+      unrecordedGap += lost;
+    }
+    if ( unrecordedGap > 0 ) {
+      // CWBA-1020: the gap shows in the audit itself, as one entry, once the store takes writes again
+      AuditEvent gap = AuditEvent.of( AuditEvent.SECURITY ).actor( "system" ).outcome( AuditEvent.Outcome.FAILED )
+        .target( "audit trail" ).detail( unrecordedGap + " audit events dropped; they are in the server's helix.audit log" )
+        .build();
+      try {
+        store().insert( List.of( gap ) );
+        unrecordedGap = 0;
+      } catch ( SQLException | RuntimeException e ) {
+        // still unavailable: tried again on the next drain, the count kept
+      }
     }
     return written;
   }

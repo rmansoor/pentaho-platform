@@ -671,6 +671,7 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
       assignedRoles.add( pentahoRole.getName() );
     }
     roleDao.setUserRoles( getTenant( tenantPath ), userName, assignedRoles.toArray( new String[ 0 ] ) );
+    UserRoleDaoService.auditSecurity( userName, "all roles added" ); // CWBA-1020
 
     if ( userName.equals( getSession().getName() ) ) {
       updateRolesForCurrentSession();
@@ -696,6 +697,7 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
       try {
         IUserRoleDao roleDao = getUserRoleDao();
         roleDao.setUserRoles( getTenant( tenantPath ), userName, new String[0] );
+        UserRoleDaoService.auditSecurity( userName, "all roles removed" ); // CWBA-1020
 
         if ( userName.equals( getSession().getName() ) ) {
           updateRolesForCurrentSession();
@@ -736,6 +738,7 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
       }
       try {
         roleDao.setRoleMembers( getTenant( tenantPath ), roleName, assignedUserNames.toArray( new String[ 0 ] ) );
+        UserRoleDaoService.auditSecurity( "role " + roleName, "members added: " + userNames.replace( '\t', ',' ) ); // CWBA-1020
 
         if ( assignedUserNames.contains( getSession().getName() ) ) {
           updateRolesForCurrentSession();
@@ -776,6 +779,7 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
           assignedUserNames.remove( tokenizer.nextToken() );
         }
         roleDao.setRoleMembers( getTenant( tenantPath ), roleName, assignedUserNames.toArray( new String[ 0 ] ) );
+        UserRoleDaoService.auditSecurity( "role " + roleName, "members removed: " + userNames.replace( '\t', ',' ) ); // CWBA-1020
         if ( assignedUserNames.contains( getSession().getName() ) ) {
           updateRolesForCurrentSession();
         }
@@ -807,6 +811,7 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
       assignedUserNames.add( pentahoUser.getUsername() );
     }
     roleDao.setRoleMembers( getTenant( tenantPath ), roleName, assignedUserNames.toArray( new String[ 0 ] ) );
+    UserRoleDaoService.auditSecurity( "role " + roleName, "all users added" ); // CWBA-1020
 
     if ( assignedUserNames.contains( getSession().getName() ) ) {
       updateRolesForCurrentSession();
@@ -832,6 +837,7 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
       try {
         IUserRoleDao roleDao = getUserRoleDao();
         roleDao.setRoleMembers( getTenant( tenantPath ), roleName, new String[0] );
+        UserRoleDaoService.auditSecurity( "role " + roleName, "all members removed" ); // CWBA-1020
         updateRolesForCurrentSession();
         return Response.noContent().build();
       } catch ( Throwable th ) {

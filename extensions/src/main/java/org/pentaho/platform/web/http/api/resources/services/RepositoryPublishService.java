@@ -14,6 +14,8 @@
 
 package org.pentaho.platform.web.http.api.resources.services;
 
+import org.pentaho.platform.api.audit.AuditEvent;
+import org.pentaho.platform.engine.core.audit.AuditTrail;
 import java.io.File;
 import java.io.InputStream;
 import java.util.Optional;
@@ -68,7 +70,11 @@ public class RepositoryPublishService {
     org.pentaho.platform.repository2.unified.StudioDrafts.refuseDraft( pathId );
     IPlatformImportBundle bundle = buildBundle( pathId, fileContents, overwriteFile );
     try {
-      getPlatformImporter().importFile( bundle );
+      AuditTrail.quietlyChecked( () -> {
+        getPlatformImporter().importFile( bundle );
+        return null;
+      } );
+      auditPublished( pathId, Boolean.TRUE.equals( overwriteFile ) );
     } catch ( PlatformImportException e ) {
       logger.error( e );
       throw e;
@@ -116,7 +122,12 @@ public class RepositoryPublishService {
     org.pentaho.platform.repository2.unified.StudioDrafts.refuseDraft( pathId );
     IPlatformImportBundle bundle = prepareBundle( pathId, fileContents, fileProperties );
     try {
-      getPlatformImporter().importFile( bundle );
+      AuditTrail.quietlyChecked( () -> {
+        getPlatformImporter().importFile( bundle );
+        return null;
+      } );
+      auditPublished( pathId, fileProperties.isPresent()
+        && Boolean.parseBoolean( fileProperties.get().getProperty( "overwriteFile", "false" ) ) );
     } catch ( PlatformImportException e ) {
       logger.error( e );
       throw e;
@@ -124,6 +135,13 @@ public class RepositoryPublishService {
       logger.error( e );
       throw new RuntimeException();
     }
+  }
+
+  /** CWBA-1020: a published file in the audit trail. */
+  private static void auditPublished( String pathId, boolean overwrite ) {
+    String path = pathId != null && pathId.startsWith( ":" ) ? pathId.replace( ':', '/' ) : pathId;
+    AuditTrail.record( AuditEvent.of( AuditEvent.PUBLISH ).target( path )
+      .detail( overwrite ? "published, replacing the earlier version" : "published" ) );
   }
 
   /**

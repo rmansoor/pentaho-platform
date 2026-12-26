@@ -59,6 +59,7 @@ import java.util.Properties;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.nullable;
@@ -693,6 +694,49 @@ public class UserRoleDaoServiceTest {
     userRoleService.updatePassword( new User( OTHER_USER_NAME, A_NEW_PASSWORD ), SESSION_USER_PASSWORD );
 
     verify( roleDao, times( 1 ) ).setPassword( nullable( ITenant.class ), eq( OTHER_USER_NAME ), eq( A_NEW_PASSWORD ) );
+  }
+
+  @Test
+  public void testDeletedUsersAreAudited() {
+    org.pentaho.platform.api.audit.IAuditLog log = mock( org.pentaho.platform.api.audit.IAuditLog.class );
+    PentahoSystem.registerObject( log, org.pentaho.platform.api.audit.IAuditLog.class );
+    setupMockSessionUser( SESSION_USER_NAME, true );
+    IPentahoUser user = mock( IPentahoUser.class );
+    when( user.getUsername() ).thenReturn( "suzy" );
+    IUserRoleDao roleDao = mock( IUserRoleDao.class );
+    when( roleDao.getUser( nullable( ITenant.class ), nullable( String.class ) ) ).thenReturn( user );
+    PentahoSystem.registerObject( roleDao );
+
+    userRoleService.deleteUsers( "suzy" );
+
+    org.mockito.ArgumentCaptor<org.pentaho.platform.api.audit.AuditEvent> event =
+      org.mockito.ArgumentCaptor.forClass( org.pentaho.platform.api.audit.AuditEvent.class );
+    verify( log ).record( event.capture() );
+    assertEquals( org.pentaho.platform.api.audit.AuditEvent.SECURITY, event.getValue().getType() );
+    assertEquals( "suzy", event.getValue().getTarget() );
+    assertEquals( "user deleted", event.getValue().getDetail() );
+  }
+
+  @Test
+  public void testAPasswordResetIsAuditedWithoutThePassword() throws Exception {
+    org.pentaho.platform.api.audit.IAuditLog log = mock( org.pentaho.platform.api.audit.IAuditLog.class );
+    PentahoSystem.registerObject( log, org.pentaho.platform.api.audit.IAuditLog.class );
+    setupMockSessionUser( SESSION_USER_NAME, true );
+    AuthenticationProvider authenticationProvider = registerMockAuthenticationProvider();
+    addMockUserToAuthenticationProvider( authenticationProvider, SESSION_USER_NAME, SESSION_USER_PASSWORD );
+    IUserRoleDao roleDao = registerMockUserRoleDao();
+    addMockUserToUserRoleDao( roleDao, OTHER_USER_NAME, OTHER_USER_PASSWORD );
+
+    userRoleService.updatePassword( new User( OTHER_USER_NAME, A_NEW_PASSWORD ), SESSION_USER_PASSWORD );
+
+    org.mockito.ArgumentCaptor<org.pentaho.platform.api.audit.AuditEvent> event =
+      org.mockito.ArgumentCaptor.forClass( org.pentaho.platform.api.audit.AuditEvent.class );
+    verify( log ).record( event.capture() );
+    assertEquals( OTHER_USER_NAME, event.getValue().getTarget() );
+    assertEquals( SESSION_USER_NAME, event.getValue().getActor() );
+    assertEquals( "password reset by an administrator", event.getValue().getDetail() );
+    assertFalse( event.getValue().toString().contains( A_NEW_PASSWORD ) );
+    assertFalse( event.getValue().toString().contains( SESSION_USER_PASSWORD ) );
   }
 
   @Test
