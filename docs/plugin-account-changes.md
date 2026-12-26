@@ -43,7 +43,27 @@ The store's changes are seen by an interceptor that wraps both published store p
 - **Be quick.** You are called on the thread that made the change, inside the administrator's request. Record what you need and return.
 - **Don't call back into the user and role store** from the listener.
 - **Throwing changes nothing.** The change stands, the next listener is still called, and the platform logs a WARN with the listener's class, the user and the kind of change. No password or other secret is ever passed to you or logged.
-- **You only hear changes while you are installed.** If your plugin can be removed and installed again, check on start whether you might have missed changes, and treat that case safely. For example, the dashboards plugin drops every person grant back to "requested" when it starts and finds grants without its own run marker.
+- **You only hear changes while you are running.** See "Missed changes" below.
+
+## Missed changes
+
+Plugin changes (remove, turn off, roll back) apply only at a server start, so a plugin can miss account changes made during server runs when it was removed or turned off. To tell, the platform counts every account change and saves the count before anyone hears about it:
+
+- `AccountChange.getNumber()` is the change's number in that count.
+- `org.pentaho.platform.engine.security.UserAccountChanges.count()` is the count now: empty when the server has never counted a change, and an `IOException` when the count can't be read.
+
+The count is saved whole (a temporary file renamed over the old one) in the solution's `system/.helix-account-changes`, and it never goes down.
+
+What a plugin does:
+1. Save the highest number you have heard, next to your own data, every time you hear a change.
+2. On start, compare it with `count()`:
+   - **Equal:** you missed nothing.
+   - **The count is higher:** changes were made while you weren't running.
+   - **The count is lower, or can't be read:** the server or your data was restored or rolled back.
+   - **Neither exists:** a first-ever start, with nothing to re-check.
+3. In every case but "equal" and "first-ever start", treat everything you hold for people as possibly stale (fail closed). Then save the count as your number.
+
+The count is global, not per user, so any account change during a gap makes a plugin re-check everything it holds, not only what belongs to the changed users. Gaps are rare and re-checking is cheap; a per-user record would need the platform to keep a history of changes, which it doesn't.
 
 ## Publishing one
 
