@@ -23,7 +23,6 @@ import org.apache.commons.io.IOUtils;
 import org.pentaho.helix.engines.reporting.ReportInfo;
 import org.pentaho.helix.engines.reporting.ReportingException;
 import org.pentaho.helix.engines.reporting.ReportingService;
-import org.pentaho.helix.engines.reporting.ReportingUnavailableException;
 import org.pentaho.platform.api.mimetype.IMimeType;
 import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
@@ -36,6 +35,13 @@ import org.pentaho.platform.engine.core.system.PentahoSystem;
  * @author tband Apr 2013 [BIServer 5499]
  */
 public class PRPTImportHandler extends RepositoryFileImportFileHandler implements IPlatformImportHandler {
+
+  /**
+   * The notice for a report imported on a server without the Reporting plugin (design rule 8): the file is stored, with
+   * its file name as title and no description, and it shows "needs the Reporting plugin" like any report there.
+   */
+  public static final String NEEDS_REPORTING_PLUGIN = "Imported. This report needs the Reporting plugin to open. "
+    + "Install it from the Plugin Manager (administrators), or ask your administrator to.";
 
   public PRPTImportHandler( List<IMimeType> mimeTypes ) {
     super( mimeTypes );
@@ -76,6 +82,9 @@ public class PRPTImportHandler extends RepositoryFileImportFileHandler implement
 
   private void fillLocaleEntry( LocaleFilesProcessor localeFilesProcessor, ReportInfo reportInfo, String filePath,
                                 String fileName, RepositoryFile rf ) throws IOException {
+    if ( reportInfo == null ) {
+      return; // no engine to read it: the file name stays the title
+    }
     // make sure that empty strings and strings with only whitespace are not used as description or title.
     String description = blankToNull( reportInfo.description() );
     String title = blankToNull( reportInfo.title() );
@@ -96,18 +105,20 @@ public class PRPTImportHandler extends RepositoryFileImportFileHandler implement
    * class. The unpacked-size limits ({@link PrptUnpackLimit}, CWBA-528) are checked first.
    *
    * @param bytes the report file
-   * @return what the report says about itself
-   * @throws PlatformImportException if the Reporting service is not installed, if the report cannot be read, or if it is
-   *                                 over the unpacked size limit
+   * @return what the report says about itself; null when the Reporting service is not installed (the report is then
+   *         imported without title and description)
+   * @throws PlatformImportException if the report cannot be read, or if it is over the unpacked size limit
    */
   protected ReportInfo extractMetaData( byte[] bytes ) throws PlatformImportException {
+    ReportingService service = PentahoSystem.get( ReportingService.class );
+    if ( service == null ) {
+      // no engine to read the file: store it as it is and say so; the import does not fail
+      getLogger().warn( NEEDS_REPORTING_PLUGIN );
+      return null;
+    }
     // the engine unpacks the whole file into memory: bound that first (CWBA-528). The service checks again for its
     // other callers; this check keeps the import's own error, and its order, as they were.
     PrptUnpackLimit.check( bytes );
-    ReportingService service = PentahoSystem.get( ReportingService.class );
-    if ( service == null ) {
-      throw new PlatformImportException( ReportingUnavailableException.MESSAGE );
-    }
     try {
       return service.describe( new ByteArrayInputStream( bytes ) );
     } catch ( ReportingException e ) {
