@@ -169,6 +169,9 @@ public class TrayResourceTest {
     r.approve( "w1" );
     r.clearRest( "w1" );
     r.remove( "w1" );
+    r.getPluginPackages();
+    r.getWantedPlugins();
+    r.getPluginStatus();
     List<String> calls = seen.stream().map( s -> s.method + " " + s.uri ).collect( java.util.stream.Collectors.toList() );
     assertEquals( List.of(
       "GET /api/v1/environment",
@@ -179,7 +182,10 @@ public class TrayResourceTest {
       "POST /api/v1/workers/w1/resume",
       "POST /api/v1/workers/w1/approve",
       "POST /api/v1/workers/w1/clear-rest",
-      "DELETE /api/v1/workers/w1?force=true" ), calls );
+      "DELETE /api/v1/workers/w1?force=true",
+      "GET /api/v1/plugins/packages",
+      "GET /api/v1/plugins/wanted",
+      "GET /api/v1/plugins/status" ), calls );
   }
 
   // ---- Runs of the Pentaho Server on a worker (CWDI-384)

@@ -445,6 +445,56 @@ export type PipelineReaders = z.infer<typeof pipelineReadersSchema>;
 export type ReaderEntry = z.infer<typeof readerEntry>;
 const scanStarted = z.object({ state: z.literal('running') });
 
+/*
+ * CWDI-366: the plugins Tray keeps workers in step with (Tray's GET /api/v1/plugins/packages, /wanted and /status, as in
+ * its OpenAPI). Read only here: an administrator changes them with Tray's command line.
+ */
+export const pluginPackageSchema = z.object({
+  sha256: z.string(),
+  id: z.string(),
+  version: z.string(),
+  kind: z.string(),
+  fileName: z.string(),
+  size: z.number(),
+  uploadedAt: z.string().nullish(),
+  uploadedBy: z.string().nullish(),
+});
+export const wantedSetSchema = z.object({
+  selector: z.string(),
+  plugins: z.record(z.string(), z.string()),
+  removeOthers: z.boolean(),
+  updatedAt: z.string().nullish(),
+  updatedBy: z.string().nullish(),
+});
+export const PLUGIN_SYNC_STATES = ['in_step', 'differs', 'queued', 'staging', 'waiting_for_runs', 'restarting', 'failed', 'conflict', 'not_supported'] as const;
+export const pluginStatusSchema = z.object({
+  workerId: z.string(),
+  name: z.string().nullish(),
+  labels: z.record(z.string(), z.string()).nullish(),
+  selectors: z.array(z.string()),
+  wanted: z.record(z.string(), z.string()),
+  removeOthers: z.boolean().nullish(),
+  reported: z.record(z.string(), z.string()).nullable().optional(),
+  changes: z.array(z.object({ kind: z.enum(['install', 'change', 'remove']), id: z.string(), from: z.string().nullish(), to: z.string().nullish() })),
+  // a state a newer Tray adds shows as it is, not as an error
+  state: z.union([z.enum(PLUGIN_SYNC_STATES), z.string()]),
+  message: z.string().nullish(),
+  waitingRuns: z.number().nullish(),
+  since: z.string().nullish(),
+  wantedId: z.string().nullish(),
+});
+export type PluginPackage = z.infer<typeof pluginPackageSchema>;
+export type WantedSet = z.infer<typeof wantedSetSchema>;
+export type PluginStatus = z.infer<typeof pluginStatusSchema>;
+export interface TrayPlugins {
+  packages: PluginPackage[];
+  wanted: WantedSet[];
+  workers: PluginStatus[];
+}
+const pluginPackagesSchema = z.object({ packages: z.array(pluginPackageSchema) });
+const wantedSetsSchema = z.object({ wanted: z.array(wantedSetSchema) });
+const pluginStatusesSchema = z.object({ workers: z.array(pluginStatusSchema) });
+
 /** Whether pipelines may run inside this server (CWDI-327); the platform's /api/pipeline-runs/server-runs, for administrators. */
 export const runsInServerSchema = z.object({
   allowed: z.boolean(),
@@ -489,6 +539,9 @@ export interface TraySource {
   /** Ends that approval; the answer lists the worker's server runs still going (CWDI-384). */
   endServerRuns(id: string): Promise<TrayWorker>;
   getPipelineReaders(signal?: AbortSignal): Promise<PipelineReaders>;
+  getPluginPackages(signal?: AbortSignal): Promise<PluginPackage[]>;
+  getWantedPlugins(signal?: AbortSignal): Promise<WantedSet[]>;
+  getPluginStatus(signal?: AbortSignal): Promise<PluginStatus[]>;
   scanPipelineReaders(): Promise<void>;
   getRunsInServer(signal?: AbortSignal): Promise<RunsInServer>;
   setRunsInServer(allowed: boolean): Promise<RunsInServer>;
@@ -542,6 +595,9 @@ export const httpTraySource: TraySource = {
     sendApiJson('PUT', `${TRAY_API}/workers/${encodeURIComponent(id)}/server-runs`, workerSchema, { fingerprint }),
   endServerRuns: (id) => sendApiJson('DELETE', `${TRAY_API}/workers/${encodeURIComponent(id)}/server-runs`, workerSchema),
   getPipelineReaders: (signal) => getApiJson(`${TRAY_API}/pipeline-readers`, pipelineReadersSchema, signal),
+  getPluginPackages: async (signal) => (await getApiJson(`${TRAY_API}/plugins/packages`, pluginPackagesSchema, signal)).packages,
+  getWantedPlugins: async (signal) => (await getApiJson(`${TRAY_API}/plugins/wanted`, wantedSetsSchema, signal)).wanted,
+  getPluginStatus: async (signal) => (await getApiJson(`${TRAY_API}/plugins/status`, pluginStatusesSchema, signal)).workers,
   scanPipelineReaders: async () => void (await postApiJson(`${TRAY_API}/pipeline-readers/scan`, scanStarted)),
   getRunsInServer: (signal) => getApiJson(RUNS_IN_SERVER_API, runsInServerSchema, signal),
   setRunsInServer: (allowed) => sendApiJson('PUT', RUNS_IN_SERVER_API, runsInServerSchema, { allowed }),
@@ -568,6 +624,7 @@ export const trayKeys = {
   details: (workerId: string, carteId: string, path: RunPart[]) => ['tray', 'details', workerId, carteId, ...path.flatMap((p) => [p.copy, p.name])] as const,
   run: (workerId: string, carteId: string) => ['tray', 'run', workerId, carteId] as const,
   readers: ['tray', 'pipeline-readers'] as const,
+  plugins: ['tray', 'plugins'] as const,
   runsInServer: ['tray', 'runs-in-server'] as const,
 };
 
@@ -860,5 +917,19 @@ export function useWorkerReachable(id: string, enabled: boolean) {
     enabled,
     refetchInterval: enabled ? POLL_MS : false,
     retry: false,
+  });
+}
+
+/** CWDI-366: the packages, the wanted sets and each worker against them, read together; polled like the workers. */
+export function useTrayPlugins(enabled: boolean) {
+  const s = useTraySource();
+  return useQuery({
+    queryKey: trayKeys.plugins,
+    queryFn: async ({ signal }): Promise<TrayPlugins> => {
+      const [packages, wanted, workers] = await Promise.all([s.getPluginPackages(signal), s.getWantedPlugins(signal), s.getPluginStatus(signal)]);
+      return { packages, wanted, workers };
+    },
+    enabled,
+    refetchInterval: POLL_MS,
   });
 }
