@@ -669,7 +669,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
-      BASELINE: d1897936d4
+      BASELINE: d1897936d4a9a6fb66757d03869336aa519d2355
       GH_TOKEN: ${{ github.token }}
       MAVEN_OPTS: -Xmx4g -XX:+UseG1GC
     steps:
