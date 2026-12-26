@@ -9,14 +9,18 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.csrf.InvalidCsrfTokenException;
+import org.springframework.security.web.csrf.MissingCsrfTokenException;
 
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 /**
  * The gate of our CSRF layer. A request which matches an enabled request set must carry the token of its session,
@@ -24,7 +28,8 @@ import java.nio.charset.StandardCharsets;
  * includes the parts of a multipart body, when the container parses them). Other requests pass untouched. When
  * protection is off, every request passes.
  * <p>
- * The check is done by Spring Security's {@link CsrfFilter}, which this filter configures and delegates to.
+ * The gate compares the sent token with the session's token itself, in constant time, and then hands the request to
+ * Spring Security's {@link CsrfFilter}, which it configures and which checks the token again.
  * <p>
  * A refused request gets status 403 and a plain text body, {@value #REFUSAL_BODY}.
  */
@@ -34,23 +39,55 @@ public class CsrfGateFilter extends OncePerRequestFilter {
   public static final String PARAMETER_NAME = "_csrf";
   public static final String REFUSAL_BODY = "Forbidden: a valid CSRF token is required.";
 
+  private final AggregatedCsrfConfiguration configuration;
+  private final CsrfTokenRepository tokenRepository;
+  private final AccessDeniedHandler refusalHandler;
   private final CsrfFilter delegate;
 
   public CsrfGateFilter( AggregatedCsrfConfiguration configuration ) {
-    delegate = new CsrfFilter( newTokenRepository() );
+    this.configuration = configuration;
+    tokenRepository = newTokenRepository();
+    refusalHandler = getRefusalHandler();
+    delegate = new CsrfFilter( tokenRepository );
 
     delegate.setRequireCsrfProtectionMatcher( configuration::isProtected );
 
     // The token is sent as is; the default handler expects a masked token.
     delegate.setRequestHandler( new CsrfTokenRequestAttributeHandler() );
 
-    delegate.setAccessDeniedHandler( getRefusalHandler() );
+    delegate.setAccessDeniedHandler( refusalHandler );
   }
 
   @Override
   protected void doFilterInternal( HttpServletRequest request, HttpServletResponse response, FilterChain chain )
     throws ServletException, IOException {
+    if ( configuration.isProtected( request ) ) {
+      CsrfToken expected = tokenRepository.loadToken( request );
+      String actual = expected == null ? null : sentToken( request, expected );
+      if ( actual == null ) {
+        refusalHandler.handle( request, response, new MissingCsrfTokenException( null ) );
+        return;
+      }
+      if ( !equalsConstantTime( expected.getToken(), actual ) ) {
+        refusalHandler.handle( request, response, new InvalidCsrfTokenException( expected, actual ) );
+        return;
+      }
+    }
     delegate.doFilter( request, response, chain );
+  }
+
+  /** The token the request sends: the header, or failing that the request parameter. */
+  private static String sentToken( HttpServletRequest request, CsrfToken expected ) {
+    String value = request.getHeader( expected.getHeaderName() );
+    return value != null ? value : request.getParameter( expected.getParameterName() );
+  }
+
+  /** Compares in time that does not depend on how many leading characters match. */
+  static boolean equalsConstantTime( String expected, String actual ) {
+    if ( expected == null || actual == null ) {
+      return false;
+    }
+    return MessageDigest.isEqual( expected.getBytes( StandardCharsets.UTF_8 ), actual.getBytes( StandardCharsets.UTF_8 ) );
   }
 
   /**

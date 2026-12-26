@@ -109,6 +109,26 @@ public class CsrfLayerTest {
   }
 
   @Test
+  public void testTokenDifferingOnlyInItsLastCharacterIsRefused() throws Exception {
+    MockHttpSession session = new MockHttpSession();
+    String token = fetchToken( PROTECTED_URL, session ).getHeaderString( "X-CSRF-TOKEN" );
+    String almost = token.substring( 0, token.length() - 1 ) + ( token.endsWith( "a" ) ? "b" : "a" );
+
+    MockHttpServletRequest request = request( "POST", "/api/repo/files/import", session );
+    request.addHeader( "X-CSRF-TOKEN", almost );
+    assertEquals( 403, run( request ).getStatus() );
+  }
+
+  @Test
+  public void testTokensAreComparedWholly() {
+    assertTrue( CsrfGateFilter.equalsConstantTime( "abc", "abc" ) );
+    assertFalse( CsrfGateFilter.equalsConstantTime( "abc", "abd" ) );
+    assertFalse( CsrfGateFilter.equalsConstantTime( "abc", "ab" ) );
+    assertFalse( CsrfGateFilter.equalsConstantTime( "abc", null ) );
+    assertFalse( CsrfGateFilter.equalsConstantTime( null, "abc" ) );
+  }
+
+  @Test
   public void testTokenInHeaderPasses() throws Exception {
     MockHttpSession session = new MockHttpSession();
     Response token = fetchToken( PROTECTED_URL, session );
