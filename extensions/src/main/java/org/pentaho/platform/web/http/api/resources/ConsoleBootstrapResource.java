@@ -23,6 +23,7 @@ import org.pentaho.platform.api.engine.perspective.IPluginPerspectiveManager;
 import org.pentaho.platform.api.engine.perspective.pojo.IPluginPerspective;
 import org.pentaho.platform.api.usersettings.IUserSettingService;
 import org.pentaho.platform.api.usersettings.pojo.IUserSetting;
+import org.pentaho.platform.engine.core.system.Engines;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.util.VersionHelper;
@@ -102,6 +103,11 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
 
     String systemSetting( String name );
 
+    /** The ids of the plugins the server loaded (CWBA-1032: which engines are installed). */
+    default List<String> registeredPlugins() {
+      return Collections.emptyList();
+    }
+
     /** A system.properties setting ({@code system.<name>}), or "" when unset. */
     default String systemProperty( String name ) {
       return "";
@@ -154,6 +160,7 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     out.put( "productVersion", read( "version", sources::version, "" ) );
     out.put( "executableTypes", executableTypes() );
     out.put( "perspectives", perspectives() );
+    out.put( "engines", engines() );
     out.put( "overlays", overlays() );
     out.put( "userSettings", userSettings() );
     out.put( "system", system() );
@@ -207,6 +214,23 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
       type.put( "canEdit", canEdit );
       type.put( "operations", operations );
       out.add( type );
+    }
+    return out;
+  }
+
+  /**
+   * CWBA-1032: which optional engines are installed, and the file types each needs. Only for a signed-in user: the
+   * bootstrap is behind sign-in, and the login page doesn't ask for it.
+   */
+  private List<Map<String, Object>> engines() {
+    List<Map<String, Object>> out = new ArrayList<>();
+    for ( Engines.State state : Engines.states( read( "plugins", sources::registeredPlugins, Collections.<String>emptyList() ) ) ) {
+      Map<String, Object> engine = new LinkedHashMap<>();
+      engine.put( "id", state.engine().id() );
+      engine.put( "runtime", state.runtime() );
+      engine.put( "designer", state.designer() );
+      engine.put( "fileTypes", state.engine().fileTypes() );
+      out.add( engine );
     }
     return out;
   }
@@ -323,6 +347,12 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
         out.add( manager.getContentTypeInfo( type ) );
       }
       return out;
+    }
+
+    @Override
+    public List<String> registeredPlugins() {
+      IPluginManager manager = PentahoSystem.get( IPluginManager.class, session() );
+      return manager == null ? Collections.emptyList() : manager.getRegisteredPlugins();
     }
 
     @Override
