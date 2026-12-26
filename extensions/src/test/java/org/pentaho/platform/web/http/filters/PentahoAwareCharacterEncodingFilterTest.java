@@ -20,7 +20,7 @@
 
 package org.pentaho.platform.web.http.filters;
 
-import com.mockrunner.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockFilterChain;
 import org.junit.Before;
 import org.junit.Test;
 import org.springframework.mock.web.MockFilterConfig;
