@@ -1,7 +1,8 @@
-import { execFileSync } from 'node:child_process';
-import { createHash, generateKeyPairSync, createSign, type KeyObject } from 'node:crypto';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { createHash, generateKeyPairSync, createSign, randomBytes, type KeyObject } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -231,4 +232,139 @@ test('Connector drivers says when no installed connector needs a driver, and lin
   test.skip(!(await none.isVisible()), 'a connector on this server needs a driver; the list is checked by hand');
   await region.getByRole('button', { name: 'Installed plugins' }).click();
   await expect(page.getByRole('table', { name: 'Installed plugins' })).toBeVisible();
+});
+
+/*
+ * A connector plugin installed through the console while the server runs, then used: a JDBC connector made of H2's
+ * driver (as .github/ci-connector-e2e.sh builds it), against an H2 database this file starts on 127.0.0.1 with a
+ * password made for the run. HELIX_E2E_H2_JAR names the H2 jar (h2-2.3.232.jar from Maven Central); without it, these
+ * tests skip. HELIX_E2E_H2_PORT: H2's port (8969). Native connectors and write-through need a native test connector
+ * package: not here yet (see the test plan).
+ */
+const H2_JAR = process.env.HELIX_E2E_H2_JAR;
+const H2_PORT = Number(process.env.HELIX_E2E_H2_PORT ?? 8969);
+const DATASETS = '/pentaho/plugin/data-access/api/v2/datasets';
+
+test.describe('A connector plugin, installed while the server runs', { tag: ['@CWBA-986'] }, () => {
+  test.skip(!HAS_SERVER || !H2_JAR || !existsSync(H2_JAR), 'needs the server folder and HELIX_E2E_H2_JAR (an H2 jar)');
+  test.describe.configure({ mode: 'serial' });
+
+  const run = randomBytes(3).toString('hex');
+  const pluginId = `e2e-a986-h2-${run}`;
+  const connectorId = `e2ea986h2${run}`;
+  const connectorName = `H2 (e2e 986 ${run})`;
+  const connection = `e2e 986 h2 ${run}`;
+  const datasetName = `e2e 986 h2 ${run}`;
+  const datasetId = `e2e-986-h2-${run}`;
+  const dbPassword = `kit-${randomBytes(9).toString('base64url')}`;
+  const work = HAS_SERVER && H2_JAR ? mkdtempSync(join(tmpdir(), 'e2e-a986-h2-')) : '';
+  let h2: ChildProcess | undefined;
+  let hpk = '';
+
+  test.beforeAll(async () => {
+    h2 = spawn('java', ['-cp', H2_JAR!, 'org.h2.tools.Server', '-tcp', '-tcpPort', String(H2_PORT), '-ifNotExists'], { stdio: 'ignore' });
+    await expect.poll(() => new Promise<boolean>((ok) => {
+      const s = connect(H2_PORT, '127.0.0.1', () => { s.end(); ok(true); }).on('error', () => ok(false));
+    }), { timeout: 30_000 }).toBe(true);
+    const fixture = join(work, 'fixture.sql');
+    writeFileSync(fixture, [
+      'CREATE TABLE QUADRANT_ACTUALS (REGION VARCHAR(50), DEPARTMENT VARCHAR(50), ACTUAL DECIMAL(18,2));',
+      "INSERT INTO QUADRANT_ACTUALS VALUES ('Kit North', 'Sales', 100.00), ('Kit North', 'Sales', 200.00), ('Kit South', 'Operations', 50.00);",
+    ].join('\n'));
+    // the password goes to H2 as an argument of this process only, never into a file
+    execFileSync('java', ['-cp', H2_JAR!, 'org.h2.tools.RunScript', '-url', `jdbc:h2:tcp://127.0.0.1:${H2_PORT}/mem:kit;DB_CLOSE_DELAY=-1`,
+      '-user', 'kit', '-password', dbPassword, '-script', fixture], { stdio: 'pipe' });
+
+    const b = join(work, 'build');
+    mkdirSync(join(b, 'server/connectors', connectorId, 'lib'), { recursive: true });
+    writeFileSync(join(b, 'server/connectors', connectorId, 'connector.json'), JSON.stringify({
+      descriptorVersion: 1, id: connectorId, name: connectorName, category: 'database', kind: 'jdbc',
+      jdbc: { driverClass: 'org.h2.Driver', urlTemplate: 'jdbc:h2:tcp://{host}:{port}/mem:{database}', urlPrefixes: ['jdbc:h2:tcp:'], validationQuery: 'SELECT 1' },
+      properties: [
+        { name: 'host', label: 'Host', type: 'string', required: true },
+        { name: 'port', label: 'Port', type: 'int', required: true },
+        { name: 'database', label: 'Database', type: 'string', required: true },
+        { name: 'user', label: 'User', type: 'string' },
+        { name: 'password', label: 'Password', type: 'string', secret: true },
+      ],
+      capabilities: ['read', 'browse', 'test'],
+    }));
+    writeFileSync(join(b, 'server/connectors', connectorId, 'lib/h2.jar'), readFileSync(H2_JAR!));
+    writeFileSync(join(b, 'server/plugin.xml'), `<plugin name="${pluginId}" title="${connectorName}"/>\n`);
+    writeFileSync(join(b, 'sbom.json'), '{"bomFormat":"CycloneDX","specVersion":"1.5","components":[{"type":"library","name":"h2","version":"2.3.232"}]}');
+    writeFileSync(join(b, 'helix-plugin.json'), JSON.stringify({
+      manifestVersion: 1, id: pluginId, name: connectorName, version: '1.0.0', vendor: 'Helix', kind: 'server', license: 'none',
+      requires: { helix: '>=1.0.0-0 <2.0.0' }, provides: { connectors: [connectorId] },
+    }));
+    execFileSync('java', ['-cp', join(SERVER_DIR, 'plugin-manager/lib/helix-plugins.jar'), 'org.pentaho.helix.plugins.pkg.PackageWriter',
+      '--manifest', join(b, 'helix-plugin.json'), '--server', join(b, 'server'), '--sbom', join(b, 'sbom.json'), '--out', join(work, 'packages')], { stdio: 'pipe' });
+    hpk = join(work, 'packages', `${pluginId}-1.0.0.hpk`);
+  });
+
+  test.afterAll(async ({ admin }) => {
+    const got = await admin.request.get(`${DATASETS}/${encodeURIComponent(datasetId)}`, { headers: { Accept: 'application/json' } });
+    if (got.ok()) {
+      await admin.write('delete', `${DATASETS}/${encodeURIComponent(datasetId)}?confirm=true`, { headers: { Accept: 'application/json', 'If-Match': got.headers()['etag'] ?? '' } });
+    }
+    await admin.server.deleteConnection(connection);
+    h2?.kill();
+    if (work) rmSync(work, { recursive: true, force: true });
+  });
+
+  test('a connector package is installed from Installed plugins and is in use at once, without a restart', async ({ adminPage: page }) => {
+    await openAdmin(page, 'Installed plugins');
+    await page.getByLabel('Plugin package (.hpk)').setInputFiles(hpk);
+    const dialog = page.getByRole('dialog', { name: `Install ${connectorName}?` });
+    await expect(dialog).toContainText('This connector is added at once; no restart is needed.');
+    await dialog.getByRole('button', { name: 'Install now' }).click();
+    await expect(page.getByText(`${connectorName} 1.0.0 is installed and in use.`)).toBeVisible({ timeout: 30_000 });
+    const row = page.getByRole('table', { name: 'Installed plugins' }).getByRole('row').filter({ hasText: connectorName });
+    await expect(row).toContainText('Running');
+    await expect(page.getByRole('status', { name: 'Waiting for the next start' }).filter({ hasText: connectorName })).toHaveCount(0);
+  });
+
+  test('a connection on it: Test connection refuses a wrong password and connects with the right one', async ({ adminPage: page }) => {
+    await page.goto('/pentaho/console/connections');
+    await page.getByRole('button', { name: 'New database connection' }).click();
+    const sheet = page.getByRole('dialog', { name: 'New database connection' });
+    await sheet.getByLabel('Connection name').fill(connection);
+    await sheet.getByLabel('Database type').selectOption({ label: connectorName });
+    await expect(sheet).toContainText('Can: read, browse, test the connection');
+    await sheet.getByRole('textbox', { name: /^Host/ }).fill('127.0.0.1');
+    await sheet.getByRole('textbox', { name: /^Port/ }).fill(String(H2_PORT));
+    await sheet.getByRole('textbox', { name: /^Database/ }).fill('kit');
+    await sheet.getByRole('textbox', { name: /^User/ }).fill('kit');
+    await sheet.getByRole('textbox', { name: /^Password/ }).fill(`wrong-${run}`);
+    await sheet.getByRole('button', { name: 'Test connection' }).click();
+    await expect(sheet.getByRole('status')).not.toContainText('Connected', { timeout: 30_000 });
+    await expect(sheet.getByRole('status')).not.toBeEmpty();
+    await sheet.getByRole('textbox', { name: /^Password/ }).fill(dbPassword);
+    await sheet.getByRole('button', { name: 'Test connection' }).click();
+    await expect(sheet.getByRole('status')).toContainText('Connected', { timeout: 30_000 });
+    await sheet.getByRole('button', { name: 'Create connection' }).click();
+    await expect(page.getByText(`Created connection "${connection}"`)).toBeVisible();
+  });
+
+  test('a SQL dataset on the connector returns what the database holds', async ({ adminPage: page }) => {
+    test.setTimeout(180_000);
+    await page.goto('/pentaho/console/datasets/new');
+    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(datasetName);
+    await page.getByRole('radio', { name: 'SQL query' }).check();
+    await page.getByRole('combobox', { name: /connection/i }).selectOption({ label: connection });
+    await page.getByRole('textbox', { name: /SQL|query/i }).fill('SELECT REGION, SUM(ACTUAL) AS ACTUAL FROM QUADRANT_ACTUALS GROUP BY REGION ORDER BY REGION');
+    await page.getByRole('button', { name: 'Preview data' }).click();
+    await expect(page.getByRole('list', { name: 'Step 2 of 4' })).toBeVisible({ timeout: 60_000 });
+    const table = page.getByRole('region', { name: 'What reports will see' }).getByRole('table');
+    await expect(table).toBeVisible({ timeout: 60_000 });
+    const rows = await table.getByRole('rowgroup').nth(1).getByRole('row').evaluateAll((trs) =>
+      trs.map((r) => [...r.querySelectorAll('td,th')].map((c) => c.textContent?.trim() ?? '')));
+    expect(rows.map((r) => [r[0], Number(String(r[1]).replace(/[^\d.-]/g, ''))])).toEqual([['Kit North', 300], ['Kit South', 50]]);
+  });
+
+  test('the connection\'s password is never sent back to the browser', async ({ admin }) => {
+    const r = await admin.request.get('/pentaho/plugin/data-access/api/v2/connections', { headers: { Accept: 'application/json' } });
+    const body = r.ok() ? await r.text() : '';
+    const one = await admin.request.get(`/pentaho/plugin/data-access/api/connection/get?name=${encodeURIComponent(connection)}`, { headers: { Accept: 'application/json' } });
+    expect(`${body}${one.ok() ? await one.text() : ''}`).not.toContain(dbPassword);
+  });
 });
