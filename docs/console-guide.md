@@ -666,6 +666,14 @@ it, write to it or receive scheduled output), **API connections**, **File connec
 (the database that CSV uploads are loaded into), **Transformations for datasets**, and the **Connector drivers** you
 upload yourself. The Data access user guide describes them.
 
+**Move to the REST connector** (under API connections, administrators only) moves datasets that read through an API
+connection to the REST connector. The panel first lists what would move and why the rest can't, without calling
+anything, and says how many external endpoints a check calls. **Check** asks first, then reads each dataset both ways,
+one read at a time, and compares the rows; nothing changes, and the report shows only counts, column names and where
+rows differ, never a value. **Move** makes a REST connection for each API connection, shared for reading with the owners
+of its datasets only, and switches the datasets that read the same. **Undo the move** switches them back. **Finish**
+names the API connections it will remove and asks before it does; undo is no longer possible afterwards.
+
 **AI providers** (formerly Modeling assistant; old links still open it) sets the one AI provider and model that every
 assistant uses: the modeling assistant in Datasets, the pipeline assistant in Studio Pipelines and the widget assistant
 in Studio Dashboards. Choose Claude, OpenAI, Azure OpenAI, Google Gemini, AWS Bedrock or another OpenAI-compatible

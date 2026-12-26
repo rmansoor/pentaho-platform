@@ -597,6 +597,56 @@ export interface StagingMoveOutcome {
   warning?: string;
 }
 
+/** CWBA-1055: an API connection in a move to the REST connector: how it would sign in (never a value) or why it can't. */
+export interface ApiMoveConnection {
+  name: string;
+  /** The REST connection's name. */
+  moveTo?: string;
+  signIn?: 'NONE' | 'TOKEN' | 'PASSWORD' | 'API_KEY';
+  /** Header names only. */
+  headers: string[];
+  canMove: boolean;
+  reason?: string;
+  readersBefore?: string;
+  readersAfter: string[];
+  datasets: number;
+  created: boolean;
+}
+
+/** CWBA-1055: a dataset on an API connection: what the check found, what the move did. Never a value. */
+export interface ApiMoveDataset {
+  id: string;
+  name?: string;
+  owner?: string;
+  connection?: string;
+  path?: string;
+  /** Query parameter names only. */
+  query: string[];
+  resource?: string;
+  result: 'NOT_CHECKED' | 'SAME' | 'DIFFERS' | 'CANT_MAP' | 'FAILS';
+  detail?: string;
+  moved: 'NO' | 'MOVED' | 'SKIPPED' | 'FAILED';
+}
+
+/** CWBA-1055: a plan (calls nothing), or a check or move running or done. */
+export interface ApiConnectionMove {
+  state: 'PLAN' | 'CHECKING' | 'MOVING' | 'DONE';
+  by?: string;
+  started?: string;
+  finished?: string;
+  restInstalled: boolean;
+  /** Outside calls a check makes. */
+  calls: number;
+  stoppedEarly: boolean;
+  /** Datasets moved earlier, waiting for undo or finish. */
+  pending: number;
+  /** The API connections finishing now would remove. */
+  finishRemoves: string[];
+  moved: number;
+  connections: ApiMoveConnection[];
+  datasets: ApiMoveDataset[];
+}
+
 /** A report that uses a dataset (CWBA-80): directly, or a dashboard showing one that does (`via`). */
 export interface LineageReport {
   path: string;
@@ -1077,6 +1127,16 @@ export interface DatasetSource {
   undoStagingMove(): Promise<StagingMoveOutcome[]>;
   /** Administrators: drop the old tables a move kept; undo is no longer possible. */
   finishStagingMove(): Promise<StagingMoveOutcome[]>;
+  /** Administrators: what moving the API connections to the REST connector would do; calls nothing outside (CWBA-1055). */
+  planApiConnectionMove(signal?: AbortSignal): Promise<ApiConnectionMove>;
+  /** Administrators: start a check (`dryRun`, reads both ways, changes nothing) or the move, in the background. */
+  startApiConnectionMove(dryRun: boolean): Promise<ApiConnectionMove>;
+  /** Administrators: the check or move running now or the last one; undefined when none ran since the server started. */
+  apiConnectionMove(signal?: AbortSignal): Promise<ApiConnectionMove | undefined>;
+  /** Administrators: move the datasets back to their API connections; answers how many. */
+  undoApiConnectionMove(): Promise<number>;
+  /** Administrators: end the move, removing the API connections nothing reads; answers how many datasets. */
+  finishApiConnectionMove(): Promise<number>;
 }
 
 /** The HTTP implementation, loaded with the first call (CWBA-597: it isn't needed for the first screen). */
@@ -1116,6 +1176,8 @@ export const datasetKeys = {
   fileConnections: ['datasets', 'file-connections'] as const,
   remoteFiles: (connection: string, folder: string, pattern: string) => ['datasets', 'remote-files', connection, folder, pattern] as const,
   apiConnections: ['datasets', 'api-connections'] as const,
+  apiConnectionMovePlan: ['datasets', 'api-connections', 'move', 'plan'] as const,
+  apiConnectionMove: ['datasets', 'api-connections', 'move'] as const,
   sharedCloudConnections: ['datasets', 'shared-cloud-connections'] as const,
   apiConnectionNames: ['datasets', 'api-connection-names'] as const,
   remoteFolders: (connection: string, folder: string) => ['datasets', 'remote-folders', connection, folder] as const,
