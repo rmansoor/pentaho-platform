@@ -559,6 +559,16 @@ public class OlapServiceImpl implements IOlapService {
 
     // This could be a remote connection
     getHelper().deleteCatalog( name );
+    // CWBA-1076: the catalog leaves this service's list too
+    resetCache( session );
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  @Override
+  public void forgetCatalogList( IPentahoSession session ) {
+    resetCache( session );
   }
 
   /**
