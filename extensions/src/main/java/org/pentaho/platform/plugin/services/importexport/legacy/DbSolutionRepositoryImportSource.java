@@ -91,9 +91,9 @@ public class DbSolutionRepositoryImportSource extends AbstractImportSource {
   public DbSolutionRepositoryImportSource( final DataSource dataSource, final String srcCharset,
       final String requiredCharset, final String ownerName ) {
     super();
-    Assert.notNull( dataSource );
+    Assert.notNull( dataSource, "[Assertion failed] - this argument is required; it must not be null" );
     this.jdbcTemplate = new JdbcTemplate( dataSource );
-    Assert.hasLength( srcCharset );
+    Assert.hasLength( srcCharset, "[Assertion failed] - this String argument must have length; it must not be null or empty" );
     this.srcCharset = srcCharset;
     this.requiredCharset = requiredCharset;
     this.ownerName = ownerName;
@@ -113,7 +113,7 @@ public class DbSolutionRepositoryImportSource extends AbstractImportSource {
    * @return
    */
   public Iterable<IRepositoryFileBundle> getFiles() {
-    Assert.hasLength( requiredCharset );
+    Assert.hasLength( requiredCharset, "[Assertion failed] - this String argument must have length; it must not be null or empty" );
     return new Iterable<IRepositoryFileBundle>() {
       public Iterator<IRepositoryFileBundle> iterator() {
         return new RepositoryFileBundleIterator();
@@ -372,7 +372,7 @@ public class DbSolutionRepositoryImportSource extends AbstractImportSource {
       }
 
       private String getExtension( final String name ) {
-        Assert.notNull( name );
+        Assert.notNull( name, "[Assertion failed] - this argument is required; it must not be null" );
         int lastDot = name.lastIndexOf( '.' );
         if ( lastDot > -1 ) {
           return name.substring( lastDot + 1 ).toLowerCase();

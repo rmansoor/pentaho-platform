@@ -55,7 +55,7 @@ public class MondrianUserSessionUserRoleListMapper extends MondrianAbstractPlatf
   private String sessionProperty;
 
   public void afterPropertiesSet() throws Exception {
-    Assert.notNull( sessionProperty );
+    Assert.notNull( sessionProperty, "[Assertion failed] - this argument is required; it must not be null" );
   }
 
   //

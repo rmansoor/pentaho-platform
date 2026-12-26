@@ -454,7 +454,7 @@ public class RepositoryFileImportFileHandler implements IPlatformImportHandler {
           }
         }
         Serializable parentFileId = parentFile.getId();
-        Assert.notNull( parentFileId );
+        Assert.notNull( parentFileId, "[Assertion failed] - this argument is required; it must not be null" );
       }
     }
     return getParentId( repositoryPath );
@@ -486,14 +486,14 @@ public class RepositoryFileImportFileHandler implements IPlatformImportHandler {
    * @return
    */
   protected Serializable getParentId( final String repositoryPath ) {
-    Assert.notNull( repositoryPath );
+    Assert.notNull( repositoryPath, "[Assertion failed] - this argument is required; it must not be null" );
     final String parentPath = RepositoryFilenameUtils.getFullPathNoEndSeparator( repositoryPath );
     final RepositoryFile parentFile = repository.getFile( parentPath );
     if ( parentFile == null ) {
       return null;
     }
     Serializable parentFileId = parentFile.getId();
-    Assert.notNull( parentFileId );
+    Assert.notNull( parentFileId, "[Assertion failed] - this argument is required; it must not be null" );
     return parentFileId;
   }
 
@@ -514,7 +514,7 @@ public class RepositoryFileImportFileHandler implements IPlatformImportHandler {
     // The file doesn't exist and it is a folder. Create folder.
     getLogger().trace( messages.getString( "RepositoryFileImportFileHandler.CreatingImpliedFolder", folderPath ) );
     final Serializable parentId = getParentId( folderPath );
-    Assert.notNull( parentId );
+    Assert.notNull( parentId, "[Assertion failed] - this argument is required; it must not be null" );
     boolean isHidden;
     if ( getImportSession().isFileHidden( manifestKey ) == null ) {
       isHidden = false;

@@ -69,6 +69,6 @@ public class SystemResourceTest {
     } catch ( Exception e ) {
 
     }
-    Assert.notNull(resp);
+    Assert.notNull(resp, "[Assertion failed] - this argument is required; it must not be null");
   }
 }

@@ -82,6 +82,6 @@ public class ExtraRoles implements Transformer, InitializingBean {
   }
 
   public void afterPropertiesSet() throws Exception {
-    Assert.notNull( extraRoles );
+    Assert.notNull( extraRoles, "[Assertion failed] - this argument is required; it must not be null" );
   }
 }

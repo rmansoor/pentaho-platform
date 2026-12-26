@@ -49,9 +49,9 @@ public class FileSolutionRepositoryImportSource extends AbstractImportSource {
   }
 
   public FileSolutionRepositoryImportSource( final File sourceFile, final String filename, final String charSet ) {
-    Assert.notNull( sourceFile );
-    Assert.hasText( filename );
-    Assert.hasText( charSet );
+    Assert.notNull( sourceFile, "[Assertion failed] - this argument is required; it must not be null" );
+    Assert.hasText( filename, "[Assertion failed] - this String argument must have text; it must not be null, empty, or blank" );
+    Assert.hasText( charSet, "[Assertion failed] - this String argument must have text; it must not be null, empty, or blank" );
     this.filename = filename;
     this.charSet = charSet;
     this.recursive = sourceFile.isDirectory();
