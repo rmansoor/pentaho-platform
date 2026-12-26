@@ -128,3 +128,17 @@ describe('a report refused for its data (CWBA-816)', () => {
     await expect(httpRepoSource.reportPrompt('/public/r.prpt', '')).rejects.toMatchObject({ status: 500, message: '500 Server Error' });
   });
 });
+
+describe('Go to search (CWBA-1021)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks the server once, with the text and the limit', async () => {
+    const fetch = vi.fn(async () => Response.json({ files: [{ id: '1', name: 'Q3 sales.prpt', path: '/public/Q3 sales.prpt', folder: false, hidden: false }], more: true }));
+    vi.stubGlobal('fetch', fetch);
+    const found = await httpRepoSource.searchNames('q3 sales', 20);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toMatch(/\/api\/repo\/files\/search\?q=q3%20sales&limit=20$/);
+    expect(found.items.map((i) => i.path)).toEqual(['/public/Q3 sales.prpt']);
+    expect(found.more).toBe(true);
+  });
+});

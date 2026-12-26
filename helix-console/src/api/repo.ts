@@ -186,6 +186,22 @@ export function parseFolderResponse(json: unknown): RepoFolder {
 }
 
 /** Repository path ("/public/Steel Wheels") to the REST path id (":public:Steel Wheels"), URL-encoded. */
+/** GET /repo/files/search: {files: dto[], more} (CWBA-1021). */
+const nameSearchSchema = z.object({ files: z.array(fileDtoSchema), more: z.optional(z.boolean()), partial: z.optional(z.boolean()) });
+
+export function parseNameSearch(json: unknown): { items: RepoItem[]; more: boolean; partial: boolean } {
+  const found = nameSearchSchema.parse(json);
+  // partial: the server stopped at its folder or time cap before reading every folder
+  return { items: found.files.filter((f) => !f.folder).map(toItem), more: found.more === true, partial: found.partial === true };
+}
+
+/** The fixture's search: the files whose name holds `text` whatever the case, by name, and whether more than `limit` were found. */
+export function pickMatches(items: RepoItem[], text: string, limit: number): { items: RepoItem[]; more: boolean } {
+  const want = text.replace(/[*|]/g, ' ').trim().toLowerCase();
+  const hits = items.filter((i) => i.name.toLowerCase().includes(want)).sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
+  return { items: hits.slice(0, limit), more: hits.length > limit };
+}
+
 export function toPathId(path: string): string {
   const id = path.replace(/:/g, '\t').replace(/\//g, ':');
   return encodeURIComponent(id || ':');
@@ -370,6 +386,8 @@ export interface RepoSource {
   getEditors(signal?: AbortSignal): Promise<Openers>;
   /** Extensions the scheduler can run (GET /repos/executableTypes, canSchedule). */
   getSchedulableExtensions(signal?: AbortSignal): Promise<string[]>;
+  /** Files (not folders) whose name holds `text`, across folders, that the user may read (CWBA-1021): the first `limit`. */
+  searchNames(text: string, limit: number, signal?: AbortSignal): Promise<{ items: RepoItem[]; more: boolean; partial?: boolean }>;
   /** Extensions an upload can store (GET /repo/files/import/extensions, CWBA-1019), as matched; null where the server can't say. */
   getImportExtensions(signal?: AbortSignal): Promise<string[] | null>;
   /** Creates a folder; ApiError 409 when the name is taken. */
@@ -658,6 +676,11 @@ export const httpRepoSource: RepoSource = {
     });
     const types = (await getJson('/repos/executableTypes', schema, signal)).executableFileTypeDto;
     return [...new Set(types.filter((t) => t.canSchedule).map((t) => t.extension.toLowerCase()))];
+  },
+  async searchNames(text, limit, signal) {
+    // One capped search on the server (CWBA-1021): it walks only what the user may read and stops at the limit
+    const query = `q=${encodeURIComponent(text)}&limit=${limit}`;
+    return parseNameSearch(await getJson(`/repo/files/search?${query}`, z.unknown(), signal));
   },
   async getImportExtensions(signal) {
     try {
