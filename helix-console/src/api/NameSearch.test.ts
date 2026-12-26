@@ -15,8 +15,10 @@ describe('name search', () => {
   });
 
   it('keeps names holding the text whatever the case, by name, and caps them', () => {
-    const items = ['/x/Monthly SALES.prpt', '/y/sales.ktr', '/z/Other.prpt', '/a/Sales.xboard'].map(file);
-    expect(pickMatches(items, 'sales', 10)).toEqual({ items: [items[1], items[3], items[0]].sort((a, b) => a.name.localeCompare(b.name)), more: false });
+    const [monthly, lower, , capital] = ['/x/Monthly SALES.prpt', '/y/sales.ktr', '/z/Other.prpt', '/a/Sales.xboard'].map(file);
+    const items = [monthly!, lower!, file('/z/Other.prpt'), capital!];
+    expect(pickMatches(items, 'sales', 10).items.map((i) => i.name)).toEqual(['Monthly SALES.prpt', 'sales.ktr', 'Sales.xboard']);
+    expect(pickMatches(items, 'sales', 10).more).toBe(false);
     const capped = pickMatches(items, 'sales', 2);
     expect(capped.items).toHaveLength(2);
     expect(capped.more).toBe(true);
