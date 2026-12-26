@@ -325,8 +325,7 @@ test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
   });
 
   test('a scheduled CSV output downloads with its content for an administrator', async ({ userPage: page, admin, userApi, folder }) => {
-    test.fail(true, 'CWBA-1077: the download of a scheduled CSV output is empty');
-    test.info().annotations.push({ type: 'bug', description: 'CWBA-1077' });
+    // CWBA-1077 (fixed): .csv had no mime type, so the exporter left the file out
     test.setTimeout(240_000);
     const name = unique('e2e a981 download');
     try {
@@ -334,7 +333,7 @@ test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
       const path = `${folder}/output/${written}`;
       const stored = await readText(admin, path);
       expect(stored.length).toBeGreaterThan(0);
-      // as the console's Files page downloads one file, by an administrator (its owner gets the content)
+      // as the console's Files page downloads one file, by an administrator
       const download = await admin.request.get(`/pentaho/api/repo/files/${pathId(path)}/download?withManifest=false`);
       expect(download.status()).toBe(200);
       expect((await download.body()).toString('utf8').replace(/^\uFEFF/, '')).toBe(stored);
