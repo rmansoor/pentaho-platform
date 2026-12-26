@@ -16,7 +16,7 @@ import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 
-import javax.servlet.Filter;
+import jakarta.servlet.Filter;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -78,8 +78,8 @@ public class UrlAccessRulesPinTest {
     request.setServletPath( path );
     request.setQueryString( query );
     MockHttpServletResponse response = new MockHttpServletResponse();
-    MockFilterChain terminal = new MockFilterChain( new javax.servlet.http.HttpServlet() {
-        @Override public void service( javax.servlet.ServletRequest req, javax.servlet.ServletResponse res ) {
+    MockFilterChain terminal = new MockFilterChain( new jakarta.servlet.http.HttpServlet() {
+        @Override public void service( jakarta.servlet.ServletRequest req, jakarta.servlet.ServletResponse res ) {
         }
       },
       ( req, res, chain ) -> {

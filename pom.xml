@@ -29,6 +29,14 @@
     <jakarta.mail.version>2.1.5</jakarta.mail.version>
     <angus-mail.version>2.0.5</angus-mail.version>
     <angus-activation.version>2.0.3</angus-activation.version>
+    <!-- CWBA-970: Spring 6 / Spring Security 6 (Jakarta), overriding the 10.1 parent -->
+    <spring.version>6.2.19</spring.version>
+    <spring-security.version>6.5.11</spring-security.version>
+    <spring-ldap.version>3.3.8</spring-ldap.version>
+    <jersey3.version>3.1.12</jersey3.version>
+    <jakarta.websocket.version>2.1.1</jakarta.websocket.version>
+    <jakarta.xml.soap.version>3.0.2</jakarta.xml.soap.version>
+    <gwt-servlet-jakarta.version>2.13.1</gwt-servlet-jakarta.version>
     <junit-jupiter.version>5.10.2</junit-jupiter.version>
     <ehcache-core.version>2.5.1</ehcache-core.version>
     <urlrewrite.version>3.2.0</urlrewrite.version>
@@ -140,9 +148,9 @@
     <jsr311-api.version>1.1.1</jsr311-api.version>
     <rsyntaxtextarea.version>1.3.2</rsyntaxtextarea.version>
     <license.fail.if.missing>false</license.fail.if.missing>
-    <webservices.version>2.3.1</webservices.version>
     <!-- helix-10.1: Metro 4 (Jakarta XML Web Services) for modules already on Jakarta; repository first -->
     <metro-jakarta.version>4.0.7</metro-jakarta.version>
+    <santuario-xmlsec.version>4.0.4</santuario-xmlsec.version>
     <!-- helix-10.1: versions the Oak and Jackrabbit 2 modules use (helix-rebrand's parent sets them) -->
     <jakarta.persistence-api.version>3.2.0</jakarta.persistence-api.version>
     <jakarta.servlet.version>6.0.0</jakarta.servlet.version>
@@ -199,7 +207,6 @@
     <jsendnsca.version>2.0.1</jsendnsca.version>
     <neethi.version>2.0.1</neethi.version>
     <barbecue.version>1.5-beta1</barbecue.version>
-    <jaxws-spring.version>1.8</jaxws-spring.version>
     <antlr-complete.version>3.5.2</antlr-complete.version>
     <hibernate-core.version>5.4.24.Final</hibernate-core.version>
     <license.inception.year>2002</license.inception.year>
@@ -226,6 +233,13 @@
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>org.glassfish.jersey</groupId>
+        <artifactId>jersey-bom</artifactId>
+        <version>${jersey3.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>org.apache.tomcat</groupId>
         <artifactId>tomcat-jdbc</artifactId>
@@ -334,6 +348,7 @@
         <module>repository-oak</module>
         <module>repository-oak-upgrade</module>
         <module>repository-oak-migration</module>
+        <module>mondrian-jakarta</module>
         <module>extensions</module>
         <module>tomcat-logs</module>
       </modules>

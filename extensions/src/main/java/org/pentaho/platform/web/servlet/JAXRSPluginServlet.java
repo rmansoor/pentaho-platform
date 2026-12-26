@@ -21,12 +21,17 @@
 package org.pentaho.platform.web.servlet;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.sun.jersey.api.core.ResourceConfig;
-import com.sun.jersey.spi.container.WebApplication;
-import com.sun.jersey.spi.container.servlet.WebConfig;
-import com.sun.jersey.spi.spring.container.servlet.SpringServlet;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.glassfish.jersey.jettison.JettisonFeature;
+import org.glassfish.jersey.media.multipart.MultiPartFeature;
+import org.glassfish.jersey.server.ResourceConfig;
+import org.glassfish.jersey.server.ServerProperties;
+import org.glassfish.jersey.servlet.ServletContainer;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.objfac.spring.SpringScopeSessionHolder;
@@ -35,25 +40,17 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.context.ConfigurableApplicationContext;
 
-import javax.servlet.ServletException;
-import javax.servlet.ServletRequest;
-import javax.servlet.ServletResponse;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
-import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
  * This should only be used by a plugin in the plugin.spring.xml file to initialize a Jersey. The presence of this
- * servlet in the spring file will make it possible to write JAX-RS POJOs in your plugin.
+ * servlet in the spring file will make it possible to write JAX-RS POJOs in your plugin. The resources and providers
+ * are the beans of the plugin's Spring application context.
  *
  * @author Aaron Phillips
  */
-public class JAXRSPluginServlet extends SpringServlet implements ApplicationContextAware {
+public class JAXRSPluginServlet extends ServletContainer implements ApplicationContextAware {
 
   private static final long serialVersionUID = 457538570048660945L;
   private static final String APPLICATION_WADL = "application.wadl";
@@ -67,15 +64,26 @@ public class JAXRSPluginServlet extends SpringServlet implements ApplicationCont
 
   private ApplicationContext applicationContext;
 
+  private final ResourceConfig jerseyConfig;
+  private boolean configured;
+
   public static final ThreadLocal requestThread = new ThreadLocal();
 
   private static final Log logger = LogFactory.getLog( JAXRSPluginServlet.class );
+
+  public JAXRSPluginServlet() {
+    this( new ResourceConfig() );
+  }
+
+  private JAXRSPluginServlet( ResourceConfig jerseyConfig ) {
+    super( jerseyConfig );
+    this.jerseyConfig = jerseyConfig;
+  }
 
   public void setApplicationContext( ApplicationContext applicationContext ) throws BeansException {
     this.applicationContext = applicationContext;
   }
 
-  @Override
   protected ConfigurableApplicationContext getContext() {
     return (ConfigurableApplicationContext) applicationContext;
   }
@@ -87,32 +95,12 @@ public class JAXRSPluginServlet extends SpringServlet implements ApplicationCont
     // Jersey's Servlet only responds to 'application.wadl', Plugin requests always have 'plugin/PLUGIN_NAME/api' as a
     // predicate i.e. /plugin/data-access/api/application.wadl.
     //
-    // If the request ends with application.wadl, dispatch a Proxied request that rewrites the url to plain
-    // 'application.wadl'. This is using a JDK Dynamic Proxy which increases overhead, but these requests should be
-    // seldom and don't need to be that performant.
-    if ( WADL_PATTERN.matcher( request.getPathInfo() ).find() ) {
+    // If the request ends with application.wadl, dispatch a wrapped request that rewrites the url to plain
+    // 'application.wadl'. These requests should be seldom and don't need to be that performant.
+    boolean wadlRequest = request.getPathInfo() != null && WADL_PATTERN.matcher( request.getPathInfo() ).find();
+    if ( wadlRequest ) {
       final HttpServletRequest originalRequest = request;
-      final String appWadlUrl = request.getPathInfo().substring(
-        request.getPathInfo().indexOf( APPLICATION_WADL ), request.getPathInfo().length() );
-      request =
-        (HttpServletRequest) Proxy.newProxyInstance( getClass().getClassLoader(),
-          new Class[]{HttpServletRequest.class}, new InvocationHandler() {
-            public Object invoke( Object proxy, Method method, Object[] args ) throws Throwable {
-              if ( method.getName().equals( "getPathInfo" ) ) {
-                return appWadlUrl;
-              } else if ( method.getName().equals( "getRequestURL" ) ) {
-                String url = originalRequest.getRequestURL().toString();
-                return new StringBuffer(
-                  url.substring( 0, url.indexOf( originalRequest.getPathInfo() ) ) + "/" + appWadlUrl );
-              } else if ( method.getName().equals( "getRequestURI" ) ) {
-                String uri = originalRequest.getRequestURI();
-                return uri.substring( 0, uri.indexOf( originalRequest.getPathInfo() ) ) + "/" + appWadlUrl;
-              }
-              // We don't care about the Method, delegate out to real Request object.
-              return method.invoke( originalRequest, args );
-            }
-          }
-        );
+      request = new WadlRequest( originalRequest );
       if ( originalRequest.getRequestURL() != null ) {
         requestThread.set( originalRequest.getRequestURL().toString() );
       } else if ( originalRequest.getRequestURI() != null ) {
@@ -130,6 +118,9 @@ public class JAXRSPluginServlet extends SpringServlet implements ApplicationCont
       callParentServiceMethod( request, response );
     } finally {
       SpringScopeSessionHolder.SESSION.set( previousSpringSession );
+      if ( wadlRequest ) {
+        requestThread.remove();
+      }
     }
 
     // JAX-RS Response return objects do not trigger the "error state" in the HttpServletResponse
@@ -148,21 +139,54 @@ public class JAXRSPluginServlet extends SpringServlet implements ApplicationCont
   }
 
   @Override
-  public void service( ServletRequest req, ServletResponse res ) throws ServletException, IOException {
-    super.service( req, res );
-  }
-
-  @Override
-  protected void initiate( ResourceConfig rc, WebApplication wa ) {
-    if ( logger.isDebugEnabled() ) {
-      rc.getFeatures().put( ResourceConfig.FEATURE_TRACE, true );
-      rc.getFeatures().put( ResourceConfig.FEATURE_TRACE_PER_REQUEST, true );
+  public void init() throws ServletException {
+    if ( !configured ) {
+      configure( jerseyConfig );
+      configured = true;
     }
-    super.initiate( rc, wa );
+    super.init();
   }
 
-  protected ResourceConfig getDefaultResourceConfig( Map<String, Object> props, WebConfig webConfig ) throws ServletException {
-    props.put( "com.sun.jersey.config.property.WadlGeneratorConfig", "org.pentaho.platform.web.servlet.PentahoWadlGeneratorConfig" );
-    return super.getDefaultResourceConfig( props, webConfig );
+  /**
+   * Fills the Jersey configuration: the beans of the plugin's Spring context, the WADL generator config and the
+   * logging. Subclasses may override this to add more, and should call super.
+   */
+  protected void configure( ResourceConfig config ) {
+    config.property( ServerProperties.WADL_GENERATOR_CONFIG, PentahoWadlGeneratorConfig.class.getName() );
+    // JSON for JAXB beans in the mapped notation of 10.1, written by JAXBContextResolver through Jettison
+    config.register( JettisonFeature.class );
+    // multipart/form-data parts (@FormDataParam) of the import, publish and restore endpoints
+    config.register( MultiPartFeature.class );
+    if ( logger.isDebugEnabled() ) {
+      config.property( ServerProperties.TRACING, "ALL" );
+      config.property( ServerProperties.TRACING_THRESHOLD, "VERBOSE" );
+    }
+    SpringBeanRegistry.register( config, getContext() );
+  }
+
+  /** Presents a request for application.wadl (or one of its schemas) as a request relative to this servlet. */
+  static class WadlRequest extends HttpServletRequestWrapper {
+    private final HttpServletRequest original;
+    private final String appWadlUrl;
+
+    WadlRequest( HttpServletRequest original ) {
+      super( original );
+      this.original = original;
+      this.appWadlUrl = original.getPathInfo().substring( original.getPathInfo().indexOf( APPLICATION_WADL ) );
+    }
+
+    @Override public String getPathInfo() {
+      return appWadlUrl;
+    }
+
+    @Override public StringBuffer getRequestURL() {
+      String url = original.getRequestURL().toString();
+      return new StringBuffer( url.substring( 0, url.indexOf( original.getPathInfo() ) ) + "/" + appWadlUrl );
+    }
+
+    @Override public String getRequestURI() {
+      String uri = original.getRequestURI();
+      return uri.substring( 0, uri.indexOf( original.getPathInfo() ) ) + "/" + appWadlUrl;
+    }
   }
 }

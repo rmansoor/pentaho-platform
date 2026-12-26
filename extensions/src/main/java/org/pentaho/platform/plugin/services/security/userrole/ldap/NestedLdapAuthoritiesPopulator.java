@@ -141,7 +141,7 @@ public class NestedLdapAuthoritiesPopulator extends DefaultLdapAuthoritiesPopula
   }
 
   public void afterPropertiesSet() throws Exception {
-    Assert.notNull( extraRolesMapping );
+    Assert.notNull( extraRolesMapping, "[Assertion failed] - this argument is required; it must not be null" );
   }
 
 }

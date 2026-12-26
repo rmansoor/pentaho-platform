@@ -52,7 +52,7 @@ class PentahoMetadataInformationMap {
   }
 
   public RepositoryFile getDomainFile( final String domainId ) {
-    Assert.notNull( domainId );
+    Assert.notNull( domainId, "[Assertion failed] - this argument is required; it must not be null" );
     final Map<String, RepositoryFile> details = getDetails( domainId, false );
     if ( details != null ) {
       return details.get( DOMAIN_ID_KEY );

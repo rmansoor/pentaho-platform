@@ -70,7 +70,7 @@ public class UnionizingLdapSearch implements LdapSearch, InitializingBean {
   }
 
   public void afterPropertiesSet() throws Exception {
-    Assert.notEmpty( searches );
+    Assert.notEmpty( searches, "[Assertion failed] - this argument must not be empty" );
   }
 
 }

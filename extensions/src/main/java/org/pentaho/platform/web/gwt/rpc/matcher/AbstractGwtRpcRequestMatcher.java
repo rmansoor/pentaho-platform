@@ -18,15 +18,15 @@
 package org.pentaho.platform.web.gwt.rpc.matcher;
 
 import com.google.gwt.user.server.rpc.SerializationPolicy;
-import com.hitachivantara.security.web.impl.model.matcher.RegexRequestMatcher;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import edu.umd.cs.findbugs.annotations.Nullable;
 import org.pentaho.platform.web.gwt.rpc.AbstractGwtRpc;
 import org.pentaho.platform.web.gwt.rpc.IGwtRpcSerializationPolicyCache;
+import org.pentaho.platform.web.http.security.matcher.RegexRequestMatcher;
 import org.pentaho.platform.web.servlet.GwtRpcProxyException;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.ws.rs.HttpMethod;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.HttpMethod;
 import java.util.Collection;
 import java.util.Collections;
 

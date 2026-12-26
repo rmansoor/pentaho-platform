@@ -132,7 +132,7 @@ public class GenericLdapSearch implements LdapSearch, InitializingBean {
   }
 
   public void afterPropertiesSet() throws Exception {
-    Assert.notNull( contextSource );
-    Assert.notNull( paramsFactory );
+    Assert.notNull( contextSource, "[Assertion failed] - this argument is required; it must not be null" );
+    Assert.notNull( paramsFactory, "[Assertion failed] - this argument is required; it must not be null" );
   }
 }

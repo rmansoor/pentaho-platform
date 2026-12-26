@@ -107,7 +107,7 @@ public class MondrianLookupMapUserRoleListMapper extends MondrianAbstractPlatfor
   }
 
   public void afterPropertiesSet() throws Exception {
-    Assert.notNull( this.lookupMap );
+    Assert.notNull( this.lookupMap, "[Assertion failed] - this argument is required; it must not be null" );
   }
 
   public void setFailOnEmptyRoleList( boolean failOnEmptyRoleList ) {

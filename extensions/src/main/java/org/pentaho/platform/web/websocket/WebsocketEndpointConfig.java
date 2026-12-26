@@ -49,7 +49,7 @@ import java.util.function.Predicate;
  * {@code * return domain -> this.getDomainWhitelist().contains( domain ); }
  *
  * For the websocket endpoint implementation you should go with an implementation of the
- * {@link javax.websocket.Endpoint} class, in order to have the endpoint registered in the platform.
+ * {@link jakarta.websocket.Endpoint} class, in order to have the endpoint registered in the platform.
  *
  *
  * The websocket is created in the {@link org.pentaho.platform.web.servlet.PluginDispatchServlet} initialization.

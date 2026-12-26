@@ -122,28 +122,6 @@
       </exclusions>
     </dependency>
 
-    <!-- region HV Web Security -->
-    <dependency>
-      <groupId>com.hitachivantara.security.web</groupId>
-      <artifactId>security-web-server-api</artifactId>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.hitachivantara.security.web</groupId>
-      <artifactId>security-web-server-model-impl</artifactId>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.hitachivantara.security.web</groupId>
-      <artifactId>security-web-server-service-impl</artifactId>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.hitachivantara.security.web</groupId>
-      <artifactId>csrf-token-service-client-java-jax-rs-v1</artifactId>
-      <scope>compile</scope>
-    </dependency>
-    <!-- endregion HV Web Security -->
 
     <dependency>
       <groupId>org.pentaho</groupId>
@@ -292,7 +270,7 @@
     <dependency>
       <groupId>org.glassfish.metro</groupId>
       <artifactId>webservices-api</artifactId>
-      <version>${webservices.version}</version>
+      <version>${metro-jakarta.version}</version>
       <scope>compile</scope>
       <exclusions>
         <exclusion>
@@ -304,7 +282,7 @@
     <dependency>
       <groupId>org.glassfish.metro</groupId>
       <artifactId>webservices-rt</artifactId>
-      <version>${webservices.version}</version>
+      <version>${metro-jakarta.version}</version>
       <scope>compile</scope>
       <exclusions>
         <exclusion>
@@ -312,6 +290,12 @@
           <groupId>*</groupId>
         </exclusion>
       </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.santuario</groupId>
+      <artifactId>xmlsec</artifactId>
+      <version>${santuario-xmlsec.version}</version>
+      <scope>compile</scope>
     </dependency>
     <dependency>
       <groupId>commons-beanutils</groupId>

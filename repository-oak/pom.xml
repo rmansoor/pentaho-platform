@@ -17,6 +17,8 @@
   </description>
 
   <properties>
+    <!-- a module with tests that runs none fails the build (guards against a test engine that finds nothing) -->
+    <failIfNoTests>true</failIfNoTests>
     <oak.version>2.8.0</oak.version>
     <oak.h2.version>2.2.224</oak.h2.version>
   </properties>
