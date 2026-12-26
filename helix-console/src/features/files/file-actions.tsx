@@ -15,6 +15,7 @@ import {
   PencilLine,
   Scissors,
   Share2,
+  Shuffle,
   Star,
   TextCursorInput,
   Trash2,
@@ -34,12 +35,14 @@ import {
   type RepoItem,
 } from '../../api/repo';
 import { usePickList, useToggleFavorite } from '../../api/pick-lists';
+import { useOpenInPipelines } from '../viewer/open-in-pipelines';
 import { t, type MessageKey } from '../../i18n';
 
 /** Every action a file or folder can offer, in menu order (CWBA-370). */
 export type FileActionId =
   | 'open'
   | 'openInNewWindow'
+  | 'openInPipelines'
   | 'edit'
   | 'runInBackground'
   | 'schedule'
@@ -87,6 +90,7 @@ export interface FileActionHandlers {
 export const FILE_ACTION_LOOK: Record<FileActionId, { label: MessageKey; icon: ReactNode }> = {
   open: { label: 'files.menu.open', icon: <FolderOpen size={15} aria-hidden="true" /> },
   openInNewWindow: { label: 'files.ops.openNewWindow', icon: <ExternalLink size={15} aria-hidden="true" /> },
+  openInPipelines: { label: 'files.menu.openInPipelines', icon: <Shuffle size={15} aria-hidden="true" /> },
   edit: { label: 'files.menu.edit', icon: <PencilLine size={15} aria-hidden="true" /> },
   runInBackground: { label: 'files.menu.runInBackground', icon: <Hourglass size={15} aria-hidden="true" /> },
   schedule: { label: 'files.menu.schedule', icon: <CalendarPlus size={15} aria-hidden="true" /> },
@@ -161,6 +165,8 @@ export function useFileMenu(
   // several items: may this user download at all (the server checks each item when it's chosen)
   const canDownload = useCanDownload(active ? (single?.path ?? items[0]?.path) : undefined);
   const repoSource = useRepoSource();
+  // CWBA-1022: a transformation or job opens in Studio Pipelines, when it's installed
+  const openInPipelines = useOpenInPipelines(items.length === 1 && !items[0]!.folder ? items[0]!.path : undefined);
 
   const entries: Entry[] = [];
   const add = (handler: unknown, entry: Entry) => {
@@ -189,6 +195,7 @@ export function useFileMenu(
     add(handlers.open, { id: 'open', group: 1, onSelect: () => handlers.open?.(item) });
     if (!item.folder && openers.data?.[ext])
       add(handlers.openInNewWindow, { id: 'openInNewWindow', group: 1, onSelect: () => handlers.openInNewWindow?.(item) });
+    if (openInPipelines) add(true, { id: 'openInPipelines', group: 1, onSelect: openInPipelines });
     if (!item.folder) {
       // the type's editor in the console; a Report Designer report has the web Report Designer
       const editor = editors.data?.[ext];
