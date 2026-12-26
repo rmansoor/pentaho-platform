@@ -4,8 +4,13 @@ package org.pentaho.platform.web.http.security.matcher;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -75,16 +80,78 @@ public class RegexRequestMatcher implements HttpRequestMatcher {
     return pattern.matcher( getPath( request ) ).lookingAt();
   }
 
-  private static String getPath( HttpServletRequest request ) {
+  /**
+   * Gets the path the request is routed on: the servlet path plus the path info, which the container has already
+   * decoded and normalized (no path parameters, no dot segments, no repeated slashes). Only when the request carries
+   * neither (it was not dispatched to a servlet) is the raw request URI, minus the context path, normalized here the
+   * same way.
+   */
+  static String getPath( HttpServletRequest request ) {
+    String servletPath = request.getServletPath();
+    String pathInfo = request.getPathInfo();
+    boolean hasServletPath = servletPath != null && !servletPath.isEmpty();
+    boolean hasPathInfo = pathInfo != null && !pathInfo.isEmpty();
+    if ( hasServletPath || hasPathInfo ) {
+      return ( hasServletPath ? servletPath : "" ) + ( hasPathInfo ? pathInfo : "" );
+    }
+
     String uri = request.getRequestURI();
     if ( uri == null ) {
       return "";
     }
     String contextPath = request.getContextPath();
     if ( contextPath != null && !contextPath.isEmpty() && uri.startsWith( contextPath ) ) {
-      return uri.substring( contextPath.length() );
+      uri = uri.substring( contextPath.length() );
     }
-    return uri;
+    return normalize( uri );
+  }
+
+  /**
+   * Normalizes a raw request path the way a servlet container does before routing: removes path parameters
+   * ({@code ;name=value}) from every segment, percent-decodes each segment (UTF-8), drops empty and {@code .}
+   * segments and resolves {@code ..} segments. The result starts with {@code /} when the input did, and keeps a
+   * trailing {@code /}.
+   */
+  public static String normalize( String rawPath ) {
+    if ( rawPath.isEmpty() ) {
+      return rawPath;
+    }
+    Deque<String> segments = new ArrayDeque<>();
+    for ( String segment : rawPath.split( "/", -1 ) ) {
+      int semicolon = segment.indexOf( ';' );
+      if ( semicolon >= 0 ) {
+        segment = segment.substring( 0, semicolon );
+      }
+      segment = decode( segment );
+      if ( segment.isEmpty() || ".".equals( segment ) ) {
+        continue;
+      }
+      if ( "..".equals( segment ) ) {
+        segments.pollLast();
+        continue;
+      }
+      segments.addLast( segment );
+    }
+    StringBuilder path = new StringBuilder();
+    for ( String segment : segments ) {
+      path.append( '/' ).append( segment );
+    }
+    if ( rawPath.endsWith( "/" ) || path.length() == 0 ) {
+      path.append( '/' );
+    }
+    return path.toString();
+  }
+
+  private static String decode( String segment ) {
+    if ( segment.indexOf( '%' ) < 0 ) {
+      return segment;
+    }
+    try {
+      // URLDecoder also turns '+' into ' ', which is right for queries but not for paths; keep '+' as is
+      return URLDecoder.decode( segment.replace( "+", "%2B" ), StandardCharsets.UTF_8.name() );
+    } catch ( IllegalArgumentException | UnsupportedEncodingException e ) {
+      return segment;
+    }
   }
 
   private static Collection<String> parseMethods( String methods ) {

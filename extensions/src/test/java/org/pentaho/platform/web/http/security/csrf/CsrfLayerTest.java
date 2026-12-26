@@ -94,6 +94,24 @@ public class CsrfLayerTest {
   }
 
   @Test
+  public void testProtectedPostWithoutTokenIsRefusedWhateverFormTheRawPathTakes() throws Exception {
+    configuration.setRequestSetConfigurations( Collections.singletonList( set(
+      new RegexRequestMatcher( "^/api/theme/set\\b.*", "POST" ) ) ) );
+    gate = new CsrfGateFilter( configuration );
+
+    for ( String raw : new String[] { "/api/theme;x=1/set", "//api/theme/set", "/api/./theme/set", "/api/%74heme/set" } ) {
+      // as the container dispatches it: raw request URI, normalized servlet path
+      MockHttpServletRequest dispatched = request( "POST", raw, new MockHttpSession() );
+      dispatched.setServletPath( "/api" );
+      dispatched.setPathInfo( "/theme/set" );
+      assertEquals( raw, 403, run( dispatched ).getStatus() );
+
+      // without servlet mapping information, the raw path is normalized before matching
+      assertEquals( raw, 403, run( request( "POST", raw, new MockHttpSession() ) ).getStatus() );
+    }
+  }
+
+  @Test
   public void testProtectedPostWithoutSessionIsRefused() throws Exception {
     assertEquals( 403, run( request( "POST", "/api/repo/files/import", null ) ).getStatus() );
   }
@@ -154,6 +172,20 @@ public class CsrfLayerTest {
   @Test
   public void testProtectedGetNeedsToken() throws Exception {
     assertEquals( 403, run( request( "GET", "/api/system/refresh/metadata", null ) ).getStatus() );
+  }
+
+  @Test
+  public void testEndpointJudgesTheProbedUrlNotItsOwnServletPath() {
+    // the token request as the container dispatches it: its own servlet path is the token endpoint
+    MockHttpServletRequest tokenRequest = request( "GET", "/api/csrf/token", new MockHttpSession() );
+    tokenRequest.setServletPath( "/api" );
+    tokenRequest.setPathInfo( "/csrf/token" );
+
+    Response response = resource.getToken( PROTECTED_URL, tokenRequest, new MockHttpServletResponse() );
+    assertEquals( 200, response.getStatus() );
+    assertNotNull( response.getHeaderString( "X-CSRF-TOKEN" ) );
+
+    assertEquals( 204, resource.getToken( UNPROTECTED_URL, tokenRequest, new MockHttpServletResponse() ).getStatus() );
   }
 
   @Test
