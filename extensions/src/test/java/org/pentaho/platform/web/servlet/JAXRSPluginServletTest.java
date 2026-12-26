@@ -21,6 +21,7 @@
 package org.pentaho.platform.web.servlet;
 
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.junit.runner.RunWith;
 import org.mockito.junit.MockitoJUnitRunner;
 
@@ -28,6 +29,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.doNothing;
@@ -119,6 +122,45 @@ public class JAXRSPluginServletTest {
     JAXRSPluginServlet servlet = spy( new JAXRSPluginServlet() );
 
     validateSendErrorWhenResponseIsCommitted( servlet, false );
+  }
+
+  @Test
+  public void service_wadlPathIsRewrittenRelativeToTheServletAndOriginalUrlIsKept_test()
+      throws ServletException, IOException {
+    JAXRSPluginServlet servlet = spy( new JAXRSPluginServlet() );
+    HttpServletRequest request = mock( HttpServletRequest.class );
+    HttpServletResponse response = mock( HttpServletResponse.class );
+    when( request.getPathInfo() ).thenReturn( "/application.wadl/xsd0.xsd" );
+    when( request.getRequestURL() ).thenReturn( new StringBuffer( "http://h:8080/pentaho/plugin/reporting/api/application.wadl/xsd0.xsd" ) );
+    final String[] seenOnThread = new String[ 1 ];
+    org.mockito.Mockito.doAnswer( invocation -> {
+      seenOnThread[ 0 ] = (String) JAXRSPluginServlet.requestThread.get();
+      return null;
+    } ).when( servlet ).callParentServiceMethod( any( HttpServletRequest.class ), any( HttpServletResponse.class ) );
+
+    servlet.service( request, response );
+
+    ArgumentCaptor<HttpServletRequest> captor = ArgumentCaptor.forClass( HttpServletRequest.class );
+    verify( servlet ).callParentServiceMethod( captor.capture(), any( HttpServletResponse.class ) );
+    HttpServletRequest rewritten = captor.getValue();
+    assertEquals( "application.wadl/xsd0.xsd", rewritten.getPathInfo() );
+    assertEquals( "http://h:8080/pentaho/plugin/reporting/api/application.wadl/xsd0.xsd", rewritten.getRequestURL().toString() );
+    assertEquals( "http://h:8080/pentaho/plugin/reporting/api/application.wadl/xsd0.xsd", seenOnThread[ 0 ] );
+  }
+
+  @Test
+  public void service_nonWadlRequestIsNotRewritten_test() throws ServletException, IOException {
+    JAXRSPluginServlet servlet = spy( new JAXRSPluginServlet() );
+    HttpServletRequest request = mock( HttpServletRequest.class );
+    HttpServletResponse response = mock( HttpServletResponse.class );
+    when( request.getPathInfo() ).thenReturn( "/other/path" );
+    doNothing().when( servlet ).callParentServiceMethod( any( HttpServletRequest.class ), any( HttpServletResponse.class ) );
+
+    servlet.service( request, response );
+
+    ArgumentCaptor<HttpServletRequest> captor = ArgumentCaptor.forClass( HttpServletRequest.class );
+    verify( servlet ).callParentServiceMethod( captor.capture(), any( HttpServletResponse.class ) );
+    assertEquals( request, captor.getValue() );
   }
 
 }
