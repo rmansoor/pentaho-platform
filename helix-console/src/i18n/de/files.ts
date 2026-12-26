@@ -71,6 +71,7 @@ export const files: Omit<Catalog['files'], 'report' | 'upload' | 'trashPage'> = 
   downloadStarted: '„{name}.zip“ wird heruntergeladen',
   downloadTooLarge: 'Diese Elemente umfassen {size}; ein Download darf höchstens {limit} umfassen. Wählen Sie weniger Elemente aus.',
   downloadItemsFailed: 'Der Download konnte nicht starten ({status})',
+  downloadItemsGone: 'Eines dieser Elemente ist nicht mehr da, oder Sie können es nicht mehr öffnen. Aktualisieren Sie den Ordner und versuchen Sie es erneut.',
   selected: '{count} ausgewählt',
   itemCount: '{count, plural, one {# Element} other {# Elemente}}',
   itemCountMore: '{count}+ Elemente',

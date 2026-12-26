@@ -261,6 +261,7 @@ export const files = {
   downloadStarted: 'Downloading "{name}.zip"',
   downloadTooLarge: 'These items hold {size}, over the {limit} limit. Select fewer.',
   downloadItemsFailed: "Couldn't start the download ({status})",
+  downloadItemsGone: "One of these items is gone, or you can't open it any more. Refresh the folder and try again.",
   /** The file action menu (CWBA-370): row menu, More actions and the viewer's toolbar share these. */
   menu: {
     openInPipelines: 'Open in Pipelines',

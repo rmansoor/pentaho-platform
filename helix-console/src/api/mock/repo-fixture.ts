@@ -150,6 +150,8 @@ export interface FixtureOptions {
   importExtensions?: string[] | null;
   /** CWBA-480: the most bytes a download of several items may hold, with the size the fixture says they hold. */
   downloadLimit?: { size: number; limit: number };
+  /** Paths the download check doesn't find any more (deleted, or the caller lost access): it answers 404 (CWBA-1063). */
+  goneOnDownload?: string[];
   /** Behave like a server without paging: /children ignores offset and limit. */
   noPaging?: boolean;
 }
@@ -445,6 +447,7 @@ export function createFixtureRepoSource(
       await wait();
       const paths = names.map((n) => (folder === '/' ? `/${n}` : `${folder}/${n}`));
       if (paths.some((path) => options.noDownload?.some((p) => path === p || path.startsWith(`${p}/`)))) return { status: 403 };
+      if (paths.some((path) => options.goneOnDownload?.includes(path))) return { status: 404 };
       if (options.downloadLimit && options.downloadLimit.size > options.downloadLimit.limit) return { status: 413, ...options.downloadLimit };
       return { status: 204 };
     },
