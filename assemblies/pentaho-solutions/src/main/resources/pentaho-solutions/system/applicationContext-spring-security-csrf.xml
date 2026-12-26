@@ -4,24 +4,24 @@
   +-->
 <beans xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xmlns:pen="http://www.pentaho.com/schema/pentaho-system"
-       xmlns:swm="http://www.hitachivantara.com/schema/security/web/model/spring"
        xmlns:pen-gpc="http://www.pentaho.com/schema/pentaho-gwt-rpc-spring"
        xmlns="http://www.springframework.org/schema/beans"
        xsi:schemaLocation="
           http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-4.3.xsd
           http://www.pentaho.com/schema/pentaho-system http://www.pentaho.com/schema/pentaho-system.xsd
-          http://www.pentaho.com/schema/pentaho-gwt-rpc-spring http://www.pentaho.com/schema/pentaho-gwt-rpc-spring.xsd
-          http://www.hitachivantara.com/schema/security/web/model/spring http://www.hitachivantara.com/schema/security/web/model/spring/hv-swm-spring.xsd"
+          http://www.pentaho.com/schema/pentaho-gwt-rpc-spring http://www.pentaho.com/schema/pentaho-gwt-rpc-spring.xsd"
        default-lazy-init="true">
 
   <!-- region CSRF Configurations -->
 
   <!-- CSRF protected system endpoints -->
-  <bean class="com.hitachivantara.security.web.impl.model.csrf.CsrfRequestSetConfigurationPojo">
+  <bean class="org.pentaho.platform.web.http.security.csrf.CsrfRequestSetConfigurationBean">
     <pen:publish as-type="INTERFACES" />
 
     <constructor-arg>
-      <swm:or-request-matcher>
+      <bean class="org.pentaho.platform.web.http.security.matcher.OrRequestMatcher">
+        <constructor-arg>
+        <list>
         <!-- REST /api/* -->
 
         <!--
@@ -32,22 +32,34 @@
           POST /api/user-settings/MANTLE_SHOW_DESCRIPTIONS_FOR_TOOLTIPS
           POST /api/user-settings/*
         -->
-        <swm:regex-request-matcher pattern="^/api/user-settings/.*" methods="POST" />
+        <bean class="org.pentaho.platform.web.http.security.matcher.RegexRequestMatcher">
+          <constructor-arg index="0" value="^/api/user-settings/.*" />
+          <constructor-arg index="1" type="java.lang.String" value="POST" />
+        </bean>
 
         <!--
           POST /api/mantle/session-variable
         -->
-        <swm:regex-request-matcher pattern="^/api/mantle/session-variable\b.*" methods="POST" />
+        <bean class="org.pentaho.platform.web.http.security.matcher.RegexRequestMatcher">
+          <constructor-arg index="0" value="^/api/mantle/session-variable\b.*" />
+          <constructor-arg index="1" type="java.lang.String" value="POST" />
+        </bean>
 
         <!--
           POST /api/repo/files/import
         -->
-        <swm:regex-request-matcher pattern="^/api/repo/files/import\b.*" methods="POST" />
+        <bean class="org.pentaho.platform.web.http.security.matcher.RegexRequestMatcher">
+          <constructor-arg index="0" value="^/api/repo/files/import\b.*" />
+          <constructor-arg index="1" type="java.lang.String" value="POST" />
+        </bean>
 
         <!--
           POST /api/theme/set
          -->
-        <swm:regex-request-matcher pattern="^/api/theme/set\b.*" methods="POST" />
+        <bean class="org.pentaho.platform.web.http.security.matcher.RegexRequestMatcher">
+          <constructor-arg index="0" value="^/api/theme/set\b.*" />
+          <constructor-arg index="1" type="java.lang.String" value="POST" />
+        </bean>
 
         <!--
           GET /api/system/refresh/globalActions
@@ -57,12 +69,18 @@
           GET /api/system/refresh/mondrianSingleSchemaCache
           GET /api/system/refresh/mondrianSchemaCache
          -->
-        <swm:regex-request-matcher pattern="^/api/system/refresh/(globalActions|metadata|systemSettings|reportingDataCache|mondrianSingleSchemaCache|mondrianSchemaCache)\b.*" methods="GET" />
+        <bean class="org.pentaho.platform.web.http.security.matcher.RegexRequestMatcher">
+          <constructor-arg index="0" value="^/api/system/refresh/(globalActions|metadata|systemSettings|reportingDataCache|mondrianSingleSchemaCache|mondrianSchemaCache)\b.*" />
+          <constructor-arg index="1" type="java.lang.String" value="GET" />
+        </bean>
 
         <!--
          POST /api/licenseManager/addLicense
         -->
-        <swm:regex-request-matcher pattern="^/api/licenseManager/addLicense\b.*" methods="POST" />
+        <bean class="org.pentaho.platform.web.http.security.matcher.RegexRequestMatcher">
+          <constructor-arg index="0" value="^/api/licenseManager/addLicense\b.*" />
+          <constructor-arg index="1" type="java.lang.String" value="POST" />
+        </bean>
 
         <!-- GWT-RPC ws/gwt/* -->
 
@@ -93,28 +111,36 @@
         <!--
           POST /UploadService
         -->
-        <swm:regex-request-matcher pattern="^/UploadService\b.*" methods="POST" />
+        <bean class="org.pentaho.platform.web.http.security.matcher.RegexRequestMatcher">
+          <constructor-arg index="0" value="^/UploadService\b.*" />
+          <constructor-arg index="1" type="java.lang.String" value="POST" />
+        </bean>
 
         <!--
           POST /upload/<IUploadFileServletPlugin-bean-id>
         -->
-        <swm:regex-request-matcher pattern="^/upload/.*" methods="POST" />
-      </swm:or-request-matcher>
+        <bean class="org.pentaho.platform.web.http.security.matcher.RegexRequestMatcher">
+          <constructor-arg index="0" value="^/upload/.*" />
+          <constructor-arg index="1" type="java.lang.String" value="POST" />
+        </bean>
+      </list>
+        </constructor-arg>
+      </bean>
     </constructor-arg>
   </bean>
 
   <!-- Aggregates all registered CSRF request set configurations, from the system and plugins -->
   <bean id="aggregatedCsrfConfiguration"
-        class="com.hitachivantara.security.web.impl.model.csrf.AggregatedRequestSetCsrfConfiguration">
+        class="org.pentaho.platform.web.http.security.csrf.AggregatedCsrfConfiguration">
 
-    <!-- Needed by CsrfTokenService in another app context -->
+    <!-- Needed by CsrfTokenResource in another app context -->
     <pen:publish as-type="INTERFACES" />
 
     <!-- Read `csrf-protection-enabled` configuration from `system.properties` or `pentaho.xml` -->
     <property name="enabled" value="${system.csrf-protection-enabled:false}" />
 
     <property name="requestSetConfigurations">
-      <pen:list class="com.hitachivantara.security.web.model.csrf.CsrfRequestSetConfiguration" />
+      <pen:list class="org.pentaho.platform.web.http.security.csrf.CsrfRequestSetConfiguration" />
     </property>
   </bean>
 
@@ -125,7 +151,7 @@
   <!-- Servlet Filter that checks that requests to protected endpoints specify a CSRF token.
        Should be the first filter. See `filterChainProxy` in `applicationContext-spring-security.xml`.
     -->
-  <bean id="csrfGateFilter" class="com.hitachivantara.security.web.impl.service.csrf.servlet.CsrfGateFilter">
+  <bean id="csrfGateFilter" class="org.pentaho.platform.web.http.security.csrf.CsrfGateFilter">
     <constructor-arg ref="aggregatedCsrfConfiguration" />
   </bean>
 
@@ -136,7 +162,7 @@
     Depends on `csrfGateFilter` being applied to it.
     Should not require authentication, so that a token can be obtained for login.
 
-    <bean class="com.hitachivantara.security.web.impl.service.csrf.jaxrs.CsrfTokenService" scope="request" />
+    <bean class="org.pentaho.platform.web.http.security.csrf.CsrfTokenResource" scope="request" />
   -->
 
   <!-- Publish the CORS configuration of the CSRF token service -->

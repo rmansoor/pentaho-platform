@@ -1905,20 +1905,6 @@
       </exclusions>
     </dependency>
 
-    <!-- region HV Web Security -->
-    <dependency>
-      <groupId>com.hitachivantara.security.web</groupId>
-      <artifactId>security-web-server-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.hitachivantara.security.web</groupId>
-      <artifactId>security-web-server-model-impl</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.hitachivantara.security.web</groupId>
-      <artifactId>security-web-server-service-impl</artifactId>
-    </dependency>
-    <!-- endregion HV Web Security -->
 
     <dependency>
       <groupId>annogen</groupId>
@@ -2564,11 +2550,6 @@
       <version>${project.version}</version>
       <classifier>tests</classifier>
       <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.hitachivantara.security.web</groupId>
-      <artifactId>csrf-token-service-client-java-jax-rs-v1</artifactId>
-      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>com.squareup.okhttp3</groupId>
