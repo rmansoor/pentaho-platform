@@ -127,14 +127,42 @@ export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps)
   useEffect(() => {
     if (!open) return;
     const enabled = menuItems();
-    (focusOnOpen.current === 'first' ? enabled[0] : enabled.at(-1))?.focus();
+    // with no item to use yet (they may still be loading, CWBA-1091), the menu itself takes the focus, so the keys
+    // reach it; the first item takes it over once it can be used (below)
+    const first = focusOnOpen.current === 'first' ? enabled[0] : enabled.at(-1);
+    if (first) first.focus();
+    else menuRef.current?.focus();
     const onPointer = (e: PointerEvent) => {
       const target = e.target as Node;
       if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) close(false);
     };
+    // CWBA-1095: Studio editors and plugin pages are frames. A click or Escape there never reaches this document, but
+    // the window loses the focus to the frame (or to another window): the menu closes then.
+    const onBlur = (e: FocusEvent) => {
+      // the window's own blur; an element's blur, seen here only when captured, has the element as target
+      if (!(e.target instanceof Node)) close(false);
+    };
+    // Escape closes it wherever the focus is in the page, not only on its items (CWBA-1091). The menu's own keys come
+    // first and mark the event handled.
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      close();
+    };
     document.addEventListener('pointerdown', onPointer);
-    return () => document.removeEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('blur', onBlur);
+    };
   }, [open]);
+
+  // Items that become usable while the menu is open, with the menu itself holding the focus: the first takes it.
+  useEffect(() => {
+    if (open && document.activeElement === menuRef.current) menuItems()[0]?.focus();
+  }, [open, items]);
 
   function menuItems(): HTMLElement[] {
     return Array.from(menuRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
@@ -186,13 +214,14 @@ export function Menu({ trigger, items, align = 'end', onOpenChange }: MenuProps)
           ref={menuRef}
           id={menuId}
           role="menu"
+          tabIndex={-1}
           onKeyDown={onMenuKeyDown}
           // unseen until placed, so it never flashes at the wrong spot; not visibility: hidden, which would stop its
           // first item taking the focus as it opens (and Escape, arrows and Enter with it)
           style={place ?? { top: 0, left: 0, opacity: 0 }}
           className={cn(
             // never wider than the screen; long labels are cut short below, never wrapped over the next item
-            'fixed z-50 flex w-max min-w-[200px] max-w-[min(320px,calc(100vw-32px))] flex-col rounded-[12px] bg-surface p-1.5 shadow-overlay',
+            'fixed z-50 flex w-max outline-none min-w-[200px] max-w-[min(320px,calc(100vw-32px))] flex-col rounded-[12px] bg-surface p-1.5 shadow-overlay',
           )}
         >
           {items.map((item, i) => (

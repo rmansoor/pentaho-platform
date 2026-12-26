@@ -541,9 +541,15 @@ The Plugin Manager keeps its files in `pentaho-solutions/system/.plugin-manager/
 missing or can't be read, no key is trusted, and every signed package is refused with `SIGNATURE` (an unreadable
 file is also logged).
 
-Release signing isn't set up yet. A new server doesn't come with a `trusted-keys.json`, and the packages from current
-builds (including the Legacy dashboards packages) are not signed. So today a server accepts them only with
-`allow-unsigned=true`. This guide will be updated when signed releases ship.
+A new server comes with a `trusted-keys.json` that trusts one key, `helix-plugin-signing-2026`: the Helix release
+signing key (CWBA-615), kept in a key service so that no person or build machine holds its private half. Connector
+packages that helix-connectors releases with signing set up are signed with it; such a package installs without `allow-unsigned`. The
+file is only for packages: the portal's catalog key is in `catalog-keys.json` and isn't trusted for packages.
+
+A server installed before this release has no `trusted-keys.json`, or one of its own. Copy the file from this release,
+or add its key (the `id` and `publicKey` entry) to the server's own list. Packages from
+the other current builds (including the Legacy dashboards packages) aren't signed yet, so a server accepts them only
+with `allow-unsigned=true`.
 
 ### Files
 

@@ -83,13 +83,23 @@ Okta, Microsoft Entra and Google need real accounts: they are manual tests (see 
 | `specs/files.spec.ts` | CWBA-976 | folders, rename, duplicate, move, trash, missing files, read-only folders |
 | `specs/reporting.spec.ts` | CWBA-980 | Quick report, groups, prompts in the viewer, Designer mode |
 | `specs/pipelines.spec.ts` | CWBA-984 | Studio Pipelines editor: step settings, Save as, Check, read-only, assistant (mock provider) |
+| `specs/tray.spec.ts` | CWBA-985 | Tray and its workers: the bundled worker online and approved, runs only on workers; a run from Files on the worker with its diagram, step counts and log; a failed run with why; only administrators see Tray |
 | `specs/dashboards.spec.ts` | CWBA-982 | Studio Dashboards: filters, click-to-filter, details, building and saving, shared filtered links, embedding, Ask this dashboard (mock provider) |
 | `specs/data-sources.spec.ts` | CWBA-978 | Datasets from a CSV file (profile, calculated column, publish, certify), PostgreSQL connections and SQL datasets, safe edit (reports a change breaks) |
 | `specs/vfs.spec.ts` | CWBA-979 | VFS connections on MinIO: add and test, a dataset from a cloud folder, delete warnings, scheduled output and who may use it |
 | `specs/schedules.spec.ts` | CWBA-977 | editing a schedule, its history, a failed run, who may schedule, e-mailed output (mail catcher) |
 | `specs/analysis.spec.ts` | CWBA-981 | Studio Analysis: building from a model, pivot, keep only, a chart, save and open again; roles in a model (table and Show details); a scheduled CSV with the schedule's own filter values; a read-only folder |
+| `specs/plugins.spec.ts` | CWBA-986 | the Plugin Manager's catalog from a local mirror signed with a key made for the run: what is offered, withdrawn and too new, install and cancel, a package that doesn't match its checksum, a catalog signed by an untrusted key, no access without administration rights; Connector drivers; a connector plugin (H2's driver) installed with no restart, a connection on it (Test connection), a SQL dataset on it, its password never sent back |
+| `specs/models.spec.ts` | CWBA-983 | Studio Models: a model built from a table, saved, renamed and saved again (history), used by an analysis; roles with a hidden member and the totals warning; a metadata model used by a Quick report; no Publish permission |
 
 **Studio Pipelines gets no nightly coverage until its repository is public.** The plugin is built from a private repository, so the GitHub run can't install it and `pipelines.spec.ts` skips there, with that reason. Run it locally: build the plugin from main (`dist/studio-pipelines.zip`), put it in the plugins folder you give `harness/server.sh up`, and run the spec through `heavy`. The assistant test starts its own mock OpenAI-compatible endpoint on 127.0.0.1 (`E2E_MOCK_AI_PORT`, default 8971). It sets the shared AI provider and puts it back afterwards. It skips if a provider is already set.
+
+**Studio Models, the same:** its repository is private, so `models.spec.ts` skips on GitHub. Locally, download the `snapshot` release of rmansoor/pentaho-studio-models (`studio-models-0.1.0-SNAPSHOT.zip`), put it in the plugins folder, and run the spec through `heavy`.
+| `specs/cross-cutting.spec.ts` | CWBA-987 | across the console: axe (light and dark) on its pages, the Studio editors and the sign-in page; keyboard only (sign-in, skip link, menu, Files and its menus); each language (de, es, fr, zh-CN) shows no English it has a translation for, and the pseudo-locale shows no untranslated text; no sideways scrolling at desktop and phone width |
+
+**Studio Pipelines gets no nightly coverage until its repository is public.** The plugin is built from a private repository, so the GitHub run can't install it and `pipelines.spec.ts` skips there, with that reason. Run it locally: build the plugin from main (`dist/studio-pipelines.zip`), put it in the plugins folder you give `harness/server.sh up`, and run the spec through `heavy`. The assistant test starts its own mock OpenAI-compatible endpoint on 127.0.0.1 (`E2E_MOCK_AI_PORT`, default 8971). It sets the shared AI provider and puts it back afterwards. It skips if a provider is already set.
+
+**Tray (`tray.spec.ts`) runs locally only, for now (CWBA-1098).** The server zip starts its own Tray and one worker (CWDI-330). `harness/server.sh` moves them to 127.0.0.1:8966 (Tray) and :8967 (worker), with a 1 GB worker heap (`E2E_TRAY_PORT`, `E2E_WORKER_PORT`, `E2E_WORKER_HEAP`), and `down` stops them with the server's own launcher. The runs also need Studio Pipelines (above), and the Tray page needs the helix-tray plugin. Install the `.hpk` from the latest green `helix-tray.yml` run with Administration > Installed plugins: it is unsigned, so the throwaway server needs `allow-unsigned=true` in `pentaho-solutions/system/.plugin-manager/plugin-manager.properties`. Restart the server, then run `harness/tray-connect.sh <the server folder>`: it points the plugin at the bundled Tray, with Tray's admin token copied from its owner-only file without printing it. Without either plugin, the spec skips with the reason.
 
 ### PostgreSQL for the data source tests
 
@@ -102,6 +112,8 @@ e2e-suite/harness/postgres.sh down
 ```
 
 ### MinIO for the VFS connection tests
+
+`specs/plugins.spec.ts` writes a test catalog key and the mirror's address into the server's own folder (`HELIX_SERVER_DIR`; locally it defaults to the folder `harness/server.sh` made) and puts both files back afterwards. The key is made for each run and is never written anywhere else. The mirror listens on 127.0.0.1:8968 (`HELIX_E2E_MIRROR_PORT`). Without the server's folder those tests skip. The connector tests also need an H2 jar (`HELIX_E2E_H2_JAR`, h2-2.3.232.jar from Maven Central; CI downloads it with a checksum check). They start H2 on 127.0.0.1:8969 (`HELIX_E2E_H2_PORT`) with a password made for the run, and stop it afterwards.
 
 `specs/vfs.spec.ts` needs an S3-compatible store and skips without one. `harness/minio.sh` starts a throwaway MinIO in Docker, with bucket `e2e` holding `sales/e2e-sales.csv`, and prints the `E2E_S3_*` variables. Its keys are made up for each start; they are printed for your shell only and never written to a file. CI does the same in the full run.
 

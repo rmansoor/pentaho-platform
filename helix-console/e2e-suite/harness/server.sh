@@ -8,6 +8,8 @@
 # Ports (environment): E2E_PORT (8960), E2E_SHUTDOWN_PORT (8965), E2E_HSQLDB_PORT (9960). The server listens on
 # 127.0.0.1 only. A port in use, or one the shared servers on this machine use, is refused. Every HSQLDB URL is moved
 # off 9001, also the ones without a port (HSQLDB's default is 9001), and the script stops if one is left.
+# The Tray and worker that come with the server (CWDI-330) are moved too: E2E_TRAY_PORT (8966), E2E_WORKER_PORT (8967),
+# worker heap E2E_WORKER_HEAP (1g); `down` stops them with the server's own launcher.
 # E2E_PREPARE names a command run with the server folder before the start.
 # Start-up is watched in the logs only: no request with a password while the server starts (it can lock the account).
 # The server and its files live in E2E_WORK (e2e-suite/.run); `down` deletes them.
@@ -20,6 +22,9 @@ mkdir -p "$WORK" && WORK=$(cd "$WORK" && pwd -P)
 PORT=${E2E_PORT:-8960}
 SHUTDOWN_PORT=${E2E_SHUTDOWN_PORT:-8965}
 HSQLDB_PORT=${E2E_HSQLDB_PORT:-9960}
+TRAY_PORT=${E2E_TRAY_PORT:-8966}
+WORKER_PORT=${E2E_WORKER_PORT:-8967}
+WORKER_HEAP=${E2E_WORKER_HEAP:-1g}
 TIMEOUT=${E2E_START_TIMEOUT:-900}
 # the shared servers and services of the team's machines: never used, even when free at the moment
 FORBIDDEN="8005 8080 8090 8095 8097 8183 8480 8481 8485 8570 8572 9001"
@@ -31,7 +36,7 @@ listening() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
 
 check_ports() {
   local p
-  for p in "$PORT" "$SHUTDOWN_PORT" "$HSQLDB_PORT"; do
+  for p in "$PORT" "$SHUTDOWN_PORT" "$HSQLDB_PORT" "$TRAY_PORT" "$WORKER_PORT"; do
     [[ " $FORBIDDEN " != *" $p "* ]] || fail "port $p belongs to a shared server; choose another"
     ! listening "$p" || fail "port $p is in use"
   done
@@ -79,6 +84,14 @@ PY
   [ -z "$hits" ] || { echo "$hits" >&2; fail "HSQLDB is still reached on 9001 (above): refusing to start"; }
   grep -q "^fully-qualified-server-url=http://localhost:$PORT/pentaho/$" "$SRV/pentaho-solutions/system/server.properties" \
     || fail "server.properties: fully-qualified-server-url not moved"
+  # the bundled Tray and its worker (CWDI-330), when the zip has them
+  local tray="$SRV/tray/bundled.properties"
+  if [ -f "$tray" ]; then
+    sed -i.bak -e "s/^tray.port=.*/tray.port=$TRAY_PORT/" -e "s/^worker.port=.*/worker.port=$WORKER_PORT/" \
+      -e "s/^worker.heap=.*/worker.heap=$WORKER_HEAP/" "$tray"
+    rm -f "$tray.bak"
+    grep -q "^tray.port=$TRAY_PORT$" "$tray" && grep -q "^worker.port=$WORKER_PORT$" "$tray" || fail "tray/bundled.properties: ports not moved"
+  fi
 }
 
 tomcat_pid() { pgrep -f -- "-Dcatalina.base=$SRV/tomcat" | head -1 || true; }
@@ -131,6 +144,10 @@ up() {
 
 down() {
   local pid="" p i
+  # the bundled worker and Tray: the launcher stops only the processes it started
+  if [ -f "$SRV/tray/lib/helix-tray-launcher.jar" ]; then
+    java -jar "$SRV/tray/lib/helix-tray-launcher.jar" stop "$SRV" >/dev/null 2>&1 || echo "server.sh: the Tray launcher's stop failed; checking the ports" >&2
+  fi
   [ -f "$PIDFILE" ] && pid=$(cat "$PIDFILE")
   [ -n "$pid" ] || pid=$(tomcat_pid)
   if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
@@ -141,7 +158,7 @@ down() {
     if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid"; sleep 2; fi
     echo "stopped Tomcat PID $pid"
   fi
-  for p in "$PORT" "$SHUTDOWN_PORT" "$HSQLDB_PORT"; do ! listening "$p" || fail "port $p still listens after the stop"; done
+  for p in "$PORT" "$SHUTDOWN_PORT" "$HSQLDB_PORT" "$TRAY_PORT" "$WORKER_PORT"; do ! listening "$p" || fail "port $p still listens after the stop"; done
   rm -rf "$WORK"
   echo "deleted $WORK"
 }

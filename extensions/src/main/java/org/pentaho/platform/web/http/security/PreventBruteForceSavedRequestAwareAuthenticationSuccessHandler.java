@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.web.http.security;
 
+import org.pentaho.platform.engine.security.SignInGuard;
 import org.pentaho.platform.api.security.ILoginAttemptService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
@@ -35,15 +36,9 @@ public class PreventBruteForceSavedRequestAwareAuthenticationSuccessHandler exte
 
   @Override public void onAuthenticationSuccess( HttpServletRequest request, HttpServletResponse response,
                                                  Authentication authentication ) throws ServletException, IOException {
-    this.loginAttemptService.loginSucceeded( getClientIp( request ) );
+    // CWBA-956: a success clears its own account only; the address keeps its count, so one good account can't be
+    // used to clear an address
+    this.loginAttemptService.loginSucceeded( SignInGuard.accountKey( authentication.getName() ) );
     super.onAuthenticationSuccess( request, response, authentication );
-  }
-
-  private String getClientIp( HttpServletRequest request ) {
-    String xfHeader = request.getHeader( "X-Forwarded-For" );
-    if ( xfHeader == null ) {
-      return request.getRemoteAddr();
-    }
-    return xfHeader.split( "," )[0];
   }
 }
