@@ -18,8 +18,11 @@ import org.pentaho.platform.api.mimetype.IMimeType;
 import org.pentaho.platform.api.mimetype.IPlatformMimeResolver;
 import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Resolves mime-types by extension.
@@ -70,6 +73,11 @@ public class NameBaseMimeResolver implements IPlatformMimeResolver {
       return name;
     }
     return name.substring( idx + 1 );
+  }
+
+  @Override
+  public Set<String> getExtensions() {
+    return Collections.unmodifiableSet( new TreeSet<>( extensionToMimeMap.keySet() ) );
   }
 
   @Override

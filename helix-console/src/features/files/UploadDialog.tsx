@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { FileUp, X } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { FileUp, Table2, X } from 'lucide-react';
 import { Button, Checkbox, cn, Dialog, toast } from '@helix/ui';
-import { repoKeys, useRepoSource } from '../../api/repo-context';
+import { repoKeys, useRepoSource, useSession } from '../../api/repo-context';
+import { canStore, isDataFile } from './upload-types';
+import { handOffDatasetFile } from '../datasets/pending-file';
 import { displayFolder } from './columns';
 import { formatSize } from './format';
 import { IMPORT_CHARSETS, IMPORT_LOG_LEVELS, type ImportLogLevel } from '../../api/repo';
@@ -34,6 +37,22 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
   const [progress, setProgress] = useState<number | null>(null);
   const [showLog, setShowLog] = useState(false);
   const hasZip = files.some((f) => /\.zip$/i.test(f.name));
+  // CWBA-1019: what the server stores, so a file it would refuse is named before it is sent
+  const extensions = useQuery({
+    queryKey: ['import-extensions'],
+    queryFn: ({ signal }) => source.getImportExtensions(signal),
+    enabled: open,
+    staleTime: Infinity,
+  }).data;
+  const refused = files.filter((f) => !canStore(f.name, extensions));
+  const mayMakeDatasets = useSession().data?.permissions?.hasDataAccess === true;
+  const navigate = useNavigate();
+  const makeDataset = (file: File) => {
+    handOffDatasetFile(file);
+    onClose();
+    void navigate({ to: '/datasets/new' });
+  };
+  const blocked = !files.length || refused.length > 0;
 
   useEffect(() => {
     if (open) {
@@ -97,9 +116,9 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
           <Button
             size="sm"
             variant="primary"
-            aria-disabled={!files.length || upload.isPending}
-            title={files.length ? undefined : t('files.upload.choose')}
-            onClick={() => files.length && !upload.isPending && upload.mutate()}
+            aria-disabled={blocked || upload.isPending}
+            title={!files.length ? t('files.upload.choose') : refused.length ? t('files.upload.removeRefused') : undefined}
+            onClick={() => !blocked && !upload.isPending && upload.mutate()}
           >
             {upload.isPending ? t('files.upload.uploading') : t('files.upload.submit', { count: files.length })}
           </Button>
@@ -133,8 +152,14 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
         {files.length > 0 && (
           <ul aria-label={t('files.upload.list')} className="m-0 flex max-h-48 list-none flex-col overflow-y-auto p-0">
             {files.map((file) => (
-              <li key={file.name} className="flex items-center gap-2 border-t border-divider py-1.5 first:border-t-0">
+              <li key={file.name} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-divider py-1.5 first:border-t-0">
                 <span className="min-w-0 flex-1 truncate">{file.name}</span>
+                {!canStore(file.name, extensions) && <span className="basis-full order-last text-[12.5px] text-danger-fg">{t('files.upload.cantStore')}</span>}
+                {isDataFile(file.name) && mayMakeDatasets && (
+                  <Button size="sm" variant="ghost" icon={<Table2 size={14} aria-hidden="true" />} onClick={() => makeDataset(file)}>
+                    {t('files.upload.makeDataset')}
+                  </Button>
+                )}
                 <span className="text-[12.5px] text-fg-muted tabular-nums">{formatSize(file.size)}</span>
                 <button
                   type="button"
@@ -147,6 +172,14 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
               </li>
             ))}
           </ul>
+        )}
+
+        {extensions && extensions.length > 0 && (
+          <details className="text-[13px]">
+            <summary className="cursor-pointer text-fg-soft">{t('files.upload.typesSummary')}</summary>
+            <p className="m-0 mt-1 text-fg-muted">{extensions.map((e) => `.${e}`).join(', ')}</p>
+            <p className="m-0 mt-1 text-fg-muted">{t('files.upload.typesHint')}</p>
+          </details>
         )}
 
         <Checkbox label={t('files.upload.replace')} checked={overwrite} onChange={setOverwrite} />

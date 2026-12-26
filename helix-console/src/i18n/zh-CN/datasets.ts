@@ -307,6 +307,7 @@ export const datasets: Catalog['datasets'] = {
     startRowHint: '跳过表格上方的标题或注释。',
     previewAgain: '重新预览',
     chooseFile: '选择 CSV 文件',
+    chosenFile: '已选文件：{name}',
     currentFile: '当前文件：{name}',
     replaceFile: '选择另一个文件来替换它。',
     headerRow: '第一行为列名',
