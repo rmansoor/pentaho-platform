@@ -660,6 +660,14 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # CWBA-1030: this build without any engine plugin (sign-in, console, Files, Datasets, Schedules, the "needs the
+  # plugin" screens); not a required check until the three engines are out of core
+  core-only:
+    needs: build
+    uses: ./.github/workflows/core-only.yml
+    with:
+      server_run: ${{ github.run_id }}
+
   publish:
     needs: build
     if: github.ref == 'refs/heads/helix-rebrand' && (github.event_name == 'push' || inputs.publish)

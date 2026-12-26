@@ -9,6 +9,9 @@ import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.ISecurityHelper;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
+import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
+import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
+import org.pentaho.platform.api.repository2.unified.RepositoryFileSid;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryException;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
@@ -17,6 +20,7 @@ import org.pentaho.platform.repository2.unified.exception.AccessDeniedExceptionC
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 
+import java.util.EnumSet;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
@@ -25,7 +29,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -81,5 +88,35 @@ public class AccessDeniedConversionTest {
     UnifiedRepositoryException e = assertThrows( UnifiedRepositoryException.class, () -> repository.createFolder( "/public", created, null ) );
     assertFalse( e instanceof UnifiedRepositoryAccessDeniedException );
     assertEquals( IllegalStateException.class, e.getCause().getClass() );
+  }
+
+  /**
+   * CWBA-1067: a user who may read a file but doesn't own it (no permission to manage its permissions) changes its
+   * permissions. The repository refuses with its own access-denied error; the decorator passed it on wrapped as a
+   * general error, and the REST call answered 500 instead of 403.
+   */
+  @Test
+  public void aNonOwnerChangingPermissionsIsRefusedAsSuch() {
+    IRepositoryFileDao files = mock( IRepositoryFileDao.class );
+    IRepositoryFileAclDao acls = mock( IRepositoryFileAclDao.class );
+    RepositoryFile report = new RepositoryFile.Builder( "r1", "report.prpt" ).path( "/public/report.prpt" ).build();
+    when( files.getFileById( "r1", false ) ).thenReturn( report );
+    when( acls.hasAccess( "/public/report.prpt", EnumSet.of( RepositoryFilePermission.ACL_MANAGEMENT ) ) ).thenReturn( false );
+    IUnifiedRepository decorated = new ExceptionLoggingDecorator( new DefaultUnifiedRepository( files, acls ),
+      Map.of( AccessDeniedException.class.getName(), new AccessDeniedExceptionConverter() ) );
+    RepositoryFileAcl change = new RepositoryFileAcl.Builder( new RepositoryFileSid( "bob" ) ).id( "r1" ).build();
+
+    UnifiedRepositoryException e = assertThrows( UnifiedRepositoryException.class, () -> decorated.updateAcl( change ) );
+
+    assertEquals( UnifiedRepositoryAccessDeniedException.class, e.getClass() );
+    verify( acls, never() ).updateAcl( eq( change ) );
+  }
+
+  @Test
+  public void aRefusalFromTheRepositoryItselfIsPassedOnUnchanged() {
+    UnifiedRepositoryAccessDeniedException refused = new UnifiedRepositoryAccessDeniedException( "Access denied" );
+    when( stored.createFolder( any(), any(), any() ) ).thenThrow( refused );
+    assertEquals( refused, assertThrows( UnifiedRepositoryAccessDeniedException.class,
+      () -> repository.createFolder( "/public", created, null ) ) );
   }
 }

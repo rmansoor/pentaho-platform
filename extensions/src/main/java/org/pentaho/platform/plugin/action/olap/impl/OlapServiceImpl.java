@@ -205,9 +205,13 @@ public class OlapServiceImpl implements IOlapService {
    * {@link #CATALOG_CACHE_REGION}. It is also segmented by
    * locale, but we only return the correct sub-region according to the
    * session passed as a parameter.
+   *
+   * <p>Not synchronized (CWBA-1072): everything here is done under the cache's write lock. Taking the object's monitor
+   * first deadlocked with {@link #initCache}, which holds the cache lock and then calls the synchronized
+   * {@link #getHelper}. The one order is: the cache lock, then the monitor.
    */
   @SuppressWarnings( "unchecked" )
-  protected synchronized List<IOlapService.Catalog> getCache( IPentahoSession session ) {
+  protected List<IOlapService.Catalog> getCache( IPentahoSession session ) {
     // Create the cache region if necessary.
     final ICacheManager cacheMgr = PentahoSystem.getCacheManager( session );
     final Object cacheKey = makeCacheSubRegionKey( getLocale() );
