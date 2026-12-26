@@ -89,6 +89,33 @@ describe('Command palette', () => {
     expect(within(palette).getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true');
 
     await user.type(box, 'qqqq');
-    expect(within(palette).getByText(/^No matching pages, favorites or commands/)).toBeInTheDocument();
+    // Once typing pauses, file and dataset names are searched too (CWBA-1021)
+    expect(await within(palette).findByText(/^No matching pages, favorites, commands, files or datasets/)).toBeInTheDocument();
+  });
+
+  it('finds files across folders by name, whatever the case, and says where they are (CWBA-1021)', async () => {
+    const user = userEvent.setup();
+    const { router } = await renderApp('/home');
+    await user.keyboard('{Control>}k{/Control}');
+    const palette = await screen.findByRole('dialog', { name: 'Command palette' });
+    await user.type(within(palette).getByRole('combobox'), 'income');
+
+    const found = await within(palette).findByRole('option', { name: /^Income Statement/ });
+    expect(within(palette).getByText('Files')).toBeInTheDocument();
+    expect(found.textContent).toMatch(/Steel Wheels|public/i);
+    await user.click(found);
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/view$/));
+    expect((router.state.location.search as { path?: string }).path).toMatch(/Income Statement\.prpt$/);
+  });
+
+  it('finds datasets by name for people who may use them (CWBA-1021)', async () => {
+    const user = userEvent.setup();
+    const { router } = await renderApp('/home');
+    await user.keyboard('{Control>}k{/Control}');
+    const palette = await screen.findByRole('dialog', { name: 'Command palette' });
+    await user.type(within(palette).getByRole('combobox'), 'regional');
+
+    await user.click(await within(palette).findByRole('option', { name: 'Regional sales' }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/datasets\/[^/]+$/));
   });
 });

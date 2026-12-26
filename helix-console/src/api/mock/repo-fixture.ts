@@ -5,6 +5,7 @@ import {
   parseFolderResponse,
   parseItemResponse,
   parseTrashResponse,
+  pickMatches,
   type FileAcl,
   type FileFlags,
   type OverwriteMode,
@@ -274,6 +275,18 @@ export function createFixtureRepoSource(
       };
       await walk(path);
       return out;
+    },
+    async searchNames(text, limit, signal) {
+      // As the server: what the user may read, without hidden files (listFolder leaves those out)
+      const found: RepoItem[] = [];
+      const walk = async (p: string) => {
+        for (const child of (await this.listFolder(p, signal)).children) {
+          if (child.folder) await walk(child.path);
+          else found.push(child);
+        }
+      };
+      await walk('/');
+      return pickMatches(found, text, limit);
     },
     async listSubfolders(path, signal, listOptions) {
       const all = await this.listFolder(path, signal, listOptions);

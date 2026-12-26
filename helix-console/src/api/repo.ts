@@ -186,6 +186,20 @@ export function parseFolderResponse(json: unknown): RepoFolder {
 }
 
 /** Repository path ("/public/Steel Wheels") to the REST path id (":public:Steel Wheels"), URL-encoded. */
+/** CWBA-1021: the tree filter for a name search; * and | mean something to it, so they are left out of the text. */
+export function namePattern(text: string): string {
+  const plain = text.replace(/[*|]/g, ' ').trim();
+  const forms = new Set([plain, plain.toLowerCase(), plain.charAt(0).toUpperCase() + plain.slice(1).toLowerCase(), plain.toUpperCase()]);
+  return [...forms].map((f) => `*${f}*`).join('|');
+}
+
+/** The files whose name holds `text` whatever the case, by name, and whether more than `limit` were found. */
+export function pickMatches(items: RepoItem[], text: string, limit: number): { items: RepoItem[]; more: boolean } {
+  const want = text.replace(/[*|]/g, ' ').trim().toLowerCase();
+  const hits = items.filter((i) => i.name.toLowerCase().includes(want)).sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
+  return { items: hits.slice(0, limit), more: hits.length > limit };
+}
+
 export function toPathId(path: string): string {
   const id = path.replace(/:/g, '\t').replace(/\//g, ':');
   return encodeURIComponent(id || ':');
@@ -370,6 +384,8 @@ export interface RepoSource {
   getEditors(signal?: AbortSignal): Promise<Openers>;
   /** Extensions the scheduler can run (GET /repos/executableTypes, canSchedule). */
   getSchedulableExtensions(signal?: AbortSignal): Promise<string[]>;
+  /** Files (not folders) whose name holds `text`, across folders, that the user may read (CWBA-1021): the first `limit`. */
+  searchNames(text: string, limit: number, signal?: AbortSignal): Promise<{ items: RepoItem[]; more: boolean }>;
   /** Creates a folder; ApiError 409 when the name is taken. */
   createFolder(path: string): Promise<void>;
   /** What the signed-in user may do with this file or folder. */
@@ -656,6 +672,15 @@ export const httpRepoSource: RepoSource = {
     });
     const types = (await getJson('/repos/executableTypes', schema, signal)).executableFileTypeDto;
     return [...new Set(types.filter((t) => t.canSchedule).map((t) => t.extension.toLowerCase()))];
+  },
+  async searchNames(text, limit, signal) {
+    // The folder tree with a name filter walks every folder the user may read and returns the matching files (and
+    // the folders on their way). Its glob is case-sensitive, so the text is asked as typed, Capitalised and in CAPITALS.
+    const json = await getJson(`/repo/files/${toPathId('/')}/tree?depth=-1&showHidden=false&filter=${encodeURIComponent(namePattern(text))}`, z.unknown(), signal);
+    const found: RepoItem[] = [];
+    const walk = (node: TreeDto) => node.children.forEach((c) => (c.file.folder || found.push(toItem(c.file)), walk(c)));
+    walk(treeDtoSchema.parse(json));
+    return pickMatches(found, text, limit);
   },
   async upload(folder, files, options) {
     const form = new FormData();
