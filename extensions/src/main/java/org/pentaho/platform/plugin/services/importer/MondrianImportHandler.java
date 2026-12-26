@@ -31,13 +31,9 @@ import java.util.Map.Entry;
 
 import javax.xml.parsers.ParserConfigurationException;
 
-import mondrian.util.Pair;
-
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.text.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.eigenbase.xom.XOMException;
-import org.eigenbase.xom.XOMUtil;
 import org.pentaho.metadata.repository.DomainAlreadyExistsException;
 import org.pentaho.metadata.repository.DomainIdNullException;
 import org.pentaho.metadata.repository.DomainStorageException;
@@ -52,6 +48,10 @@ import org.pentaho.platform.plugin.action.mondrian.catalog.IMondrianCatalogServi
 import org.pentaho.platform.plugin.action.mondrian.catalog.MondrianCatalog;
 import org.pentaho.platform.plugin.action.mondrian.catalog.MondrianCatalogServiceException;
 import org.pentaho.platform.plugin.action.mondrian.catalog.MondrianCatalogServiceException.Reason;
+import org.pentaho.platform.util.ConnectString;
+import org.pentaho.platform.util.xml.XMLParserFactoryProducer;
+import org.xml.sax.InputSource;
+import org.xml.sax.helpers.DefaultHandler;
 import org.xml.sax.SAXException;
 
 public class MondrianImportHandler implements IPlatformImportHandler {
@@ -134,14 +134,18 @@ public class MondrianImportHandler implements IPlatformImportHandler {
    *
    * @param inputStream
    * @return
-   * @throws XOMException
-   *
    * @throws IOException
+   * @throws SAXException when the file is not well-formed XML
+   * @throws ParserConfigurationException
    */
-  private boolean validateFileData( InputStream inputStream ) throws XOMException, IOException {
+  private boolean validateFileData( InputStream inputStream )
+    throws IOException, SAXException, ParserConfigurationException {
     String data = new String( IOUtils.toCharArray( inputStream ) );
     if ( !StringUtils.isEmpty( data ) ) {
-      XOMUtil.createDefaultParser().parse( data );
+      // well-formed XML is all that is checked here; read without the Analysis engine (CWBA-892), and without
+      // fetching external entities or DTDs
+      XMLParserFactoryProducer.createSecureSAXParserFactory().newSAXParser()
+        .parse( new InputSource( new java.io.StringReader( data ) ), new DefaultHandler() );
       inputStream.reset();
       return true;
     }
@@ -159,19 +163,15 @@ public class MondrianImportHandler implements IPlatformImportHandler {
   private String findParameterPropertyValue( IPlatformImportBundle bundle, String key ) {
     String value = (String) bundle.getProperty( key );
     if ( value == null ) {
-      mondrian.olap.Util.PropertyList propertyList =
-          mondrian.olap.Util.parseConnectString( (String) bundle.getProperty( PARAMETERS ) );
-      value = propertyList.get( key );
+      value = ConnectString.parse( (String) bundle.getProperty( PARAMETERS ) ).get( key );
     }
     return value;
   }
 
   private Map<String, String> findParameters( IPlatformImportBundle bundle ) {
-    mondrian.olap.Util.PropertyList propertyList =
-        mondrian.olap.Util.parseConnectString( (String) bundle.getProperty( PARAMETERS ) );
     final Map<String, String> parameters = new HashMap<String, String>();
-    for ( Pair<String, String> prop : propertyList ) {
-      parameters.put( prop.left, prop.right );
+    for ( Entry<String, String> prop : ConnectString.parse( (String) bundle.getProperty( PARAMETERS ) ) ) {
+      parameters.put( prop.getKey(), prop.getValue() );
     }
     return parameters;
   }
