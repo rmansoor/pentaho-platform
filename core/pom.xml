@@ -470,30 +470,6 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>org.netbeans</groupId>
-      <artifactId>jmi</artifactId>
-      <version>${jmi.version}</version>
-      <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>*</artifactId>
-          <groupId>*</groupId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>org.netbeans</groupId>
-      <artifactId>mdrapi</artifactId>
-      <version>${mdrapi.version}</version>
-      <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>*</artifactId>
-          <groupId>*</groupId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-api</artifactId>
       <version>${project.version}</version>
@@ -689,4 +665,76 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <profile>
+      <id>default-runtime-deps</id>
+      <activation>
+        <property>
+          <name>!helix.ci</name>
+        </property>
+      </activation>
+      <!-- helix-10.1: these dependencies are left out of CI builds (-Dhelix.ci): they are runtime connectors
+         or test helpers that compile and unit tests do not need, and some are not published in a registry
+         CI can read. Local builds and the war are unchanged. -->
+      <dependencies>
+      <dependency>
+        <groupId>org.netbeans</groupId>
+        <artifactId>jmi</artifactId>
+        <version>${jmi.version}</version>
+        <scope>compile</scope>
+        <exclusions>
+          <exclusion>
+            <artifactId>*</artifactId>
+            <groupId>*</groupId>
+          </exclusion>
+        </exclusions>
+      </dependency>
+      <dependency>
+        <groupId>org.netbeans</groupId>
+        <artifactId>mdrapi</artifactId>
+        <version>${mdrapi.version}</version>
+        <scope>compile</scope>
+        <exclusions>
+          <exclusion>
+            <artifactId>*</artifactId>
+            <groupId>*</groupId>
+          </exclusion>
+        </exclusions>
+      </dependency>
+      </dependencies>
+    </profile>
+    <profile>
+      <id>helix-ci</id>
+      <activation>
+        <property>
+          <name>helix.ci</name>
+        </property>
+      </activation>
+      <!-- helix-10.1: in CI builds, leave out libraries these dependencies bring that compile and unit tests do not need -->
+      <dependencies>
+        <dependency>
+          <groupId>org.pentaho</groupId>
+          <artifactId>pentaho-metadata</artifactId>
+          <version>${pentaho-metadata.version}</version>
+          <exclusions>
+            <exclusion>
+              <groupId>org.netbeans</groupId>
+              <artifactId>*</artifactId>
+            </exclusion>
+          </exclusions>
+        </dependency>
+        <dependency>
+          <groupId>pentaho</groupId>
+          <artifactId>pentaho-cwm</artifactId>
+          <version>${pentaho-cwm.version}</version>
+          <exclusions>
+            <exclusion>
+              <groupId>org.netbeans</groupId>
+              <artifactId>*</artifactId>
+            </exclusion>
+          </exclusions>
+        </dependency>
+      </dependencies>
+    </profile>
+  </profiles>
 </project>
