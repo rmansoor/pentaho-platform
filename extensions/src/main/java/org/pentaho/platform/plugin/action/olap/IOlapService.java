@@ -182,6 +182,15 @@ public interface IOlapService {
   public void flush( IPentahoSession pentahoSession, String name );
 
   /**
+   * Forgets the list of catalogs this service keeps, so that the next call that lists them reads them again. For a
+   * catalog added or removed another way than through this service, such as through the Mondrian catalog service.
+   * Unlike {@link #flushAll}, the schemas' caches stay as they are.
+   */
+  default void forgetCatalogList( IPentahoSession pentahoSession ) {
+    // an implementation that keeps no list has nothing to forget
+  }
+
+  /**
    * Representation of a catalog. Catalogs have {@link Schema} children.
    */
   public class Catalog {
