@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import org.codehaus.enunciate.Facet;
 import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
+import org.pentaho.helix.plugins.connector.ServerChoices;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
@@ -132,7 +133,9 @@ public class ConnectorsResource {
       pm.put( "required", p.required() );
       pm.put( "secret", p.secret() );
       pm.put( "default", p.secret() ? null : p.defaultValue() );
-      pm.put( "values", p.values() );
+      // CWBA-1061: a server-choice's choices are the names in its server setting, never what they stand for
+      pm.put( "values", p.type() == ConnectorDescriptor.PropertyType.SERVER_CHOICE
+        ? ServerChoices.of( p, ConnectorsResource::connectorSetting ) : p.values() );
       pm.put( "group", p.group() == null ? "basic" : p.group() );
       pm.put( "showWhen", p.showWhen() == null ? null
         : Map.of( "property", p.showWhen().property(), "equals", p.showWhen().equals() ) );
@@ -170,6 +173,18 @@ public class ConnectorsResource {
     m.put( "downloadUrl", dr.downloadUrl() != null && dr.downloadUrl().startsWith( "https://" ) ? dr.downloadUrl()
       : null );
     return m;
+  }
+
+  /**
+   * A connector's own server setting, {@code helix.<connector id>.<name>}; never one of the server's (a reserved id,
+   * {@link Connectors#RESERVED_IDS}), which the descriptor reader's {@code helix.<id>.} rule alone doesn't rule out.
+   */
+  static String connectorSetting( String name ) {
+    String[] parts = name.split( "\\.", 3 );
+    if ( parts.length != 3 || !parts[ 0 ].equals( "helix" ) || Connectors.RESERVED_IDS.contains( parts[ 1 ].toLowerCase( Locale.ROOT ) ) ) {
+      return null;
+    }
+    return System.getProperty( name );
   }
 
   private static String lower( Enum<?> e ) {

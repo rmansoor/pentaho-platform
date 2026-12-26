@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import type { APIRequestContext, Locator, Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { pathId } from '../../e2e/support';
-import { AdminApi } from '../support/admin-api';
+import type { AdminApi } from '../support/admin-api';
 import { expect, test as base, ACCOUNTS, type RoleApi } from '../support/fixtures';
 
 /*
@@ -25,16 +25,6 @@ const edit = (path: string) => `/pentaho/api/repos/${pathId(path)}/xview.edit`;
 const money = (text: string) => Number(text.replace(/[^0-9.-]/g, ''));
 const unique = (name: string) => `${name} ${Date.now().toString(36)}`;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/**
- * CWBA-1072: two requests that fill the server's empty catalog list at the same time deadlock it, and every analysis
- * hangs until a restart. The New analysis page sends two at once, so the list is filled first with a single request,
- * on a fresh server and after a model is published or removed. Remove these calls once CWBA-1072 is fixed.
- */
-async function warmCatalogs(api: APIRequestContext) {
-  const response = await api.get(`${OLAP}/cubes`, { timeout: 120_000 });
-  expect(response.ok(), `GET ${OLAP}/cubes: ${response.status()}`).toBe(true);
-}
 
 /** A saved analysis of Net Sales by Channel as a table, on `catalog`, with an optional filter. */
 const analysis = (title: string, catalog: string, filters: unknown[] = []) => ({
@@ -146,7 +136,6 @@ async function readText(admin: AdminApi, path: string) {
 async function refreshOlapList(admin: AdminApi) {
   const response = await admin.request.get('/pentaho/api/system/refresh/mondrianSchemaCache');
   expect(response.ok(), `refresh the OLAP cache: ${response.status()}`).toBe(true);
-  await warmCatalogs(admin.request); // CWBA-1072: the refresh emptied the catalog list
 }
 
 /** The layout's zone items (Rows, Columns, Measures, Filters) as the buttons' names. */
@@ -184,11 +173,18 @@ const chartDrawn = (page: Page) =>
   });
 
 test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
-  test.beforeAll(async () => {
-    // CWBA-1072: fill the catalog list once, alone, before any page asks for it
-    const admin = await AdminApi.open();
-    await warmCatalogs(admin.request);
-    await admin.dispose();
+  test('two first loads of the model list at the same time both answer (CWBA-1072)', async ({ admin, userApi }) => {
+    // the refresh empties the server's catalog list; two requests then fill it at once, as the New analysis page does
+    const refresh = await admin.request.get('/pentaho/api/system/refresh/mondrianSchemaCache');
+    expect(refresh.ok(), `refresh the OLAP cache: ${refresh.status()}`).toBe(true);
+    const [mine, theirs] = await Promise.all([
+      admin.request.get(`${OLAP}/cubes`, { timeout: 60_000 }),
+      userApi.request.get(`${OLAP}/cubes`, { timeout: 60_000 }),
+    ]);
+    expect([mine.status(), theirs.status()]).toEqual([200, 200]);
+    const catalogs = (r: unknown) => new Set((r as { catalog: string }[]).map((c) => c.catalog));
+    expect(catalogs(await theirs.json())).toContain('Retail');
+    expect(catalogs(await mine.json())).toContain('Retail');
   });
 
   test('an analysis is built from a model: pivot, keep only a member, a chart, saved and opened again @smoke', async ({ userPage: page, admin }) => {
@@ -329,8 +325,7 @@ test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
   });
 
   test('a scheduled CSV output downloads with its content for an administrator', async ({ userPage: page, admin, userApi, folder }) => {
-    test.fail(true, 'CWBA-1077: the download of a scheduled CSV output is empty');
-    test.info().annotations.push({ type: 'bug', description: 'CWBA-1077' });
+    // CWBA-1077 (fixed): .csv had no mime type, so the exporter left the file out
     test.setTimeout(240_000);
     const name = unique('e2e a981 download');
     try {
@@ -338,7 +333,7 @@ test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
       const path = `${folder}/output/${written}`;
       const stored = await readText(admin, path);
       expect(stored.length).toBeGreaterThan(0);
-      // as the console's Files page downloads one file, by an administrator (its owner gets the content)
+      // as the console's Files page downloads one file, by an administrator
       const download = await admin.request.get(`/pentaho/api/repo/files/${pathId(path)}/download?withManifest=false`);
       expect(download.status()).toBe(200);
       expect((await download.body()).toString('utf8').replace(/^\uFEFF/, '')).toBe(stored);

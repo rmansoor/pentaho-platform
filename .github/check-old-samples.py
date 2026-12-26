@@ -40,10 +40,6 @@ ALLOWED = [
     # The old database is served on servers updated from a build that had it, while their old content uses it (step 5
     # of CWBA-525 removes it with that content). A new server has no such files, so it isn't served.
     ('*/tomcat/webapps/pentaho/WEB-INF/web.xml', 'hsqldb-legacy-databases: served only where its files exist'),
-    # CDF/CDE/CDA samples belong to the legacy dashboards lane (CWBA-773): listed in CWBA-525's step 4, not changed.
-    ('*/default-content/samples.zip!/public/Steel Wheels/Dashboards/*', 'CDF/CDE/CDA sample (CWBA-773)'),
-    ('*/default-content/samples.zip!/public/Steel Wheels/index*.locale', 'the folder of the CDF/CDE/CDA samples (CWBA-773)'),
-    ('*/default-content/samples.zip!/exportManifest.xml', 'the entries of the CDF/CDE/CDA samples (CWBA-773)'),
     # The old samples' clean-up on updated servers (CWBA-525 step 5) names what it removes: its manifest of the shipped
     # files, and the console's messages for the removal preview (Administration > Server > Maintenance > Old samples).
     ('*/WEB-INF/lib/pentaho-platform-extensions-*.jar!/org/pentaho/platform/web/legacysamples/legacy-samples-manifest.json',
