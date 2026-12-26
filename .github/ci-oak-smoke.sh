@@ -272,7 +272,8 @@ if grep -q csrfProtectionFilter "$SRV/pentaho-solutions/system/applicationContex
     --data-urlencode j_username=admin --data-urlencode j_password=password "$B/j_spring_security_check") \
     || fail "the form sign-in failed"
   [[ "$signin" == 302* && "$signin" != *login_error* ]] || fail "the form sign-in did not sign in: $signin"
-  target="$B/api/repo/dirs/:home:admin:smoke-csrf-check"
+  # a name of its own per start: a server started again (PENTAHO_SMOKE_REUSE) already has the first start's folder
+  target="$B/api/repo/dirs/:home:admin:smoke-csrf-check-$(date +%s)"
   got=$(curl -sS -o /dev/null -D - -c "$JAR" -b "$JAR" -X PUT "$target" | tr -d '\r')
   { grep -qE '^HTTP/[0-9.]+ 403' <<< "$got" && grep -qi '^x-csrf-rejected: true' <<< "$got"; } \
     || fail "a session write without the CSRF token should get 403 with X-CSRF-REJECTED, got: $(head -1 <<< "$got")"
