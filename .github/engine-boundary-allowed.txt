@@ -9,6 +9,7 @@ core/src/main/java/org/pentaho/platform/util/client/ClientUtil.java pipelines
 core/src/main/java/org/pentaho/platform/util/web/HttpUtil.java pipelines
 extensions/src/main/java/org/pentaho/platform/admin/GatherStatsAction.java pipelines
 extensions/src/main/java/org/pentaho/platform/admin/StatsDatabaseCheck.java pipelines
+extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/ClassicReportingService.java reporting
 extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/JFreeReportComponent.java reporting
 extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/JFreeReportSystemListener.java reporting
 extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/ReportWizardSpecComponent.java reporting
@@ -67,7 +68,6 @@ extensions/src/main/java/org/pentaho/platform/plugin/services/exporter/MetaStore
 extensions/src/main/java/org/pentaho/platform/plugin/services/exporter/PentahoPlatformExporter.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/services/importer/MetaStoreImportHandler.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/services/importer/MondrianImportHandler.java analysis
-extensions/src/main/java/org/pentaho/platform/plugin/services/importer/PRPTImportHandler.java reporting
 extensions/src/main/java/org/pentaho/platform/plugin/services/importer/PentahoPlatformImporter.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/services/importer/mimeType/MimeTypeListFactory.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/services/importexport/CommandLineProcessor.java pipelines
