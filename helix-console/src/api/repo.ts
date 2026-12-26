@@ -263,9 +263,10 @@ export function parseAclResponse(json: unknown): FileAcl {
 }
 
 /**
- * Body for PUT /repo/files/{id}/acl. Server quirk: the DTO's list setter resets
- * entriesInheriting to false, so turning inheritance on means sending no `aces` at all;
- * sending entries turns it off. Display-only entries are dropped.
+ * Body for PUT /repo/files/{id}/acl. Inheriting sends no `aces` at all; its own entries
+ * send them with entriesInheriting false. (Before CWBA-1068 the server's list setter reset
+ * entriesInheriting to false, so inheriting with an empty list was stored as not inheriting.)
+ * Display-only entries are dropped.
  */
 export function aclRequestBody(acl: FileAcl): string {
   const base = { owner: acl.owner, ownerType: acl.ownerKind === 'role' ? 1 : 0 };

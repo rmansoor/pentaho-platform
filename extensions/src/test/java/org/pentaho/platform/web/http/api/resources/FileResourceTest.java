@@ -993,6 +993,20 @@ public class FileResourceTest {
     assertEquals( INTERNAL_SERVER_ERROR.getStatusCode(), fileResource.setFileAcls( PATH_ID, repository ).getStatus() );
   }
 
+  @Test
+  public void testSetFileAclsByANonOwnerIsForbidden() throws Exception {
+    // CWBA-1067: changing the permissions of a file the caller may read but doesn't own answers 403, not 500
+    RepositoryFileAclDto repository = mock( RepositoryFileAclDto.class );
+    doReturn( true ).when( fileResource ).validateUsersAndRoles( any() );
+    doThrow( new UnifiedRepositoryAccessDeniedException( "Access denied while updating permissions" ) )
+      .when( fileResource.fileService ).setFileAcls( PATH_ID, repository );
+
+    Response testResponse = fileResource.setFileAcls( PATH_ID, repository );
+
+    assertEquals( FORBIDDEN.getStatusCode(), testResponse.getStatus() );
+    assertEquals( RepositoryAccessDeniedMapper.MESSAGE, testResponse.getEntity() );
+  }
+
   /*
    * [BISERVER-14294] Validating the ACL empty owner is tested against.
    */

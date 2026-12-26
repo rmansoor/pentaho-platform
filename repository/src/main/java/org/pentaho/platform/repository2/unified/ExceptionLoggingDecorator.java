@@ -38,6 +38,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileTree;
 import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
+import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryCreateFileException;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryException;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryUpdateFileException;
@@ -633,8 +634,10 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
   private <T> T callLogThrow( final Callable<T> callable, final String message, Constructor<UnifiedRepositoryException> exceptionConstructor ) {
     try {
       return callable.call();
-    } catch ( EtcWriteRefusedException | DataSourceFileRefusedException | SystemFolderRefusedException e ) {
-      throw e; // its message is for the user
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      // already a refusal (the repository's own checks, CWBA-1067, and the refusals whose message is for the user):
+      // wrapped as a general error it answered 500 instead of 403
+      throw e;
     } catch ( Exception e ) {
       // generate reference #
       String refNum = UUID.randomUUID().toString();
