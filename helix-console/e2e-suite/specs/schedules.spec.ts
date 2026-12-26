@@ -34,14 +34,12 @@ async function settled(admin: AdminApi, folder: string, name: string) {
 const unique = (name: string) => `${name} ${Date.now().toString(36)}`;
 
 /**
- * The schedule's own row, matched by its exact name. A failed run is retried once as a one-time ("Once") schedule with the
- * same name (the scheduler's restart of a failed job); pass `repeats` to tell the schedule from that copy.
+ * The schedule's row, matched by its exact name. The scheduler's retry of a failed run is not listed (CWBA-1013), so a
+ * name has one row.
  */
-const scheduleRow = (page: Page, name: string, repeats?: RegExp) => {
-  const rows = page.getByRole('table', { name: 'Schedules' }).getByRole('row')
+const scheduleRow = (page: Page, name: string) =>
+  page.getByRole('table', { name: 'Schedules' }).getByRole('row')
     .filter({ has: page.getByRole('rowheader', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} `) }) });
-  return repeats ? rows.filter({ hasText: repeats }) : rows;
-};
 
 /** Opens "New schedule" for the report `title` in `folder`, names it and sets the folder for its output. */
 async function newSchedule(page: Page, folder: string, title: string, name: string, output: string) {
@@ -130,7 +128,7 @@ test.describe('Schedules', { tag: ['@CWBA-977'] }, () => {
       await admin.server.deleteFile(`${folder}/${SCHEDULED.file}`);
 
       await page.goto('/pentaho/console/schedules');
-      const row = scheduleRow(page, name, /Every day at/);
+      const row = scheduleRow(page, name);
       await row.getByRole('button', { name: `Run ${name} now` }).click();
       await expect(page.getByText(`Started "${name}"`)).toBeVisible();
       await expect.poll(async () => {
@@ -138,6 +136,12 @@ test.describe('Schedules', { tag: ['@CWBA-977'] }, () => {
         return (await row.textContent()) ?? '';
       }, { timeout: 60_000, intervals: [3_000] }).toMatch(/Last run failed/);
       expect(await outputs(admin, output, name)).toEqual([]);
+      // CWBA-1013: the scheduler retries the failed run once; the retry is neither a second schedule of that name nor a
+      // one-time schedule that failed. Refresh once more so the retry has run too.
+      await page.getByRole('button', { name: 'Refresh' }).first().click();
+      await expect(row).toHaveCount(1);
+      await expect(row).toContainText(/Every day at/);
+      await expect(page.getByRole('list', { name: 'One-time schedules that failed' }).getByText(name)).toHaveCount(0);
     } finally {
       await admin.server.deleteSchedules(name);
       await admin.server.deleteFile(folder);
@@ -228,7 +232,7 @@ test.describe('Schedules that e-mail their output', { tag: ['@CWBA-977'] }, () =
       await expect(page.getByText(`Scheduled "${name}"`)).toBeVisible();
 
       await page.goto('/pentaho/console/schedules');
-      await scheduleRow(page, name, /Every day at/).getByRole('button', { name: `Run ${name} now` }).click();
+      await scheduleRow(page, name).getByRole('button', { name: `Run ${name} now` }).click();
       await expect(page.getByText(`Started "${name}"`)).toBeVisible();
       await expect.poll(async () => mails(page, `to:${to}`), { timeout: 90_000, intervals: [3_000] })
         .toEqual([expect.objectContaining({ Subject: `E2E ${name}`, Attachments: 1 })]);
