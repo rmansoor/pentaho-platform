@@ -344,6 +344,20 @@ if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
   done
   ! compgen -G "$CONTENT/*.zip" >/dev/null || fail "the sample content was not imported within 300s: $(ls "$CONTENT")"
   echo "Sample content: $(ls "$CONTENT" | tr '\n' ' ') (${i}s after the checks)"
+  # CWBA-1088: a renamed zip only says the importer finished with it; one of its files must really be in the repository
+  for done_zip in "$CONTENT"/*.zip?*; do
+    [ -f "$done_zip" ] || continue
+    # a file the importer keeps in the repository tree, under public/. Models at the zip's root (.xmi, .mondrian.xml)
+    # go to the metadata and analysis services instead, so they are never found there (CWBA-1093).
+    entry=$(unzip -Z1 "$done_zip" 2>/dev/null | grep '^public/' | grep -v '/$' \
+      | grep -v -e '\.locale$' -e '\.properties$' -e '\.xmi$' -e '\.mondrian\.xml$' | head -1)
+    [ -n "$entry" ] || fail "the sample content zip $(basename "$done_zip") has no file under public/ to check it was imported by"
+    id=":$(sed 's#/#:#g' <<< "$entry")"
+    code=$(curl -s -o /dev/null -w '%{http_code}' -u admin:password \
+      "http://localhost:$PORT/pentaho/api/repo/files/$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=":"))' "$id")/properties")
+    [ "$code" = 200 ] || fail "the sample content in $(basename "$done_zip") was not imported: /$entry is not in the repository ($code)"
+    echo "Sample content imported: /$entry"
+  done
   trap - EXIT
   echo "The server keeps running on port $PORT"
 fi
