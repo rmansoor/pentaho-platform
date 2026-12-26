@@ -71,9 +71,10 @@ What moves:
   certificate and key store paths, the sign-in mechanism, Kerberos and the like) that the connector can't take exactly
   leaves the connection as it is, marked **"needs an administrator: &lt;option&gt;"**. So does a password that uses a
   variable. Open the connection, choose its connector and set the option there.
-- The connectors' own security defaults are stricter than the old drivers' (for example `sslmode=require` for
-  PostgreSQL, `encrypt=true` for SQL Server). The report lists them. A database without TLS then needs its setting
-  changed in the connection.
+- **Connections to databases without TLS will need an administrator.** The connectors' own security defaults are
+  stricter than the old drivers' (for example `sslmode=require` for PostgreSQL, `encrypt=true` for SQL Server), and
+  the report lists them for each connection it moved. A database that doesn't offer TLS then refuses the connection
+  until an administrator opens it and changes that setting.
 
 **The report**: Data Sources shows "Connections made before connectors" with each connection that still waits, and
 why. The file `pentaho-solutions/system/logs/connections-upgrade.txt` lists every connection of a built-in type found at

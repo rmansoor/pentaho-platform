@@ -18,7 +18,12 @@
 #   5. a second start changes nothing: no new audit line
 #   6. WEB-INF/lib holds no JDBC driver for customer data (check-drivers.py)
 #
-#   ci-connections-upgrade.sh <baseline zip> <this build's zip> <work folder> <connector packages folder>
+#   ci-connections-upgrade.sh <baseline zip> <this build's zip> <work folder> <connector packages folder> [<plugins folder>]
+#
+# <plugins folder>: plugin zips unzipped into this build's pentaho-solutions/system before its start (the Studio
+# plugins helix-e2e's @smoke tests need). PENTAHO_UPGRADE_PREPARE: a command run with this build's server folder before
+# its start (the e2e suite's prepare-server.sh). PENTAHO_UPGRADE_KEEP=1: this build's server stays up after the checks
+# passed, for the @smoke tests that follow (the workflow stops it).
 #
 # The test PostgreSQL runs in Docker with TLS on (the postgresql connector asks for sslmode=require by default).
 # Ports: PENTAHO_E2E_PORT (8080), PENTAHO_E2E_SHUTDOWN_PORT (8005), PENTAHO_E2E_PG_PORT (15433).
@@ -28,6 +33,7 @@ BASELINE_ZIP=$1
 NEW_ZIP=$2
 WORK=$3
 PACKAGES=$4
+PLUGINS=${5:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 PORT=${PENTAHO_E2E_PORT:-8080}
 SHUTDOWN_PORT=${PENTAHO_E2E_SHUTDOWN_PORT:-8005}
@@ -69,7 +75,8 @@ stop() {
   fi
   return 0
 }
-cleanup() { stop; docker rm -f "$PG_NAME" >/dev/null 2>&1; }
+kept=""
+cleanup() { [ -n "$kept" ] || stop; docker rm -f "$PG_NAME" >/dev/null 2>&1; }
 trap cleanup EXIT
 
 prepare() {  # <zip> <folder>: unzip and move to this test's ports
@@ -146,6 +153,16 @@ for id in postgresql snowflake; do
   out=$("$SRV/helix-plugins.sh" install --yes "$hpk" 2>&1); code=$?
   [ "$code" = 3 ] || { echo "$out"; fail "installing $hpk exited $code, not 3 (staged)"; }
 done
+if [ -n "$PLUGINS" ]; then
+  for z in "$PLUGINS"/*.zip; do
+    [ -e "$z" ] || continue
+    echo "Plugin: $(basename "$z")"
+    unzip -q -o "$z" -d "$SRV/pentaho-solutions/system" || fail "cannot unzip $z"
+  done
+fi
+if [ -n "${PENTAHO_UPGRADE_PREPARE:-}" ]; then
+  $PENTAHO_UPGRADE_PREPARE "$SRV" || fail "PENTAHO_UPGRADE_PREPARE ($PENTAHO_UPGRADE_PREPARE) failed"
+fi
 start
 
 # --- 3. the report ----------------------------------------------------------------------------------------------------
@@ -205,3 +222,9 @@ python3 "$HERE/check-drivers.py" "$NEW_ZIP" || fail "the zip has a JDBC driver f
 
 echo
 echo "Connections upgrade: all checks passed"
+if [ "${PENTAHO_UPGRADE_KEEP:-}" = 1 ]; then
+  # the PostgreSQL stays too: the @smoke tests run on this upgraded server as it is
+  kept=yes
+  trap - EXIT
+  echo "the upgraded server stays up on port $PORT for the @smoke tests"
+fi

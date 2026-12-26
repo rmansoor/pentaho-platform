@@ -674,9 +674,10 @@ jobs:
       MAVEN_OPTS: -Xmx4g -XX:+UseG1GC
     steps:
       - uses: actions/checkout@v5
+      # restore and save apart: the baseline is kept even when a later check fails
       - name: The baseline zip from the cache
         id: baseline-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: upgrade/baseline
           key: connections-upgrade-baseline-${{ env.BASELINE }}
@@ -710,6 +711,12 @@ jobs:
           mkdir -p ../upgrade/baseline
           cp assemblies/pentaho-server/target/pentaho-server-ce-*.zip ../upgrade/baseline/
           ls -l ../upgrade/baseline
+      - name: Keep the baseline zip
+        if: steps.baseline-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: upgrade/baseline
+          key: connections-upgrade-baseline-${{ env.BASELINE }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -731,16 +738,64 @@ jobs:
           mkdir -p upgrade/packages
           find upgrade/dl-* -name '*.hpk' -exec cp {} upgrade/packages/ \;
           ls -l upgrade/packages
+      # the Studio plugins helix-e2e's @smoke tests need, as helix-e2e.yml takes them
+      - name: The plugins (latest green builds)
+        run: |
+          mkdir -p upgrade/plugins
+          for spec in data-access:data-access.yml:data-access-plugin \
+                      pentaho-analytics-studio:analytics-studio.yml:analytics-studio \
+                      pentaho-studio-reporting:studio-reporting.yml:studio-reporting \
+                      pentaho-studio-dashboards:studio-dashboards.yml:studio-dashboards; do
+            IFS=: read -r repo wf art <<< "$spec"
+            branch=$(gh repo view "rmansoor/$repo" --json defaultBranchRef --jq .defaultBranchRef.name)
+            read -r id sha < <(gh run list -R "rmansoor/$repo" --workflow "$wf" --branch "$branch" --status success \
+              --limit 1 --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
+            [ -n "$id" ] || { echo "::error::No green $wf build on rmansoor/$repo@$branch"; exit 1; }
+            echo "rmansoor/$repo@$branch: run $id ($sha)" | tee -a "$GITHUB_STEP_SUMMARY"
+            gh run download "$id" -R "rmansoor/$repo" -n "$art-$sha" -D "upgrade/dl-$repo"
+            find "upgrade/dl-$repo" -name '*.zip' -exec cp {} upgrade/plugins/ \;
+          done
+          ls -l upgrade/plugins
+      # Keep in step with helix-console.node.version in helix-console/pom.xml (as helix-e2e.yml).
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.7.0'
+          package-manager-cache: false
+      - name: Install the e2e tests
+        working-directory: helix-console
+        run: npm ci --no-audit --no-fund
       - name: Upgrade the baseline with saved connections to this build
+        env:
+          PENTAHO_UPGRADE_KEEP: '1'
+          PENTAHO_UPGRADE_PREPARE: ${{ github.workspace }}/helix-console/e2e-suite/harness/prepare-server.sh
         run: |
           bash .github/ci-connections-upgrade.sh upgrade/baseline/pentaho-server-ce-*.zip \
-            upgrade/new/${{ needs.build.outputs.zip-name }} "$RUNNER_TEMP/connections-upgrade" upgrade/packages
+            upgrade/new/${{ needs.build.outputs.zip-name }} "$RUNNER_TEMP/connections-upgrade" upgrade/packages \
+            upgrade/plugins
+      # the reviewer's 2026-12-26 answer: helix-e2e's @smoke subset on the upgraded server (the full suite stays nightly)
+      - name: helix-e2e @smoke on the upgraded server
+        working-directory: helix-console
+        env:
+          HELIX_URL: http://localhost:8080
+          HELIX_USER: admin
+          HELIX_PASSWORD: password
+          HELIX_ADMIN_USER: admin
+          HELIX_ADMIN_PASSWORD: password
+        run: npm run e2e:smoke
+      - name: Stop the upgraded server
+        if: always()
+        run: |
+          srv="$RUNNER_TEMP/connections-upgrade/new/pentaho-server"
+          [ -x "$srv/stop-pentaho.sh" ] && (cd "$srv" && ./stop-pentaho.sh >/dev/null 2>&1) || true
+          docker rm -f helix-upgrade-pg >/dev/null 2>&1 || true
       - name: Server logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: connections-upgrade-logs
           path: |
+            helix-console/e2e-suite/report
+            helix-console/test-results
             ${{ runner.temp }}/connections-upgrade/new/pentaho-server/tomcat/logs
             ${{ runner.temp }}/connections-upgrade/new/pentaho-server/pentaho-solutions/system/logs/connections-upgrade.txt
             ${{ runner.temp }}/connections-upgrade/baseline/pentaho-server/tomcat/logs
