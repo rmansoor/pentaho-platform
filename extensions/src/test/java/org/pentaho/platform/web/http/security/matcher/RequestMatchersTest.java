@@ -102,4 +102,62 @@ public class RequestMatchersTest {
     assertTrue( new AllRequestMatcher().matches( request( "GET", "", "/" ) ) );
     assertFalse( new RegexRequestMatcher( "^/z", "" ).matches( request( "GET", "", "/" ) ) );
   }
+
+  /** The raw forms a client can send for the routed path /api/theme/set. */
+  private static final String[] RAW_FORMS_OF_THEME_SET = {
+    "/api/theme/set",
+    "/api/theme;x=1/set",       // path parameter
+    "/api/theme/set;jsessionid=abc",
+    "//api/theme/set",          // double slash
+    "/api//theme/set",
+    "/api/./theme/set",         // dot segments
+    "/api/x/../theme/set",
+    "/api/%74heme/set",         // percent-encoding
+    "/%61pi/theme/%73et"
+  };
+
+  /** A request as the servlet container hands it over: raw request URI, decoded and normalized servlet path. */
+  private static MockHttpServletRequest dispatched( String method, String contextPath, String rawPath,
+                                                   String servletPath, String pathInfo ) {
+    MockHttpServletRequest request = request( method, contextPath, rawPath );
+    request.setServletPath( servletPath );
+    request.setPathInfo( pathInfo );
+    return request;
+  }
+
+  @Test
+  public void testRegexMatchesOnTheServletPathNotTheRawUri() {
+    RegexRequestMatcher matcher = new RegexRequestMatcher( "^/api/theme/set\\b.*", "POST" );
+    for ( String raw : RAW_FORMS_OF_THEME_SET ) {
+      // a servlet mapped to /api/* (servlet path /api, path info /theme/set)
+      assertTrue( raw, matcher.test( dispatched( "POST", "/pentaho", raw, "/api", "/theme/set" ) ) );
+      // the default servlet mapping (whole path in the servlet path, no path info)
+      assertTrue( raw, matcher.test( dispatched( "POST", "/pentaho", raw, "/api/theme/set", null ) ) );
+    }
+    // the raw URI alone doesn't decide: a routed path that isn't protected stays unprotected
+    assertFalse( matcher.test( dispatched( "POST", "/pentaho", "/api/theme/set", "/api", "/themes/set" ) ) );
+  }
+
+  @Test
+  public void testRegexNormalizesTheRawUriWhenThereIsNoServletPath() {
+    RegexRequestMatcher matcher = new RegexRequestMatcher( "^/api/theme/set\\b.*", "POST" );
+    for ( String raw : RAW_FORMS_OF_THEME_SET ) {
+      assertTrue( raw, matcher.test( request( "POST", "/pentaho", raw ) ) );
+      assertTrue( raw, matcher.test( request( "POST", "", raw ) ) );
+    }
+    assertFalse( matcher.test( request( "POST", "/pentaho", "/api/themes/set" ) ) );
+    assertFalse( matcher.test( request( "POST", "/pentaho", "/api/theme/x/../../set" ) ) );
+  }
+
+  @Test
+  public void testNormalize() {
+    assertEquals( "/api/theme/set", RegexRequestMatcher.normalize( "/api/theme;x=1/set" ) );
+    assertEquals( "/api/theme/set", RegexRequestMatcher.normalize( "//api//theme/set" ) );
+    assertEquals( "/api/theme/set", RegexRequestMatcher.normalize( "/api/./theme/x/../set" ) );
+    assertEquals( "/api/theme/set", RegexRequestMatcher.normalize( "/api/%74heme/set" ) );
+    assertEquals( "/api/a+b/", RegexRequestMatcher.normalize( "/api/a+b/" ) );
+    assertEquals( "/", RegexRequestMatcher.normalize( "/../.." ) );
+    assertEquals( "/", RegexRequestMatcher.normalize( "/" ) );
+    assertEquals( "", RegexRequestMatcher.normalize( "" ) );
+  }
 }
