@@ -278,6 +278,12 @@ const vfsConnectionSchema = z.object({
   warnings: z.array(z.string()).nullish().transform((v) => v ?? undefined),
 });
 const principalsSchema = z.object({ names: z.array(z.string()), more: z.boolean() });
+const serverFoldersSchema = z.object({
+  allowed: z.array(z.string()),
+  chosen: z.array(z.string()),
+  network: z.array(z.string()),
+});
+
 const vfsTypesSchema = z.array(
   z.object({
     key: z.string(),
@@ -752,6 +758,13 @@ export const httpDatasetSource: DatasetSource = {
   async updateVfsConnection(id, change) {
     const response = await send('PUT', `${VFS}/${enc(id)}`, { body: JSON.stringify(change), contentType: 'application/json', accept: 'application/json' });
     return read(response, vfsConnectionSchema);
+  },
+  async serverFolders(signal) {
+    return read(await getResponse(`${VFS}/server-folders`, signal), serverFoldersSchema);
+  },
+  async chooseServerFolders(folders) {
+    const response = await send('PUT', `${VFS}/server-folders`, { body: JSON.stringify({ folders }), contentType: 'application/json', accept: 'application/json' });
+    return read(response, serverFoldersSchema);
   },
   async deleteVfsConnection(id, confirm) {
     // CWBA-1004: send() hands back 4xx answers; a refusal (a dataset uses it: 409 in-use) must reach the caller

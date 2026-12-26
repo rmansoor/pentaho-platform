@@ -119,6 +119,41 @@ public class VfsConnectionAdmin {
     return this;
   }
 
+  /** The server folders that connections of type {@code local} may use (CWBA-1080); none without this. */
+  private ServerFolders serverFolders;
+
+  public VfsConnectionAdmin withServerFolders( ServerFolders folders ) {
+    this.serverFolders = folders;
+    return this;
+  }
+
+  /** {@code {allowed, chosen, network}}: the operator's folders, the administrators' choice, the chosen on a share. */
+  public ServerFolders.View serverFolders() {
+    requireAdmin( "see the server folders of" );
+    if ( serverFolders == null ) {
+      return new ServerFolders.View( List.of(), List.of(), List.of() );
+    }
+    return serverFolders.view();
+  }
+
+  /** Replaces the chosen server folders; answers as {@link #serverFolders()}. Audited. */
+  public ServerFolders.View chooseServerFolders( List<String> folders ) throws java.io.IOException {
+    requireAdmin( "choose the server folders of" );
+    if ( serverFolders == null ) {
+      throw new ApiException( Code.CONFLICT, "Server folders aren't available on this server" );
+    }
+    ServerFolders.View v;
+    try {
+      v = serverFolders.choose( folders );
+    } catch ( IllegalArgumentException e ) {
+      throw new ApiException( Code.VALIDATION_FAILED, "folders", e.getMessage(),
+        List.of( new ApiException.Problem( "folders", e.getMessage() ) ), null );
+    }
+    audit.accept( "vfs-server-folders chosen by=" + VfsConnectionServiceImpl.quote( currentUser.get() ) + " folders="
+      + v.chosen.size() );
+    return v;
+  }
+
   // ------------------------------------------------------------------------------------------------
   // What callers send and see
 
@@ -795,7 +830,9 @@ public class VfsConnectionAdmin {
     }
 
     String container = r.container == null ? c.getContainer() : r.container.trim();
-    String containerProblem = container == null || container.isEmpty() ? "is required" : VfsPath.nameProblem( container );
+    String containerProblem = ServerFolders.TYPE.equals( t.type() )
+      ? ( serverFolders == null ? "isn't available: no server folders on this server" : serverFolders.containerProblem( container ) )
+      : container == null || container.isEmpty() ? "is required" : VfsPath.nameProblem( container );
     if ( containerProblem != null ) {
       throw invalid( "container", containerProblem );
     }

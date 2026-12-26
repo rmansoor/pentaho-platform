@@ -115,6 +115,17 @@ export interface ConnectorOutput {
  * secret: each connection's name and type, and whether it is still a VFS connection. `removable` false with
  * `refusal` saying why (the connections haven't been copied yet, or a file can't be read).
  */
+/**
+ * Folders of the server that VFS connections of type `local` may use (CWBA-1080): `allowed` are the operator's
+ * (system property vfs.local.roots; empty: none can be chosen), `chosen` the administrators' choice inside them,
+ * `network` the chosen ones on a network share (offered without an atomic create).
+ */
+export interface ServerFolders {
+  allowed: string[];
+  chosen: string[];
+  network: string[];
+}
+
 export interface FormerCloudConnections {
   present: boolean;
   changed: number | null;
@@ -1068,6 +1079,10 @@ export interface DatasetSource {
   updateVfsConnection(id: string, change: VfsConnectionChange): Promise<VfsConnection>;
   /** Refused (409 in-use, the datasets in `problems`) while datasets read from it, unless `confirm`. */
   deleteVfsConnection(id: string, confirm?: boolean): Promise<void>;
+  /** Administrators: the server folders local connections may use (CWBA-1080). */
+  serverFolders(signal?: AbortSignal): Promise<ServerFolders>;
+  /** Replaces the chosen server folders; each must be inside an allowed one (422 names the first that isn't). */
+  chooseServerFolders(folders: string[]): Promise<ServerFolders>;
   /** Lists the root without saving; with `id`, the saved secrets fill those left out. The error holds no secret. */
   testVfsConnection(change: VfsConnectionChange | null, id?: string): Promise<{ ok: boolean; error?: string }>;
   /** Administrators (CWBA-376): roles or users whose names contain `q`, searched on the server. */
@@ -1183,6 +1198,7 @@ export const datasetKeys = {
   remoteFolders: (connection: string, folder: string) => ['datasets', 'remote-folders', connection, folder] as const,
   vfsConnections: ['datasets', 'vfs-connections'] as const,
   vfsConnectionTypes: ['datasets', 'vfs-connection-types'] as const,
+  serverFolders: ['datasets', 'server-folders'] as const,
   fileConnectionAccess: ['datasets', 'file-connection-access'] as const,
   formerCloudConnections: ['datasets', 'former-cloud-connections'] as const,
   transformationSettings: ['datasets', 'transformation-settings'] as const,

@@ -94,6 +94,36 @@ public class ConnectionsResource {
     return respond( () -> ok( admin().types() ) );
   }
 
+  /** {@code {allowed, chosen, network}}: the server folders local connections may use (CWBA-1080). Administrators. */
+  @GET
+  @Path( "server-folders" )
+  public Response serverFolders() {
+    return respond( () -> ok( admin().serverFolders() ) );
+  }
+
+  /** {@code {folders: [...]}} replaces the chosen server folders; answers as GET. Administrators; audited. */
+  @PUT
+  @Path( "server-folders" )
+  @Consumes( MediaType.APPLICATION_JSON )
+  public Response chooseServerFolders( String body ) {
+    return respond( () -> ok( admin().chooseServerFolders( readFolders( body ) ) ) );
+  }
+
+  private static List<String> readFolders( String body ) throws java.io.IOException {
+    com.fasterxml.jackson.databind.JsonNode n = MAPPER.readTree( body == null || body.isBlank() ? "{}" : body );
+    if ( !n.isObject() || !n.path( "folders" ).isArray() || n.size() != 1 ) {
+      throw new ApiException( Code.INVALID_REQUEST, "Send {\"folders\": [\"/path\", ...]}" );
+    }
+    List<String> out = new java.util.ArrayList<>();
+    for ( com.fasterxml.jackson.databind.JsonNode f : n.path( "folders" ) ) {
+      if ( !f.isTextual() ) {
+        throw new ApiException( Code.INVALID_REQUEST, "Each folder must be a text: the absolute path of a folder of the server" );
+      }
+      out.add( f.asText() );
+    }
+    return out;
+  }
+
   @GET
   @Path( "{id}" )
   public Response get( @PathParam( "id" ) String id ) {

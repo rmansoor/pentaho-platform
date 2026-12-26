@@ -230,6 +230,13 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
   const [problem, setProblem] = useState<{ path?: string; message: string } | null>(null);
   const ids = useId();
   const type = types.find((x) => x.key === d.type);
+  // CWBA-1080: a local connection's folder is one of the chosen server folders (a folder inside it goes in the prefix)
+  const serverFolders = useQuery({
+    queryKey: datasetKeys.serverFolders,
+    queryFn: ({ signal }) => api.serverFolders(signal),
+    enabled: d.type === 'local',
+    retry: false,
+  });
   const method = d.settings.auth || type?.auth[0] || '';
   const fields = (type?.fields ?? []).filter((f) => f.name !== 'auth' && f.name !== 'preset' && (!f.auth || f.auth.includes(method)));
   // A problem with a secret that is on the form is shown at that field, not again below.
@@ -390,8 +397,29 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
           )}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          {text(d.type === 'azure' ? t('datasets.vfs.container') : t('datasets.vfs.bucket'), d.container, (container) => update({ container }), { mono: true, placeholder: 'sales-data', path: 'container' })}
-          {text(t('datasets.vfs.prefix'), d.prefix, (prefix) => update({ prefix }), { mono: true, placeholder: 'exports/daily', hint: t('datasets.vfs.prefixHint'), path: 'prefix' })}
+          {d.type === 'local' ? (
+            <label htmlFor={`${ids}-server-folder`} className="flex flex-col gap-1">
+              <span className="text-[13px] font-semibold text-fg-soft">{t('datasets.vfs.serverFolder')}</span>
+              <select
+                id={`${ids}-server-folder`}
+                value={d.container}
+                onChange={(e) => update({ container: e.target.value })}
+                className={`${inputClass} font-mono`}
+              >
+                <option value="">{t('datasets.vfs.serverFolderChoose')}</option>
+                {/* a saved folder that is no longer chosen stays visible, so the form shows what is saved */}
+                {[...new Set([...(serverFolders.data?.chosen ?? []), ...(d.container ? [d.container] : [])])].map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </select>
+              <span className="text-[12px] text-fg-muted">{t('datasets.vfs.serverFolderHint')}</span>
+            </label>
+          ) : (
+            text(d.type === 'azure' ? t('datasets.vfs.container') : t('datasets.vfs.bucket'), d.container, (container) => update({ container }), { mono: true, placeholder: 'sales-data', path: 'container' })
+          )}
+          {text(d.type === 'local' ? t('datasets.vfs.prefixLocal') : t('datasets.vfs.prefix'), d.prefix, (prefix) => update({ prefix }), { mono: true, placeholder: 'exports/daily', hint: t('datasets.vfs.prefixHint'), path: 'prefix' })}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <PrincipalPicker

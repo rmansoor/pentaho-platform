@@ -202,6 +202,9 @@
              yet), each change of that choice, and each run inside the server -->
         <Logger name="org.pentaho.platform.plugin.services.pipelines.ServerRunsPolicy" level="INFO"/>
         <Logger name="org.pentaho.platform.plugin.services.pluginmgr.manager" level="WARN"/>
+        <!-- CWBA-1080: why a folder of vfs.local.roots or a chosen server folder is left out, for the operator -->
+        <Logger name="org.pentaho.platform.plugin.cloudstorage.ServerFolders" level="WARN"/>
+        <Logger name="org.pentaho.platform.plugin.cloudstorage.RepositoryFiles" level="WARN"/>
         <!-- [helix] Why a dataset's source couldn't be sampled, previewed, fetched or loaded (data-access, CWBA-516) -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.SourceFailures" level="WARN"/>
         <!-- [helix] Sample datasets (data-access, CWBA-525): off or on at start, each one installed or skipped, waiting for an administrator -->

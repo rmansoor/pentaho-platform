@@ -331,6 +331,7 @@ export type FixtureDatasetSource = DatasetSource & {
   ktrSettings: { folder: string; allowCodeSteps: boolean };
   /** CWBA-542: the former cloud connections file; tests set it (none by default, as on a new server). */
   formerCloud: import('../datasets').FormerCloudConnections;
+  serverFolderState: import('../datasets').ServerFolders;
   /** What each API path answers (JSON text), by "connection path". */
   apiAnswers: Map<string, string>;
   /** Transformations in the repository, by path (CWBA-78): their steps and parameters. */
@@ -454,11 +455,16 @@ function vfsView(c: StoredVfs): VfsConnection {
   return structuredClone({ ...rest, secrets });
 }
 
-function applyVfs(c: StoredVfs, change: VfsConnectionChange): StoredVfs {
+function applyVfs(c: StoredVfs, change: VfsConnectionChange, serverFolders: string[] = []): StoredVfs {
   const name = (change.name ?? c.name).trim();
   if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$/.test(name)) throw new DatasetError(422, 'validation-failed', "The VFS connection's name is letters, digits, spaces, _ . or -", 'name');
   const container = (change.container ?? c.container).trim();
-  if (!container || container.includes('/')) throw new DatasetError(422, 'validation-failed', "The VFS connection's container is required", 'container');
+  const type = change.type ?? c.type;
+  if (type === 'local') {
+    // CWBA-1080: a chosen server folder, or a folder inside one, as the server checks it
+    if (!serverFolders.some((f) => container === f || container.startsWith(`${f}/`)))
+      throw new DatasetError(422, 'validation-failed', "The VFS connection's container must be one of the chosen server folders, or inside one", 'container');
+  } else if (!container || container.includes('/')) throw new DatasetError(422, 'validation-failed', "The VFS connection's container is required", 'container');
   // As the server reads it: left out or null keeps the saved folder, '' removes it.
   const prefix = change.prefix == null ? c.prefix : change.prefix.trim() || undefined;
   if (prefix && /(^|\/)\.\.(\/|$)|[%$\\]/.test(prefix)) throw new DatasetError(422, 'validation-failed', "The VFS connection's prefix may not contain .. folders", 'prefix');
@@ -631,6 +637,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     fileAccess: [{ name: 'Sales lake' }, { name: 'Archive' }],
     ktrSettings: { folder: '/public/datasets/transformations', allowCodeSteps: false },
     formerCloud: { present: false, changed: null, connections: [], versions: 0, removable: false, refusal: null },
+    serverFolderState: { allowed: [], chosen: [], network: [] },
     apiAnswers: new Map(),
     transformations: new Map(),
     assistantSettings: { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false },
@@ -1328,11 +1335,13 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       return source.vfs.map(vfsView);
     },
     async vfsConnectionTypes() {
-      return structuredClone(VFS_TYPES);
+      // as the server: "Local folder" only while a server folder is chosen (CWBA-1080)
+      const local = source.serverFolderState.chosen.length > 0 ? [{ key: 'local', label: 'Local folder', auth: ['none'], fields: [] }] : [];
+      return structuredClone([...VFS_TYPES, ...local]);
     },
     async createVfsConnection(change) {
       source.calls.push(`vfs create ${change.name}`);
-      const c = applyVfs({ id: `cc-${source.vfs.length + 1}`, name: '', type: 's3', settings: {}, secrets: {}, container: '', shares: [], secretValues: {} }, change);
+      const c = applyVfs({ id: `cc-${source.vfs.length + 1}`, name: '', type: 's3', settings: {}, secrets: {}, container: '', shares: [], secretValues: {} }, change, source.serverFolderState.chosen);
       source.vfs.push(c);
       return { ...vfsView(c), warnings: unknownShares(c) };
     },
@@ -1340,13 +1349,27 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       source.calls.push(`vfs update ${id}`);
       const i = source.vfs.findIndex((c) => c.id === id);
       if (i < 0) throw new DatasetError(404, 'not-found', `No VFS connection ${id}`);
-      source.vfs[i] = applyVfs(structuredClone(source.vfs[i]!), change);
+      source.vfs[i] = applyVfs(structuredClone(source.vfs[i]!), change, source.serverFolderState.chosen);
       return { ...vfsView(source.vfs[i]!), warnings: unknownShares(source.vfs[i]!) };
     },
     async vfsPrincipals(kind, q) {
       const needle = q.trim().toLowerCase();
       const all = (kind === 'roles' ? FIXTURE_ROLES : FIXTURE_USERS).filter((n) => n.toLowerCase().includes(needle)).sort();
       return { names: all.slice(0, 50), more: all.length > 50 };
+    },
+    async serverFolders() {
+      return structuredClone(source.serverFolderState);
+    },
+    async chooseServerFolders(folders) {
+      const clean = [...new Set(folders.map((f) => f.trim().replace(/\/+$/, '')))];
+      for (const f of clean) {
+        if (!source.serverFolderState.allowed.some((a) => f === a || f.startsWith(`${a}/`))) {
+          throw new DatasetError(422, 'validation-failed', `'${f}' can't be chosen: it must be an existing folder inside one of the folders the operator allowed, and must not be or hold one of the server's own folders.`);
+        }
+      }
+      source.calls.push(`server-folders choose ${clean.join(',')}`);
+      source.serverFolderState = { ...source.serverFolderState, chosen: clean };
+      return structuredClone(source.serverFolderState);
     },
     async deleteVfsConnection(id, confirm) {
       const c = source.vfs.find((x) => x.id === id);

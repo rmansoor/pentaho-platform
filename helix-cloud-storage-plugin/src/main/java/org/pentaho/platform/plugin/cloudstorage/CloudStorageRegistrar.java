@@ -74,17 +74,32 @@ public class CloudStorageRegistrar {
   }
 
   private final java.util.function.Function<String, List<String>> rolesOf;
+  private final ServerFolders serverFolders;
   private final String adminRole;
 
   CloudStorageRegistrar( Supplier<Optional<ISecureSettings>> handle, Supplier<List<VfsProvider>> providers,
                          Registry registry, java.util.function.Function<String, List<String>> rolesOf, String adminRole,
                          VfsConnectionAdmin.Platform platform ) {
+    this( handle, providers, registry, rolesOf, adminRole, platform, ServerFolders.onServer() );
+  }
+
+  CloudStorageRegistrar( Supplier<Optional<ISecureSettings>> handle, Supplier<List<VfsProvider>> providers,
+                         Registry registry, java.util.function.Function<String, List<String>> rolesOf, String adminRole,
+                         VfsConnectionAdmin.Platform platform, ServerFolders serverFolders ) {
+    this.serverFolders = serverFolders;
     this.platform = platform;
     this.handle = handle;
     this.providers = providers;
     this.registry = registry;
     this.rolesOf = rolesOf;
     this.adminRole = adminRole;
+  }
+
+  /** The installed providers and, when server folders are chosen, the {@code local} one over them. */
+  List<VfsProvider> all() {
+    List<VfsProvider> out = new java.util.ArrayList<>( installed );
+    serverFolders.provider().ifPresent( out::add );
+    return out;
   }
 
   /** The service this plugin made; null before {@link #register} or when another one was already registered. */
@@ -103,11 +118,13 @@ public class CloudStorageRegistrar {
           + "data-access that still has it). Upgrade data-access, or remove this plugin." );
         return;
       }
-      List<VfsProvider> found = providers.get();
+      // the library's local provider (found by ServiceLoader) reads the operator's property alone: the server folders'
+      // own provider (the operator's ceiling and the administrators' choice, CWBA-1080) stands in for it
+      List<VfsProvider> found = providers.get().stream().filter( p -> !ServerFolders.TYPE.equals( p.type() ) ).toList();
       installed = found;
       VfsConnectionStore store = new VfsConnectionStore.InSecureSettings( handle );
       service = new VfsConnectionServiceImpl( store, this::open, rolesOf, adminRole,
-        type -> found.stream().filter( p -> p.type().equals( type ) ).findFirst() );
+        type -> all().stream().filter( p -> p.type().equals( type ) ).findFirst() );
       registration = registry.publish( service, IVfsConnectionService.class );
       if ( registry.has( ICloudOutputTarget.class ) ) {
         LOG.error( "Cloud storage didn't turn on scheduled output: another target is registered" );
@@ -159,8 +176,9 @@ public class CloudStorageRegistrar {
     if ( s == null ) {
       return null;
     }
-    return new VfsConnectionAdmin( platform, new VfsConnectionStore.InSecureSettings( handle ), this::seal, s, () -> installed,
-      VfsConnectionServiceImpl.AUDIT_LINES ).withPrincipals( () -> platformList( true ), () -> platformList( false ) );
+    return new VfsConnectionAdmin( platform, new VfsConnectionStore.InSecureSettings( handle ), this::seal, s, this::all,
+      VfsConnectionServiceImpl.AUDIT_LINES ).withPrincipals( () -> platformList( true ), () -> platformList( false ) )
+      .withServerFolders( serverFolders );
   }
 
   /** Scheduled output on this plugin's service, checked as the current user; null before {@link #register}. */

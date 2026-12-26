@@ -9,6 +9,7 @@ import { ApiConnectionsCard } from '../datasets/ApiConnectionsCard';
 import { VfsConnectionsCard } from '../datasets/VfsConnectionsCard';
 import { FileConnectionAccessCard } from '../datasets/FileConnectionAccessCard';
 import { FormerCloudConnectionsCard } from '../datasets/FormerCloudConnectionsCard';
+import { ServerFoldersCard } from '../datasets/ServerFoldersCard';
 import { TransformationSettingsCard } from '../datasets/TransformationSettingsCard';
 
 /*
@@ -28,6 +29,7 @@ export function ConnectionsPage() {
         <Eye size={15} aria-hidden="true" />
         {t('datasources.shared.seeAsUsers')}
       </Link>
+      <ServerFoldersCard />
       <VfsConnectionsCard />
       <FormerCloudConnectionsCard />
       <ApiConnectionsCard />
