@@ -41,6 +41,11 @@
           <groupId>javax.servlet</groupId>
           <artifactId>jsp-api</artifactId>
         </exclusion>
+        <!-- Mondrian's pom asks for commons-lang 2.4; extensions brings 2.6, the last 2.x release -->
+        <exclusion>
+          <groupId>commons-lang</groupId>
+          <artifactId>commons-lang</artifactId>
+        </exclusion>
       </exclusions>
     </dependency>
   </dependencies>
