@@ -99,4 +99,18 @@ public class OlapServiceImplCacheTest {
     assertEquals( Arrays.asList( "Editors Model/Orders", "Editors Model/Budget" ), cubes );
     assertEquals( Collections.singletonList( "Editors" ), service.getCatalogs( editor ).get( 0 ).schemas.get( 0 ).roleNames );
   }
+
+  // CWBA-1076: a rebuilt list reads Mondrian's catalogs afresh, so a model published moments ago is opened, not left out
+  @Test
+  public void rebuildingTheListFirstHasMondrianReadItsCatalogsAgain() throws Exception {
+    org.mockito.InOrder order = org.mockito.Mockito.inOrder( service, server );
+    service.getCatalogs( editor );
+    order.verify( service ).forgetMondrianView();
+    order.verify( server ).getConnection( eq( OlapServiceImpl.DATASOURCE_NAME ), eq( "Editors Model" ), isNull(),
+      any( Properties.class ) );
+
+    // a list already built is used as it is: Mondrian's view is left alone
+    service.getCatalogs( editor );
+    org.mockito.Mockito.verify( service, org.mockito.Mockito.times( 1 ) ).forgetMondrianView();
+  }
 }
