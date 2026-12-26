@@ -104,19 +104,30 @@ public class ChartBeansSystemListener implements IPentahoSystemListener {
     }
 
     for ( Object clazz : pluginMap.values() ) {
-
-      try {
-        if ( clazz instanceof String ) {
-          plugins.add( (IChartPlugin) Class.forName( clazz.toString() ).newInstance() );
-        } else {
-          plugins.add( (IChartPlugin) clazz );
-        }
-      } catch ( Exception ex ) {
-        Logger.warn( ChartBeansSystemListener.class.getName(), Messages.getInstance().getString(
-            "ChartBeansSystemListener.ERROR_0003_CLASS_CREATION_PROBLEM" ) + clazz, ex ); //$NON-NLS-1$
+      IChartPlugin plugin1 = engine( clazz );
+      if ( plugin1 != null ) {
+        plugins.add( plugin1 );
       }
     }
     return plugins;
+  }
+
+  /**
+   * The engine for a configured class name or plugin bean, or null when it can't be made. LinkageError covers an
+   * engine whose library is gone, such as Open Flash Chart in an old chartbeans_config.xml: it is skipped and the
+   * others still load.
+   */
+  static IChartPlugin engine( Object clazz ) {
+    try {
+      if ( clazz instanceof String ) {
+        return (IChartPlugin) Class.forName( clazz.toString() ).getDeclaredConstructor().newInstance();
+      }
+      return (IChartPlugin) clazz;
+    } catch ( Exception | LinkageError ex ) {
+      Logger.warn( ChartBeansSystemListener.class.getName(), Messages.getInstance().getString(
+          "ChartBeansSystemListener.ERROR_0003_CLASS_CREATION_PROBLEM" ) + clazz, ex ); //$NON-NLS-1$
+      return null;
+    }
   }
 
   public void setConfigFile( String configFile ) {
