@@ -696,7 +696,10 @@ jobs:
           fi
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: .github
+          # .plugin-manager: check-public-zip.py compares the zip's trusted-keys.json with the committed one
+          sparse-checkout: |
+            .github
+            assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/.plugin-manager
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.build.outputs.zip-name }}
