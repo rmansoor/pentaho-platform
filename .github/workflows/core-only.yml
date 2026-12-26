@@ -87,9 +87,11 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event_name == 'pull_request' && github.sha || steps.build.outputs.sha }}
+          # the console's build reads a test resource of extensions (PdiStatusTab.test.tsx), as in helix-e2e.yml
           sparse-checkout: |
             .github
             helix-console
+            extensions/src/test/resources/PdiJobEntriesResourceTest
 
       - name: Download the plugins
         run: |
