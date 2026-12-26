@@ -11,7 +11,7 @@ import org.springframework.security.web.authentication.preauth.PreAuthenticatedA
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import javax.servlet.FilterChain;
+import jakarta.servlet.FilterChain;
 import java.security.Principal;
 import java.util.concurrent.atomic.AtomicReference;
 

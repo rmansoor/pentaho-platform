@@ -10,8 +10,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.security.authentication.AnonymousAuthenticationProvider;
 import org.springframework.security.authentication.ProviderManager;
 
-import javax.servlet.Filter;
-import javax.servlet.FilterChain;
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
 import java.io.File;
 import java.util.Arrays;
 
@@ -36,8 +36,8 @@ final class SecurityChainTestContext {
       this.name = name;
     }
 
-    @Override public void doFilter( javax.servlet.ServletRequest req, javax.servlet.ServletResponse res,
-                                    FilterChain chain ) throws java.io.IOException, javax.servlet.ServletException {
+    @Override public void doFilter( jakarta.servlet.ServletRequest req, jakarta.servlet.ServletResponse res,
+                                    FilterChain chain ) throws java.io.IOException, jakarta.servlet.ServletException {
       chain.doFilter( req, res );
     }
 
