@@ -399,6 +399,9 @@
     </constructor-arg>
   </bean>
 
+  <!-- CWBA-836: tells the published IUserAccountListeners about password, role and user changes, after they commit -->
+  <bean id="userAccountChangeInterceptor" class="org.pentaho.platform.security.userroledao.UserAccountChangeInterceptor"/>
+
   <!-- 
     This bean serves as a proxy for the real user role dao implementation. It uses spring aop to add transaction management
     and method level security on top of the real user role dao implementation.
@@ -407,6 +410,8 @@
     <property name="target" ref="userRoleDao"/>
     <property name="interceptorNames">
       <list>
+        <!-- outermost: account changes are passed on only after the transaction committed (CWBA-836) -->
+        <idref bean="userAccountChangeInterceptor"/>
         <idref bean="userRoleDaoMethodInterceptor"/>
         <idref bean="userRoleDaoTransactionInterceptor"/>
       </list>
@@ -427,6 +432,7 @@
     <property name="target" ref="userRoleDao"/>
     <property name="interceptorNames">
       <list>
+        <idref bean="userAccountChangeInterceptor"/>
         <idref bean="userRoleDaoTransactionInterceptor"/>
       </list>
     </property>

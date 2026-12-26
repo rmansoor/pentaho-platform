@@ -448,8 +448,9 @@ public class SecurityHelper implements ISecurityHelper {
     try {
       systemSession = new StandaloneSession( singleTenantAdmin );
       systemSession.setAuthenticated( singleTenantAdmin );
-      // the system acts under a real account's name; the mark tells the two apart (CWBA-789)
-      SystemSessions.mark( systemSession );
+      // the system acts under a real account's name; the mark tells the two apart (CWBA-789), and keeps who asked
+      // (CWBA-836)
+      SystemSessions.markFor( systemSession, origSession );
 
       // Set the session first or else the call to
       // createAuthentication will fail
