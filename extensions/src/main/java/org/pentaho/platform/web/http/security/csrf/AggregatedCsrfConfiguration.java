@@ -108,12 +108,15 @@ public class AggregatedCsrfConfiguration {
   private static class ProbeRequest extends HttpServletRequestWrapper {
     private final String method;
     private final String requestUri;
+    private final String servletPath;
 
     ProbeRequest( HttpServletRequest request, String method, String path ) {
       super( request );
       this.method = method;
       String contextPath = request.getContextPath();
       this.requestUri = ( contextPath == null ? "" : contextPath ) + path;
+      // The matchers read the servlet path; give them the probed path, normalized as the container would
+      this.servletPath = RegexRequestMatcher.normalize( path );
     }
 
     @Override
@@ -124,6 +127,16 @@ public class AggregatedCsrfConfiguration {
     @Override
     public String getRequestURI() {
       return requestUri;
+    }
+
+    @Override
+    public String getServletPath() {
+      return servletPath;
+    }
+
+    @Override
+    public String getPathInfo() {
+      return null;
     }
   }
 }
