@@ -119,11 +119,16 @@ async function saveModel(page: Page, name: string, button: 'Save model' | 'Save'
 
 const treeItem = (page: Page, name: RegExp) => page.getByRole('tree', { name: 'Model structure' }).getByRole('treeitem', { name });
 
-/** `folder`: /public/e2e-a983, for the analyses the tests open; removed after the test. Skips without the plugin. */
+/** Whether the server has the plugin. A missing plugin's page answers 200 with an empty page, so its list decides. */
+async function hasModels(admin: AdminApi): Promise<boolean> {
+  const r = await admin.request.get('/pentaho/api/plugin-manager/v1/installed', { headers: { Accept: 'application/json' } });
+  expect(r.ok(), `installed plugins: ${r.status()}`).toBe(true);
+  return ((await r.json()) as { plugins: Array<{ id: string }> }).plugins.some((p) => p.id === 'studio-models');
+}
+
+/** `folder`: /public/e2e-a983, for the analyses the tests open; removed after the test. */
 const test = base.extend<{ folder: string }>({
   folder: async ({ admin }, use) => {
-    const installed = await admin.request.get(`${MODELS}`);
-    test.skip(installed.status() === 404, NOT_INSTALLED);
     await admin.server.deleteFile(FOLDER);
     await admin.server.createFolder(FOLDER);
     await use(FOLDER);
@@ -132,6 +137,8 @@ const test = base.extend<{ folder: string }>({
 });
 
 test.describe('Studio Models', { tag: ['@CWBA-983'] }, () => {
+  test.beforeEach(async ({ admin }) => test.skip(!(await hasModels(admin)), NOT_INSTALLED));
+
   test('a model is built from a table, saved, changed and saved again (with its history), and analyses use it', async ({ adminPage: page, admin, folder }) => {
     test.setTimeout(300_000);
     await removeModel(admin, BUILT);
