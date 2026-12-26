@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, History, Pause, Pencil, Play, RefreshCw, Search, Trash2, UserRoundCog, Zap } from 'lucide-react';
+import { AlertTriangle, CalendarClock, History, Info, Pause, Pencil, Play, RefreshCw, Search, Trash2, UserRoundCog, Zap } from 'lucide-react';
 import { Button, Card, cn, Dialog, IconButton, toast } from '@helix/ui';
 import { schedulerKeys, useJobs, useSchedulerSource, useSchedulerStatus } from '../../api/scheduler-context';
 import { kindOf } from '../../api/repo';
@@ -306,10 +306,19 @@ export function SchedulesPage() {
                           <span className="truncate text-[12.5px] text-fg-muted" title={job.inputFile}>
                             {fileTitle(job.inputFile)} · {displayFolder(folderOf(job.inputFile))}
                           </span>
-                          {noteOn(job) && (
+                          {noteOn(job) && noteOn(job)!.kind !== 'summary' && (
                             <span className="mt-1 flex max-w-[420px] items-start gap-1.5 rounded-control bg-warning-bg px-2 py-1 text-[12.5px] text-warning-fg">
                               <AlertTriangle size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
                               {describeNote(noteOn(job)!)}
+                            </span>
+                          )}
+                          {noteOn(job)?.summary && (
+                            <span className="mt-1 flex max-w-[420px] items-start gap-1.5 rounded-control bg-accent-soft px-2 py-1 text-[12.5px] text-fg">
+                              <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
+                              <span className="min-w-0 whitespace-pre-line break-words">
+                                {noteOn(job)!.summary!.label && <span className="font-semibold">{noteOn(job)!.summary!.label}: </span>}
+                                {noteOn(job)!.summary!.text}
+                              </span>
                             </span>
                           )}
                         </span>
