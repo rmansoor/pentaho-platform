@@ -34,7 +34,7 @@
     <pentaho-chartbeans.version>10.1.0.0-SNAPSHOT</pentaho-chartbeans.version>
     <commons-fileupload2.version>2.0.0-M5</commons-fileupload2.version>
     <!-- FileUpload 2 uses the commons-io builder API, which the inherited 2.11.0 lacks -->
-    <commons-io.version>2.21.0</commons-io.version>
+    <commons-io.version>2.22.0</commons-io.version>
   </properties>
   <dependencies>
     <dependency>
