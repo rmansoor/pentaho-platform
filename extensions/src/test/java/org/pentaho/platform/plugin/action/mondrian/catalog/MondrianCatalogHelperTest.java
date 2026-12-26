@@ -27,6 +27,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.olap4j.impl.ArrayMap;
 import org.pentaho.platform.api.engine.ICacheManager;
+import org.pentaho.platform.api.repository2.unified.IAclNodeHelper;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
@@ -73,6 +74,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -421,6 +423,8 @@ public class MondrianCatalogHelperTest {
       assertEquals( String.format( "mondrian:/%s", schemaName ), cat.getDefinition() );
       assertEquals( dataSourceInfo, cat.getDataSourceInfo() );
       assertEquals( 2, cat.getSchema().getCubes().size() );
+      // CWBA-1076: the OLAP service lists it from now on
+      verify( olapService ).forgetCatalogList( null );
     }
   }
 
@@ -448,7 +452,35 @@ public class MondrianCatalogHelperTest {
         () -> mch.addCatalog( new ByteArrayInputStream( new byte[ 0 ] ), catalog, true, null, null ) );
       assertEquals( MondrianCatalogServiceException.Reason.ACCESS_DENIED, e.getReason() );
       verify( mcrh, never() ).addHostedCatalog( any(), any(), any() );
+      verify( olapService, never() ).forgetCatalogList( any() );
     }
+  }
+
+  // CWBA-1076: a removed catalog leaves the OLAP service's list too
+  @Test
+  public void testRemovingACatalogForgetsTheOlapCatalogList() {
+    var name = "dummySchemaName";
+    var catalog = new MondrianCatalog( name, null, "dummy", new MondrianSchema( name, new ArrayList<>() ) );
+    doReturn( catalog ).when( mch ).getCatalog( name, null );
+    when( unifiedRepository.getFile( "/etc/mondrian/" + name ) ).thenReturn( mock( RepositoryFile.class ) );
+    mch.setAclHelper( mock( IAclNodeHelper.class ) );
+    ICacheManager cacheMgr = mock( ICacheManager.class );
+    when( cacheMgr.getFromRegionCache( eq( MONDRIAN_CATALOG_CACHE_REGION ), any() ) )
+      .thenReturn( new MondrianCatalogCache() );
+    try ( MockedStatic<PentahoSystem> pentahoSystem = mockStatic( PentahoSystem.class ) ) {
+      pentahoSystem.when( () -> PentahoSystem.getCacheManager( any() ) ).thenReturn( cacheMgr );
+      mch.removeCatalog( name, null );
+    }
+    verify( unifiedRepository ).deleteFile( any(), eq( true ), any() );
+    verify( olapService ).forgetCatalogList( null );
+  }
+
+  // A list that can't be forgotten is logged; the catalog change itself stands
+  @Test
+  public void testAFailureToForgetTheOlapCatalogListIsOnlyLogged() {
+    doThrow( new IllegalStateException( "no cache" ) ).when( olapService ).forgetCatalogList( any() );
+    mch.forgetOlapCatalogList( null );
+    verify( olapService ).forgetCatalogList( null );
   }
 
   // Replacing a catalog takes the earlier schema away: it needs the rights to change and to delete it
