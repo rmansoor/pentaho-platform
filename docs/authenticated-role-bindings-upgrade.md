@@ -37,3 +37,17 @@ Report Author is the role for people who make reports, and the web Report Design
 - **Existing servers:** at the first start with this version, Report Author gets Create Content, but only if it still has exactly Publish Content and Schedule Content. A role an administrator has changed is left as it is, and the server log says so. This happens once (the repository remembers `reportAuthorCreateAdded`), so taking Create Content away again later sticks.
 
 To check: Administration → **Permissions**, the **Report Author** column.
+
+## Business Analyst gets Create Content (CWBA-1043)
+
+Business Analyst publishes content and saves analyses, reports and dashboards, and saving needs **Create Content**. It used to ship with only Publish Content: on a server made before CWBA-788 it could publish, but not save what it made.
+
+- **New servers:** Business Analyst is made with Publish Content and Create Content (`businessAnalyst` in `system/defaultUser.spring.xml`).
+- **Existing servers:** at the first start with this version, Business Analyst gets Create Content, but only if it still has exactly Publish Content. A role an administrator has changed is left as it is. This happens once (the repository remembers `businessAnalystCreateAdded`), so taking Create Content away again later sticks.
+- **Audit:** each permission start-up gives a role this way (Business Analyst here, Report Author under CWBA-961) is one line on the `org.pentaho.helix.audit.roles` log, naming the role, the permission, what the role had before and what it has now.
+
+To check: Administration → **Permissions**, the **Business Analyst** column, and the server log for `org.pentaho.helix.audit.roles`.
+
+### Release note
+
+Business Analyst can now save analyses, reports and dashboards: it ships with Create Content. On an existing server it gets the permission once at the first start, only if an administrator hasn't changed the role; the audit log records it.

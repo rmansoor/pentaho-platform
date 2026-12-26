@@ -77,6 +77,16 @@ public class ShippedDefaultUsersTest {
     assertTrue( "and still publishes (" + perms + ")", perms.contains( "org.pentaho.security.publish" ) );
   }
 
+  /** CWBA-1043: Business Analyst saves analyses, reports and dashboards, which needs Create Content. */
+  @Test
+  public void businessAnalystMayCreateContent() throws Exception {
+    List<String> perms = new ArrayList<>();
+    for ( Element v : children( byId( parse( DEFAULT_USERS ), "util:list", "businessAnalyst" ), "value" ) ) {
+      perms.add( v.getTextContent().trim() );
+    }
+    assertEquals( List.of( "org.pentaho.security.publish", "org.pentaho.repository.create" ), perms );
+  }
+
   @Test
   public void theRolesTheSampleUsersNeedAreStillMadeAtStartUp() throws Exception {
     Element roles = byId( parse( DEFAULT_USERS ), "util:map", "role-mappings" );

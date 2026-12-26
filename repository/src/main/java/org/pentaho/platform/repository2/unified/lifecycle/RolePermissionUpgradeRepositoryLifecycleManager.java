@@ -18,7 +18,8 @@ import java.util.List;
 
 /**
  * Gives a role one more permission once, on a server made before the shipped defaults gave it (CWBA-961: Report Author's
- * Create Content). Start-up writes the shipped defaults only when it makes a role, so a server that already has the role
+ * Create Content; CWBA-1043: Business Analyst's). A grant is one line on the {@code org.pentaho.helix.audit.roles} audit
+ * log. Start-up writes the shipped defaults only when it makes a role, so a server that already has the role
  * would otherwise keep the old ones. The role is changed only while it still has exactly the permissions it was shipped
  * with: a role an administrator has changed is left as it is. Either way it runs once, so a permission an administrator
  * takes away later stays away.
@@ -26,11 +27,17 @@ import java.util.List;
 public class RolePermissionUpgradeRepositoryLifecycleManager extends AbstractBackingRepositoryLifecycleManager {
 
   private static final Log LOG = LogFactory.getLog( RolePermissionUpgradeRepositoryLifecycleManager.class );
+  /** CWBA-1043: what start-up gave a role, for administrators to find later. */
+  public static final String AUDIT = "org.pentaho.helix.audit.roles";
+  /** The audit log (tests give their own). */
+  static Log auditLog = LogFactory.getLog( AUDIT );
 
   private final IRoleAuthorizationPolicyRoleBindingDao roleBindingDao;
   private String marker;
   private String role;
   private String permission;
+  /** The story that made the permission a shipped default, named in the log lines. */
+  private String reason = "CWBA-961";
   private List<String> whenRoleHas = Collections.emptyList();
 
   public RolePermissionUpgradeRepositoryLifecycleManager( final IRoleAuthorizationPolicyRoleBindingDao roleBindingDao,
@@ -51,7 +58,9 @@ public class RolePermissionUpgradeRepositoryLifecycleManager extends AbstractBac
       List<String> now = new ArrayList<>( has );
       now.add( permission );
       roleBindingDao.setRoleBindings( tenant, role, now );
-      LOG.info( "Role \"" + role + "\" now has " + permission + " (shipped default since CWBA-961)" );
+      LOG.info( "Role \"" + role + "\" now has " + permission + " (shipped default since " + reason + ")" );
+      auditLog.info( "Start-up gave role \"" + role + "\" " + permission + ", once, because it still had exactly its shipped "
+        + "permissions " + new ArrayList<>( has ) + " (" + reason + "); it now has " + now );
     } else if ( has != null && !has.isEmpty() && !has.contains( permission ) ) {
       LOG.info( "Role \"" + role + "\" was changed on this server, so " + permission + " was not added to it" );
     }
@@ -88,6 +97,10 @@ public class RolePermissionUpgradeRepositoryLifecycleManager extends AbstractBac
 
   public void setPermission( String permission ) {
     this.permission = permission;
+  }
+
+  public void setReason( String reason ) {
+    this.reason = reason;
   }
 
   /** The permissions the role was shipped with before: only a role with exactly these gets the new one. */

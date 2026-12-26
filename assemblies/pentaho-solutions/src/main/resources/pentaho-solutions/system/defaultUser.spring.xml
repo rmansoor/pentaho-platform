@@ -39,8 +39,11 @@
 		<value>org.pentaho.repository.create</value>
 	</util:list>
 
+	<!-- CWBA-1043: Business Analyst publishes, and saves analyses, reports and dashboards, which needs Create Content. A
+	     server made before keeps its role; repository.spring.xml's businessAnalystCreateUpgrade adds it there once. -->
 	<util:list id="businessAnalyst">
 		<value>org.pentaho.security.publish</value>
+		<value>org.pentaho.repository.create</value>
 	</util:list>
 
 	<util:list id="schedulePowerUser">
