@@ -143,7 +143,7 @@ export interface FixtureOptions {
   /** Overrides individual permissions, e.g. { canSchedule: false } for a Business Analyst. */
   permissions?: Partial<Permissions>;
   /** What the bootstrap would add: the server's version and the documentation link. */
-  about?: Partial<Pick<Session, 'productVersion' | 'documentationUrl' | 'perspectives'>>;
+  about?: Partial<Pick<Session, 'productVersion' | 'documentationUrl' | 'perspectives' | 'engines'>>;
   /** Paths (and everything under them) the signed-in user may not download. */
   noDownload?: string[];
   /** CWBA-1019: what uploads may store; null is a server that can't say. Defaults to the shipped list. */

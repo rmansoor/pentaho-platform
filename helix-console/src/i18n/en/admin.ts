@@ -144,6 +144,8 @@ export const admin = {
   },
   pipelineSettings: { title: 'Pipeline settings', text: 'Execution policy, folders and assistant settings are on the Pipelines start page.', open: 'Open Pipelines' },
   plugins: {
+    /** CWBA-1032: Reporting, Pipelines and Analysis, installed or not. */
+    engines: { title: 'Engines', installed: 'Installed', missing: 'Not installed', noDesigner: 'Designer not installed' },
     loading: 'Loading plugins…',
     caption: 'Installed plugins',
     intro: 'The plugins on this server. Most changes apply at the next start of the server; a new connector is added at once.',

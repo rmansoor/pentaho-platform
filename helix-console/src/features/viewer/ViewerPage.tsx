@@ -28,6 +28,8 @@ import { isStudioPerspective } from './studio-tools';
 import { t } from '../../i18n';
 import { usePluginNewItems } from '../../api/plugin-menu';
 import { hasRequired } from '../../shell/new-actions';
+import { useEngines } from '../../api/engines';
+import { EngineMissing } from '../files/EngineMissing';
 
 export interface ViewerPageProps {
   path: string;
@@ -125,7 +127,10 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   // Edit is for those who may change the file (CWBA-372): the button, and a page opened to edit, wait
   // for the answer, so the editor never shows for a moment to someone who may only read.
   const access = useFileAccess(item, true);
-  const mayEdit = access.data?.write === true;
+  // CWBA-1032: a missing engine: its files can't run, view or schedule here; without its designer, no Edit.
+  const engines = useEngines();
+  const missing = engines.missingRuntime(path);
+  const mayEdit = access.data?.write === true && engines.canEdit(path);
   const inEditor = editing && mayEdit;
   // Edit shows the type's editor (CDE's wcdf.edit, Studio's xboard.edit, xview, xtable, ktr/kjb) in the same frame.
   const url = perspective || editPerspective ? openUrl(path, inEditor && editPerspective ? editPerspective : (perspective ?? editPerspective!)) : undefined;
@@ -173,7 +178,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
 
   // CWBA-782: Share and Schedule stay buttons; the rarer viewing actions join the file's actions in More.
   const viewItems: MenuItem[] = [
-    ...(schedulable.data?.includes(ext) && mayRunInBackground
+    ...(schedulable.data?.includes(ext) && mayRunInBackground && !missing
       ? [{ label: t('files.runInBackground'), icon: <Hourglass size={15} aria-hidden="true" />, onSelect: () => setBackgroundOpen(true) }]
       : []),
     ...(isReport
@@ -245,7 +250,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
         </div>
         <div className="flex shrink-0 items-center gap-2">
         {/* The built-in report viewer has its own Refresh in its toolbar: one Refresh only. */}
-        {url && !builtIn && !runPanel && !studioTool && (
+        {url && !missing && !builtIn && !runPanel && !studioTool && (
           <div role="toolbar" aria-label={t('files.viewer.toolbar')} className="flex items-center gap-2">
             <ContentActions
               frameHost={frameHost}
@@ -258,7 +263,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
             />
           </div>
         )}
-        {openInPipelines && (
+        {openInPipelines && !missing && (
           <Button size="sm" icon={<Shuffle size={15} aria-hidden="true" />} onClick={openInPipelines}>
             {t('files.menu.openInPipelines')}
           </Button>
@@ -276,7 +281,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
         <Button size="sm" icon={<Share2 size={15} aria-hidden="true" />} onClick={() => setSharing(true)}>
           {t('files.share')}
         </Button>
-        {schedulable.data?.includes(ext) && maySchedule && (
+        {schedulable.data?.includes(ext) && maySchedule && !missing && (
           <Button size="sm" icon={<CalendarPlus size={15} aria-hidden="true" />} onClick={() => setScheduling(true)}>
             {t('files.schedule')}
           </Button>
@@ -297,7 +302,17 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
       </header></Blockable>
 
       <div ref={frameHost} className="min-h-0 flex-1 border-t border-divider bg-surface">
-        {openers.isPending || (isPipeline && runs.isPending) ? (
+        {missing ? (
+          <EngineMissing engine={missing.engine} isAdministrator={engines.isAdministrator}>
+            <a
+              href={`${API_ROOT}/repo/files/${toPathId(path)}/download`}
+              className="inline-flex h-9 items-center gap-2 rounded-control border border-divider px-3.5 text-[13px] font-bold no-underline"
+            >
+              <Download size={15} aria-hidden="true" />
+              {t('files.viewer.download')}
+            </a>
+          </EngineMissing>
+        ) : openers.isPending || (isPipeline && runs.isPending) ? (
           <p className="m-0 p-8 text-fg-muted">{t('common.loading')}</p>
         ) : builtIn ? (
           <ReportViewer

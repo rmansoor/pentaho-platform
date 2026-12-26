@@ -37,12 +37,14 @@ public class ConsoleBootstrapResourceTest {
     List<IPluginPerspective> perspectives = List.of();
     List<XulOverlay> overlays = List.of();
     List<IUserSetting> settings = List.of();
+    List<String> plugins = List.of();
 
     @Override public String userName() { return name; }
     @Override public List<String> roles() { return List.of( "Authenticated", "Power User" ); }
     @Override public boolean isAllowed( String action ) { return allowed.contains( action ); }
     @Override public List<IContentInfo> contentTypes() { return types; }
     @Override public List<IPluginPerspective> perspectives() { return perspectives; }
+    @Override public List<String> registeredPlugins() { return plugins; }
     @Override public List<XulOverlay> overlays() { return overlays; }
     @Override public List<IUserSetting> userSettings() { return settings; }
     @Override public String securityProvider() { return provider; }
@@ -59,7 +61,10 @@ public class ConsoleBootstrapResourceTest {
     return JSON.readTree( (String) response.getEntity() );
   }
 
-  /** The contract: these top-level fields, in this order. Changing it means bumping CONTRACT_VERSION. */
+  /**
+   * The contract: these top-level fields, in this order. Removing a field or changing what one means needs a new
+   * CONTRACT_VERSION; a new field (engines, CWBA-1032) doesn't, since the console ignores fields it doesn't know.
+   */
   @Test
   public void contractFields() throws Exception {
     JsonNode body = body( new Stub() );
@@ -68,12 +73,44 @@ public class ConsoleBootstrapResourceTest {
       fields.add( it.next() );
     }
     assertEquals( List.of( "contract", "user", "permissions", "authentication", "locale", "productVersion",
-      "executableTypes", "perspectives", "overlays", "userSettings", "system" ), fields );
+      "executableTypes", "perspectives", "engines", "overlays", "userSettings", "system" ), fields );
     assertEquals( ConsoleBootstrapResource.CONTRACT_VERSION, body.get( "contract" ).asInt() );
     List<String> flags = new ArrayList<>();
     body.get( "permissions" ).fieldNames().forEachRemaining( flags::add );
     assertEquals( List.of( "canRead", "canCreate", "canEdit", "canPublish", "canAdminister", "canSchedule",
       "canExecuteSchedules", "hasDataAccess" ), flags );
+  }
+
+  /** CWBA-1032: every engine is listed, installed or not, with its file types; a designer needs its runtime. */
+  @Test
+  public void enginesSayWhatIsInstalled() throws Exception {
+    Stub stub = new Stub();
+    stub.plugins = List.of( "reporting", "studio-reporting", "studio-pipelines", "data-access" );
+    JsonNode engines = body( stub ).get( "engines" );
+    assertEquals( 3, engines.size() );
+    assertEquals( "reporting", engines.at( "/0/id" ).asText() );
+    assertTrue( engines.at( "/0/runtime" ).asBoolean() );
+    assertTrue( engines.at( "/0/designer" ).asBoolean() );
+    assertEquals( "prpt", engines.at( "/0/fileTypes/0" ).asText() );
+    assertEquals( "pipelines", engines.at( "/1/id" ).asText() );
+    assertFalse( engines.at( "/1/runtime" ).asBoolean() );
+    // studio-pipelines alone: no designer without the runtime
+    assertFalse( engines.at( "/1/designer" ).asBoolean() );
+    assertEquals( "analysis", engines.at( "/2/id" ).asText() );
+    assertFalse( engines.at( "/2/runtime" ).asBoolean() );
+  }
+
+  /** CWBA-1032: a plugin manager that fails gives every engine as missing, never a failed bootstrap. */
+  @Test
+  public void enginesWhenPluginsCantBeRead() throws Exception {
+    Stub stub = new Stub() {
+      @Override public List<String> registeredPlugins() { throw new IllegalStateException( "no plugin manager" ); }
+    };
+    JsonNode engines = body( stub ).get( "engines" );
+    assertEquals( 3, engines.size() );
+    for ( JsonNode e : engines ) {
+      assertFalse( e.get( "runtime" ).asBoolean() );
+    }
   }
 
   @Test

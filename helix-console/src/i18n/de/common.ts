@@ -21,6 +21,15 @@ export const common: Catalog['common'] = {
   favoriteRemoved: '„{name}“ aus Favoriten entfernt',
   optional: '{label} (optional)',
   none: '—',
+  /** CWBA-1032: content whose engine plugin isn't installed. */
+  engines: {
+    names: { reporting: 'Reporting', pipelines: 'Pipelines', analysis: 'Analysis' },
+    needs: 'Dafür wird das Plug-in „{engine}“ benötigt.',
+    needsDesigner: 'Zum Bearbeiten wird das Designer-Plug-in „{engine}“ benötigt.',
+    askAdmin: 'Bitten Sie Ihren Administrator, es zu installieren.',
+    install: 'Installieren',
+    tag: 'Benötigt das Plug-in „{engine}“',
+  },
   errors: {
     signedOut: 'Sie sind abgemeldet',
     signedOutHint: 'Melden Sie sich am Helix-Server an und versuchen Sie es dann erneut.',

@@ -4,6 +4,12 @@ import type { Catalog } from '..';
 export const schedules: Catalog['schedules'] = {
   title: '计划',
   state: { active: '活动', paused: '已暂停', complete: '已完成', error: '错误', blocked: '已阻止', unknown: '未知' },
+  /** CWBA-1032: schedules the scheduler paused because their engine plugin isn't installed. */
+  engine: {
+    paused: '已暂停：需要 {engine} 插件',
+    pausedCount: '{count} 个计划已暂停，直到安装 {engine} 插件。安装后会自动恢复。',
+    missedRuns: '暂停期间错过了 {count} 次运行',
+  },
   done: {
     pause: '已暂停“{name}”',
     resume: '已恢复“{name}”',

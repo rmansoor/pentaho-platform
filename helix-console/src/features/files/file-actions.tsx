@@ -36,6 +36,7 @@ import {
 } from '../../api/repo';
 import { usePickList, useToggleFavorite } from '../../api/pick-lists';
 import { useOpenInPipelines } from '../viewer/open-in-pipelines';
+import { useEngines } from '../../api/engines';
 import { t, type MessageKey } from '../../i18n';
 
 /** Every action a file or folder can offer, in menu order (CWBA-370). */
@@ -160,6 +161,7 @@ export function useFileMenu(
   const editors = useEditors();
   const openers = useOpeners();
   const schedulable = useSchedulableExtensions();
+  const engines = useEngines();
   const favorites = usePickList('favorites');
   const toggleFavorite = useToggleFavorite();
   // several items: may this user download at all (the server checks each item when it's chosen)
@@ -195,14 +197,18 @@ export function useFileMenu(
     add(handlers.open, { id: 'open', group: 1, onSelect: () => handlers.open?.(item) });
     if (!item.folder && openers.data?.[ext])
       add(handlers.openInNewWindow, { id: 'openInNewWindow', group: 1, onSelect: () => handlers.openInNewWindow?.(item) });
-    if (openInPipelines) add(true, { id: 'openInPipelines', group: 1, onSelect: openInPipelines });
+    // CWBA-1032: a file whose engine is missing keeps Open (which says what it needs), Download, Share, Move and
+    // Delete; Edit needs the engine's designer, Run and Schedule its runtime.
+    const engine = item.folder ? null : engines.engineFor(item.path);
+    if (openInPipelines && (!engine || engine.designer)) add(true, { id: 'openInPipelines', group: 1, onSelect: openInPipelines });
     if (!item.folder) {
       // the type's editor in the console; a Report Designer report has the web Report Designer
       const editor = editors.data?.[ext];
-      if (editor) add(handlers.edit, { id: 'edit', group: 1, needs: 'write', onSelect: () => handlers.edit?.(item) });
-      else if (ext === 'prpt')
+      const mayEdit = !engine || engine.designer;
+      if (editor && mayEdit) add(handlers.edit, { id: 'edit', group: 1, needs: 'write', onSelect: () => handlers.edit?.(item) });
+      else if (ext === 'prpt' && mayEdit)
         add(true, { id: 'edit', group: 1, needs: 'write', onSelect: () => window.open(webDesignerUrl(item.path), '_blank', 'noopener') });
-      const canRun = !!schedulable.data?.includes(ext);
+      const canRun = !!schedulable.data?.includes(ext) && (!engine || engine.runtime);
       if (canRun && permissions?.canExecuteSchedules !== false)
         add(handlers.runInBackground, { id: 'runInBackground', group: 1, onSelect: () => handlers.runInBackground?.(item) });
       if (canRun && permissions?.canSchedule !== false)

@@ -1,6 +1,12 @@
 export const schedules = {
   title: 'Schedules',
   state: { active: 'Active', paused: 'Paused', complete: 'Finished', error: 'Error', blocked: 'Blocked', unknown: 'Unknown' },
+  /** CWBA-1032: schedules the scheduler paused because their engine plugin isn't installed. */
+  engine: {
+    paused: 'Paused: needs the {engine} plugin',
+    pausedCount: '{count, plural, one {# schedule is paused} other {# schedules are paused}} until the {engine} plugin is installed. They resume by themselves.',
+    missedRuns: '{count, plural, one {# run was} other {# runs were}} missed while paused',
+  },
   done: {
     pause: 'Paused "{name}"',
     resume: 'Resumed "{name}"',

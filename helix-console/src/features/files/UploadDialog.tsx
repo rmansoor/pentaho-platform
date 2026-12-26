@@ -9,6 +9,7 @@ import { handOffDatasetFile } from '../datasets/pending-file';
 import { displayFolder } from './columns';
 import { formatSize } from './format';
 import { IMPORT_CHARSETS, IMPORT_LOG_LEVELS, type ImportLogLevel } from '../../api/repo';
+import { useEngines } from '../../api/engines';
 import { t } from '../../i18n';
 
 export interface UploadDialogProps {
@@ -46,6 +47,8 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
   }).data;
   const refused = files.filter((f) => !canStore(f.name, extensions));
   const mayMakeDatasets = useSession().data?.permissions?.hasDataAccess === true;
+  // CWBA-1032: storing a file needs no engine; opening it here does
+  const engines = useEngines();
   const navigate = useNavigate();
   const makeDataset = (file: File) => {
     handOffDatasetFile(file);
@@ -155,6 +158,11 @@ export function UploadDialog({ open, folder, initialFiles, onClose }: UploadDial
               <li key={file.name} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-divider py-1.5 first:border-t-0">
                 <span className="min-w-0 flex-1 truncate">{file.name}</span>
                 {!canStore(file.name, extensions) && <span className="basis-full order-last text-[12.5px] text-danger-fg">{t('files.upload.cantStore')}</span>}
+                {canStore(file.name, extensions) && engines.missingRuntime(file.name) && (
+                  <span className="basis-full order-last text-[12.5px] text-fg-muted">
+                    {t('common.engines.tag', { engine: t(`common.engines.names.${engines.missingRuntime(file.name)!.engine}`) })}
+                  </span>
+                )}
                 {isDataFile(file.name) && mayMakeDatasets && (
                   <Button size="sm" variant="ghost" icon={<Table2 size={14} aria-hidden="true" />} onClick={() => makeDataset(file)}>
                     {t('files.upload.makeDataset')}

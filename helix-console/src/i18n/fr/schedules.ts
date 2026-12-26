@@ -4,6 +4,12 @@ import type { Catalog } from '..';
 export const schedules: Catalog['schedules'] = {
   title: 'Planifications',
   state: { active: 'Active', paused: 'Suspendue', complete: 'Terminée', error: 'Erreur', blocked: 'Bloquée', unknown: 'Inconnu' },
+  /** CWBA-1032: schedules the scheduler paused because their engine plugin isn't installed. */
+  engine: {
+    paused: 'En pause : nécessite le plugin {engine}',
+    pausedCount: '{count, plural, one {# planification est en pause} other {# planifications sont en pause}} jusqu’à l’installation du plugin {engine}. Elles reprennent d’elles-mêmes.',
+    missedRuns: '{count, plural, one {# exécution a été manquée} other {# exécutions ont été manquées}} pendant la pause',
+  },
   done: {
     pause: '« {name} » suspendue',
     resume: '« {name} » reprise',

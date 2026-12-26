@@ -98,6 +98,13 @@ export interface ScheduledJob {
    * or when the reader is neither the schedule's owner nor an administrator (the server leaves it out).
    */
   lastFailure?: { at: Date; reason: string | null; reasonCode?: FailureCode | null } | null;
+  /**
+   * CWBA-1032: paused by the scheduler because the engine that runs the file isn't installed; it resumes by itself
+   * once the engine is back. Null for any other schedule, also one a person paused.
+   */
+  pausedFor?: 'reporting' | 'pipelines' | 'analysis' | null;
+  /** CWBA-1032: due times missed while the engine was missing, set when the schedule resumed; they aren't made up. */
+  missedRuns?: number | null;
   /** Folder the output is written to, from the stream provider parameter. */
   outputFolder?: string;
   /** Set for system jobs that run an action class instead of a file (e.g. the content cleaner). */

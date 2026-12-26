@@ -147,6 +147,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   },
   pipelineSettings: { title: 'Ajustes de pipelines', text: 'La política de ejecución, las carpetas y los ajustes del asistente están en la página de inicio de Pipelines.', open: 'Abrir Pipelines' },
   plugins: {
+    /** CWBA-1032: Reporting, Pipelines and Analysis, installed or not. */
+    engines: { title: 'Motores', installed: 'Instalado', missing: 'No instalado', noDesigner: 'Diseñador no instalado' },
     loading: 'Cargando plugins…',
     caption: 'Plugins instalados',
     intro: 'Los plugins de este servidor. La mayoría de los cambios se aplican en el próximo inicio del servidor; un conector nuevo se añade al momento.',

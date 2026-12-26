@@ -286,6 +286,23 @@ Open a file from Files, Home, a favourite or the palette. It opens as a tab in t
   - Going back from **Edit** to viewing reloads the page, so unsaved changes are lost; Helix asks first.
 - **Files no plugin opens** show "No viewer for .xyz files", with a **Download** button.
 
+### When an engine plugin isn't installed
+
+Reports, pipelines and analyses each need their engine plugin: **Reporting**, **Pipelines** or **Analysis**. A server can
+run without any of them. Without one:
+
+- Its **New** items are gone, and so are **Edit**, **Run in background** and **Schedule** for its files.
+- Its files stay in **Files**, marked "Needs the Reporting plugin" (or Pipelines, or Analysis). Opening one shows "This
+  needs the Reporting plugin." Administrators get **Install it**, which opens the plugin catalog; everyone else is asked
+  to tell their administrator. **Download**, **Share**, **Move** and **Delete** still work, and nothing is deleted.
+- Its schedules are paused, never failing: the Schedules list shows "Paused: needs the Reporting plugin", and they can't
+  be resumed or run by hand. A schedule you paused yourself stays as you left it.
+- When the plugin is installed, at the server's next start, its schedules resume by themselves. Runs that were due
+  while it was missing aren't made up: the list says "3 runs were missed while paused".
+- If only the designer (Studio Reporting, Studio Pipelines) is missing, files open and run as usual, without **Edit**.
+
+**Administration › Plugins** shows the three engines at the top, each installed or not.
+
 ## Sharing and permissions on files and folders
 
 Each file and folder says who may do what with it. Open **Share…**, or **Properties > Sharing**.
