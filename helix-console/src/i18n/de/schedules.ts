@@ -3,6 +3,12 @@ import type { Catalog } from '..';
 export const schedules: Catalog['schedules'] = {
   title: 'Zeitpläne',
   state: { active: 'Aktiv', paused: 'Angehalten', complete: 'Abgeschlossen', error: 'Fehler', blocked: 'Gesperrt', unknown: 'Unbekannt' },
+  /** CWBA-1032: schedules the scheduler paused because their engine plugin isn't installed. */
+  engine: {
+    paused: 'Pausiert: benötigt das Plug-in „{engine}“',
+    pausedCount: '{count, plural, one {# Zeitplan ist} other {# Zeitpläne sind}} pausiert, bis das Plug-in „{engine}“ installiert ist. Sie werden danach von selbst fortgesetzt.',
+    missedRuns: '{count, plural, one {# Ausführung wurde} other {# Ausführungen wurden}} während der Pause ausgelassen',
+  },
   done: {
     pause: '„{name}“ angehalten',
     resume: '„{name}“ fortgesetzt',
@@ -381,6 +387,13 @@ export const schedules: Catalog['schedules'] = {
     mark: '{count, plural, one {Wartet: {owner} hat bereits # laufende Ausführung} other {Wartet: {owner} hat bereits # laufende Ausführungen}}',
     markOwn: '{count, plural, one {Wartet: Sie haben bereits # laufende Ausführung} other {Wartet: Sie haben bereits # laufende Ausführungen}}',
     hint: '{count, plural, one {Jede Person kann auf einem Server eine Analyse, einen Bericht oder ein Dashboard gleichzeitig im Hintergrund ausführen.} other {Jede Person kann auf einem Server # Analysen, Berichte oder Dashboards gleichzeitig im Hintergrund ausführen.}} Diese Ausführung startet, sobald eine davon fertig ist.',
+  },
+  // CWBA-1023: why a run failed, when the action gave no sentence
+  failureCode: {
+    NOT_FOUND: 'Die Datei des Zeitplans ist nicht mehr vorhanden oder wurde verschoben.',
+    NOT_ALLOWED: 'Der Besitzer des Zeitplans darf seine Datei nicht mehr öffnen oder ausführen. Ein Administrator kann die Berechtigungen der Datei prüfen.',
+    INTERRUPTED: 'Der Lauf wurde abgebrochen: sein Server wurde beendet.',
+    OTHER: 'Der Lauf ist ohne verständliche Begründung fehlgeschlagen. Ein Administrator kann im Serverprotokoll unter {when} nachsehen.',
   },
   lastFailure: {
     mark: 'Letzter Lauf fehlgeschlagen, {when}',

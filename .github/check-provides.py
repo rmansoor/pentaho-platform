@@ -8,8 +8,10 @@ copy of the libraries we patch, with its SHA-256, and the plugins that come with
 a package's requirements against it, and the Plugins page lists those plugins as coming with Helix. The build writes it
 (assemblies/pentaho-server, src/build/ServerProvides.java). This checks that it names every library
 check-patched-jars.py knows, that its copies and checksums are exactly the jars in the zip, and that its plugins are
-exactly the plugin folders (system/<id>/plugin.xml) in the zip, leaving out plugins the Plugin Manager installed.
+exactly the plugin folders (system/<id>/plugin.xml) in the zip, leaving out plugins the Plugin Manager installed, and
+that its platformDrivers are exactly the JDBC drivers in tomcat/lib, with their checksums and driver classes (CWBA-631).
 """
+import io
 import hashlib
 import importlib.util
 import json
@@ -69,6 +71,49 @@ def problems(zip_path):
             yield f'names {path}, which is not in the zip'
         for p in plugin_problems(doc, entries, top):
             yield p
+        for p in driver_problems(doc, z, entries, top):
+            yield p
+
+
+def driver_classes(data):
+    """The driver classes a jar's META-INF/services/java.sql.Driver names, or None when it has none."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as j:
+            if 'META-INF/services/java.sql.Driver' not in j.namelist():
+                return None
+            text = j.read('META-INF/services/java.sql.Driver').decode('utf-8', 'replace')
+    except zipfile.BadZipFile:
+        return None
+    return [c for c in (re.sub(r'#.*', '', line).strip() for line in text.splitlines()) if c]
+
+
+def driver_problems(doc, z, entries, top):
+    """provides.json's platformDrivers against the JDBC drivers in the zip's tomcat/lib (CWBA-631)."""
+    stated = doc.get('platformDrivers')
+    if not isinstance(stated, list):
+        yield f'has no list of platformDrivers: {stated!r}'
+        return
+    stated = {d.get('path'): d for d in stated}
+    actual = {}
+    for entry in entries:
+        path = entry[len(top):]
+        if path.startswith('tomcat/lib/') and path.endswith('.jar') and path.count('/') == 2:
+            data = z.read(entry)
+            classes = driver_classes(data)
+            if classes is not None:
+                actual[path] = (hashlib.sha256(data).hexdigest(), classes)
+    for path, (sha, classes) in sorted(actual.items()):
+        d = stated.get(path)
+        if d is None:
+            yield f'platformDrivers leaves out {path}'
+        elif d.get('sha256') != sha:
+            yield f'platformDrivers has the wrong checksum for {path}'
+        elif sorted(d.get('classes') or []) != sorted(classes):
+            yield f'platformDrivers has the wrong driver classes for {path}'
+        elif not path.endswith(f'{d.get("name")}-{d.get("version")}.jar'):
+            yield f'platformDrivers has the wrong name or version for {path}'
+    for path in sorted(set(stated) - set(actual)):
+        yield f'platformDrivers names {path}, which is not a driver in the zip\'s tomcat/lib'
 
 
 def plugin_problems(doc, entries, top):

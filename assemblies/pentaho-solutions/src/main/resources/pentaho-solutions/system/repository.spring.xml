@@ -399,6 +399,9 @@
     </constructor-arg>
   </bean>
 
+  <!-- CWBA-836: tells the published IUserAccountListeners about password, role and user changes, after they commit -->
+  <bean id="userAccountChangeInterceptor" class="org.pentaho.platform.security.userroledao.UserAccountChangeInterceptor"/>
+
   <!-- 
     This bean serves as a proxy for the real user role dao implementation. It uses spring aop to add transaction management
     and method level security on top of the real user role dao implementation.
@@ -407,6 +410,8 @@
     <property name="target" ref="userRoleDao"/>
     <property name="interceptorNames">
       <list>
+        <!-- outermost: account changes are passed on only after the transaction committed (CWBA-836) -->
+        <idref bean="userAccountChangeInterceptor"/>
         <idref bean="userRoleDaoMethodInterceptor"/>
         <idref bean="userRoleDaoTransactionInterceptor"/>
       </list>
@@ -427,6 +432,7 @@
     <property name="target" ref="userRoleDao"/>
     <property name="interceptorNames">
       <list>
+        <idref bean="userAccountChangeInterceptor"/>
         <idref bean="userRoleDaoTransactionInterceptor"/>
       </list>
     </property>
@@ -591,6 +597,42 @@
     </property>
   </bean>
 
+  <!-- CWBA-961: Report Author gets Create Content once on a server made before it was a shipped default, if the role
+       still has exactly its old permissions (an administrator's changes are kept). -->
+  <bean id="reportAuthorCreateUpgrade" class="org.pentaho.platform.repository2.unified.lifecycle.RolePermissionUpgradeRepositoryLifecycleManager">
+    <constructor-arg ref="roleAuthorizationPolicyRoleBindingDaoTxn" />
+    <constructor-arg ref="jcrTransactionTemplate"/>
+    <constructor-arg ref="adminJcrTemplate"/>
+    <constructor-arg ref="pathConversionHelper"/>
+    <property name="marker" value="reportAuthorCreateAdded"/>
+    <property name="reason" value="CWBA-961"/>
+    <property name="role" value="Report Author"/>
+    <property name="permission" value="org.pentaho.repository.create"/>
+    <property name="whenRoleHas">
+      <util:list>
+        <value>org.pentaho.security.publish</value>
+        <value>org.pentaho.scheduler.manage</value>
+      </util:list>
+    </property>
+  </bean>
+
+  <!-- CWBA-1043: the same for Business Analyst, which was shipped with Publish Content only. -->
+  <bean id="businessAnalystCreateUpgrade" class="org.pentaho.platform.repository2.unified.lifecycle.RolePermissionUpgradeRepositoryLifecycleManager">
+    <constructor-arg ref="roleAuthorizationPolicyRoleBindingDaoTxn" />
+    <constructor-arg ref="jcrTransactionTemplate"/>
+    <constructor-arg ref="adminJcrTemplate"/>
+    <constructor-arg ref="pathConversionHelper"/>
+    <property name="marker" value="businessAnalystCreateAdded"/>
+    <property name="reason" value="CWBA-1043"/>
+    <property name="role" value="Business Analyst"/>
+    <property name="permission" value="org.pentaho.repository.create"/>
+    <property name="whenRoleHas">
+      <util:list>
+        <value>org.pentaho.security.publish</value>
+      </util:list>
+    </property>
+  </bean>
+
   <bean id="backingRepositoryLifecycleManager"
         class="org.pentaho.platform.repository2.unified.lifecycle.DelegatingBackingRepositoryLifecycleManager">
     <constructor-arg>
@@ -600,6 +642,8 @@
         <ref bean="metadataRepositoryLifecycleManager"/>
         <ref bean="mondrianBackingRepositoryLifecycleManager"/>
         <ref bean="executePermissionRepositoryLifecycleManager"/>
+        <ref bean="reportAuthorCreateUpgrade"/>
+        <ref bean="businessAnalystCreateUpgrade"/>
       </list>
     </constructor-arg>
   </bean>

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Lock, LogIn, Plus, Search, Shield, Trash2, User, Users } from 'lucide-react';
 import { Button, Card, Checkbox, cn, Dialog, toast } from '@helix/ui';
@@ -37,7 +37,12 @@ import { AiProvidersPage, ConnectionsPage, StoragePage } from './DataSettingsPag
 import { askToLeaveAdminPanel } from '../../compat/plugin-state';
 import { MaintenancePage } from './MaintenancePage';
 import { SsoTab } from './SsoTab';
+import { useEngines } from '../../api/engines';
+import { EngineMissing } from '../files/EngineMissing';
 import { t } from '../../i18n';
+
+// CWBA-1020: the audit trail's page is loaded only when it is opened
+const AuditPage = lazy(() => import('./AuditPage'));
 
 /**
  * Administration (CWBA-786): grouped pages, one job each: People & access, Data & pipelines, Server and Plugins, with
@@ -85,9 +90,11 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
   const source = useAdminSource();
   const { editable: usersEditable } = useUsersEditable();
   const danger = useClusterDanger();
+  // CWBA-1034: PDI status and the Transformations card need the Pipelines engine
+  const pipelines = useEngines().state('pipelines').runtime;
   const pages = useMemo(
-    () => adminPages({ panels, sso: showSso, drivers: !!source.connectorDrivers, usersEditable }),
-    [panels, showSso, source.connectorDrivers, usersEditable],
+    () => adminPages({ panels, sso: showSso, drivers: !!source.connectorDrivers, usersEditable, pipelines }),
+    [panels, showSso, source.connectorDrivers, usersEditable, pipelines],
   );
   // CWBA-169: PDI status points to Tray's own page for runs on Tray workers
   const trayPanel = panels.find((p) => /helix-tray/.test(p.id) || /\/helix-tray\//.test(p.url));
@@ -132,6 +139,18 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
             <PermissionsTab />
           ) : page === 'tokens' ? (
             <TokensPage />
+          ) : page === 'audit' ? (
+            <Suspense
+              fallback={
+                <p role="status" className="m-0 text-fg-muted">
+                  {t('common.loading')}
+                </p>
+              }
+            >
+              <AuditPage />
+            </Suspense>
+          ) : page === 'pdi' && !pipelines ? (
+            <EngineMissing engine="pipelines" isAdministrator />
           ) : page === 'pdi' ? (
             <div className="flex flex-col gap-5">
               <ClusterWarnings />

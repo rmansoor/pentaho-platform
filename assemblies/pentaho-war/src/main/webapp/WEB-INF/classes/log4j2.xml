@@ -166,6 +166,8 @@
         <Logger name="org.pentaho.platform.web.http.api.resources.SchedulerResource" level="WARN"/>
         <!-- [helix] Audit: connector drivers added or removed, and connections given to the PDI designer (CWBA-623, CWBA-624c); never a value -->
         <Logger name="org.pentaho.helix.audit.connectors" level="INFO"/>
+        <!-- [helix] Audit: a permission start-up gave a shipped role once, on an older server (CWBA-961, CWBA-1043) -->
+        <Logger name="org.pentaho.helix.audit.roles" level="INFO"/>
         <!-- [helix] Audit: run grants for workers (CWBA-624d): minted, bound, used, refused, renewed, revoked; never the grant -->
         <Logger name="org.pentaho.helix.audit.grants" level="INFO"/>
         <!-- [helix] Audit: who made a schedule run as someone else, and owner changes (CWBA-373) -->

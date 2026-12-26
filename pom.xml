@@ -25,8 +25,6 @@
     <tomcat.version>10.1.63</tomcat.version>
     <!-- CWBA-671: PostgreSQL JDBC 42.7.11 -> 42.7.15 (fixed in 42.7.12). -->
     <postgresql.version>42.7.15</postgresql.version>
-    <!-- CWBA-683: Snowflake JDBC 3.24.0 -> 4.4.2 (fixed in 4.3.4); 4.x keeps net.snowflake.client.jdbc.SnowflakeDriver. -->
-    <snowflake-jdbc.version>4.4.2</snowflake-jdbc.version>
     <urlrewrite.version>3.2.0</urlrewrite.version>
     <jsr305.version>1.3.9</jsr305.version>
     <aopalliance.version>1.0</aopalliance.version>
@@ -141,7 +139,6 @@
     <wsdl4j-qname.version>1.6.1</wsdl4j-qname.version>
     <javatar.version>2.5</javatar.version>
     <jfreechart.version>1.0.13</jfreechart.version>
-    <monetdb-jdbc.version>2.8</monetdb-jdbc.version>
     <taglibs-standard-impl.version>1.2.5</taglibs-standard-impl.version>
     <commons-collections4.version>4.4</commons-collections4.version>
     <gdata-client.version>1.41.4</gdata-client.version>

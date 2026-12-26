@@ -186,8 +186,6 @@ test.describe('without administration rights', { tag: ['@CWBA-975'] }, () => {
   });
 
   test("another user's roles are refused (403), not a server error", async ({ userApi, noRightsApi }) => {
-    test.info().annotations.push({ type: 'bug', description: 'CWBA-994' });
-    test.fail(true, 'CWBA-994: the server answers 500 instead of 403');
     for (const api of [userApi, noRightsApi]) {
       expect((await api.request.get('/pentaho/api/userroledao/userRoles?userName=admin', json)).status()).toBe(403);
     }

@@ -16,6 +16,9 @@ package org.pentaho.platform.api.mimetype;
 
 import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
 
+import java.util.Collections;
+import java.util.Set;
+
 /**
  * Implementations of this class compute mime-types based on the given IPlatformImportBundle.
  * <p/>
@@ -29,4 +32,12 @@ public interface IPlatformMimeResolver {
   IMimeType resolveMimeTypeForFileName( String fileName );
 
   void addMimeType( IMimeType mimeType );
+
+  /**
+   * The file extensions this resolver knows, as they are matched (CWBA-1019): what an import accepts. Empty when the
+   * resolver can't list them.
+   */
+  default Set<String> getExtensions() {
+    return Collections.emptySet();
+  }
 }

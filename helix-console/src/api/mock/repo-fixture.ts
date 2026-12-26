@@ -5,6 +5,7 @@ import {
   parseFolderResponse,
   parseItemResponse,
   parseTrashResponse,
+  pickMatches,
   type FileAcl,
   type FileFlags,
   type OverwriteMode,
@@ -96,6 +97,9 @@ const TREE: Node = {
 // lastModifiedDate, dates as epoch-millisecond strings, and no owner in tree responses.
 /** One collator for the server's title order: `localeCompare` with options builds a new one per call, which made a
  * 10,000-item folder take seconds a page. */
+/** The extensions a stock server's import accepts (ImportHandlerMimeTypeDefinitions.xml), as its resolver lists them. */
+const IMPORT_EXTENSIONS = ['cda', 'cfg.xml', 'css', 'gif', 'html', 'jpg', 'js', 'kjb', 'ktr', 'locale', 'mondrian.xml', 'pdf', 'png', 'properties', 'prpt', 'prpti', 'svg', 'url', 'wcdf', 'xaction', 'xanalyzer', 'xdash', 'xls', 'xmi', 'xml', 'zip'];
+
 const serverOrder = new Intl.Collator(undefined, { sensitivity: 'base' });
 
 function dto(node: Node, path: string, extra: Record<string, unknown> = {}) {
@@ -139,11 +143,15 @@ export interface FixtureOptions {
   /** Overrides individual permissions, e.g. { canSchedule: false } for a Business Analyst. */
   permissions?: Partial<Permissions>;
   /** What the bootstrap would add: the server's version and the documentation link. */
-  about?: Partial<Pick<Session, 'productVersion' | 'documentationUrl' | 'perspectives'>>;
+  about?: Partial<Pick<Session, 'productVersion' | 'documentationUrl' | 'perspectives' | 'engines'>>;
   /** Paths (and everything under them) the signed-in user may not download. */
   noDownload?: string[];
+  /** CWBA-1019: what uploads may store; null is a server that can't say. Defaults to the shipped list. */
+  importExtensions?: string[] | null;
   /** CWBA-480: the most bytes a download of several items may hold, with the size the fixture says they hold. */
   downloadLimit?: { size: number; limit: number };
+  /** Paths the download check doesn't find any more (deleted, or the caller lost access): it answers 404 (CWBA-1063). */
+  goneOnDownload?: string[];
   /** Behave like a server without paging: /children ignores offset and limit. */
   noPaging?: boolean;
 }
@@ -274,6 +282,18 @@ export function createFixtureRepoSource(
       };
       await walk(path);
       return out;
+    },
+    async searchNames(text, limit, signal) {
+      // As the server: what the user may read, without hidden files (listFolder leaves those out)
+      const found: RepoItem[] = [];
+      const walk = async (p: string) => {
+        for (const child of (await this.listFolder(p, signal)).children) {
+          if (child.folder) await walk(child.path);
+          else found.push(child);
+        }
+      };
+      await walk('/');
+      return pickMatches(found, text, limit);
     },
     async listSubfolders(path, signal, listOptions) {
       const all = await this.listFolder(path, signal, listOptions);
@@ -415,6 +435,10 @@ export function createFixtureRepoSource(
     async getSchedulableExtensions() {
       return ['kjb', 'ktr', 'prpt', 'xaction'];
     },
+    async getImportExtensions() {
+      await wait();
+      return options.importExtensions === undefined ? IMPORT_EXTENSIONS : options.importExtensions;
+    },
     async canDownload(path) {
       await wait();
       return !options.noDownload?.some((p) => path === p || path.startsWith(`${p}/`));
@@ -423,6 +447,7 @@ export function createFixtureRepoSource(
       await wait();
       const paths = names.map((n) => (folder === '/' ? `/${n}` : `${folder}/${n}`));
       if (paths.some((path) => options.noDownload?.some((p) => path === p || path.startsWith(`${p}/`)))) return { status: 403 };
+      if (paths.some((path) => options.goneOnDownload?.includes(path))) return { status: 404 };
       if (options.downloadLimit && options.downloadLimit.size > options.downloadLimit.limit) return { status: 413, ...options.downloadLimit };
       return { status: 204 };
     },

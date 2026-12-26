@@ -3,12 +3,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
-import { folderNameProblem } from './NewFolderDialog';
+import { folderNameProblem } from './folder-name';
 
 async function openNewFolder(user: ReturnType<typeof userEvent.setup>) {
   await user.click(within(screen.getAllByRole('banner')[0]!).getByRole('button', { name: /^New/ }));
   await user.click(screen.getByRole('menuitem', { name: 'New folder' }));
-  return screen.getByRole('dialog', { name: 'New folder' });
+  return screen.findByRole('dialog', { name: 'New folder' }); // downloaded on first open (CWBA-1058)
 }
 
 describe('New folder', () => {

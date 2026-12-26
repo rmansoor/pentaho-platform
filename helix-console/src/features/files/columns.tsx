@@ -5,6 +5,7 @@ import { FileKindIcon } from './FileKindIcon';
 import { formatDate, formatDateTime, formatSize } from './format';
 import { rootLabel } from './paths';
 import { collator, type Column } from './sorting';
+import { useEngines } from '../../api/engines';
 import { t } from '../../i18n';
 
 const time = (d: Date | null | undefined) => d?.getTime() ?? 0;
@@ -23,6 +24,8 @@ export const nameColumn: Column = {
 function NameCell({ item }: { item: RepoItem }) {
   const { settings } = useViewSettings();
   const tooltip = settings.descriptionsForTooltips && item.description ? item.description : item.title;
+  // CWBA-1032: a file whose engine plugin isn't installed stays listed, and says what it needs
+  const missing = useEngines().missingRuntime(item.folder ? undefined : item.path);
   return (
     <span className={`flex min-w-0 items-center gap-3${item.hidden ? ' opacity-60' : ''}`}>
       <FileKindIcon kind={item.kind} className="group-aria-selected/row:bg-surface" />
@@ -34,6 +37,9 @@ function NameCell({ item }: { item: RepoItem }) {
           <EyeOff size={13} aria-hidden="true" />
           {t('files.hiddenItem')}
         </span>
+      )}
+      {missing && (
+        <span className="shrink-0 text-[12px] text-fg-muted">{t('common.engines.tag', { engine: t(`common.engines.names.${missing.engine}`) })}</span>
       )}
     </span>
   );

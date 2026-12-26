@@ -1,4 +1,6 @@
-import type { ScheduledJob, ScheduleEvent, ScheduleEventKind } from '../../api/scheduler';
+import type { FailureCode, ScheduledJob, ScheduleEvent, ScheduleEventKind } from '../../api/scheduler';
+import { formatDateTime } from '../files/format';
+import { t } from '../../i18n';
 
 /** One line of a schedule's history: an event, or back-to-back missed due times as one. */
 export interface HistoryRow {
@@ -10,6 +12,18 @@ export interface HistoryRow {
   count: number;
   server: string | null;
   detail: string | null;
+  reason?: string | null;
+  reasonCode?: FailureCode | null;
+}
+
+/**
+ * CWBA-1023: a failed run's reason in words: the action's sentence, else the server's code; null when neither was
+ * sent (the caller isn't the owner or an administrator, or an older server).
+ */
+export function failureText(reason: string | null | undefined, code: FailureCode | null | undefined, at: Date): string | null {
+  if (reason) return reason;
+  if (!code || code === 'ACTION') return null;
+  return t(`schedules.failureCode.${code}`, { when: formatDateTime(at) ?? '' });
 }
 
 /** Events come newest first; neighbouring MISSED ones become one row (a server down overnight misses many). */
@@ -21,7 +35,14 @@ export function historyRows(events: ScheduleEvent[]): HistoryRow[] {
       last.from = e.at;
       last.count += 1;
     } else {
-      rows.push({ kind: e.kind, at: e.at, count: 1, server: e.server, detail: e.detail });
+      rows.push({
+        kind: e.kind,
+        at: e.at,
+        count: 1,
+        server: e.server,
+        detail: e.detail,
+        ...(e.reason || e.reasonCode ? { reason: e.reason ?? null, reasonCode: e.reasonCode ?? null } : {}),
+      });
     }
   }
   return rows;

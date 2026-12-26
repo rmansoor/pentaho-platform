@@ -285,6 +285,16 @@ export const de: Catalog = {
       restingLast: 'Zuletzt: {failure}',
       clearRest: 'Pause beenden',
       clearRestHint: 'Die Pause jetzt beenden, etwa nachdem der Worker repariert wurde.',
+      restart: 'Neu starten',
+      restartHint: 'Stoppt seine Ausführungen und startet ihn an Ort und Stelle neu, ohne seinen Rechner.',
+      restartConfirm:
+        '{name} neu starten? {count, plural, =0 {Es laufen keine Ausführungen.} one {Seine # laufende Ausführung stoppt; sie geht verloren und läuft nur erneut, wenn ihr Job einen weiteren Versuch erlaubt (maxAttempts).} other {Seine # laufenden Ausführungen stoppen; sie gehen verloren und laufen nur erneut, wenn ihr Job einen weiteren Versuch erlaubt (maxAttempts).}}',
+      restartDo: 'Worker neu starten',
+      restartUnsupported: 'Aktualisieren Sie das Tray-Plugin auf diesem Worker, um ihn von hier neu zu starten.',
+      restarting: 'Wird neu gestartet, angefordert von {who} um {at}. Der Worker meldet sich gleich wieder an.',
+      anAdmin: 'einem Admin',
+      restartNoteHint: 'Ein Neustart von hier behält denselben Prozess. Starten Sie den Worker auf seinem Rechner neu, um diese Ausführungen zu beenden.',
+      offlineAnswers: 'In Tray offline, antwortet aber unter seiner Adresse: ein Neustart kann ihn zurückbringen.',
       restingBadge: 'Pausiert',
     },
     givenUp: {

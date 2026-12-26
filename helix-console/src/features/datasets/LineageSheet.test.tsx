@@ -7,7 +7,7 @@ import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
 import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { createFixtureDatasetSource, type FixtureDatasetSource } from '../../api/mock/dataset-fixture';
-import type { LineageReport } from '../../api/datasets';
+import { DatasetError, type LineageReport } from '../../api/datasets';
 
 /** Opens a dataset row's More menu and picks an action (CWBA-785 D2). */
 async function rowAction(user: ReturnType<typeof userEvent.setup>, name: string, action: string) {
@@ -93,6 +93,38 @@ describe('Dataset lineage (CWBA-80)', () => {
     expect(datasets.calls.some((c) => c.startsWith('publish'))).toBe(false);
 
     await user.click(within(dialog).getByRole('button', { name: 'Publish anyway' }));
+    await waitFor(() => expect(datasets.calls.some((c) => c.startsWith('publish orders'))).toBe(true));
+  });
+
+  it('asks before publishing when it cannot tell which reports a change breaks (CWBA-1003)', async () => {
+    // the check failing used to publish at once, as if nothing broke
+    const user = userEvent.setup();
+    const datasets = createFixtureDatasetSource();
+    datasets.impact = async (id) => {
+      datasets.calls.push(`impact ${id}`);
+      throw new DatasetError(422, 'validation-failed', 'source.file.stagedColumns are not recorded');
+    };
+    const orders = datasets.stored.get('orders')!;
+    orders.definition = { ...orders.definition, legacy: { domainId: 'orders.xmi', modelId: 'MODEL_1', catalogName: 'Orders' } };
+    await open('/datasets/orders', datasets);
+    await user.click(await screen.findByRole('button', { name: 'Preview data' }));
+    await screen.findByRole('region', { name: 'First rows' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+
+    const dialog = await screen.findByRole('dialog', { name: "Couldn't check which reports this breaks" });
+    expect(dialog).toHaveTextContent('source.file.stagedColumns are not recorded');
+    expect(datasets.calls).toContain('impact orders');
+    expect(datasets.calls.some((c) => c.startsWith('publish'))).toBe(false);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: "Couldn't check which reports this breaks" })).toBeNull());
+    expect(datasets.calls.some((c) => c.startsWith('publish'))).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    const again = await screen.findByRole('dialog', { name: "Couldn't check which reports this breaks" });
+    await user.click(within(again).getByRole('button', { name: 'Publish anyway' }));
     await waitFor(() => expect(datasets.calls.some((c) => c.startsWith('publish orders'))).toBe(true));
   });
 

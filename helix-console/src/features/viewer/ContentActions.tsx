@@ -8,7 +8,11 @@ import { repoKeys, useRepoSource } from '../../api/repo-context';
 import { useBridgeUi } from '../../compat/BridgeHost';
 import { useContentState } from '../../compat/content-state';
 import { frameWindow, possibleExtensions, printFrame, saveContent, toggleInPlaceEdit, unsavedChanges } from './content-actions';
-import { SaveAsDialog, type SaveAsTarget } from './SaveAsDialog';
+import type { SaveAsTarget } from './SaveAsDialog';
+import { lazyDialog } from '../../shell/lazy-sheet';
+
+/** Downloaded the first time it opens (CWBA-1058). */
+const SaveAsDialog = lazyDialog(() => import('./SaveAsDialog').then((m) => m.SaveAsDialog));
 import { t } from '../../i18n';
 
 export interface ContentActionsProps {

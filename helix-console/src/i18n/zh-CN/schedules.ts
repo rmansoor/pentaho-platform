@@ -4,6 +4,12 @@ import type { Catalog } from '..';
 export const schedules: Catalog['schedules'] = {
   title: '计划',
   state: { active: '活动', paused: '已暂停', complete: '已完成', error: '错误', blocked: '已阻止', unknown: '未知' },
+  /** CWBA-1032: schedules the scheduler paused because their engine plugin isn't installed. */
+  engine: {
+    paused: '已暂停：需要 {engine} 插件',
+    pausedCount: '{count} 个计划已暂停，直到安装 {engine} 插件。安装后会自动恢复。',
+    missedRuns: '暂停期间错过了 {count} 次运行',
+  },
   done: {
     pause: '已暂停“{name}”',
     resume: '已恢复“{name}”',
@@ -382,6 +388,13 @@ export const schedules: Catalog['schedules'] = {
     mark: '{count, plural, one {等待中：{owner} 已有 # 个运行正在进行} other {等待中：{owner} 已有 # 个运行正在进行}}',
     markOwn: '{count, plural, one {等待中：您已有 # 个运行正在进行} other {等待中：您已有 # 个运行正在进行}}',
     hint: '{count, plural, one {每人在一台服务器上同一时间只能在后台运行一个分析、报表或仪表板。} other {每人在一台服务器上最多可同时在后台运行 # 个分析、报表或仪表板。}}此运行将在其中一个完成后开始。',
+  },
+  // CWBA-1023: why a run failed, when the action gave no sentence
+  failureCode: {
+    NOT_FOUND: '计划的文件已不存在或已被移动。',
+    NOT_ALLOWED: '计划的所有者不再有权打开或运行其文件。管理员可以检查该文件的权限。',
+    INTERRUPTED: '运行被中断：其服务器已停止。',
+    OTHER: '运行失败，但没有易懂的原因。管理员可以查看 {when} 的服务器日志。',
   },
   lastFailure: {
     mark: '上次运行失败，{when}',

@@ -80,6 +80,9 @@ import {
   isYearMonth,
 } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
+import { useEngines } from '../../api/engines';
+import { EngineMissing } from '../files/EngineMissing';
+import { clearPendingDatasetFile, pendingDatasetFile } from './pending-file';
 
 const inputClass = 'h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-fg';
 const SOURCE_TYPES: Array<{ type: SourceType; icon: LucideIcon }> = [
@@ -104,8 +107,15 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const api = useDatasetSource();
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState<DatasetForm>(() => (initial ? formFrom(initial.definition) : emptyForm()));
-  const [file, setFile] = useState<File | null>(null);
+  // CWBA-1019: a new dataset may start from a file chosen in Files' upload dialog ("Make a dataset").
+  const [handed] = useState<File | null>(() => (initial ? null : pendingDatasetFile()));
+  const [form, setForm] = useState<DatasetForm>(() =>
+    initial ? formFrom(initial.definition) : handed ? { ...emptyForm(), name: handed.name.replace(/\.[^.]+$/, ''), format: formatOf(handed.name) } : emptyForm(),
+  );
+  const [file, setFile] = useState<File | null>(handed);
+  useEffect(() => {
+    if (handed) clearPendingDatasetFile(handed);
+  }, [handed]);
   const [stored, setStored] = useState<Stored | undefined>(initial);
   const [sample, setSample] = useState<Sample | null>(null);
   const [grids, setGrids] = useState<Array<{ table?: string; sample: Sample }>>([]);
@@ -139,7 +149,10 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     enabled: !!connectorApi,
     retry: false,
   });
-  const origins: Array<DatasetForm['origin']> = connectorApi && ((readable.data?.length ?? 0) > 0 || form.origin === 'CONNECTOR') ? [...ORIGINS, 'CONNECTOR'] : ORIGINS;
+  // CWBA-1034: without the Pipelines engine a new dataset can't come from a transformation; an existing one keeps its origin
+  const pipelines = useEngines().state('pipelines');
+  const offered = pipelines.runtime || form.origin === 'KTR' ? ORIGINS : ORIGINS.filter((o) => o !== 'KTR');
+  const origins: Array<DatasetForm['origin']> = connectorApi && ((readable.data?.length ?? 0) > 0 || form.origin === 'CONNECTOR') ? [...offered, 'CONNECTOR'] : offered;
   const [load, setLoad] = useState<LoadJob | null>(null);
   const formId = useId();
   const connections = useConnectionNames(form.sourceType !== 'FILE');
@@ -284,9 +297,10 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const checkImpact = useMutation({
     mutationFn: () => api.impact(stored!.definition.id!, toSave()),
     onSuccess: (found) => (found.affected.length > 0 || found.hidden > 0 ? setImpact(found) : save.mutate({ publish: true })),
-    // Can't tell (an incomplete change): publishing says what is wrong.
-    onError: () => save.mutate({ publish: true }),
+    // CWBA-1003: can't tell which reports break: ask, rather than publish as if none did
+    onError: (e) => setUnchecked(e instanceof Error && e.message ? e.message : t('datasets.lineage.uncheckedTitle')),
   });
+  const [unchecked, setUnchecked] = useState<string | null>(null);
 
   const startPreview = () => {
     setChecked(true);
@@ -728,6 +742,31 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
         </Card>
       )}
       <Dialog
+        open={unchecked !== null}
+        onClose={() => setUnchecked(null)}
+        title={t('datasets.lineage.uncheckedTitle')}
+        description={t('datasets.lineage.uncheckedDescription')}
+        actions={
+          <>
+            <Button size="sm" onClick={() => setUnchecked(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={() => {
+                setUnchecked(null);
+                save.mutate({ publish: true });
+              }}
+            >
+              {t('datasets.lineage.publishAnyway')}
+            </Button>
+          </>
+        }
+      >
+        {unchecked && <p className="m-0 text-[13px] text-fg-soft">{unchecked}</p>}
+      </Dialog>
+      <Dialog
         open={impact !== null}
         onClose={() => setImpact(null)}
         title={t('datasets.lineage.breaksTitle', { count: (impact?.affected.length ?? 0) + (impact?.hidden ?? 0) })}
@@ -983,10 +1022,14 @@ function ConnectorOutputFields({ value, onChange }: { value: ConnectorOutput | n
 function TransformationFields({ form, update, problems }: { form: DatasetForm; update: (patch: Partial<DatasetForm>) => void; problems: FormProblems }) {
   const api = useDatasetSource();
   const path = form.ktrPath.trim();
+  // CWBA-1034: without the Pipelines engine the transformation can't be read or run: the dataset keeps what it last
+  // loaded, and says what it needs
+  const engines = useEngines();
+  const missing = !engines.state('pipelines').runtime;
   const described = useQuery({
     queryKey: datasetKeys.transformation(path),
     queryFn: ({ signal }) => api.describeTransformation(path, signal),
-    enabled: /^\/.+\.ktr$/i.test(path),
+    enabled: !missing && /^\/.+\.ktr$/i.test(path),
     retry: false,
   });
   const params = Object.entries(described.data?.parameters ?? {});
@@ -994,6 +1037,11 @@ function TransformationFields({ form, update, problems }: { form: DatasetForm; u
   const connections = useConnectionNames(live);
   return (
     <div className="flex flex-col gap-4">
+      {missing && (
+        <EngineMissing compact engine="pipelines" isAdministrator={engines.isAdministrator}>
+          <span className="text-fg-muted">{t('datasets.editor.remote.ktrNeedsPipelines')}</span>
+        </EngineMissing>
+      )}
       <Field label={t('datasets.editor.remote.ktrPath')} hint={t('datasets.editor.remote.ktrPathHint')} problem={problems.ktrPath}>
         {(props) => <input {...props} value={form.ktrPath} placeholder="/public/etl/orders.ktr" onChange={(e) => update({ ktrPath: e.target.value })} className={cn(inputClass, 'font-mono text-[13px]')} />}
       </Field>
@@ -1210,7 +1258,13 @@ function FileFields({
       <Field
         label={t('datasets.editor.file')}
         problem={problem}
-        hint={!file && form.filePath ? `${t('datasets.editor.currentFile', { name: form.fileName || form.filePath })} ${t('datasets.editor.replaceFile')}` : undefined}
+        hint={
+          file
+            ? t('datasets.editor.chosenFile', { name: file.name })
+            : form.filePath
+              ? `${t('datasets.editor.currentFile', { name: form.fileName || form.filePath })} ${t('datasets.editor.replaceFile')}`
+              : undefined
+        }
       >
         {(props) => (
           <input

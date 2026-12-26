@@ -66,6 +66,27 @@ public class ShippedDefaultUsersTest {
     assertEquals( "no user named in the file", "", admin.getAttribute( "key" ) );
   }
 
+  /** CWBA-961: Report Author makes and saves reports in the web Report Designer, which needs Create Content. */
+  @Test
+  public void reportAuthorMayCreateContent() throws Exception {
+    List<String> perms = new ArrayList<>();
+    for ( Element v : children( byId( parse( DEFAULT_USERS ), "util:list", "reportAuthor" ), "value" ) ) {
+      perms.add( v.getTextContent().trim() );
+    }
+    assertTrue( "Report Author has Create Content (" + perms + ")", perms.contains( "org.pentaho.repository.create" ) );
+    assertTrue( "and still publishes (" + perms + ")", perms.contains( "org.pentaho.security.publish" ) );
+  }
+
+  /** CWBA-1043: Business Analyst saves analyses, reports and dashboards, which needs Create Content. */
+  @Test
+  public void businessAnalystMayCreateContent() throws Exception {
+    List<String> perms = new ArrayList<>();
+    for ( Element v : children( byId( parse( DEFAULT_USERS ), "util:list", "businessAnalyst" ), "value" ) ) {
+      perms.add( v.getTextContent().trim() );
+    }
+    assertEquals( List.of( "org.pentaho.security.publish", "org.pentaho.repository.create" ), perms );
+  }
+
   @Test
   public void theRolesTheSampleUsersNeedAreStillMadeAtStartUp() throws Exception {
     Element roles = byId( parse( DEFAULT_USERS ), "util:map", "role-mappings" );

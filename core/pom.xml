@@ -23,6 +23,13 @@
     <pdi.version>11.1.0.0-SNAPSHOT</pdi.version>
   </properties>
   <dependencies>
+    <!-- CWBA-1020: the audit trail reads the client address of the current request -->
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>${jakarta.servlet.version}</version>
+      <scope>provided</scope>
+    </dependency>
     <dependency>
       <groupId>jakarta.mail</groupId>
       <artifactId>jakarta.mail-api</artifactId>

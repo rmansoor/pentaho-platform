@@ -17,6 +17,8 @@ import {
 } from '../../api/datasources';
 import { QueryError } from '../files/QueryError';
 import { ConnectionSheet, type ConnectionTarget } from './ConnectionSheet';
+import { useEngines } from '../../api/engines';
+import { EngineMissing } from '../files/EngineMissing';
 import { ConnectorConnectionsCard } from './ConnectorConnectionsCard';
 import { t } from '../../i18n';
 import { entryState } from '../../api/plugin-extensions';
@@ -71,12 +73,18 @@ export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?
     onError: (e: Error) => toast(t('datasources.deleteFailed', { message: e.message }), { tone: 'danger' }),
   });
 
+  // CWBA-1036: without the Analysis engine its models are kept but not listed one by one: one line says how many
+  const engines = useEngines();
+  const analysis = engines.state('analysis').runtime;
+  const kept = analysis ? 0 : (sources.data ?? []).filter((s) => s.kind === 'analysis').length;
+  const kinds = analysis ? ORDER : ORDER.filter((k) => k !== 'analysis');
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (sources.data ?? [])
+      .filter((s) => analysis || s.kind !== 'analysis')
       .filter((s) => (!kind || s.kind === kind) && (!q || dataSourceName(s).toLowerCase().includes(q) || (s.detail ?? '').toLowerCase().includes(q)))
       .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || dataSourceName(a).localeCompare(dataSourceName(b)));
-  }, [sources.data, query, kind]);
+  }, [sources.data, query, kind, analysis]);
 
   const counts = useMemo(() => {
     const c: Partial<Record<DataSourceKind, number>> = {};
@@ -139,7 +147,7 @@ export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?
             />
           </label>
           <div role="group" aria-label={t('datasources.filter')} className="flex flex-wrap gap-1">
-            {(['', ...ORDER] as const).map((k) => (
+            {(['', ...kinds] as const).map((k) => (
               <button
                 key={k || 'all'}
                 type="button"
@@ -160,6 +168,11 @@ export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?
           </IconButton>
         </div>
 
+        {kept > 0 && (
+          <div className="border-b border-divider px-[18px] py-2.5">
+            <EngineMissing compact engine="analysis" isAdministrator={engines.isAdministrator} message={t('datasources.analysisKept', { count: kept })} />
+          </div>
+        )}
         {sources.isPending ? (
           <p className="m-0 px-[18px] py-10 text-fg-muted">{t('datasources.loading')}</p>
         ) : sources.isError ? (

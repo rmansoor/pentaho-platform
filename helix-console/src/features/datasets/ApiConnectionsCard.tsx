@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { Button, Card, toast } from '@helix/ui';
 import { datasetKeys, describeError, useDatasetSource, type ApiConnectionChange, type ApiConnectionView } from '../../api/datasets';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
+
+// CWBA-1055: only administrators who open it download it
+const ApiConnectionMovePanel = lazy(() => import('./ApiConnectionMovePanel'));
 
 const inputClass = 'h-9 rounded-control border border-border-strong bg-surface px-2 text-fg';
 
@@ -33,6 +36,7 @@ export function ApiConnectionsCard() {
   const queryClient = useQueryClient();
   const state = useQuery({ queryKey: datasetKeys.apiConnections, queryFn: ({ signal }) => api.apiConnections(signal) });
   const [rows, setRows] = useState<Row[]>([]);
+  const [moving, setMoving] = useState(false);
 
   useEffect(() => {
     if (state.data) setRows(rowsFrom(state.data));
@@ -143,7 +147,17 @@ export function ApiConnectionsCard() {
             <Button size="sm" variant="primary" disabled={save.isPending} onClick={() => save.mutate()}>
               {save.isPending ? t('datasets.apiConnections.saving') : t('common.save')}
             </Button>
+            {(state.data?.length ?? 0) > 0 && (
+              <Button size="sm" variant="ghost" aria-expanded={moving} onClick={() => setMoving(!moving)}>
+                {t('datasets.apiMove.open')}
+              </Button>
+            )}
           </div>
+          {moving && (
+            <Suspense fallback={<p className="m-0 text-fg-muted">{t('datasets.apiMove.loading')}</p>}>
+              <ApiConnectionMovePanel />
+            </Suspense>
+          )}
         </>
       )}
     </Card>

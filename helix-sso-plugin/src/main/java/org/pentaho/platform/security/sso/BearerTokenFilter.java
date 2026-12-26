@@ -72,6 +72,11 @@ public class BearerTokenFilter implements Filter {
       logger.warn( "Bearer token refused on " + request.getMethod() + " " + path( request ) + " from "
         + request.getRemoteAddr() + ": " + e.getMessage() );
       HttpServletResponse response = (HttpServletResponse) res;
+      // CWBA-1020: a refused access token names no one (the token is not a name)
+      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
+        .of( org.pentaho.platform.api.audit.AuditEvent.SIGN_IN ).outcome( org.pentaho.platform.api.audit.AuditEvent.Outcome.REFUSED )
+        .actor( org.pentaho.platform.api.audit.AuditEvent.UNKNOWN_USER ).clientIp( request.getRemoteAddr() )
+        .detail( "access token refused" ) );
       response.setHeader( "WWW-Authenticate", "Bearer error=\"invalid_token\"" );
       response.sendError( HttpServletResponse.SC_UNAUTHORIZED );
       return;

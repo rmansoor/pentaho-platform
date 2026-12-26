@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource, SAMPLE_JOBS, type FixtureJob } from '../../api/mock/scheduler-fixture';
-import { parseJobsResponse } from '../../api/scheduler';
+import { parseJobsResponse } from '../../api/scheduler-http';
 import { parseJobEvents } from '../../api/scheduler-cluster';
 import { applyLanguage } from '../../i18n';
 import { historyRows, lastSkipOf } from './schedule-events';
@@ -86,6 +86,31 @@ describe('skipped and missed runs (CWBA-608)', () => {
     expect(items[4]).toHaveTextContent('Ran · Put back: its owner already had their limit of runs going');
   });
 
+  it('says why each failed run failed, from the action or the server’s code (CWBA-1023)', async () => {
+    const user = userEvent.setup();
+    const events = {
+      events: [
+        { at: at('2026-11-25T09:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'FAILED', reason: 'The output folder is full.', reasonCode: 'ACTION' },
+        { at: at('2026-11-25T08:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'FAILED', reasonCode: 'NOT_ALLOWED' },
+        { at: at('2026-11-25T07:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'FAILED', reasonCode: 'OTHER' },
+        // someone else's schedule, or an older server: that it failed, never why
+        { at: at('2026-11-25T06:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'FAILED' },
+        { at: at('2026-11-25T05:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'DONE' },
+      ],
+    };
+    await open(createFixtureSchedulerSource({ jobEvents: { [INVENTORY.id]: events } }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
+    const items = within(await screen.findByRole('list', { name: 'History of Inventory daily' })).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Ran · Failed');
+    expect(items[0]).toHaveTextContent('The output folder is full.');
+    expect(items[1]).toHaveTextContent('may no longer open or run its file');
+    expect(items[2]).toHaveTextContent(/without a reason in plain words.*server log at .*2026/);
+    expect(items[3]).toHaveTextContent('Ran · Failed');
+    expect(items[3]).not.toHaveTextContent(/reason|log|file/);
+    expect(items[4]).not.toHaveTextContent(/reason|log/);
+  });
+
   it('shows runs waiting in the run queue, and why (CWBA-612)', async () => {
     const user = userEvent.setup();
     const events = {
@@ -114,6 +139,40 @@ describe('skipped and missed runs (CWBA-608)', () => {
     await screen.findByRole('table', { name: 'Schedules' });
     await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
     expect(await screen.findByText('Nothing was recorded for this schedule in the last 30 days.')).toBeInTheDocument();
+  });
+
+  it('on a single server lists the runs and says skipped runs are not recorded (CWBA-1012)', async () => {
+    const user = userEvent.setup();
+    const events = {
+      events: [{ at: at('2026-11-25T09:00:00Z'), kind: 'RAN', server: 'NON_CLUSTERED', detail: 'DONE' }],
+      skippedRecorded: false,
+    };
+    await open(createFixtureSchedulerSource({ jobEvents: { [INVENTORY.id]: events } }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
+    const items = within(await screen.findByRole('list', { name: 'History of Inventory daily' })).getAllByRole('listitem');
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent('Ran · Finished');
+    expect(screen.getByText(/This server doesn't record skipped runs/)).toBeInTheDocument();
+  });
+
+  it('on a single server with no runs yet says so, and that skipped runs are not recorded', async () => {
+    const user = userEvent.setup();
+    await open(createFixtureSchedulerSource({ jobEvents: { [INVENTORY.id]: { events: [], skippedRecorded: false } } }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
+    expect(await screen.findByText('Nothing was recorded for this schedule in the last 30 days.')).toBeInTheDocument();
+    expect(screen.getByText(/This server doesn't record skipped runs/)).toBeInTheDocument();
+  });
+
+  it('a cluster that records skipped runs shows no note', async () => {
+    const user = userEvent.setup();
+    const events = { events: [{ at: at('2026-11-25T09:00:00Z'), kind: 'RAN', server: 'a', detail: 'DONE' }], skippedRecorded: true };
+    await open(createFixtureSchedulerSource({ jobEvents: { [INVENTORY.id]: events } }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
+    await screen.findByRole('list', { name: 'History of Inventory daily' });
+    expect(screen.queryByText(/This server doesn't record skipped runs/)).toBeNull();
   });
 
   it('says the server keeps no history without the cluster API (404)', async () => {

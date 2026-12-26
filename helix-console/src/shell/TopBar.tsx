@@ -2,15 +2,15 @@ import { useEffect } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronDown, Menu as MenuIcon, Plus, Search } from 'lucide-react';
 import { Button, IconButton, Menu } from '@helix/ui';
-import { NewFolderDialog } from '../features/files/NewFolderDialog';
+import { LazyNewFolderDialog as NewFolderDialog } from '../features/files/LazyNewFolderDialog';
 import { lazyDialog } from './lazy-sheet';
 
-const UploadDialog = lazyDialog(() => import('../features/files/UploadDialog').then((m) => m.UploadDialog));
+const UploadDialog = lazyDialog(() => Promise.all([import('../features/files/UploadDialog'), loadTexts('files')]).then(([m]) => m.UploadDialog));
 import { LazyConnectionSheet as ConnectionSheet } from '../features/datasources/LazyConnectionSheet';
 import { NAV_RAIL_ID } from './NavRail';
 import { useLayoutStore } from './layout-store';
 import { useNewActions, useNewTarget } from './new-actions';
-import { t } from '../i18n';
+import { loadTexts, t } from '../i18n';
 
 export interface TopBarProps {
   onOpenDrawer: () => void;

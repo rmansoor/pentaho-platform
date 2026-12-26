@@ -1,6 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { httpDataSourceSource } from './datasources';
 import { resetCsrfCache } from './http';
+import { loadTexts } from '../i18n';
+
+// the texts load with the data source pages (CWBA-1058)
+beforeAll(() => loadTexts('datasources'));
 
 /** Answers by URL: the connection list as given, the other lists with one item each. */
 function serve(connections: Response) {

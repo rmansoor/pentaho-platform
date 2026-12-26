@@ -39,6 +39,18 @@ public class NameBaseMimeResolverTest {
     }
   }
 
+  /** CWBA-1019: what an import accepts, sorted, and not changeable from outside. */
+  @Test
+  public void testGetExtensions() {
+    assertEquals( java.util.List.of( "smt", "tmt" ), java.util.List.copyOf( resolver.getExtensions() ) );
+    try {
+      resolver.getExtensions().add( "csv" );
+      org.junit.Assert.fail( "the list can be changed" );
+    } catch ( UnsupportedOperationException expected ) {
+      // read-only
+    }
+  }
+
   @Test
   public void testResolveMimeForFileName() {
     String actualMime = resolver.resolveMimeForFileName( "testFile.tmt" );

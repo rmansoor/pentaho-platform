@@ -6,6 +6,8 @@ import type { applyChildren } from './en/apply-children';
 import type { runs } from './en/runs';
 import type { fileDialogs } from './en/file-dialogs';
 import type { schedules } from './en/schedules';
+import type { datasources } from './en/datasources';
+import type { filesMore } from './en/files-more';
 
 /*
  * Translations.
@@ -21,14 +23,14 @@ import type { schedules } from './en/schedules';
  * the language never changes while the app is running, t() can be called anywhere, including plain
  * functions that build sentences, but not at module load (before the language is known).
  *
- * Datasets and Administration have the most texts, so theirs load with those areas (AREAS, loadTexts)
+ * Datasets, Data sources and Administration have the most texts, so theirs load with those areas (AREAS, loadTexts)
  * and only those areas can use them.
  */
 
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 /** The texts in the first download. */
 export type FirstTexts = Shape<typeof en>;
-type English = Omit<typeof en, 'admin'> & { admin: (typeof en)['admin'] & typeof admin; datasets: typeof datasets; applyChildren: typeof applyChildren; runs: typeof runs; fileDialogs: typeof fileDialogs; schedules: typeof schedules };
+type English = Omit<typeof en, 'admin' | 'files'> & { admin: (typeof en)['admin'] & typeof admin; files: (typeof en)['files'] & typeof filesMore; datasets: typeof datasets; applyChildren: typeof applyChildren; runs: typeof runs; fileDialogs: typeof fileDialogs; schedules: typeof schedules; datasources: typeof datasources };
 export type Catalog = Shape<English>;
 
 type Paths<T, P extends string = ''> = {
@@ -77,6 +79,22 @@ const AREAS = {
     fr: () => import('./fr/apply-children').then((m) => m.applyChildren),
     'zh-CN': () => import('./zh-CN/apply-children').then((m) => m.applyChildren),
   } satisfies Record<Language, () => Promise<Shape<typeof applyChildren>>>,
+  /** The rest of the files texts (CWBA-1058): the report viewer, the upload dialog and Trash; they join `files`. */
+  files: {
+    en: () => import('./en/files-more').then((m) => m.filesMore),
+    de: () => import('./de/files-more').then((m) => m.filesMore),
+    es: () => import('./es/files-more').then((m) => m.filesMore),
+    fr: () => import('./fr/files-more').then((m) => m.filesMore),
+    'zh-CN': () => import('./zh-CN/files-more').then((m) => m.filesMore),
+  } satisfies Record<Language, () => Promise<Shape<typeof filesMore>>>,
+  /** Data sources' texts (CWBA-1058): the Data sources page, the connection sheet and Administration's data settings. */
+  datasources: {
+    en: () => import('./en/datasources').then((m) => m.datasources),
+    de: () => import('./de/datasources').then((m) => m.datasources),
+    es: () => import('./es/datasources').then((m) => m.datasources),
+    fr: () => import('./fr/datasources').then((m) => m.datasources),
+    'zh-CN': () => import('./zh-CN/datasources').then((m) => m.datasources),
+  } satisfies Record<Language, () => Promise<Shape<typeof datasources>>>,
   /** The run panel's texts: a transformation or job that runs on a worker. */
   runs: {
     en: () => import('./en/runs').then((m) => m.runs),

@@ -109,7 +109,11 @@ import java.security.InvalidParameterException;
 import java.text.Collator;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.ArrayDeque;
+import org.pentaho.platform.api.audit.AuditEvent;
+import org.pentaho.platform.engine.core.audit.AuditTrail;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
@@ -460,12 +464,16 @@ public class FileService {
       }
 
       String idToPath = idToPath( pathId );
+      boolean existed = existsForAudit( idToPath );
       RepositoryFileOutputStream rfos = getRepositoryFileOutputStream( idToPath );
       rfos.setCharsetName( charsetName );
       rfos.setAutoCreateDirStructure( true );
       copy( fileContents, rfos );
       rfos.close();
       fileContents.close();
+      // CWBA-1020: a file saved through the REST API
+      AuditTrail.record( AuditEvent.of( AuditEvent.PUBLISH ).target( idToPath )
+        .detail( existed ? "saved over the earlier version" : "saved (new)" ) );
     } catch ( Exception e ) {
       logger.error( Messages.getInstance().getString( "SystemResource.GENERAL_ERROR" ), e );
       throw e;
@@ -541,6 +549,47 @@ public class FileService {
    *                      will just replace existing or MODE_NO_OVERWRITE (3) will not copy if file exist.
    */
   public boolean doRestoreFilesInHomeDir( String params, int overwriteMode ) {
+    // CWBA-1020: recorded once as a restore; the copy and the deletes it is made of are not recorded on their own
+    List<String> restored = new ArrayList<String>();
+    if ( params != null && !AuditTrail.isQuiet() ) {
+      for ( String id : params.split( "," ) ) {
+        if ( !id.isBlank() ) {
+          restored.add( trashedNameForAudit( id.trim() ) );
+        }
+      }
+    }
+    final int mode = overwriteMode;
+    boolean done = AuditTrail.quietly( () -> restoreFilesInHomeDir( params, mode ) );
+    if ( done ) {
+      for ( String name : restored ) {
+        AuditTrail.record( AuditEvent.of( AuditEvent.DELETE ).target( name ).detail( "restored to the home folder" ) );
+      }
+    }
+    return done;
+  }
+
+  private boolean existsForAudit( String path ) {
+    try {
+      return getRepository().getFile( path ) != null;
+    } catch ( RuntimeException e ) {
+      return false;
+    }
+  }
+
+  private String trashedNameForAudit( String id ) {
+    try {
+      RepositoryFile file = getRepository().getFileById( id );
+      if ( file == null ) {
+        return "id " + id;
+      }
+      String parent = file.getOriginalParentFolderPath();
+      return parent != null ? parent + ( parent.endsWith( "/" ) ? "" : "/" ) + file.getName() : file.getPath();
+    } catch ( RuntimeException e ) {
+      return "id " + id;
+    }
+  }
+
+  private boolean restoreFilesInHomeDir( String params, int overwriteMode ) {
     if ( overwriteMode < 1 || overwriteMode > 3 ) {
       overwriteMode = MODE_RENAME;
     }
@@ -2483,6 +2532,140 @@ public class FileService {
       }
     }
     return true;
+  }
+
+  /** How many files a name search returns when not told, and at most (CWBA-1021). */
+  public static final int NAME_SEARCH_DEFAULT_LIMIT = 20;
+  public static final int NAME_SEARCH_MAX_LIMIT = 50;
+  /** The shortest search text, without spaces. */
+  public static final int NAME_SEARCH_MIN_LENGTH = 3;
+  /**
+   * The walk also stops after this many folders read, or this long, whichever comes first; the answer is then partial.
+   * Server settings (JVM system properties, as in java-system-properties.properties).
+   */
+  public static final String NAME_SEARCH_MAX_FOLDERS = "helix.search.max-folders";
+  public static final String NAME_SEARCH_MAX_MILLIS = "helix.search.max-millis";
+  static final int NAME_SEARCH_DEFAULT_MAX_FOLDERS = 2000;
+  static final long NAME_SEARCH_DEFAULT_MAX_MILLIS = 2000;
+
+  /** Files found by {@link #searchFileNames(String, Integer)}, and whether there are more than were returned. */
+  public static class NameSearchResult<T> {
+    private final List<T> files;
+    private final boolean more;
+    private final boolean partial;
+
+    public NameSearchResult( List<T> files, boolean more ) {
+      this( files, more, false );
+    }
+
+    /** @param partial the walk stopped at a cap before every folder was read; there may be more */
+    public NameSearchResult( List<T> files, boolean more, boolean partial ) {
+      this.files = files;
+      this.more = more || partial;
+      this.partial = partial;
+    }
+
+    public List<T> getFiles() {
+      return files;
+    }
+
+    public boolean isMore() {
+      return more;
+    }
+
+    public boolean isPartial() {
+      return partial;
+    }
+  }
+
+  /**
+   * Files anywhere in the repository whose title or file name contains every word of {@code query}, ignoring case
+   * and accents (CWBA-1021, the console's Go to). Folders are walked one level at a time with the same request the
+   * folder tree uses, so the same rules apply: only what the caller may read (including the access voters), no hidden
+   * files, no system folders. The walk stops as soon as one file more than {@code limit} is found; folders nearer the
+   * root are searched first.
+   *
+   * @param limit most files to return; null means {@link #NAME_SEARCH_DEFAULT_LIMIT}
+   * @throws IllegalArgumentException when the query has fewer than {@link #NAME_SEARCH_MIN_LENGTH} characters, or the
+   *                                  limit is not between 1 and {@link #NAME_SEARCH_MAX_LIMIT}
+   */
+  public NameSearchResult<RepositoryFileDto> searchFileNames( String query, Integer limit ) {
+    NameSearchResult<RepositoryFile> found = findFileNames( query, limit );
+    RepositoryFileAdapter adapter = new RepositoryFileAdapter( nameSearchRequest( FileUtils.PATH_SEPARATOR ) );
+    List<RepositoryFileDto> files = new ArrayList<RepositoryFileDto>();
+    for ( RepositoryFile file : found.getFiles() ) {
+      files.add( adapter.marshal( file ) );
+    }
+    return new NameSearchResult<RepositoryFileDto>( files, found.isMore(), found.isPartial() );
+  }
+
+  /** {@link #searchFileNames(String, Integer)} before the files are converted to DTOs. */
+  NameSearchResult<RepositoryFile> findFileNames( String query, Integer limit ) {
+    List<String> words = searchWords( query );
+    if ( String.join( "", words ).length() < NAME_SEARCH_MIN_LENGTH ) {
+      throw new IllegalArgumentException( "q needs at least " + NAME_SEARCH_MIN_LENGTH + " characters" );
+    }
+    int max = limit == null ? NAME_SEARCH_DEFAULT_LIMIT : limit;
+    if ( max < 1 || max > NAME_SEARCH_MAX_LIMIT ) {
+      throw new IllegalArgumentException( "limit must be between 1 and " + NAME_SEARCH_MAX_LIMIT );
+    }
+
+    int maxFolders = (int) Math.max( 1, setting( NAME_SEARCH_MAX_FOLDERS, NAME_SEARCH_DEFAULT_MAX_FOLDERS ) );
+    long deadline = nowMillis() + Math.max( 1, setting( NAME_SEARCH_MAX_MILLIS, NAME_SEARCH_DEFAULT_MAX_MILLIS ) );
+    List<RepositoryFile> files = new ArrayList<RepositoryFile>();
+    Deque<String> folders = new ArrayDeque<String>();
+    folders.add( FileUtils.PATH_SEPARATOR );
+    int read = 0;
+    while ( !folders.isEmpty() ) {
+      // A search that matches little would otherwise read every folder the caller may read
+      if ( read == maxFolders || nowMillis() >= deadline ) {
+        return new NameSearchResult<RepositoryFile>( files, true, true );
+      }
+      read++;
+      RepositoryFileTree level;
+      try {
+        level = getRepository().getTree( nameSearchRequest( folders.poll() ) );
+      } catch ( UnifiedRepositoryException e ) {
+        continue; // removed, or no longer readable, since its parent was listed
+      }
+      if ( level == null || level.getChildren() == null ) {
+        continue;
+      }
+      for ( RepositoryFileTree child : level.getChildren() ) {
+        RepositoryFile file = child.getFile();
+        if ( file.isFolder() ) {
+          folders.add( file.getPath() );
+        } else if ( matchesAllWords( file, words ) ) {
+          if ( files.size() == max ) {
+            return new NameSearchResult<RepositoryFile>( files, true );
+          }
+          files.add( file );
+        }
+      }
+    }
+    return new NameSearchResult<RepositoryFile>( files, false );
+  }
+
+  /** A whole-number server setting, or the default when it is missing or not a positive number. */
+  static long setting( String name, long fallback ) {
+    try {
+      long value = Long.parseLong( System.getProperty( name, "" ).trim() );
+      return value > 0 ? value : fallback;
+    } catch ( NumberFormatException e ) {
+      return fallback;
+    }
+  }
+
+  /** The clock of the search's time cap; tests replace it. */
+  long nowMillis() {
+    return System.currentTimeMillis();
+  }
+
+  /** One level of a folder, as the folder tree reads it by default: no hidden files, no system folders. */
+  RepositoryRequest nameSearchRequest( String path ) {
+    RepositoryRequest request = getRepositoryRequest( path, false, 1, "*" );
+    request.setIncludeSystemFolders( false );
+    return request;
   }
 
   private static int compareTitles( Collator collator, String title1, String title2 ) {

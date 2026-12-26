@@ -23,12 +23,14 @@ import java.util.zip.ZipInputStream;
  * CWBA-554: writes {@code pentaho-solutions/system/.plugin-manager/provides.json}, the server's statement of what it
  * provides: its Helix and platform versions, the Kettle version it embeds, every copy of the libraries we patch,
  * with version and SHA-256, and the plugins that come with it (each {@code pentaho-solutions/system/<id>/plugin.xml}
- * in the solutions zip; the Plugins page lists them as coming with Helix). The Plugin Manager checks a package's requirements against it, with the server stopped or
+ * in the solutions zip; the Plugins page lists them as coming with Helix), and the JDBC drivers in {@code tomcat/lib}
+ * that the platform needs for its own databases (CWBA-631, decision D7: {@code platformDrivers}, with their driver classes;
+ * drivers for customer data come with connector plugins). The Plugin Manager checks a package's requirements against it, with the server stopped or
  * running. Run by the pentaho-server-ce build (pom.xml, exec-maven-plugin) as a single-file Java program:
  *
  * <pre>
  *   java ServerProvides.java --out FILE --helix VERSION --platform VERSION --libraries a,b,c
- *        [--commit SHA] WAR SOLUTIONS_ZIP
+ *        [--commit SHA] [--platform-driver JAR]... WAR SOLUTIONS_ZIP
  * </pre>
  *
  * Fails (exit code 1) when a named library has no copy in the WAR or the solutions zip, so a renamed or dropped jar
@@ -45,16 +47,23 @@ public class ServerProvides {
 
   record Library( String name, String version, String path, String sha256 ) { }
 
+  /** A JDBC driver in {@code tomcat/lib} for the platform's own databases. */
+  record PlatformDriver( String name, String version, String path, String sha256, List<String> classes ) { }
+
+  static final String TOMCAT_LIB = "tomcat/lib/";
+
   public static void main( String[] args ) throws IOException {
     String out = null, helix = null, platform = null, commit = null;
     Set<String> names = new LinkedHashSet<>();
     List<Path> archives = new ArrayList<>();
+    List<Path> driverJars = new ArrayList<>();
     for ( int i = 0; i < args.length; i++ ) {
       switch ( args[ i ] ) {
         case "--out" -> out = args[ ++i ];
         case "--helix" -> helix = args[ ++i ];
         case "--platform" -> platform = args[ ++i ];
         case "--commit" -> commit = args[ ++i ];
+        case "--platform-driver" -> driverJars.add( Path.of( args[ ++i ] ) );
         case "--libraries" -> {
           for ( String n : args[ ++i ].split( "," ) ) {
             if ( !n.isBlank() ) {
@@ -67,7 +76,7 @@ public class ServerProvides {
     }
     if ( out == null || helix == null || platform == null || names.isEmpty() || archives.size() != 2 ) {
       System.err.println( "usage: ServerProvides --out FILE --helix V --platform V --libraries a,b [--commit SHA] "
-        + "WAR SOLUTIONS_ZIP" );
+        + "[--platform-driver JAR]... WAR SOLUTIONS_ZIP" );
       System.exit( 2 );
     }
 
@@ -101,10 +110,22 @@ public class ServerProvides {
       System.exit( 1 );
     }
 
+    List<PlatformDriver> drivers = new ArrayList<>();
+    for ( Path jar : driverJars ) {
+      PlatformDriver d = platformDriver( jar );
+      if ( d == null ) {
+        System.err.println( "ServerProvides: " + jar + " is not a JDBC driver (no META-INF/services/java.sql.Driver)" );
+        System.exit( 1 );
+      }
+      drivers.add( d );
+    }
+    drivers.sort( Comparator.comparing( PlatformDriver::name ) );
+
     Path file = Path.of( out );
     Files.createDirectories( file.toAbsolutePath().getParent() );
-    Files.writeString( file, json( helix, platform, kettle[ 0 ], commit, plugins, libraries ), StandardCharsets.UTF_8 );
-    System.out.println( "ServerProvides: wrote " + file + " (" + libraries.size() + " library copies, " + plugins.size() + " plugins)" );
+    Files.writeString( file, json( helix, platform, kettle[ 0 ], commit, plugins, libraries, drivers ), StandardCharsets.UTF_8 );
+    System.out.println( "ServerProvides: wrote " + file + " (" + libraries.size() + " library copies, " + plugins.size() + " plugins, "
+      + drivers.size() + " platform drivers)" );
   }
 
   /** The plugin folders in the solutions zip, sorted. */
@@ -119,6 +140,31 @@ public class ServerProvides {
       }
     }
     return List.copyOf( out );
+  }
+
+  /** A driver jar as it lands in {@code tomcat/lib}: its name, version, checksum and driver classes; null if it has none. */
+  static PlatformDriver platformDriver( Path jar ) throws IOException {
+    String base = jar.getFileName().toString();
+    Matcher m = JAR.matcher( base );
+    if ( !m.matches() ) {
+      throw new IOException( "not a <name>-<version>.jar: " + jar );
+    }
+    List<String> classes = new ArrayList<>();
+    try ( java.util.jar.JarFile j = new java.util.jar.JarFile( jar.toFile() ) ) {
+      ZipEntry e = j.getEntry( "META-INF/services/java.sql.Driver" );
+      if ( e == null ) {
+        return null;
+      }
+      for ( String line : new String( j.getInputStream( e ).readAllBytes(), StandardCharsets.UTF_8 ).split( "\\R" ) ) {
+        String c = line.replaceAll( "#.*", "" ).trim();
+        if ( !c.isEmpty() ) {
+          classes.add( c );
+        }
+      }
+    }
+    try ( InputStream in = Files.newInputStream( jar ) ) {
+      return new PlatformDriver( m.group( 1 ), m.group( 2 ), TOMCAT_LIB + base, sha256( in ), List.copyOf( classes ) );
+    }
   }
 
   interface Seen {
@@ -162,7 +208,7 @@ public class ServerProvides {
   }
 
   static String json( String helix, String platform, String kettle, String commit, List<String> plugins,
-                      List<Library> libraries ) {
+                      List<Library> libraries, List<PlatformDriver> drivers ) {
     StringBuilder b = new StringBuilder( "{\n" );
     b.append( "  \"schema\": " ).append( SCHEMA ).append( ",\n" );
     b.append( "  \"product\": \"helix-server\",\n" );
@@ -178,6 +224,21 @@ public class ServerProvides {
       b.append( i == 0 ? "" : ", " ).append( str( plugins.get( i ) ) );
     }
     b.append( "],\n" );
+    b.append( "  \"platformDrivers\": [" );
+    for ( int i = 0; i < drivers.size(); i++ ) {
+      PlatformDriver d = drivers.get( i );
+      b.append( i == 0 ? "\n" : ",\n" )
+        .append( "    {\"name\": " ).append( str( d.name() ) )
+        .append( ", \"version\": " ).append( str( d.version() ) )
+        .append( ", \"path\": " ).append( str( d.path() ) )
+        .append( ", \"sha256\": " ).append( str( d.sha256() ) )
+        .append( ", \"classes\": [" );
+      for ( int k = 0; k < d.classes().size(); k++ ) {
+        b.append( k == 0 ? "" : ", " ).append( str( d.classes().get( k ) ) );
+      }
+      b.append( "]}" );
+    }
+    b.append( drivers.isEmpty() ? "],\n" : "\n  ],\n" );
     b.append( "  \"libraries\": [" );
     for ( int i = 0; i < libraries.size(); i++ ) {
       Library l = libraries.get( i );

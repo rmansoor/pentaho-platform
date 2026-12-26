@@ -3,6 +3,7 @@
 package org.pentaho.platform.web.http.security;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -108,6 +109,15 @@ public class AccessDecisionRecordTest {
     { "/content/data-access/resources/gwt/a.css", null, null }, { "/webcontext.js", null, "context=x" },
     { "/content/common-ui/resources/web/cache/cache-service.js", null, null }, { "/cacheexpirationservice", null, null },
     { "/js/theme.js", null, null }, { "/content/common-ui/resources/themes/crystal/a.css", null, null },
+    // CWBA-1062: the console's built files open without a session; its pages and anything near them don't
+    { "/console", "/assets/index-BLodA58S.js", null }, { "/console", "/assets/index-CmT6m-Mg.css", null },
+    { "/console", "/assets/inter-latin-400-normal-Dx4kXJAl.woff2", null },
+    { "/console", "/assets/index-BLodA58S.js", "v=1" }, { "/console", "/assets/index-BLodA58S.js.map", null },
+    { "/console", "/assets/a/b.js", null }, { "/console", "/assets/../index.html", null }, { "/console", "/assets/.js", null },
+    { "/console", "/assets/index.JS", null }, { "/console", "/assets/x.jsx", null }, { "/console", "/assets/x.js;a=b", null },
+    { "/console", "/assets/x%2Fy.js", null }, { "/console", "/assets/", null }, { "/console", "/index.html", null },
+    { "/console", "/", null }, { "/console", "/files", null }, { "/console", "/favicon.svg", null },
+    { "/consolex", "/assets/a.js", null }, { "/x/console", "/assets/a.js", null },
     { "/content/common-ui/resources/web/dojo/djconfig.js", null, null }, { "/content/pentaho-mobile/resources/a", null, null },
     { "/docs/a.html", null, null }, { "/docs/a.html\n", null, null }, { "/mantlelogin/a", null, null },
     { "/mantle/mantleloginservice/", null, null }, { "/mantle/a", null, null }, { "/welcome/index.html", null, null },
@@ -285,6 +295,44 @@ public class AccessDecisionRecordTest {
       SecurityContextHolder.clearContext();
     }
     return asked.isEmpty() ? outcome : outcome + asked.toString().replace( " ", "" ).replace( "org.pentaho.", "" );
+  }
+
+  /**
+   * CWBA-1062: anyone may GET the console's built files (one level under /console/assets/, a plain name ending .js, .css
+   * or .woff2, no query); everything else under /console, and every other method, still needs a sign-in.
+   */
+  @Test
+  public void theConsolesBuiltFilesAndNothingElseOpenWithoutASession() throws Exception {
+    GenericApplicationContext context = context( new File( SYSTEM, "applicationContext-spring-security.xml" ),
+      new File( SYSTEM, "applicationContext-common-authorization.xml" ), new File( SYSTEM, "repository.spring.xml" ) );
+    Filter filter = (Filter) context.getBeanFactory().getBean( "filterInvocationInterceptor" );
+    Authentication anon = PEOPLE.get( "anon" );
+    java.util.function.BiFunction<String, String[], String> asAnon = ( method, address ) -> decide( anon, () -> {
+      MockFilterChain chain = new MockFilterChain();
+      filter.doFilter( request( method, address, "-" ), new MockHttpServletResponse(), chain );
+      return chain.getRequest() != null;
+    } );
+    try {
+      for ( String file : List.of( "index-BLodA58S.js", "index-CmT6m-Mg.css", "inter-latin-400-normal-Dx4kXJAl.woff2",
+        "SessionExpiredDialog-a1_b2.js" ) ) {
+        assertEquals( file, "A", asAnon.apply( "GET", new String[] { "/console", "/assets/" + file, null } ) );
+        for ( String method : List.of( "POST", "PUT", "DELETE", "PATCH" ) ) {
+          assertNotEquals( method + " " + file, "A", asAnon.apply( method, new String[] { "/console", "/assets/" + file, null } ) );
+        }
+      }
+      for ( String[] near : List.of( new String[] { "/console", "/assets/index-BLodA58S.js", "v=1" },
+        new String[] { "/console", "/assets/index-BLodA58S.js.map", null }, new String[] { "/console", "/assets/a/b.js", null },
+        new String[] { "/console", "/assets/../index.html", null }, new String[] { "/console", "/assets/.js", null },
+        new String[] { "/console", "/assets/index.JS", null }, new String[] { "/console", "/assets/x.jsx", null },
+        new String[] { "/console", "/assets/x.js;a=b", null }, new String[] { "/console", "/assets/x%2Fy.js", null },
+        new String[] { "/console", "/assets/", null }, new String[] { "/console", "/index.html", null },
+        new String[] { "/console", "/", null }, new String[] { "/console", "/files", null },
+        new String[] { "/consolex", "/assets/a.js", null }, new String[] { "/x/console", "/assets/a.js", null } ) ) {
+        assertNotEquals( String.join( " ", near[ 0 ], near[ 1 ], String.valueOf( near[ 2 ] ) ), "A", asAnon.apply( "GET", near ) );
+      }
+    } finally {
+      context.close();
+    }
   }
 
   private GenericApplicationContext context( File... files ) {

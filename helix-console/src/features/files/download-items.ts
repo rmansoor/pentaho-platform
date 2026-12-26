@@ -19,7 +19,9 @@ export async function downloadItems(source: RepoSource, folder: string, names: s
       ? t('files.downloadTooLarge', { size: formatSize(check.size), limit: formatSize(check.limit) })
       : check.status === 403
         ? t('files.reasons.download')
-        : t('files.downloadItemsFailed', { status: check.status }),
+        : check.status === 404
+          ? t('files.downloadItemsGone')
+          : t('files.downloadItemsFailed', { status: check.status }),
     { tone: 'danger' },
   );
 }

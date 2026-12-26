@@ -38,6 +38,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileTree;
 import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
+import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryCreateFileException;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryException;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryUpdateFileException;
@@ -633,8 +634,10 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
   private <T> T callLogThrow( final Callable<T> callable, final String message, Constructor<UnifiedRepositoryException> exceptionConstructor ) {
     try {
       return callable.call();
-    } catch ( EtcWriteRefusedException | DataSourceFileRefusedException | SystemFolderRefusedException e ) {
-      throw e; // its message is for the user
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      // already a refusal (the repository's own checks, CWBA-1067, and the refusals whose message is for the user):
+      // wrapped as a general error it answered 500 instead of 403
+      throw e;
     } catch ( Exception e ) {
       // generate reference #
       String refNum = UUID.randomUUID().toString();
@@ -649,11 +652,10 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
       Collections.reverse( throwablesInStack );
 
       for ( Throwable t : throwablesInStack ) {
-        String className = t.getClass().getName();
-        if ( exceptionConverterMap.containsKey( className ) ) {
-          throw exceptionConverterMap.get( className ).convertException( (Exception) t, message, refNum );
+        ExceptionConverter converter = converterFor( t );
+        if ( converter != null && t instanceof Exception ) {
+          throw converter.convertException( (Exception) t, message, refNum );
         }
-
       }
 
       if ( exceptionConstructor != null ) {
@@ -669,6 +671,24 @@ public class ExceptionLoggingDecorator implements IUnifiedRepository {
           "ExceptionLoggingDecorator.generalException", message, refNum ), e ); //$NON-NLS-1$
 
     }
+  }
+
+  /**
+   * The converter registered for the exception's class or the nearest of its superclasses (CWBA-989). Spring
+   * Security 6 throws AuthorizationDeniedException, a subclass of the AccessDeniedException the access-denied converter
+   * is registered for; matched by exact name it was missed, and a refused write answered 500 instead of 403.
+   */
+  private ExceptionConverter converterFor( final Throwable t ) {
+    if ( exceptionConverterMap == null ) {
+      return null;
+    }
+    for ( Class<?> c = t.getClass(); c != null && c != Object.class; c = c.getSuperclass() ) {
+      ExceptionConverter converter = exceptionConverterMap.get( c.getName() );
+      if ( converter != null ) {
+        return converter;
+      }
+    }
+    return null;
   }
 
   public List<RepositoryFile> getReferrers( final Serializable fileId ) {

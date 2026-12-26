@@ -200,6 +200,43 @@ const stagingMoveSchema = z.object({
   datasets: z.array(stagingMoveItemSchema).default([]),
   wizardModels: z.array(z.string()).default([]),
 });
+const apiConnectionMoveSchema = z.object({
+  state: z.enum(['PLAN', 'CHECKING', 'MOVING', 'DONE']),
+  by: optionalString,
+  started: optionalString,
+  finished: optionalString,
+  restInstalled: z.boolean().default(false),
+  calls: z.number().default(0),
+  stoppedEarly: z.boolean().default(false),
+  pending: z.number().default(0),
+  finishRemoves: z.array(z.string()).default([]),
+  moved: z.number().default(0),
+  connections: z.array(z.object({
+    name: z.string(),
+    moveTo: optionalString,
+    signIn: z.enum(['NONE', 'TOKEN', 'PASSWORD', 'API_KEY']).nullish().transform((v) => v ?? undefined),
+    headers: z.array(z.string()).default([]),
+    canMove: z.boolean().default(false),
+    reason: optionalString,
+    readersBefore: optionalString,
+    readersAfter: z.array(z.string()).default([]),
+    datasets: z.number().default(0),
+    created: z.boolean().default(false),
+  })).default([]),
+  datasets: z.array(z.object({
+    id: z.string(),
+    name: optionalString,
+    owner: optionalString,
+    connection: optionalString,
+    path: optionalString,
+    query: z.array(z.string()).default([]),
+    resource: optionalString,
+    result: z.enum(['NOT_CHECKED', 'SAME', 'DIFFERS', 'CANT_MAP', 'FAILS']),
+    detail: optionalString,
+    moved: z.enum(['NO', 'MOVED', 'SKIPPED', 'FAILED']).default('NO'),
+  })).default([]),
+});
+const countSchema = z.object({ datasets: z.number() });
 const stagingMoveOutcomesSchema = z.array(z.object({
   id: z.string(),
   name: optionalString,
@@ -717,7 +754,9 @@ export const httpDatasetSource: DatasetSource = {
     return read(response, vfsConnectionSchema);
   },
   async deleteVfsConnection(id, confirm) {
-    await send('DELETE', `${VFS}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json' });
+    // CWBA-1004: send() hands back 4xx answers; a refusal (a dataset uses it: 409 in-use) must reach the caller
+    const response = await send('DELETE', `${VFS}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json' });
+    if (!response.ok) await read(response, z.unknown());
   },
   async vfsPrincipals(kind, q, signal) {
     return read(await getResponse(`${VFS}/principals?kind=${kind}&q=${enc(q)}&limit=50`, signal), principalsSchema);
@@ -846,6 +885,29 @@ export const httpDatasetSource: DatasetSource = {
   },
   async finishStagingMove() {
     return read(await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/staging/move/finish`, { accept: 'application/json' }), stagingMoveOutcomesSchema);
+  },
+  async planApiConnectionMove(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections/move/plan`, signal), apiConnectionMoveSchema);
+  },
+  async startApiConnectionMove(dryRun) {
+    return read(
+      await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections/move?dryRun=${String(dryRun)}`, { accept: 'application/json' }),
+      apiConnectionMoveSchema,
+    );
+  },
+  async apiConnectionMove(signal) {
+    try {
+      return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections/move`, signal), apiConnectionMoveSchema);
+    } catch (e) {
+      if ((e instanceof DatasetError || e instanceof ApiError) && e.status === 404) return undefined;
+      throw e;
+    }
+  },
+  async undoApiConnectionMove() {
+    return (await read(await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections/move/undo`, { accept: 'application/json' }), countSchema)).datasets;
+  },
+  async finishApiConnectionMove() {
+    return (await read(await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections/move/finish`, { accept: 'application/json' }), countSchema)).datasets;
   },
   async tables(connection, signal) {
     return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/${enc(connection)}/tables`, signal), tableListSchema);

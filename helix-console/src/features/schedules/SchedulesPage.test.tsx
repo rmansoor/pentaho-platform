@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
-import { describeRecurrence, parseJobsResponse } from '../../api/scheduler';
+import { describeRecurrence, parseJobsResponse } from '../../api/scheduler-http';
 import { applyLanguage } from '../../i18n';
 import { NOTES_SETTING, parseNotes } from './schedule-notes';
 
@@ -151,6 +151,39 @@ describe('a note from the last run (CWBA-446)', () => {
     await screen.findByRole('table', { name: 'Schedules' });
     expect(await within(rowFor('Noted')).findByText(/may not match the screen/)).toBeInTheDocument();
     expect(screen.getAllByText(/may not match the screen/)).toHaveLength(1);
+  });
+
+  it('shows the last scheduled summary as plain text, next to a rows warning too (CWBA-1028)', async () => {
+    const repo = createFixtureRepoSource();
+    const me = (await repo.getSession()).userName;
+    await repo.setUserSetting(
+      NOTES_SETTING,
+      JSON.stringify({
+        L1: { kind: 'summary', label: 'Summary written by the AI assistant (Dec 25, 2026)', text: 'Sales <b>rose</b> by $5.', at: '2026-12-25T12:00:00Z' },
+        L2: { kind: 'rows-may-differ', summary: { text: 'Summary skipped: the report shows no totals' } },
+        L3: { kind: 'summary', label: 'Summary written by the AI assistant', text: 'Not mine.' },
+      }),
+    );
+    const scheduler = createFixtureSchedulerSource({ jobs: [job('Weekly', me, 'L1'), job('Daily', me, 'L2'), job('Theirs', `${me}-2`, 'L3')] });
+    await renderApp('/schedules', repo, scheduler);
+    await screen.findByRole('table', { name: 'Schedules' });
+    const weekly = rowFor('Weekly');
+    expect(await within(weekly).findByText('Sales <b>rose</b> by $5.')).toBeInTheDocument();
+    expect(within(weekly).getByText(/Summary written by the AI assistant \(Dec 25, 2026\)/)).toBeInTheDocument();
+    expect(within(weekly).queryByText(/may not match the screen/)).toBeNull();
+    expect(weekly.querySelector('b')).toBeNull();
+    const daily = rowFor('Daily');
+    expect(within(daily).getByText(/may not match the screen/)).toBeInTheDocument();
+    expect(within(daily).getByText('Summary skipped: the report shows no totals')).toBeInTheDocument();
+    expect(screen.queryByText('Not mine.')).toBeNull();
+  });
+
+  it('reads a summary note and drops an empty one', () => {
+    expect(parseNotes('{"a":{"kind":"summary","label":"L","text":"T","at":"2026-12-25T12:00:00Z"},"b":{"kind":"summary"},"c":{"kind":"rows-may-differ","summary":{"text":" "}}}')).toEqual({
+      a: { kind: 'summary', summary: { label: 'L', text: 'T' } },
+      c: { kind: 'rows-may-differ' },
+    });
+    expect(parseNotes(JSON.stringify({ a: { kind: 'summary', text: 'x'.repeat(5000) } })).a?.summary?.text).toHaveLength(2000);
   });
 
   it('leaves out what it can’t read', () => {

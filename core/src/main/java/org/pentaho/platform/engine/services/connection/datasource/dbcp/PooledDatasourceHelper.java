@@ -81,6 +81,9 @@ public class PooledDatasourceHelper {
     } catch ( DialectNotAvailableException e ) {
       // CWBA-869: kept as it is, so start-up can tell a missing dialect from other failures
       throw e;
+    } catch ( DriverNotInitializedException e ) {
+      // its message says what to do; no class name in front of it (CWBA-631)
+      throw new DBDatasourceServiceException( e.getMessage(), e );
     } catch ( Exception e ) {
       throw new DBDatasourceServiceException( e );
     }
@@ -89,12 +92,41 @@ public class PooledDatasourceHelper {
   private static void loadDriverClass( IDatabaseConnection databaseConnection, IDatabaseDialect dialect, String driverClass ) throws ClassNotFoundException {
     if ( dialect instanceof IDriverLocator ) {
       if ( !( (IDriverLocator) dialect ).initialize( driverClass ) ) {
-        throw new DriverNotInitializedException( Messages.getInstance()
-          .getErrorString( "PooledDatasourceHelper.ERROR_0009_UNABLE_TO_POOL_DATASOURCE_CANT_INITIALIZE",
-            databaseConnection.getName(), driverClass ) );
+        throw cantInitialize( databaseConnection.getName(), driverClass );
       }
     } else {
-      Class.forName( driverClass );
+      try {
+        Class.forName( driverClass );
+      } catch ( ClassNotFoundException | LinkageError e ) {
+        throw notInstalled( databaseConnection.getName(), driverClass );
+      }
+    }
+  }
+
+  /**
+   * CWBA-631: a database whose driver left the server (MonetDB, Firebird, IBM i) says the driver isn't installed, not
+   * "cannot initialize" or a stack trace.
+   */
+  private static DriverNotInitializedException cantInitialize( String connectionName, String driverClass ) {
+    if ( !isLoadable( driverClass ) ) {
+      return notInstalled( connectionName, driverClass );
+    }
+    return new DriverNotInitializedException( Messages.getInstance()
+      .getErrorString( "PooledDatasourceHelper.ERROR_0009_UNABLE_TO_POOL_DATASOURCE_CANT_INITIALIZE",
+        connectionName, driverClass ) );
+  }
+
+  private static DriverNotInitializedException notInstalled( String connectionName, String driverClass ) {
+    return new DriverNotInitializedException( Messages.getInstance().getErrorString(
+      "PooledDatasourceHelper.ERROR_0013_DRIVER_NOT_INSTALLED", connectionName, driverClass ) );
+  }
+
+  private static boolean isLoadable( String driverClass ) {
+    try {
+      Class.forName( driverClass, false, PooledDatasourceHelper.class.getClassLoader() );
+      return true;
+    } catch ( ClassNotFoundException | LinkageError e ) {
+      return false;
     }
   }
 
@@ -393,15 +425,16 @@ public class PooledDatasourceHelper {
                                        String databaseConnectionName ) throws DBDatasourceServiceException {
     if ( dialect instanceof IDriverLocator ) {
       if ( !( (IDriverLocator) dialect ).initialize( driverClassName ) ) {
-        throw new DriverNotInitializedException( Messages.getInstance()
-          .getErrorString( "PooledDatasourceHelper.ERROR_0009_UNABLE_TO_POOL_DATASOURCE_CANT_INITIALIZE",
-            databaseConnectionName, driverClassName ) );
+        throw cantInitialize( databaseConnectionName, driverClassName );
       }
       return;
     }
     try {
       driverManagerDataSource.setDriverClassName( driverClassName );
     } catch ( Throwable th ) {
+      if ( !isLoadable( driverClassName ) ) {
+        throw new DBDatasourceServiceException( notInstalled( databaseConnectionName, driverClassName ).getMessage(), th );
+      }
       throw new DBDatasourceServiceException( Messages.getInstance().getErrorString(
         "PooledDatasourceHelper.ERROR_0002_DATASOURCE_CREATE_ERROR_NO_CLASSNAME", databaseConnectionName ), th );
     }

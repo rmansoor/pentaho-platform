@@ -1,9 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Palette, Rows3, Clock, FilePlus2, PanelLeft, Puzzle, RefreshCw, Search, Star, Trash2 } from 'lucide-react';
+import { Palette, Rows3, Clock, FilePlus2, FileText, PanelLeft, Puzzle, RefreshCw, Search, Star, Table2, Trash2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { cn } from '@helix/ui';
 import { usePickList } from '../api/pick-lists';
-import { useSession } from '../api/repo-context';
+import { useRepoSource, useSession } from '../api/repo-context';
+import { datasetKeys, useDatasetSource } from '../api/datasets';
+import { rootLabel } from '../features/files/paths';
 import { useLayoutStore } from './layout-store';
 import { visibleNavItems } from './nav-items';
 import { useCacheRefresh } from '../features/admin/cache-refresh';
@@ -17,13 +20,26 @@ import { t } from '../i18n';
 interface Command {
   id: string;
   label: string;
+  /** Shown after the label, muted: where a found file is. */
+  detail?: string;
   group: string;
   icon: ReactNode;
   keywords?: string;
   run: () => void;
 }
 
-/** Ctrl/Cmd+K: jump to an area, a favorite, or run a shell command, by typing. */
+/** Where a found file is, as the Files columns show it: the first part by its display name ("Public", "Home"). */
+function folderOf(path: string): string {
+  const parts = path.split('/').filter(Boolean).slice(0, -1);
+  return parts.map((p, i) => (i === 0 ? (rootLabel(`/${p}`) ?? p) : p)).join(' / ') || '/';
+}
+
+/** How long typing pauses before names are searched, and how many files and datasets are shown (CWBA-1021). */
+const SEARCH_DELAY_MS = 300;
+const FILE_LIMIT = 20;
+const DATASET_LIMIT = 10;
+
+/** Ctrl/Cmd+K: jump to an area, a favorite, a file or dataset, or run a shell command, by typing. */
 export function CommandPalette() {
   const open = useLayoutStore((s) => s.paletteOpen);
   const setOpen = useLayoutStore((s) => s.setPaletteOpen);
@@ -174,10 +190,57 @@ export function CommandPalette() {
     ];
   }, [favorites.data, recents.data, viewRegistry, helpRegistry, session.data, navigate, toggleRail, setAppearance, cacheRefresh, pluginAreas, pluginCommands, newItems]);
 
+  // CWBA-1021: from 3 letters, file and dataset names across folders, once typing pauses
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(query.trim()), SEARCH_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [query]);
+  const searching = open && term.length >= 3;
+  const repo = useRepoSource();
+  const files = useQuery({
+    queryKey: ['name-search', term],
+    queryFn: ({ signal }) => repo.searchNames(term, FILE_LIMIT, signal),
+    enabled: searching,
+    staleTime: 30_000,
+  });
+  const datasetSource = useDatasetSource();
+  const mayUseData = session.data?.permissions?.hasDataAccess === true;
+  const datasets = useQuery({ queryKey: datasetKeys.all, queryFn: ({ signal }) => datasetSource.list(signal), enabled: searching && mayUseData, staleTime: 30_000 });
+
   const results = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    return commands.filter((c) => words.every((w) => `${c.label} ${c.keywords ?? ''} ${c.group}`.toLowerCase().includes(w)));
-  }, [commands, query]);
+    const listed = commands.filter((c) => words.every((w) => `${c.label} ${c.keywords ?? ''} ${c.group}`.toLowerCase().includes(w)));
+    if (!searching || query.trim() !== term) return listed;
+    const go = (to: string, search?: Record<string, string>, params?: Record<string, string>) => () => void navigate({ to, search, params } as never);
+    const shown = new Set(listed.map((c) => c.keywords));
+    const found: Command[] = (files.data?.items ?? [])
+      .filter((f) => !shown.has(f.path))
+      .map((f) => ({
+        id: `found:${f.path}`,
+        label: f.name.replace(/\.[^.]+$/, ''),
+        detail: folderOf(f.path),
+        group: t('shell.palette.files'),
+        keywords: f.path,
+        icon: <FileText size={16} aria-hidden="true" />,
+        run: go('/view', { path: f.path, title: f.name.replace(/\.[^.]+$/, '') }),
+      }));
+    const want = term.toLowerCase();
+    const data: Command[] = mayUseData
+      ? (datasets.data?.datasets ?? [])
+          .filter((d) => d.name.toLowerCase().includes(want))
+          .slice(0, DATASET_LIMIT)
+          .map((d) => ({
+            id: `dataset:${d.id}`,
+            label: d.name,
+            group: t('shell.palette.datasets'),
+            icon: <Table2 size={16} aria-hidden="true" />,
+            run: go('/datasets/$id', undefined, { id: d.id }),
+          }))
+      : [];
+    return [...listed, ...found, ...data];
+  }, [commands, query, term, searching, files.data, datasets.data, mayUseData, navigate]);
+  const stillSearching = searching && (query.trim() !== term || files.isFetching);
 
   const choose = (command: Command | undefined) => {
     if (!command) return;
@@ -228,7 +291,7 @@ export function CommandPalette() {
             <kbd className="font-mono text-[12px] text-fg-muted">Esc</kbd>
           </div>
           <ul id={listId} role="listbox" aria-label={t('shell.palette.commands')} className="m-0 max-h-[50vh] list-none overflow-y-auto p-1.5">
-            {results.length === 0 && <li className="px-3 py-6 text-center text-fg-muted">{t('shell.palette.empty')}</li>}
+            {results.length === 0 && !stillSearching && <li className="px-3 py-6 text-center text-fg-muted">{t('shell.palette.empty')}</li>}
             {results.map((command, index) => {
               const header = command.group !== lastGroup ? command.group : null;
               lastGroup = command.group;
@@ -248,10 +311,31 @@ export function CommandPalette() {
                   >
                     <span className="text-fg-muted">{command.icon}</span>
                     <span className="truncate">{command.label}</span>
+                    {command.detail && <span className="ml-auto shrink-0 truncate text-[12.5px] text-fg-muted">{command.detail}</span>}
                   </div>
                 </li>
               );
             })}
+            {stillSearching && (
+              <li role="presentation" aria-live="polite" className="px-3 py-2 text-[13px] text-fg-muted">
+                {t('shell.palette.searching')}
+              </li>
+            )}
+            {searching && !stillSearching && files.data?.partial && (
+              <li role="presentation" className="px-3 py-2 text-[13px] text-fg-muted">
+                {t('shell.palette.stoppedEarly')}
+              </li>
+            )}
+            {searching && !stillSearching && files.data?.more && !files.data.partial && (
+              <li role="presentation" className="px-3 py-2 text-[13px] text-fg-muted">
+                {t('shell.palette.more', { count: FILE_LIMIT })}
+              </li>
+            )}
+            {searching && !stillSearching && files.isError && (
+              <li role="presentation" className="px-3 py-2 text-[13px] text-danger-fg">
+                {t('shell.palette.searchFailed')}
+              </li>
+            )}
           </ul>
         </div>
       )}
