@@ -21,7 +21,7 @@ export interface FixtureJob {
   /** CWBA-608, as the cluster's getJobs sends it: {kind, at (epoch ms)}. */
   lastSkipped?: { kind: string; at: number } | null;
   /** CWBA-504, as getJobs sends it: {at (epoch ms), reason}. */
-  lastFailure?: { at: number; reason?: string | null } | null;
+  lastFailure?: { at: number; reason?: string | null; reasonCode?: string | null } | null;
 }
 
 export const SAMPLE_JOBS: FixtureJob[] = [

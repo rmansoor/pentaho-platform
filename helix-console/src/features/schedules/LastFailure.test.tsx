@@ -50,6 +50,27 @@ describe('failed last runs (CWBA-504)', () => {
     expect(within(orders).getByText(/No reason was given in plain words\. An administrator can look in the server log at /)).toBeVisible();
   });
 
+  it('puts the server’s code in words when the action gave no sentence (CWBA-1023)', async () => {
+    const user = userEvent.setup();
+    const jobs: FixtureJob[] = SAMPLE_JOBS.map((j) =>
+      j.name === 'Orders refresh'
+        ? { ...j, lastFailure: { at: at('2026-11-25T18:00:00.000-05:00'), reason: null, reasonCode: 'NOT_FOUND' } }
+        : j.name === 'Inventory daily'
+          ? { ...j, lastFailure: { at: at('2026-11-25T06:00:00.000-05:00'), reason: null, reasonCode: 'SOMETHING_NEWER' } }
+          : j,
+    );
+    await open('admin', true, createFixtureSchedulerSource({ jobs }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    const orders = rowFor('Orders refresh');
+    await user.click(within(orders).getByText(/^Last run failed, /));
+    expect(within(orders).getByText('The schedule’s file isn’t there any more, or has moved.')).toBeVisible();
+    const inventory = rowFor('Inventory daily');
+    await user.click(within(inventory).getByText(/^Last run failed, /));
+    expect(within(inventory).getByText(/The run failed without a reason in plain words\. An administrator can look in the server log at /)).toBeVisible();
+    const parsed = parseFailedOnce({ failures: [{ jobId: 'bob\tB\t1', at: 5, reasonCode: 'NOT_ALLOWED' }] });
+    expect(parsed[0]!.reasonCode).toBe('NOT_ALLOWED');
+  });
+
   it("tells someone who isn't the owner or an administrator that only they see why", async () => {
     const user = userEvent.setup();
     await open('suzy', false);
@@ -91,10 +112,10 @@ describe('failed last runs (CWBA-504)', () => {
     });
     expect(plain!.lastFailure).toBeNull();
     expect(broken!.lastFailure).toBeNull();
-    expect(failed!.lastFailure).toEqual({ at: new Date(2000), reason: null });
+    expect(failed!.lastFailure).toEqual({ at: new Date(2000), reason: null, reasonCode: null });
     expect(parseFailedOnce({})).toEqual([]);
     expect(parseFailedOnce({ failures: [{ jobId: 'bob\tB\t1', at: 5 }] })).toEqual([
-      { jobId: 'bob\tB\t1', name: 'B', owner: '', at: new Date(5), reason: null },
+      { jobId: 'bob\tB\t1', name: 'B', owner: '', at: new Date(5), reason: null, reasonCode: null },
     ]);
   });
 

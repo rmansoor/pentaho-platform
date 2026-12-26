@@ -382,6 +382,13 @@ export const schedules: Catalog['schedules'] = {
     markOwn: '{count, plural, one {Wartet: Sie haben bereits # laufende Ausführung} other {Wartet: Sie haben bereits # laufende Ausführungen}}',
     hint: '{count, plural, one {Jede Person kann auf einem Server eine Analyse, einen Bericht oder ein Dashboard gleichzeitig im Hintergrund ausführen.} other {Jede Person kann auf einem Server # Analysen, Berichte oder Dashboards gleichzeitig im Hintergrund ausführen.}} Diese Ausführung startet, sobald eine davon fertig ist.',
   },
+  // CWBA-1023: why a run failed, when the action gave no sentence
+  failureCode: {
+    NOT_FOUND: 'Die Datei des Zeitplans ist nicht mehr vorhanden oder wurde verschoben.',
+    NOT_ALLOWED: 'Der Besitzer des Zeitplans darf seine Datei nicht mehr öffnen oder ausführen. Ein Administrator kann die Berechtigungen der Datei prüfen.',
+    INTERRUPTED: 'Der Lauf wurde abgebrochen: sein Server wurde beendet.',
+    OTHER: 'Der Lauf ist ohne verständliche Begründung fehlgeschlagen. Ein Administrator kann im Serverprotokoll unter {when} nachsehen.',
+  },
   lastFailure: {
     mark: 'Letzter Lauf fehlgeschlagen, {when}',
     noReason: 'Es wurde kein verständlicher Grund angegeben. Ein Administrator kann im Serverprotokoll bei {when} nachsehen.',

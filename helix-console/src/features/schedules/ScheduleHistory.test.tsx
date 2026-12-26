@@ -86,6 +86,31 @@ describe('skipped and missed runs (CWBA-608)', () => {
     expect(items[4]).toHaveTextContent('Ran · Put back: its owner already had their limit of runs going');
   });
 
+  it('says why each failed run failed, from the action or the server’s code (CWBA-1023)', async () => {
+    const user = userEvent.setup();
+    const events = {
+      events: [
+        { at: at('2026-11-25T09:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'FAILED', reason: 'The output folder is full.', reasonCode: 'ACTION' },
+        { at: at('2026-11-25T08:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'FAILED', reasonCode: 'NOT_ALLOWED' },
+        { at: at('2026-11-25T07:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'FAILED', reasonCode: 'OTHER' },
+        // someone else's schedule, or an older server: that it failed, never why
+        { at: at('2026-11-25T06:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'FAILED' },
+        { at: at('2026-11-25T05:00:00Z'), kind: 'RAN', server: 'node-a', detail: 'DONE' },
+      ],
+    };
+    await open(createFixtureSchedulerSource({ jobEvents: { [INVENTORY.id]: events } }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    await user.click(screen.getByRole('button', { name: 'History of Inventory daily' }));
+    const items = within(await screen.findByRole('list', { name: 'History of Inventory daily' })).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Ran · Failed');
+    expect(items[0]).toHaveTextContent('The output folder is full.');
+    expect(items[1]).toHaveTextContent('may no longer open or run its file');
+    expect(items[2]).toHaveTextContent(/without a reason in plain words.*server log at .*2026/);
+    expect(items[3]).toHaveTextContent('Ran · Failed');
+    expect(items[3]).not.toHaveTextContent(/reason|log|file/);
+    expect(items[4]).not.toHaveTextContent(/reason|log/);
+  });
+
   it('shows runs waiting in the run queue, and why (CWBA-612)', async () => {
     const user = userEvent.setup();
     const events = {

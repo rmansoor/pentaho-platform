@@ -7,16 +7,18 @@ import { useSession } from '../../api/repo-context';
 import { formatDateTime } from '../files/format';
 import { displayFolder } from '../files/columns';
 import { t } from '../../i18n';
+import { failureText } from './schedule-events';
 
 /*
  * CWBA-504: a schedule whose last run failed, and why. The server sends the reason only to the schedule's owner and
  * administrators, and only as the action's own sentence for people; never a stack trace or SQL.
  */
 
-/** Why, or what to do when there is no reason to show. */
-function reasonText(reason: string | null, at: Date, mayRead: boolean): string {
-  if (reason) return reason;
-  return mayRead ? t('schedules.lastFailure.noReason', { when: formatDateTime(at) ?? '' }) : t('schedules.lastFailure.notYours');
+/** Why (CWBA-1023: the action's sentence, else the server's code), or what to do when there is no reason to show. */
+function reasonText(failure: { reason: string | null; reasonCode?: FailedOnce['reasonCode']; at: Date }, mayRead: boolean): string {
+  const text = failureText(failure.reason, failure.reasonCode, failure.at);
+  if (text) return text;
+  return mayRead ? t('schedules.lastFailure.noReason', { when: formatDateTime(failure.at) ?? '' }) : t('schedules.lastFailure.notYours');
 }
 
 /** Under "Last run": that it failed, when, and (opened) why. */
@@ -31,7 +33,7 @@ export function LastFailureMark({ job }: { job: ScheduledJob }) {
         <CircleAlert size={13} aria-hidden="true" className="shrink-0" />
         {t('schedules.lastFailure.mark', { when: formatDateTime(failure.at) ?? '' })}
       </summary>
-      <p className="m-0 mt-1 rounded-control bg-danger-bg px-2 py-1 text-danger-fg">{reasonText(failure.reason, failure.at, mayRead)}</p>
+      <p className="m-0 mt-1 rounded-control bg-danger-bg px-2 py-1 text-danger-fg">{reasonText(failure, mayRead)}</p>
     </details>
   );
 }
@@ -70,7 +72,7 @@ export function FailedOnceCard() {
                   {t('schedules.failedOnce.when', { when: formatDateTime(f.at) ?? '', owner: f.owner })}
                   {f.inputFile ? ` · ${displayFolder(f.inputFile.slice(0, f.inputFile.lastIndexOf('/')))}` : ''}
                 </span>
-                <span className="text-[13px] text-danger-fg">{reasonText(f.reason, f.at, true)}</span>
+                <span className="text-[13px] text-danger-fg">{reasonText(f, true)}</span>
               </span>
               <IconButton
                 size="sm"
