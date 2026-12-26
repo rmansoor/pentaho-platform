@@ -74,6 +74,11 @@ export const filesMore: Pick<Catalog['files'], 'report' | 'upload' | 'trashPage'
     failed: '无法加载报表：{message}',
   },
   upload: {
+    cantStore: '无法存储在“文件”中：Helix 不在此处保存此类型。',
+    makeDataset: '创建数据集',
+    removeRefused: '请移除“文件”无法存储的文件',
+    typesSummary: '可以上传哪些文件？',
+    typesHint: '数据文件（如 .csv、.xlsx 或 .parquet）可成为数据集：请使用“创建数据集”。',
     more: '更多导入选项',
     charset: '字符编码',
     logLevel: '导入日志',

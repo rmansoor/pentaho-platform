@@ -388,6 +388,8 @@ export interface RepoSource {
   getSchedulableExtensions(signal?: AbortSignal): Promise<string[]>;
   /** Files (not folders) whose name holds `text`, across folders, that the user may read (CWBA-1021): the first `limit`. */
   searchNames(text: string, limit: number, signal?: AbortSignal): Promise<{ items: RepoItem[]; more: boolean; partial?: boolean }>;
+  /** Extensions an upload can store (GET /repo/files/import/extensions, CWBA-1019), as matched; null where the server can't say. */
+  getImportExtensions(signal?: AbortSignal): Promise<string[] | null>;
   /** Creates a folder; ApiError 409 when the name is taken. */
   createFolder(path: string): Promise<void>;
   /** What the signed-in user may do with this file or folder. */
@@ -679,6 +681,15 @@ export const httpRepoSource: RepoSource = {
     // One capped search on the server (CWBA-1021): it walks only what the user may read and stops at the limit
     const query = `q=${encodeURIComponent(text)}&limit=${limit}`;
     return parseNameSearch(await getJson(`/repo/files/search?${query}`, z.unknown(), signal));
+  },
+  async getImportExtensions(signal) {
+    try {
+      return (await getJson('/repo/files/import/extensions', z.object({ extensions: z.array(z.string()) }), signal)).extensions;
+    } catch (e) {
+      // A server from before CWBA-1019 hasn't this: the dialog then lists nothing and the server still decides.
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
   },
   async upload(folder, files, options) {
     const form = new FormData();

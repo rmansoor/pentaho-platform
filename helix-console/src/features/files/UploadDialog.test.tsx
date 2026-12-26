@@ -34,7 +34,8 @@ describe('Upload', () => {
 
   it('explains when the server refuses the file type and keeps the dialog open', async () => {
     const user = userEvent.setup();
-    await renderApp('/files?path=/public/Steel Wheels/Reports');
+    // a server from before CWBA-1019 can't list its types, so the dialog sends the file and the server refuses it
+    await renderApp('/files?path=/public/Steel Wheels/Reports', createFixtureRepoSource({ importExtensions: null }));
     await screen.findByRole('grid', { name: 'Files in Reports' });
     const dialog = await openUpload(user);
 

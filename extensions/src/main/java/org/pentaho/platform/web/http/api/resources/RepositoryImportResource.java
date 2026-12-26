@@ -14,11 +14,14 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
 
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -59,6 +62,31 @@ public class RepositoryImportResource {
   private static final Logger LOGGER = LogManager.getLogger( RepositoryImportResource.class );
 
   private static final String DEFAULT_CHAR_SET = "UTF-8";
+
+  private static final ObjectMapper JSON = new ObjectMapper();
+
+  /**
+   * The file extensions an import accepts (CWBA-1019), sorted, so an upload dialog can say which files it can store
+   * before sending them. A file whose extension isn't listed comes back as INVALID_MIME_TYPE. Matched as written:
+   * "a.PRPT" isn't "prpt".
+   *
+   * <p><b>Example Request:</b><br />
+   * GET pentaho/api/repo/files/import/extensions
+   *
+   * <p><b>Example Response:</b></p>
+   * <pre function="syntax.json">
+   *   {"extensions":["kjb","ktr","prpt","zip"]}
+   * </pre>
+   */
+  @GET
+  @Path( "/extensions" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response getExtensions() throws JsonProcessingException {
+    IPlatformMimeResolver mimeResolver = PentahoSystem.get( IPlatformMimeResolver.class );
+    List<String> extensions = mimeResolver == null ? List.of() : List.copyOf( mimeResolver.getExtensions() );
+    return Response.ok( JSON.writeValueAsString( java.util.Map.of( "extensions", extensions ) ), MediaType.APPLICATION_JSON ).build();
+  }
 
   /**
    * Attempts to import all files from the zip archive or single file. A log file is produced at the end of import.

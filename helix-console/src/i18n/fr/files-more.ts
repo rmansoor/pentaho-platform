@@ -74,6 +74,11 @@ export const filesMore: Pick<Catalog['files'], 'report' | 'upload' | 'trashPage'
     failed: 'Impossible de charger le rapport : {message}',
   },
   upload: {
+    cantStore: 'Ne peut pas être stocké dans Fichiers : Helix ne conserve pas ce type ici.',
+    makeDataset: 'Créer un jeu de données',
+    removeRefused: 'Retirez les fichiers que Fichiers ne peut pas stocker',
+    typesSummary: 'Quels fichiers peut-on téléverser ?',
+    typesHint: 'Les fichiers de données comme .csv, .xlsx ou .parquet deviennent des jeux de données : utilisez Créer un jeu de données.',
     more: 'Plus d’options d’importation',
     charset: 'Encodage des caractères',
     logLevel: 'Journal d’importation',

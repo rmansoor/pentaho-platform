@@ -97,6 +97,9 @@ const TREE: Node = {
 // lastModifiedDate, dates as epoch-millisecond strings, and no owner in tree responses.
 /** One collator for the server's title order: `localeCompare` with options builds a new one per call, which made a
  * 10,000-item folder take seconds a page. */
+/** The extensions a stock server's import accepts (ImportHandlerMimeTypeDefinitions.xml), as its resolver lists them. */
+const IMPORT_EXTENSIONS = ['cda', 'cfg.xml', 'css', 'gif', 'html', 'jpg', 'js', 'kjb', 'ktr', 'locale', 'mondrian.xml', 'pdf', 'png', 'properties', 'prpt', 'prpti', 'svg', 'url', 'wcdf', 'xaction', 'xanalyzer', 'xdash', 'xls', 'xmi', 'xml', 'zip'];
+
 const serverOrder = new Intl.Collator(undefined, { sensitivity: 'base' });
 
 function dto(node: Node, path: string, extra: Record<string, unknown> = {}) {
@@ -143,6 +146,8 @@ export interface FixtureOptions {
   about?: Partial<Pick<Session, 'productVersion' | 'documentationUrl' | 'perspectives'>>;
   /** Paths (and everything under them) the signed-in user may not download. */
   noDownload?: string[];
+  /** CWBA-1019: what uploads may store; null is a server that can't say. Defaults to the shipped list. */
+  importExtensions?: string[] | null;
   /** CWBA-480: the most bytes a download of several items may hold, with the size the fixture says they hold. */
   downloadLimit?: { size: number; limit: number };
   /** Behave like a server without paging: /children ignores offset and limit. */
@@ -427,6 +432,10 @@ export function createFixtureRepoSource(
     },
     async getSchedulableExtensions() {
       return ['kjb', 'ktr', 'prpt', 'xaction'];
+    },
+    async getImportExtensions() {
+      await wait();
+      return options.importExtensions === undefined ? IMPORT_EXTENSIONS : options.importExtensions;
     },
     async canDownload(path) {
       await wait();

@@ -71,6 +71,11 @@ export const filesMore = {
     failed: "Couldn't load the report: {message}",
   },
   upload: {
+    cantStore: 'Can\'t be stored in Files: its type isn\'t one Helix keeps here.',
+    makeDataset: 'Make a dataset',
+    removeRefused: 'Remove the files Files can\'t store',
+    typesSummary: 'Which files can be uploaded?',
+    typesHint: 'Data files such as .csv, .xlsx or .parquet become datasets: use Make a dataset.',
     more: 'More import options',
     charset: 'Character encoding',
     logLevel: 'Import log',

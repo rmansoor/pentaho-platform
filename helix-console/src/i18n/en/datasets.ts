@@ -304,6 +304,7 @@ export const datasets = {
     startRowHint: 'Skip titles or notes above the table.',
     previewAgain: 'Preview again',
     chooseFile: 'Choose a CSV file',
+    chosenFile: 'Chosen file: {name}',
     currentFile: 'Current file: {name}',
     replaceFile: 'Choose another file to replace it.',
     headerRow: 'The first row holds the column names',
