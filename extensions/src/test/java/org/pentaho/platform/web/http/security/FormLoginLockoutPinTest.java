@@ -124,7 +124,7 @@ public class FormLoginLockoutPinTest {
     original.setContextPath( "/pentaho" );
     original.setQueryString( "x=1" );
     original.setSession( new MockHttpSession() );
-    new HttpSessionRequestCache().saveRequest( original, new MockHttpServletResponse() );
+    ctx.getBean( "requestCache", HttpSessionRequestCache.class ).saveRequest( original, new MockHttpServletResponse() );
 
     MockHttpServletRequest request = login( "joe", "secret", "10.0.0.1" );
     request.setSession( original.getSession() );

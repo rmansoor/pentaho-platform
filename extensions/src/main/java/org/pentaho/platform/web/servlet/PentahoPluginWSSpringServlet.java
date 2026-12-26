@@ -19,7 +19,6 @@
 package org.pentaho.platform.web.servlet;
 
 import com.sun.xml.ws.transport.http.servlet.ServletAdapterList;
-import com.sun.xml.ws.transport.http.servlet.SpringBinding;
 import com.sun.xml.ws.transport.http.servlet.WSServletDelegate;
 import org.pentaho.platform.api.engine.IPlatformPlugin;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
@@ -31,17 +30,15 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.web.context.support.XmlWebApplicationContext;
 
-import javax.servlet.ServletConfig;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletConfig;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.File;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,7 +51,6 @@ public class PentahoPluginWSSpringServlet extends HttpServlet {
     super.init( servletConfig );
   }
 
-  @SuppressWarnings( "unchecked" )
   protected WSServletDelegate createPluginWSDelegate( String pluginPath, ClassLoader pluginClassLoader ) {
     ClassLoader origClassLoader = Thread.currentThread().getContextClassLoader();
     try {
@@ -63,16 +59,8 @@ public class PentahoPluginWSSpringServlet extends HttpServlet {
       Thread.currentThread().setContextClassLoader( pluginClassLoader );
       ApplicationContext appContext = getAppContext( pluginPath, pluginClassLoader );
 
-      Set<SpringBinding> bindings = new LinkedHashSet<>();
-
-      bindings.addAll( appContext.getBeansOfType( SpringBinding.class ).values() );
-
-      adapters = new ServletAdapterList();
-      for ( SpringBinding binding : bindings ) {
-        binding.create( adapters );
-      }
-
-      return new WSServletDelegate( adapters, getServletContext() );
+      adapters = new ServletAdapterList( getServletContext() );
+      return PentahoWebServiceSupport.createDelegate( appContext, getServletContext(), adapters );
     } finally {
       Thread.currentThread().setContextClassLoader( origClassLoader );
     }

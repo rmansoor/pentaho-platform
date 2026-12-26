@@ -109,7 +109,7 @@ public class GrantedAuthorityToString implements Transformer {
   }
 
   public void setRolePrefix( final String rolePrefix ) {
-    Assert.hasLength( rolePrefix );
+    Assert.hasLength( rolePrefix, "[Assertion failed] - this String argument must have length; it must not be null or empty" );
     this.rolePrefix = rolePrefix;
   }
 

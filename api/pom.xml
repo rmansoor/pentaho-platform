@@ -10,6 +10,8 @@
   <artifactId>pentaho-platform-api</artifactId>
   <version>10.1.0.0-SNAPSHOT</version>
   <properties>
+    <!-- a module with tests that runs none fails the build (guards against a test engine that finds nothing) -->
+    <failIfNoTests>true</failIfNoTests>
     <maven-surefire-plugin.reuseForks>false</maven-surefire-plugin.reuseForks>
     <mockito-all.version>1.8.5</mockito-all.version>
     <license.header.definition.file>${basedir}/../license/styles/javadoc_style_license_header.xml</license.header.definition.file>

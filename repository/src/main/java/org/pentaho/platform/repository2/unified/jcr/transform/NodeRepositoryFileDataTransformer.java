@@ -156,7 +156,7 @@ public class NodeRepositoryFileDataTransformer implements ITransformer<NodeRepos
     // counted, not getSize(): Oak may report an iterator's size as unknown (-1), Jackrabbit 2 always knew it
     NodeIterator matches = unstructuredNode.getNodes( pattern );
     Node jcrNode = matches.hasNext() ? matches.nextNode() : null;
-    Assert.isTrue( jcrNode != null && !matches.hasNext() );
+    Assert.isTrue( jcrNode != null && !matches.hasNext(), "[Assertion failed] - this expression must be true" );
     return new NodeRepositoryFileData( internalRead( session, pentahoJcrConstants, jcrNode, null ) );
   }
 

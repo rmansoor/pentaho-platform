@@ -194,7 +194,7 @@ public class DefaultLdapUserRoleListService implements IUserRoleListService, Ini
   }
 
   public void setUsernameComparator( final Comparator<String> usernameComparator ) {
-    Assert.notNull( usernameComparator );
+    Assert.notNull( usernameComparator, "[Assertion failed] - this argument is required; it must not be null" );
     this.usernameComparator = usernameComparator;
   }
 

@@ -21,18 +21,17 @@
 package org.pentaho.platform.plugin.services.importexport;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.hitachivantara.security.web.impl.client.csrf.jaxrsv1.CsrfTokenFilter;
-import com.hitachivantara.security.web.impl.client.csrf.jaxrsv1.util.SessionCookiesFilter;
-import com.sun.jersey.api.client.Client;
-import com.sun.jersey.api.client.ClientResponse;
-import com.sun.jersey.api.client.WebResource;
-import com.sun.jersey.api.client.WebResource.Builder;
-import com.sun.jersey.api.client.config.ClientConfig;
-import com.sun.jersey.api.client.config.DefaultClientConfig;
-import com.sun.jersey.api.client.filter.HTTPBasicAuthFilter;
-import com.sun.jersey.api.json.JSONConfiguration;
-import com.sun.jersey.core.header.FormDataContentDisposition;
-import com.sun.jersey.multipart.FormDataMultiPart;
+import jakarta.ws.rs.client.Client;
+import jakarta.ws.rs.client.ClientBuilder;
+import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.client.Invocation;
+import jakarta.ws.rs.client.WebTarget;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.Response;
+import org.glassfish.jersey.client.authentication.HttpAuthenticationFeature;
+import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
+import org.glassfish.jersey.media.multipart.FormDataMultiPart;
+import org.glassfish.jersey.media.multipart.MultiPartFeature;
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.HelpFormatter;
 import org.apache.commons.cli.Options;
@@ -48,15 +47,15 @@ import org.pentaho.platform.plugin.services.messages.Messages;
 import org.pentaho.platform.repository.RepositoryFilenameUtils;
 import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
 import org.pentaho.platform.util.RepositoryPathEncoder;
+import org.pentaho.platform.web.http.security.csrf.client.CsrfTokenClientFilter;
+import org.pentaho.platform.web.http.security.csrf.client.SessionCookieClientFilter;
 
-import javax.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MediaType;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.CookieManager;
-import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -71,7 +70,6 @@ import java.util.zip.ZipInputStream;
  */
 public class CommandLineProcessor {
 
-  private static final String API_CSRF_TOKEN = "/api/csrf/token";
   private static final String API_REPO_FILES_IMPORT = "/api/repo/files/import";
   private static final String API_MONDRIAN_POST_ANALYSIS = "/plugin/data-access/api/mondrian/postAnalysis";
   private static final String API_METADATA_POST_IMPORT = "/plugin/data-access/api/metadata/postimport";
@@ -183,14 +181,11 @@ public class CommandLineProcessor {
   }
 
   private static Client client = null;
-  private static final ClientConfig clientConfig;
 
+  /** The server URL given to the REST client, or {@code null} when the client was not started from the command line. */
+  private String serverUrl;
 
   static {
-    // For REST Jersey calls
-    clientConfig = new DefaultClientConfig();
-    clientConfig.getFeatures().put( JSONConfiguration.FEATURE_POJO_MAPPING, Boolean.TRUE );
-
     // create the Options
     options.addOption( INFO_OPTION_HELP_KEY, INFO_OPTION_HELP_NAME, false, Messages.getInstance()
       .getString( "CommandLineProcessor.INFO_OPTION_HELP_DESCRIPTION" ) );
@@ -350,11 +345,9 @@ public class CommandLineProcessor {
     }
 
     initRestService( contextURL );
-    WebResource resource = client.resource( exportURL );
-
-    // Response response
-    Builder builder = resource.type( MediaType.APPLICATION_JSON ).type( MediaType.TEXT_XML_TYPE );
-    ClientResponse response = builder.put( ClientResponse.class );
+    // The last type() call wins: the request goes out as text/xml with an empty body
+    Invocation.Builder builder = client.target( exportURL ).request();
+    Response response = builder.put( Entity.entity( "", MediaType.TEXT_XML_TYPE ) );
     if ( response != null && response.getStatus() == 200 ) {
 
       String message = Messages.getInstance().getString( "CommandLineProcessor.INFO_REST_COMPLETED" ).concat( "\n" );
@@ -392,11 +385,27 @@ public class CommandLineProcessor {
    * @param contextURL The Pentaho server web application base URL.
    */
   private void initRestService( String contextURL ) throws ParseException, KettleException, URISyntaxException {
+    ClientBuilder builder = ClientBuilder.newBuilder();
+    serverUrl = contextURL;
+    configureClient( builder );
+    client = builder.build();
+  }
 
-    client = Client.create( clientConfig );
-    client.addFilter( new HTTPBasicAuthFilter( getUsername(), getPassword() ) );
-    client.addFilter( new SessionCookiesFilter( new CookieManager() ) );
-    client.addFilter( new CsrfTokenFilter( new URI( contextURL + API_CSRF_TOKEN ) ) );
+  /**
+   * Configures the REST client: HTTP Basic authentication (preemptive, sent on every request) with the user and
+   * password from the command line, and the multipart support used by the import requests.
+   *
+   * @param builder the client builder to configure
+   */
+  protected void configureClient( ClientBuilder builder ) throws ParseException, KettleException {
+    builder.register( HttpAuthenticationFeature.basic( getUsername(), getPassword() ) );
+    builder.register( MultiPartFeature.class );
+    // CSRF layer: cookie and token filters are registered here (EXT-09)
+    SessionCookieClientFilter cookieFilter = new SessionCookieClientFilter();
+    builder.register( cookieFilter );
+    if ( serverUrl != null ) {
+      builder.register( new CsrfTokenClientFilter( serverUrl, cookieFilter ) );
+    }
   }
 
   /**
@@ -470,7 +479,7 @@ public class CommandLineProcessor {
 
     String domainId = getOptionValue( INFO_OPTION_METADATA_DOMAIN_ID_NAME, true, false );
 
-    WebResource resource = client.resource( metadataImportURL );
+    WebTarget resource = client.target( metadataImportURL );
 
     FormDataMultiPart part = new FormDataMultiPart();
 
@@ -517,7 +526,7 @@ public class CommandLineProcessor {
             .fileName( metadataFileInZip.getName() ).build() );
 
         // Response response
-        ClientResponse response = resource.type( MediaType.MULTIPART_FORM_DATA ).post( ClientResponse.class, part );
+        Response response = resource.request().post( Entity.entity( part, MediaType.MULTIPART_FORM_DATA_TYPE ) );
         if ( response != null ) {
           logResponseMessage( logFile, path, response, RequestType.IMPORT );
           response.close();
@@ -536,7 +545,7 @@ public class CommandLineProcessor {
           .fileName( metadataDatasourceFile.getName() ).build() );
 
         // Response response
-        ClientResponse response = resource.type( MediaType.MULTIPART_FORM_DATA ).post( ClientResponse.class, part );
+        Response response = resource.request().post( Entity.entity( part, MediaType.MULTIPART_FORM_DATA_TYPE ) );
         if ( response != null ) {
           logResponseMessage( logFile, path, response, RequestType.IMPORT );
           response.close();
@@ -570,7 +579,7 @@ public class CommandLineProcessor {
     String datasourceName = getOptionValue( INFO_OPTION_ANALYSIS_DATASOURCE_NAME, false, true );
     String xmlaEnabledFlag = getOptionValue( INFO_OPTION_ANALYSIS_XMLA_ENABLED_NAME, false, true );
 
-    WebResource resource = client.resource( analysisImportURL );
+    WebTarget resource = client.target( analysisImportURL );
     FileInputStream inputStream = new FileInputStream( analysisDatasourceFile );
     String parms = "Datasource=" + datasourceName + ";overwrite=" + overwrite;
 
@@ -594,8 +603,7 @@ public class CommandLineProcessor {
       .setContentDisposition( FormDataContentDisposition.name( MULTIPART_FIELD_UPLOAD_ANALYSIS )
         .fileName( analysisDatasourceFile.getName() ).build() );
 
-    WebResource.Builder resourceBuilder = resource.type( MediaType.MULTIPART_FORM_DATA );
-    ClientResponse response = resourceBuilder.post( ClientResponse.class, part );
+    Response response = resource.request().post( Entity.entity( part, MediaType.MULTIPART_FORM_DATA_TYPE ) );
 
     if ( response != null ) {
       logResponseMessage( logFile, path, response, RequestType.IMPORT );
@@ -665,7 +673,7 @@ public class CommandLineProcessor {
       try {
         initRestService( contextURL );
 
-        WebResource resource = client.resource( importURL );
+        WebTarget resource = client.target( importURL );
 
         String overwrite = getOptionValue( INFO_OPTION_OVERWRITE_NAME, false, true );
         String retainOwnership = getOptionValue( INFO_OPTION_RETAIN_OWNERSHIP_NAME, false, true );
@@ -687,8 +695,7 @@ public class CommandLineProcessor {
           .setContentDisposition( FormDataContentDisposition.name( MULTIPART_FIELD_FILE_UPLOAD ).fileName(
             fileIS.getName() ).build() );
 
-        WebResource.Builder resourceBuilder = resource.type( MediaType.MULTIPART_FORM_DATA );
-        ClientResponse response = resourceBuilder.post( ClientResponse.class, part );
+        Response response = resource.request().post( Entity.entity( part, MediaType.MULTIPART_FORM_DATA_TYPE ) );
         if ( response != null ) {
           logResponseMessage( logFile, path, response, RequestType.IMPORT );
           response.close();
@@ -699,19 +706,19 @@ public class CommandLineProcessor {
         writeToFile( e.getMessage(), logFile );
       } finally {
         // close input stream and cleanup the jersey resources
-        client.destroy();
+        client.close();
         part.cleanup();
         in.close();
       }
     }
   }
 
-  private void logResponseMessage( String logFile, String path, ClientResponse response, RequestType requestType ) {
-    if ( response.getStatus() == ClientResponse.Status.OK.getStatusCode() ) {
+  private void logResponseMessage( String logFile, String path, Response response, RequestType requestType ) {
+    if ( response.getStatus() == Response.Status.OK.getStatusCode() ) {
       errorMessage = Messages.getInstance().getString( "CommandLineProcessor.INFO_" + requestType.toString() + "_SUCCESSFUL" );
-    } else if ( response.getStatus() == ClientResponse.Status.FORBIDDEN.getStatusCode() ) {
+    } else if ( response.getStatus() == Response.Status.FORBIDDEN.getStatusCode() ) {
       errorMessage = Messages.getInstance().getErrorString( "CommandLineProcessor.ERROR_0007_FORBIDDEN", path );
-    } else if ( response.getStatus() == ClientResponse.Status.NOT_FOUND.getStatusCode() ) {
+    } else if ( response.getStatus() == Response.Status.NOT_FOUND.getStatusCode() ) {
       errorMessage =
         Messages.getInstance().getErrorString( "CommandLineProcessor.ERROR_0004_UNKNOWN_SOURCE", path );
     }
@@ -719,7 +726,7 @@ public class CommandLineProcessor {
     message.append( System.getProperty( "line.separator" ) );
     if ( response.hasEntity() ) {
       message.append( Messages.getInstance().getString( "CommandLineProcessor.INFO_REST_RESPONSE_RECEIVED",
-        response.getEntity( String.class ) ) );
+        response.readEntity( String.class ) ) );
     }
     System.out.println( message );
     if ( StringUtils.isNotBlank( logFile ) ) {
@@ -756,11 +763,10 @@ public class CommandLineProcessor {
     // Build the complete URL to use
     String backupURL = buildURL( contextURL, API_REPO_FILES_BACKUP );
 
-    WebResource resource = client.resource( backupURL );
-
-    // Response response
-    Builder builder = resource.type( MediaType.APPLICATION_FORM_URLENCODED ).accept( MediaType.TEXT_HTML_TYPE );
-    ClientResponse response = builder.get( ClientResponse.class );
+    // Content-Type is sent on this bodyless GET, as the previous client did
+    Invocation.Builder builder = client.target( backupURL ).request( MediaType.TEXT_HTML_TYPE )
+      .header( HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_FORM_URLENCODED );
+    Response response = builder.get();
     if ( response != null && response.getStatus() == 200 ) {
       writeEntityToFile( response, outputFile );
 
@@ -816,7 +822,7 @@ public class CommandLineProcessor {
       if ( !checkUserAuthorization( contextURL, AdministerSecurityAction.NAME ) ) {
         return;
       }
-      WebResource resource = client.resource( importURL );
+      WebTarget resource = client.target( importURL );
 
       part.field( MULTIPART_FIELD_FILE_UPLOAD, in, MediaType.MULTIPART_FORM_DATA_TYPE );
       String overwrite = getOptionValue( INFO_OPTION_OVERWRITE_NAME, true, false );
@@ -830,7 +836,7 @@ public class CommandLineProcessor {
         MediaType.MULTIPART_FORM_DATA_TYPE );
 
       // Response response
-      ClientResponse response = resource.type( MediaType.MULTIPART_FORM_DATA ).post( ClientResponse.class, part );
+      Response response = resource.request().post( Entity.entity( part, MediaType.MULTIPART_FORM_DATA_TYPE ) );
       if ( response != null ) {
         logResponseMessage( logFile, filePath, response, RequestType.RESTORE );
         response.close();
@@ -841,7 +847,7 @@ public class CommandLineProcessor {
       writeToFile( e.getMessage(), logFile );
     } finally {
       // cleanup the jersey resources
-      client.destroy();
+      client.close();
     }
   }
 
@@ -875,11 +881,10 @@ public class CommandLineProcessor {
     }
 
     initRestService( contextURL );
-    WebResource resource = client.resource( exportURL );
-
-    // Response response
-    Builder builder = resource.type( MediaType.MULTIPART_FORM_DATA ).accept( MediaType.TEXT_HTML_TYPE );
-    ClientResponse response = builder.get( ClientResponse.class );
+    // Content-Type is sent on this bodyless GET, as the previous client did
+    Invocation.Builder builder = client.target( exportURL ).request( MediaType.TEXT_HTML_TYPE )
+      .header( HttpHeaders.CONTENT_TYPE, MediaType.MULTIPART_FORM_DATA );
+    Response response = builder.get();
     if ( response != null && response.getStatus() == 200 ) {
       writeEntityToFile( response, outputFile );
       String message = Messages.getInstance().getString( "CommandLineProcessor.INFO_EXPORT_COMPLETED" ).concat( "\n" );
@@ -952,13 +957,13 @@ public class CommandLineProcessor {
   }
 
   /**
-   * Writes the entity on the given {@link ClientResponse} to an output file
+   * Writes the entity on the given {@link Response} to an output file
    *
    * @param response the response instance
    * @param pathName the path of the output file
    */
-  private void writeEntityToFile( ClientResponse response, String pathName ) {
-    try ( InputStream input = response.getEntityInputStream() ) {
+  private void writeEntityToFile( Response response, String pathName ) {
+    try ( InputStream input = response.readEntity( InputStream.class ) ) {
       writeToFile( input, new File( pathName ) );
     } catch ( IOException e ) {
       e.printStackTrace();
@@ -1008,10 +1013,10 @@ public class CommandLineProcessor {
    * @return <code>true</code> if the user has the given authorization, <code>false</code> if it does not
    */
   private static boolean checkUserAuthorization( String contextURL, String securityAction ) {
-    WebResource authResource =
-      client.resource( contextURL + API_AUTHORIZATION_ACTION_IS_AUTHORIZED + "?authAction="
+    WebTarget authResource =
+      client.target( contextURL + API_AUTHORIZATION_ACTION_IS_AUTHORIZED + "?authAction="
         + securityAction );
-    boolean isAuthorized = Boolean.parseBoolean( authResource.get( String.class ) );
+    boolean isAuthorized = Boolean.parseBoolean( authResource.request().get( String.class ) );
     if ( !isAuthorized ) {
       System.err.println( Messages.getInstance().getString(
         "CommandLineProcessor.ERROR_0006_NON_ADMIN_CREDENTIALS" ) );

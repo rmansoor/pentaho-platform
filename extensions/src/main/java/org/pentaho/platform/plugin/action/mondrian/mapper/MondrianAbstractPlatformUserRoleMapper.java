@@ -160,7 +160,7 @@ public abstract class MondrianAbstractPlatformUserRoleMapper implements IConnect
     if ( gAuths == null ) {
       Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
       gAuths = authentication.getAuthorities();
-      Assert.state( authentication != null );
+      Assert.state( authentication != null, "[Assertion failed] - this state invariant must be true" );
     }
 
     List<String> rtn = null;

@@ -20,11 +20,6 @@
 
 package org.pentaho.platform.web.servlet;
 
-import org.apache.commons.fileupload.FileItem;
-import org.apache.commons.fileupload.FileItemFactory;
-import org.apache.commons.fileupload.FileUploadException;
-import org.apache.commons.fileupload.disk.DiskFileItemFactory;
-import org.apache.commons.fileupload.servlet.ServletFileUpload;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang.StringUtils;
 import org.pentaho.platform.api.engine.IPluginManager;
@@ -35,24 +30,34 @@ import org.pentaho.platform.web.servlet.messages.Messages;
 import org.safehaus.uuid.UUID;
 import org.owasp.encoder.Encode;
 
-import javax.servlet.Servlet;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.Servlet;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.MultipartConfig;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Part;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Iterator;
-import java.util.List;
+import java.util.Collection;
 
+// Activates multipart processing for Request#getParts. The container applies fixed upper bounds (a safety ceiling that
+// protects the server); the limit that applies to a given upload is the plugin's, which is read at run time and checked
+// in getUploadPart. The threshold is the 10 KB in-memory limit that was used before; the temp location is the
+// container's default.
+@MultipartConfig( fileSizeThreshold = 10240, maxFileSize = 1073741824L, maxRequestSize = 1090519040L )
 public class PluggableUploadFileServlet extends HttpServlet implements Servlet {
 
   private static final long serialVersionUID = -1575521113175397124L;
 
+  /** Field name reported when the container rejects a request before any part could be read. */
+  private static final String UNKNOWN_FIELD_NAME = "file";
+
   protected void doPost( HttpServletRequest request, HttpServletResponse response ) throws ServletException,
     IOException {
+    Part uploadItem = null;
     try {
 
       IUploadFileServletPlugin uploaderPlugin = getUploaderBean( getDispatchKey( request ), response );
@@ -61,7 +66,7 @@ public class PluggableUploadFileServlet extends HttpServlet implements Servlet {
       }
 
       response.setContentType( "text/plain" ); //$NON-NLS-1$
-      FileItem uploadItem = getFileItem( request, uploaderPlugin.getMaxFileSize() );
+      uploadItem = getUploadPart( request, uploaderPlugin.getMaxFileSize() );
       if ( uploadItem == null ) {
         response.getWriter().write(
             Messages.getInstance().getErrorString( "PluggableUploadFileServlet.ERROR_0001_NO_FILE_TO_UPLOAD" ) ); //$NON-NLS-1$
@@ -111,6 +116,8 @@ public class PluggableUploadFileServlet extends HttpServlet implements Servlet {
       response.getWriter().write(
           Messages.getInstance().getErrorString(
               "PluggableUploadFileServlet.ERROR_0005_UNKNOWN_ERROR", e.getLocalizedMessage() ) ); //$NON-NLS-1$
+    } finally {
+      deleteQuietly( uploadItem );
     }
   }
 
@@ -143,20 +150,49 @@ public class PluggableUploadFileServlet extends HttpServlet implements Servlet {
     return uploaderPlugin;
   }
 
-  @SuppressWarnings( "unchecked" )
-  private FileItem getFileItem( HttpServletRequest request, long maxFileSize ) throws FileUploadException {
-    FileItemFactory factory = new DiskFileItemFactory();
-    ServletFileUpload upload = new ServletFileUpload( factory );
-    upload.setFileSizeMax( maxFileSize );
-    List items = upload.parseRequest( request );
-    Iterator it = items.iterator();
-    while ( it.hasNext() ) {
-      FileItem item = (FileItem) it.next();
-      if ( !item.isFormField() ) {
-        return item;
+  /**
+   * Returns the first part that is a file (not a form field), or null if there is none. Every part is checked against
+   * the plugin's maximum size, which is only known at run time, so it cannot be set on the multipart configuration.
+   */
+  private Part getUploadPart( HttpServletRequest request, long maxFileSize ) throws IOException, ServletException {
+    Collection<Part> parts;
+    try {
+      parts = request.getParts();
+    } catch ( IllegalStateException e ) {
+      // the container rejected the request because it exceeds the configured maximum
+      throw new IOException( sizeMessage( UNKNOWN_FIELD_NAME, maxFileSize ), e );
+    }
+    Part found = null;
+    try {
+      for ( Part part : parts ) {
+        if ( part.getSize() > maxFileSize ) {
+          throw new IOException( sizeMessage( part.getName(), maxFileSize ) );
+        }
+        if ( found == null && part.getSubmittedFileName() != null ) {
+          found = part;
+        }
+      }
+    } catch ( IOException e ) {
+      for ( Part part : parts ) {
+        deleteQuietly( part );
+      }
+      throw e;
+    }
+    return found;
+  }
+
+  private static String sizeMessage( String fieldName, long maxFileSize ) {
+    return "The field " + fieldName + " exceeds its maximum permitted size of " + maxFileSize + " bytes.";
+  }
+
+  private static void deleteQuietly( Part part ) {
+    if ( part != null ) {
+      try {
+        part.delete();
+      } catch ( IOException e ) {
+        // the container removes what is left of its temp files
       }
     }
-    return null;
   }
 
   private long getFolderSize( File folder ) {

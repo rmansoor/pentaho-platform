@@ -50,8 +50,8 @@ public class ZipSolutionRepositoryImportSource extends AbstractImportSource {
    */
   public ZipSolutionRepositoryImportSource( final ZipInputStream zipInputStream, final String charSet )
     throws org.pentaho.platform.plugin.services.importexport.InitializationException {
-    Assert.notNull( zipInputStream );
-    Assert.hasText( charSet );
+    Assert.notNull( zipInputStream, "[Assertion failed] - this argument is required; it must not be null" );
+    Assert.hasText( charSet, "[Assertion failed] - this String argument must have text; it must not be null, empty, or blank" );
     this.zipInputStream = zipInputStream;
     this.charSet = charSet;
     this.files = new ArrayList<IRepositoryFileBundle>();

@@ -88,12 +88,12 @@ public class ExtraRolesUserRoleListServiceDecorator implements IUserRoleListServ
   }
 
   public void setExtraRoles( final List<String> extraRoles ) {
-    Assert.notNull( extraRoles );
+    Assert.notNull( extraRoles, "[Assertion failed] - this argument is required; it must not be null" );
     this.extraRoles = new ArrayList<String>( extraRoles );
   }
 
   public void setSystemRoles( final Set<String> systemRoles ) {
-    Assert.notNull( systemRoles );
+    Assert.notNull( systemRoles, "[Assertion failed] - this argument is required; it must not be null" );
   }
 
   @Override

@@ -58,8 +58,8 @@ public class LdapSearchParamsFactoryImpl implements LdapSearchParamsFactory, Ini
   }
 
   public void afterPropertiesSet() throws Exception {
-    Assert.notNull( base );
-    Assert.hasLength( filter );
+    Assert.notNull( base, "[Assertion failed] - this argument is required; it must not be null" );
+    Assert.hasLength( filter, "[Assertion failed] - this String argument must have length; it must not be null or empty" );
   }
 
   /**

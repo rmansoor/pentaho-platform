@@ -59,7 +59,7 @@ import org.pentaho.platform.plugin.services.importer.PentahoPlatformImporter;
 import org.pentaho.platform.plugin.services.importer.PlatformImportException;
 import org.pentaho.platform.plugin.services.importer.SolutionImportHandler;
 
-import com.sun.jersey.core.header.FormDataContentDisposition;
+import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 
 public class RepositoryImportResourceTest {
   private static final String REAL_USER = "testUser";

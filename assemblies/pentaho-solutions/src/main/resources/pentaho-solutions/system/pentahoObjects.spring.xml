@@ -176,15 +176,13 @@ not directly from the PentahoObjectFactory. -->
     </constructor-arg>
   </bean>
 
+  <!-- the shared EhCache 2 manager; the userCache cache itself is defined in ehcache.xml -->
+  <bean id="ehCacheUserCacheManager" class="net.sf.ehcache.CacheManager" factory-method="create"/>
+
   <bean id="ehCacheUserCache" class="org.pentaho.platform.plugin.services.security.userrole.PentahoEhCacheBasedUserCache">
     <property name="cache">
-      <bean class="org.springframework.cache.ehcache.EhCacheFactoryBean">
-        <property name="cacheManager">
-          <bean class="org.springframework.cache.ehcache.EhCacheManagerFactoryBean">
-            <property name="shared" value="true"/>
-          </bean>
-        </property>
-        <property name="cacheName" value="userCache"/>
+      <bean factory-bean="ehCacheUserCacheManager" factory-method="getCache">
+        <constructor-arg value="userCache"/>
       </bean>
     </property>
     <property name="caseSensitive" value="true"></property>

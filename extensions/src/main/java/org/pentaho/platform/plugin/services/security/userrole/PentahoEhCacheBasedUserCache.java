@@ -20,15 +20,17 @@
 
 package org.pentaho.platform.plugin.services.security.userrole;
 
+import net.sf.ehcache.Ehcache;
 import net.sf.ehcache.Element;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.springframework.security.core.userdetails.UserCache;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.cache.EhCacheBasedUserCache;
 
-public class PentahoEhCacheBasedUserCache extends EhCacheBasedUserCache {
+public class PentahoEhCacheBasedUserCache implements UserCache {
 
   private static final Log logger = LogFactory.getLog( PentahoEhCacheBasedUserCache.class );
+  private Ehcache cache;
   private boolean caseSensitive = false;
 
   public boolean isCaseSensitive() {
@@ -39,20 +41,43 @@ public class PentahoEhCacheBasedUserCache extends EhCacheBasedUserCache {
     this.caseSensitive = caseSensitive;
   }
 
+  public Ehcache getCache() {
+    return cache;
+  }
+
+  /**
+   * @throws IllegalArgumentException if the cache is null, so a missing cache fails at startup
+   */
+  public void setCache( Ehcache cache ) {
+    if ( cache == null ) {
+      throw new IllegalArgumentException( "The user cache is missing: no EhCache cache was provided "
+        + "(check that a cache named 'userCache' is defined in ehcache.xml)" );
+    }
+    this.cache = cache;
+  }
+
+  private String key( String username ) {
+    return caseSensitive ? username : username.toLowerCase();
+  }
+
   @Override public UserDetails getUserFromCache( String username ) {
-    return super.getUserFromCache( caseSensitive ? username : username.toLowerCase() );
+    Element element = cache.get( key( username ) );
+    if ( logger.isDebugEnabled() ) {
+      logger.debug( "Cache hit: " + ( element != null ) + "; username: " + username );
+    }
+    return element == null ? null : (UserDetails) element.getObjectValue();
   }
 
   @Override public void putUserInCache( UserDetails user ) {
-    Element element = new Element( caseSensitive ? user.getUsername() : user.getUsername().toLowerCase(), user );
+    Element element = new Element( key( user.getUsername() ), user );
     if ( logger.isDebugEnabled() ) {
       logger.debug( "Cache put: " + element.getKey() );
     }
 
-    this.getCache().put( element );
+    cache.put( element );
   }
 
   @Override public void removeUserFromCache( String username ) {
-    super.removeUserFromCache( caseSensitive ? username : username.toLowerCase() );
+    cache.remove( key( username ) );
   }
 }

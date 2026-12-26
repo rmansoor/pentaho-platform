@@ -22,8 +22,8 @@ import org.pentaho.platform.api.engine.ISystemConfig;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.util.StringUtil;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +49,7 @@ public class WebUtil {
    * <p>
    * This method exists for when it is needed to set CORS headers programmatically. It's generally preferable to
    * configure the system's CORS filter, by editing {@code applicationContext-spring-security-cors.xml} or by publishing
-   * an implementation of {@code com.hitachivantara.security.web.api.model.cors.CorsRequestSetConfiguration} with the
+   * an implementation of {@code org.pentaho.platform.web.http.security.cors.CorsRequestSetConfiguration} with the
    * Pentaho system.
    *
    * @param request  The HTTP request.
@@ -68,7 +68,7 @@ public class WebUtil {
    * <p>
    * This method exists for when it is needed to set CORS headers programmatically. It's generally preferable to
    * configure the system's CORS filter, by editing {@code applicationContext-spring-security-cors.xml} or by publishing
-   * an implementation of {@code com.hitachivantara.security.web.api.model.cors.CorsRequestSetConfiguration} with the
+   * an implementation of {@code org.pentaho.platform.web.http.security.cors.CorsRequestSetConfiguration} with the
    * Pentaho system.
    *
    * @param request                  The HTTP request.

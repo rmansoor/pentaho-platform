@@ -134,12 +134,12 @@ public class InMemoryUserRoleListService implements IUserRoleListService, Initia
   }
 
   public void setRoleComparator( final Comparator<String> roleComparator ) {
-    Assert.notNull( roleComparator );
+    Assert.notNull( roleComparator, "[Assertion failed] - this argument is required; it must not be null" );
     this.roleComparator = roleComparator;
   }
 
   public void setUsernameComparator( final Comparator<String> usernameComparator ) {
-    Assert.notNull( usernameComparator );
+    Assert.notNull( usernameComparator, "[Assertion failed] - this argument is required; it must not be null" );
     this.usernameComparator = usernameComparator;
   }
 

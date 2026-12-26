@@ -23,8 +23,8 @@ import org.pentaho.platform.web.gwt.rpc.AbstractGwtRpc;
 import org.pentaho.platform.web.gwt.rpc.IGwtRpcSerializationPolicyCache;
 import org.pentaho.platform.web.gwt.rpc.SystemGwtRpc;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.ws.rs.HttpMethod;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.HttpMethod;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -60,8 +60,8 @@ public class SystemGwtRpcRequestMatcherTest {
   private HttpServletRequest createRequestMock( @NonNull String httpMethod, @NonNull String path ) {
     HttpServletRequest request = mock( HttpServletRequest.class );
     when( request.getMethod() ).thenReturn( httpMethod );
-    when( request.getServletPath() ).thenReturn( "" );
-    when( request.getPathInfo() ).thenReturn( path );
+    when( request.getContextPath() ).thenReturn( "" );
+    when( request.getRequestURI() ).thenReturn( path );
     when( request.getQueryString() ).thenReturn( null );
 
     return request;
