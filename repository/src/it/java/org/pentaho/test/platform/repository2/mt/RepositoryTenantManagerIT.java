@@ -200,7 +200,7 @@ public class RepositoryTenantManagerIT extends DefaultUnifiedRepositoryBase {
 
     JcrRepositoryDumpToFile dumpToFile =
       new JcrRepositoryDumpToFile( testJcrTemplate, jcrTransactionTemplate, repositoryAdminUsername,
-        "c:/tmp/testdump122", Mode.CUSTOM );
+        new java.io.File( System.getProperty( "java.io.tmpdir" ), "testdump122" ).getPath(), Mode.CUSTOM );
     dumpToFile.execute();
     cleanupUserAndRoles( mainTenant_1 );
     cleanupUserAndRoles( mainTenant_2 );
