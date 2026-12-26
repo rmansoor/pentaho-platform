@@ -30,19 +30,18 @@ import org.pentaho.platform.api.engine.IPluginManager;
 import org.pentaho.platform.api.engine.IApplicationContext;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 
-import jakarta.servlet.ReadListener;
-import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Part;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Arrays;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -84,54 +83,36 @@ public class PluggableUploadFileServletTest {
     }
   }
 
-  private static final String BOUNDARY = "----uploadTestBoundary";
-
   @Rule
   public TemporaryFolder tmp = new TemporaryFolder();
 
-  private static byte[] multipartBody( String fieldName, String fileName, byte[] content ) throws IOException {
-    ByteArrayOutputStream out = new ByteArrayOutputStream();
-    out.write( ( "--" + BOUNDARY + "\r\n"
-      + "Content-Disposition: form-data; name=\"note\"\r\n\r\nhello\r\n"
-      + "--" + BOUNDARY + "\r\n"
-      + "Content-Disposition: form-data; name=\"" + fieldName + "\"; filename=\"" + fileName + "\"\r\n"
-      + "Content-Type: application/octet-stream\r\n\r\n" ).getBytes( StandardCharsets.UTF_8 ) );
-    out.write( content );
-    out.write( ( "\r\n--" + BOUNDARY + "--\r\n" ).getBytes( StandardCharsets.UTF_8 ) );
-    return out.toByteArray();
+  /** A form field part: it has no submitted file name. */
+  private static Part fieldPart( String name, String value ) throws IOException {
+    byte[] bytes = value.getBytes( StandardCharsets.UTF_8 );
+    Part part = mock( Part.class );
+    when( part.getName() ).thenReturn( name );
+    when( part.getSubmittedFileName() ).thenReturn( null );
+    when( part.getSize() ).thenReturn( (long) bytes.length );
+    when( part.getInputStream() ).thenAnswer( inv -> new ByteArrayInputStream( bytes ) );
+    return part;
   }
 
-  private HttpServletRequest multipartRequest( byte[] body ) throws IOException {
-    ByteArrayInputStream in = new ByteArrayInputStream( body );
-    ServletInputStream sis = new ServletInputStream() {
-      @Override public int read() {
-        return in.read();
-      }
+  private static Part filePart( String name, String fileName, byte[] content ) throws IOException {
+    Part part = mock( Part.class );
+    when( part.getName() ).thenReturn( name );
+    when( part.getSubmittedFileName() ).thenReturn( fileName );
+    when( part.getContentType() ).thenReturn( "application/octet-stream" );
+    when( part.getSize() ).thenReturn( (long) content.length );
+    when( part.getInputStream() ).thenAnswer( inv -> new ByteArrayInputStream( content ) );
+    return part;
+  }
 
-      @Override public int read( byte[] b, int off, int len ) {
-        return in.read( b, off, len );
-      }
-
-      @Override public boolean isFinished() {
-        return in.available() == 0;
-      }
-
-      @Override public boolean isReady() {
-        return true;
-      }
-
-      @Override public void setReadListener( ReadListener readListener ) {
-        throw new UnsupportedOperationException();
-      }
-    };
+  private HttpServletRequest multipartRequest( Part... parts ) throws Exception {
     HttpServletRequest request = mock( HttpServletRequest.class );
     when( request.getMethod() ).thenReturn( "POST" );
     when( request.getPathInfo() ).thenReturn( "/testuploader" );
-    when( request.getContentType() ).thenReturn( "multipart/form-data; boundary=" + BOUNDARY );
-    when( request.getContentLength() ).thenReturn( body.length );
-    when( request.getContentLengthLong() ).thenReturn( (long) body.length );
-    when( request.getCharacterEncoding() ).thenReturn( "UTF-8" );
-    when( request.getInputStream() ).thenReturn( sis );
+    when( request.getContentType() ).thenReturn( "multipart/form-data; boundary=x" );
+    when( request.getParts() ).thenReturn( Arrays.asList( parts ) );
     return request;
   }
 
@@ -166,14 +147,15 @@ public class PluggableUploadFileServletTest {
 
   @Test
   public void testUploadedFileReachesPluginWithItsBytes() throws Exception {
-    byte[] content = new byte[ 20000 ]; // larger than the in-memory threshold, so it goes through a temp file
+    byte[] content = new byte[ 20000 ];
     for ( int i = 0; i < content.length; i++ ) {
       content[ i ] = (byte) ( i * 31 );
     }
     File root = tmp.newFolder();
     IUploadFileServletPlugin plugin = plugin( 1024L * 1024L );
+    Part file = filePart( "file", "data.bin", content );
 
-    String text = post( multipartRequest( multipartBody( "file", "data.bin", content ) ), plugin, root );
+    String text = post( multipartRequest( fieldPart( "note", "hello" ), file ), plugin, root );
 
     assertEquals( "", text );
     org.mockito.ArgumentCaptor<String> path = org.mockito.ArgumentCaptor.forClass( String.class );
@@ -182,27 +164,40 @@ public class PluggableUploadFileServletTest {
     assertEquals( new File( root, "uploads" ).getCanonicalFile(), stored.getParentFile().getCanonicalFile() );
     assertTrue( stored.getName().endsWith( ".dat" ) );
     assertArrayEquals( content, Files.readAllBytes( stored.toPath() ) );
+    verify( file ).delete();
   }
 
   @Test
   public void testOversizeFileGivesUnknownErrorWithSizeMessage() throws Exception {
     IUploadFileServletPlugin plugin = plugin( 10L );
+    Part file = filePart( "file", "big.bin", new byte[ 100 ] );
 
-    String text = post( multipartRequest( multipartBody( "file", "big.bin", new byte[ 100 ] ) ), plugin,
-      tmp.newFolder() );
+    String text = post( multipartRequest( fieldPart( "note", "hello" ), file ), plugin, tmp.newFolder() );
 
     assertTrue( text, text.contains( "An error occurred while uploading the file" ) );
-    assertTrue( text, text.contains( "exceeds its maximum permitted size of 10" ) );
+    assertTrue( text, text.contains( "The field file exceeds its maximum permitted size of 10 bytes." ) );
+    verify( plugin, Mockito.never() ).onSuccess( any(), any() );
+    verify( file ).delete();
+  }
+
+  @Test
+  public void testRequestOverContainerMaximumGivesSameSizeError() throws Exception {
+    IUploadFileServletPlugin plugin = plugin( 10L );
+    HttpServletRequest request = multipartRequest();
+    when( request.getParts() ).thenThrow( new IllegalStateException( "request exceeds the configured maximum" ) );
+
+    String text = post( request, plugin, tmp.newFolder() );
+
+    assertTrue( text, text.contains( "An error occurred while uploading the file" ) );
+    assertTrue( text, text.contains( "exceeds its maximum permitted size of 10 bytes." ) );
     verify( plugin, Mockito.never() ).onSuccess( any(), any() );
   }
 
   @Test
   public void testNoFilePartGivesNoFileError() throws Exception {
-    String body = "--" + BOUNDARY + "\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\nhello\r\n--"
-      + BOUNDARY + "--\r\n";
     IUploadFileServletPlugin plugin = plugin( 1000L );
 
-    String text = post( multipartRequest( body.getBytes( StandardCharsets.UTF_8 ) ), plugin, tmp.newFolder() );
+    String text = post( multipartRequest( fieldPart( "note", "hello" ) ), plugin, tmp.newFolder() );
 
     assertTrue( text, text.contains( "No file to upload" ) );
   }

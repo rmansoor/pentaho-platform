@@ -32,8 +32,6 @@
     <pentaho-actionsequence-dom.version>10.1.0.0-SNAPSHOT</pentaho-actionsequence-dom.version>
     <pentaho-metadata.version>10.1.0.0-SNAPSHOT</pentaho-metadata.version>
     <pentaho-chartbeans.version>10.1.0.0-SNAPSHOT</pentaho-chartbeans.version>
-    <commons-fileupload2.version>2.0.0-M5</commons-fileupload2.version>
-    <!-- FileUpload 2 uses the commons-io builder API, which the inherited 2.11.0 lacks -->
     <commons-io.version>2.22.0</commons-io.version>
   </properties>
   <dependencies>
@@ -158,12 +156,6 @@
           <groupId>*</groupId>
         </exclusion>
       </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.commons</groupId>
-      <artifactId>commons-fileupload2-jakarta-servlet6</artifactId>
-      <version>${commons-fileupload2.version}</version>
-      <scope>compile</scope>
     </dependency>
     <dependency>
       <groupId>commons-logging</groupId>

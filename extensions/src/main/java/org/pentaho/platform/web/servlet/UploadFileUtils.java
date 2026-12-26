@@ -19,8 +19,6 @@ package org.pentaho.platform.web.servlet;
 
 import com.ice.tar.TarEntry;
 import com.ice.tar.TarInputStream;
-import edu.umd.cs.findbugs.annotations.NonNull;
-import org.apache.commons.fileupload2.core.FileItem;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.pentaho.di.core.util.StringUtil;
@@ -40,7 +38,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.io.Writer;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashSet;
@@ -183,7 +180,7 @@ public class UploadFileUtils {
   }
 
   /**
-   * process uploading using inputStream instead of UploadedFileItem do not support unzipping
+   * process uploading using inputStream instead of the uploaded part do not support unzipping
    *
    * @param inputStream
    * @return <code>true</code> if the processing finished successfully and <code>false</code> otherwise
@@ -659,14 +656,6 @@ public class UploadFileUtils {
     return this.writer;
   }
 
-  public void setUploadedFileItem( FileItem<?> value ) {
-    this.uploadedPart = value != null ? new FileItemPart( value ) : null;
-  }
-
-  public FileItem<?> getUploadedFileItem() {
-    return this.uploadedPart instanceof FileItemPart ? ( (FileItemPart) uploadedPart ).getFileItem() : null;
-  }
-
   public Part getUploadedPart() {
     return uploadedPart;
   }
@@ -706,70 +695,5 @@ public class UploadFileUtils {
 
   String getAllowedExtensionsString() {
     return this.allowedExtensionsString;
-  }
-
-  private static class FileItemPart implements Part {
-    @NonNull
-    private final FileItem<?> fileItem;
-
-    public FileItemPart( @NonNull FileItem<?> fileItem ) {
-      this.fileItem = fileItem;
-    }
-
-    @NonNull
-    public FileItem<?> getFileItem() {
-      return fileItem;
-    }
-
-    @Override
-    public InputStream getInputStream() throws IOException {
-      return fileItem.getInputStream();
-    }
-
-    @Override
-    public String getContentType() {
-      return fileItem.getContentType();
-    }
-
-    @Override
-    public String getName() {
-      return fileItem.getFieldName();
-    }
-
-    @Override
-    public String getSubmittedFileName() {
-      return fileItem.getName();
-    }
-
-    @Override
-    public long getSize() {
-      return fileItem.getSize();
-    }
-
-    @Override
-    public void delete() throws IOException {
-      fileItem.delete();
-    }
-
-
-    @Override
-    public void write( String s ) throws IOException {
-      throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public String getHeader( String s ) {
-      throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public Collection<String> getHeaders( String s ) {
-      throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public Collection<String> getHeaderNames() {
-      throw new UnsupportedOperationException();
-    }
   }
 }
