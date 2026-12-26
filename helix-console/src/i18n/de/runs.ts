@@ -1,5 +1,7 @@
 /** Die Texte der Laufansicht (CWDI-326): eine Transformation oder ein Job auf einem Worker. */
 export const runs = {
+  // The viewer's "Import as Helix dashboard" for an .xdash (CWBA-1018): loaded with the viewer, like the run panel
+  importXdash: { button: 'Als Helix-Dashboard importieren', hint: 'Erstellt daraus ein Helix-Dashboard in einem neuen Ordner. Das Original bleibt unverändert.' },
   title: { transformation: 'Diese Transformation ausführen', job: 'Diesen Job ausführen' },
   intro: 'Der Lauf findet auf einem Worker statt, nicht auf diesem Server. Sie können diese Seite verlassen, der Lauf geht weiter.',
   file: 'Datei',
