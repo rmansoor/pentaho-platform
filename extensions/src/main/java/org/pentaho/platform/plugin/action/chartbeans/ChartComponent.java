@@ -40,9 +40,7 @@ import org.pentaho.chart.plugin.api.IOutput.OutputTypes;
 import org.pentaho.chart.plugin.api.PersistenceException;
 import org.pentaho.chart.plugin.jfreechart.JFreeChartPlugin;
 import org.pentaho.chart.plugin.jfreechart.outputs.JFreeChartOutput;
-import org.pentaho.chart.plugin.openflashchart.OpenFlashChartPlugin;
 import org.pentaho.commons.connection.IPentahoResultSet;
-import org.pentaho.platform.api.engine.IPentahoRequestContext;
 import org.pentaho.platform.engine.core.system.PentahoRequestContextHolder;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
@@ -113,10 +111,6 @@ public class ChartComponent {
   protected String contentLinkingTemplate;
 
   protected String title = null;
-
-  //  private String flashPath = "openflashchart"; //$NON-NLS-1$
-
-  //  private String flashSwf = "open-flash-chart-full-embedded-font.swf"; //$NON-NLS-1$s
 
   /**
    * Initialize ChartBeans engine
@@ -211,20 +205,7 @@ public class ChartComponent {
             categoryColumn, chartModel, resultSet.getMetaData() );
       IOutput output = ChartBeanFactory.createChart( chartModel, chartDataModel, chartLinkGenerator );
       // Wrap output as necessary
-      if ( OpenFlashChartPlugin.PLUGIN_ID.equals( chartEngine ) ) {
-        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-        output.persistChart( outputStream, getOutputType(), chartWidth, chartHeight );
-
-        String persistedChart = new String( outputStream.toByteArray(), "utf-8" ); //$NON-NLS-1$
-
-        IPentahoRequestContext requestContext = PentahoRequestContextHolder.getRequestContext();
-        String flashContent =
-            ChartBeansGeneratorUtil.mergeOpenFlashChartHtmlTemplate( persistedChart.replaceAll( "\"", "\\\\\"" ),
-              //$NON-NLS-1$ //$NON-NLS-2$
-              requestContext.getContextPath() + this.getSwfPath() + "/" + getSwfName() ); //$NON-NLS-1$
-
-        is = new ByteArrayInputStream( flashContent.getBytes( "utf-8" ) ); //$NON-NLS-1$
-      } else if ( JFreeChartPlugin.PLUGIN_ID.equals( chartEngine ) ) {
+      if ( JFreeChartPlugin.PLUGIN_ID.equals( chartEngine ) ) {
         if ( "html".equals( outputType ) || ( chartLinkGenerator != null ) ) { //$NON-NLS-1$
           File imageFile =
               PentahoSystem.getApplicationContext().createTempFile( PentahoSessionHolder.getSession(),
@@ -279,17 +260,6 @@ public class ChartComponent {
         while ( ( val = is.read() ) != -1 ) {
           outputStream.write( val );
         }
-
-      } else {
-        String flashContent =
-            ChartBeansGeneratorUtil.buildEmptyOpenFlashChartHtmlFragment( "The chart data query returned no data." );
-             //$NON-NLS-1$
-        is = new ByteArrayInputStream( flashContent.getBytes( "utf-8" ) ); //$NON-NLS-1$
-        int val = 0;
-        // TODO: Buffer for more efficiency
-        while ( ( val = is.read() ) != -1 ) {
-          outputStream.write( val );
-        }
       }
     } catch ( ChartDataOverflowException ex ) {
       if ( JFreeChartPlugin.PLUGIN_ID.equals( chartEngine ) ) {
@@ -303,16 +273,6 @@ public class ChartComponent {
 
         String outputType = getMimeType().equals( "image/jpg" ) ? "jpeg" : "png"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         ImageIO.write( image, outputType, outputStream );
-      } else {
-        String flashContent =
-            ChartBeansGeneratorUtil.buildEmptyOpenFlashChartHtmlFragment( Messages.getInstance().getErrorString(
-              "ChartComponent.TOO_MANY_DATA_POINTS_HTML", Integer.toString( ex.getMaxAllowedDataPoints() ) ) ); //$NON-NLS-1$
-        is = new ByteArrayInputStream( flashContent.getBytes( "utf-8" ) ); //$NON-NLS-1$
-        int val = 0;
-        // TODO: Buffer for more efficiency
-        while ( ( val = is.read() ) != -1 ) {
-          outputStream.write( val );
-        }
       }
     }
 
@@ -521,12 +481,9 @@ public class ChartComponent {
       // Default JFREE action
       outputType = "png"; //$NON-NLS-1$
       return "image/png"; //$NON-NLS-1$
-    } else if ( OpenFlashChartPlugin.PLUGIN_ID.equals( chartEngine ) ) {
-      outputType = "html"; //$NON-NLS-1$
-      return "text/html"; //$NON-NLS-1$
     }
 
-    // Final component default is OFC
+    // Final component default
     return "text/html"; //$NON-NLS-1$
   }
 
@@ -552,13 +509,13 @@ public class ChartComponent {
 
     // Load default value from system setting or take hard coded
 
-    // Hard coded final fall back is Open Flash Chart
+    // Hard coded final fall back is JFreeChart
     String defaultChartEngine =
         PentahoSystem.getSystemSetting(
-          "chartbeans/chartbeans_config.xml", "default-chart-engine", OpenFlashChartPlugin.PLUGIN_ID ); //$NON-NLS-1$ //$NON-NLS-2$
+          "chartbeans/chartbeans_config.xml", "default-chart-engine", JFreeChartPlugin.PLUGIN_ID ); //$NON-NLS-1$ //$NON-NLS-2$
 
     if ( defaultChartEngine == null ) {
-      defaultChartEngine = OpenFlashChartPlugin.PLUGIN_ID;
+      defaultChartEngine = JFreeChartPlugin.PLUGIN_ID;
     }
 
     this.chartEngine = defaultChartEngine;
@@ -660,7 +617,7 @@ public class ChartComponent {
    * Set the chart engine to render the chart
    * 
    * @param chartEngine
-   *          Value of "JFreeChart" or "OpenFlashChart"
+   *          Value of "JFreeChart"
    */
   public void setChartEngine( String chartEngine ) {
     this.chartEngine = chartEngine;
@@ -672,14 +629,6 @@ public class ChartComponent {
 
   public void setScalingFactor( Double scalingFactor ) {
     this.scalingFactor = scalingFactor;
-  }
-
-  public String getSwfPath() {
-    return "openflashchart"; //$NON-NLS-1$
-  }
-
-  public String getSwfName() {
-    return "open-flash-chart-full-embedded-font.swf"; //$NON-NLS-1$
   }
 
   public void setContentLinkingTemplate( String template ) {

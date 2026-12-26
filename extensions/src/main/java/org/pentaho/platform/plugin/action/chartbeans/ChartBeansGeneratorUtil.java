@@ -82,22 +82,4 @@ public class ChartBeansGeneratorUtil {
     return generator.mergeStaticImageHtmlTemplate( imageUrl );
   }
 
-  /**
-   * Does this method belong in ChartBeansGeneratorUtil? ChartBeansGeneratorUtil may be more of a convenience for
-   * executing the default ActionSequence, if this is to hold true, this method probably needs a new home more central
-   * to the ChartBeans code. Returns a complete HTML document that references an Open Flash Chart SWF resource that
-   * resides on the server along with the data that should be displayed in the chart (via a JavaScript function that
-   * returns a JSON string).
-   * <p>
-   * Only exposed for debugging (i.e. hosted mode) purposes.
-   * </p>
-   */
-  public static String mergeOpenFlashChartHtmlTemplate( String openFlashChartJson, String swfUrl ) {
-    return generator.mergeOpenFlashChartHtmlTemplate( openFlashChartJson, swfUrl );
-  }
-
-  public static String buildEmptyOpenFlashChartHtmlFragment( String msg ) {
-    return generator.buildEmptyOpenFlashChartHtmlFragment( msg );
-  }
-
 }
