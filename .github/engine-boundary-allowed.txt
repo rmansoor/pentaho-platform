@@ -3,10 +3,6 @@
 # Each engine story removes its lines (rerun the script with --write). Format: <entry> <engine,...>
 
 # Imports in main sources
-core/src/main/java/org/pentaho/platform/plugin/action/kettle/PoolingManagedDataSource.java pipelines
-core/src/main/java/org/pentaho/platform/util/KettlePasswordService.java pipelines
-core/src/main/java/org/pentaho/platform/util/client/ClientUtil.java pipelines
-core/src/main/java/org/pentaho/platform/util/web/HttpUtil.java pipelines
 extensions/src/main/java/org/pentaho/platform/admin/GatherStatsAction.java pipelines
 extensions/src/main/java/org/pentaho/platform/admin/StatsDatabaseCheck.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/JFreeReportComponent.java reporting
@@ -42,8 +38,6 @@ extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/Custom1.java 
 extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/DIServerConfig.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/KettleComponent.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/KettleSystemListener.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/Log4jForwardingKettleLoggingEventListener.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/PlatformKettleDataSourceProvider.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/action/mdx/MDXBaseComponent.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/action/mondrian/MondrianFlushCacheComponent.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/action/mondrian/MondrianModelComponent.java analysis
@@ -56,41 +50,22 @@ extensions/src/main/java/org/pentaho/platform/plugin/action/olap/IOlapService.ja
 extensions/src/main/java/org/pentaho/platform/plugin/action/olap/Olap4jSystemListener.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/action/olap/PlatformXmlaExtra.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/action/olap/impl/OlapServiceImpl.java analysis
-extensions/src/main/java/org/pentaho/platform/plugin/services/connections/metadata/sql/SqlMetadataQueryExec.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/services/connections/mondrian/MDXConnection.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/services/connections/mondrian/MDXMetaData.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/services/connections/mondrian/MDXOlap4jConnection.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/services/connections/mondrian/MDXResultSet.java analysis
-extensions/src/main/java/org/pentaho/platform/plugin/services/email/EmailConfigurationXml.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/services/email/EmailService.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/services/exporter/MetaStoreExportUtil.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/services/exporter/PentahoPlatformExporter.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/services/importer/MetaStoreImportHandler.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/services/importer/MondrianImportHandler.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/services/importer/PRPTImportHandler.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/services/importer/PentahoPlatformImporter.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/services/importer/mimeType/MimeTypeListFactory.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/services/importexport/CommandLineProcessor.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/services/importexport/exportManifest/bindings/DatabaseConnection.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/services/pipelines/SpoonRuns.java pipelines
 extensions/src/main/java/org/pentaho/platform/web/http/api/resources/PdiJobEntriesResource.java pipelines
-extensions/src/main/java/org/pentaho/platform/web/http/api/resources/RepositoryResource.java pipelines
 extensions/src/main/java/org/pentaho/platform/web/http/api/resources/services/BowlCaches.java pipelines
-extensions/src/main/java/org/pentaho/platform/web/http/api/resources/services/FileService.java pipelines
-extensions/src/main/java/org/pentaho/platform/web/http/context/PentahoSolutionSpringApplicationContext.java pipelines
-extensions/src/main/java/org/pentaho/platform/web/http/security/RequestParameterAuthenticationFilter.java pipelines
 extensions/src/main/java/org/pentaho/platform/web/servlet/DetailRowsXmlaHandler.java analysis
 extensions/src/main/java/org/pentaho/platform/web/servlet/PentahoDataSourceResolver.java analysis
 extensions/src/main/java/org/pentaho/platform/web/servlet/PentahoXmlaServlet.java analysis
-extensions/src/main/java/org/pentaho/platform/web/servlet/ProxyServlet.java pipelines
-extensions/src/main/java/org/pentaho/platform/web/servlet/UploadFileUtils.java pipelines
 repository/src/main/java/com/pentaho/pdi/ws/RepositorySyncWebService.java pipelines
-repository/src/main/java/org/pentaho/platform/repository/DatabaseHelper.java pipelines
-repository/src/main/java/org/pentaho/platform/repository/JcrBackedDatasourceMgmtService.java pipelines
-repository/src/main/java/org/pentaho/platform/repository/webservices/DatabaseConnectionAdapter.java pipelines
 
 # Dependencies in module poms (compile, runtime or provided scope)
-core/pom.xml pentaho-kettle:kettle-core pipelines
 extensions/pom.xml org.pentaho.reporting.engine:classic-core reporting
 extensions/pom.xml org.pentaho.reporting.engine:classic-extensions reporting
 extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-cda reporting
@@ -106,7 +81,6 @@ extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-xpath reporti
 extensions/pom.xml org.pentaho.reporting.engine:legacy-charts reporting
 extensions/pom.xml org.pentaho.reporting.engine:legacy-functions reporting
 extensions/pom.xml org.pentaho.reporting.engine:wizard-core reporting
-extensions/pom.xml pentaho-kettle:kettle-core pipelines
 extensions/pom.xml pentaho-kettle:kettle-engine pipelines
 extensions/pom.xml pentaho-kettle:kettle-ui-swt pipelines
 extensions/pom.xml pentaho:mondrian analysis
