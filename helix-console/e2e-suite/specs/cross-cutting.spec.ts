@@ -45,6 +45,10 @@ import { expect, test } from '../support/fixtures';
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
 const CONSOLE = ['home', 'files', 'schedules', 'datasets', 'connections', 'datasources', 'admin'].map((p) => `/pentaho/console/${p}`);
+/** The Studio editors, by name: the plugin's id and a page that opens an empty editor. */
+const STUDIO_IDS: Record<string, string> = {
+  'Studio Analysis': 'analytics-studio', 'Studio Reporting': 'studio-reporting', 'Studio Dashboards': 'studio-dashboards', 'Studio Models': 'studio-models',
+};
 const STUDIO = {
   'Studio Analysis': '/pentaho/api/repos/analytics-studio/studio.new?type=analysis',
   'Studio Reporting': '/pentaho/api/repos/studio-reporting/reporting.new?type=designer',
@@ -149,16 +153,20 @@ test.describe('Accessibility', { tag: ['@CWBA-987'] }, () => {
     });
 
     for (const [name, path] of Object.entries(STUDIO)) {
-      test(`${name} has no axe violations (${theme})`, async ({ adminPage: page }, info) => {
+      test(`${name} has no axe violations (${theme})`, async ({ adminPage: page, admin }, info) => {
+        // Studio Models is in a private repository: not on every server (not on CI). A missing plugin's page answers
+        // 200 with an empty page, so the server's list of plugins decides.
+        const installed = await admin.request.get('/pentaho/api/plugin-manager/v1/installed', { headers: { Accept: 'application/json' } });
+        expect(installed.ok(), `installed plugins: ${installed.status()}`).toBe(true);
+        const ids = ((await installed.json()) as { plugins: Array<{ id: string }> }).plugins.map((p) => p.id);
+        test.skip(!ids.includes(STUDIO_IDS[name]!), `${name} is not installed on this server`);
         if (theme === 'dark' && (name === 'Studio Dashboards' || name === 'Studio Models')) {
           info.annotations.push({ type: 'bug', description: 'CWBA-1092' });
           test.fail(true, 'CWBA-1092: white on the accent colour is 2.8:1 in the dark theme');
         }
         await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
         page.on('dialog', (d) => void d.accept());
-        const response = await page.goto(path);
-        // Studio Models is in a private repository: not on every server
-        test.skip(response?.status() === 404, `${name} is not installed on this server`);
+        await page.goto(path);
         await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => undefined);
         await expect(page.getByRole('button').first()).toBeVisible({ timeout: 30_000 });
         const problems = await axe(page);
@@ -306,8 +314,9 @@ test.describe('Languages', { tag: ['@CWBA-987'] }, () => {
         for (const text of await visibleTexts(page)) {
           if (text.includes('⟦') || text.includes('⟧')) continue;
           const pieces = text.split(/\s*·\s*/).filter(Boolean);
-          // key names in shortcut hints (⌘K, Ctrl+K) are the same in every language
-          const isData = pieces.every((p) => p === 'Helix' || /^([⌘⌃⌥⇧]+|Ctrl\+|Alt\+|Shift\+)+\w$/.test(p) || p === user || /^\w{3} \d{1,2}, \d{4}/.test(p) || data.includes(p)
+          // key names in shortcut hints (⌘K on a Mac, Ctrl K elsewhere) and file sizes (83 B, 1.2 MB) are not words
+          const isData = pieces.every((p) => p === 'Helix' || /^([⌘⌃⌥⇧]+|((Ctrl|Alt|Shift)[+ ])+)\w$/.test(p)
+            || /^\d+([.,]\d+)? ?(B|KB|MB|GB)$/.test(p) || p === user || /^\w{3} \d{1,2}, \d{4}/.test(p) || data.includes(p)
             || data.includes(JSON.stringify(p).slice(1, -1)));
           if (!isData) found.push(`${path}: "${text}"`);
         }
