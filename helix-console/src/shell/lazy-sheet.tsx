@@ -32,3 +32,22 @@ export function lazyDialog<P extends { open: boolean }>(load: () => Promise<Comp
     );
   };
 }
+
+/**
+ * Like lazySheet, for anything with its own way of saying it is open (CWBA-1058): downloaded the first time `isOpen`
+ * says so, then kept mounted.
+ */
+export function lazyOn<P extends object>(load: () => Promise<ComponentType<P>>, isOpen: (props: P) => boolean): ComponentType<P> {
+  const Component = lazy(() => load().then((component) => ({ default: component as ComponentType<any> })));
+  return function LazyOn(props: P) {
+    const [opened, setOpened] = useState(false);
+    if (isOpen(props) && !opened) setOpened(true);
+    if (!opened) return null;
+    return (
+      <Suspense fallback={null}>
+        <Component {...props} />
+      </Suspense>
+    );
+  };
+}
+

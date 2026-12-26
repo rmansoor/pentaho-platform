@@ -7,7 +7,8 @@ import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
 import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { mailConfigBody, mailTestPassed, parseMailConfig } from '../../api/admin';
-import { CONTENT_CLEANER, contentCleanerRequest, findScheduledCleaner, parseJobsResponse } from '../../api/scheduler';
+import { CONTENT_CLEANER, contentCleanerRequest, findScheduledCleaner } from '../../api/scheduler';
+import { parseJobsResponse } from '../../api/scheduler-http';
 
 async function openTab(tab: 'Mail server' | 'Maintenance', scheduler = createFixtureSchedulerSource({ jobs: [] }), admin = createFixtureAdminSource()) {
   const user = userEvent.setup();

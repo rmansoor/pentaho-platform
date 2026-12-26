@@ -1,7 +1,6 @@
 import { createContext, useContext, type ReactNode, createElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod/mini';
-import { getJson, PLUGIN_ROOT, send } from './http';
 import { t } from '../i18n';
 import { modelPage, useConsoleExtensions, type ModelEditorDeclaration } from './plugin-extensions';
 import { httpConnectorConnections, type ConnectorConnectionsApi } from './connector-connections';
@@ -14,7 +13,6 @@ import { httpConnectorConnections, type ConnectorConnectionsApi } from './connec
  * Data source wizard (DSW) models are also listed as metadata domains; they are shown once, as DSW.
  */
 
-const BASE = `${PLUGIN_ROOT}/data-access/api/datasource`;
 
 export type DataSourceKind = 'jdbc' | 'analysis' | 'metadata' | 'dsw';
 
@@ -37,9 +35,6 @@ export interface DataSource {
   downloadUrl?: string;
 }
 
-const itemsSchema = z.object({
-  Item: z.pipe(z.nullish(z.union([z.string(), z.array(z.string())])), z.transform((v) => (v == null ? [] : Array.isArray(v) ? v : [v]))),
-});
 
 const connectionSchema = z.object({
   name: z.string(),
@@ -60,13 +55,6 @@ export function describeConnection(json: unknown): string {
   return target ? `${type} · ${target}${access}` : `${type}${access}`;
 }
 
-const enc = encodeURIComponent;
-const PATHS: Record<DataSourceKind, string> = {
-  jdbc: 'jdbc/connection',
-  analysis: 'analysis/catalog',
-  metadata: 'metadata/domain',
-  dsw: 'dsw/domain',
-};
 
 export interface DatabaseType {
   name: string;
@@ -231,12 +219,7 @@ export function modelEditUrl(source: DataSource, editable: EditableModels | unde
   return undefined;
 }
 
-// Studio Models' lists; canSave is there with ?access=true (a Studio Models without it gives none: then each model
-// counts as editable, and Studio Models still checks on save)
-const editableSchema = (key: 'catalogs' | 'domains', id: 'name' | 'id') =>
-  z.object({ [key]: z.array(z.looseObject({ [id]: z.string(), canSave: z.optional(z.boolean()) })) });
 
-const testAnswerSchema = z.object({ connected: z.optional(z.boolean()), reason: z.optional(z.string()), path: z.optional(z.string()) });
 
 /** What a connection test's answer means (CWBA-438). The server sends a reason, never the database's own text. */
 export function describeTest(
@@ -270,156 +253,16 @@ export function describeTest(
   return failed(t('datasources.connection.failed.notRun'));
 }
 
-export const httpDataSourceSource: DataSourceSource = {
-  connectorConnections: httpConnectorConnections,
-  async list(signal) {
-    const names = async (kind: DataSourceKind) => (await getJson(`${BASE}/${PATHS[kind]}`, itemsSchema, signal)).Item;
-    // data-access lists connections only to those who may manage data sources, and refuses others with an error:
-    // they still see the models they may use and edit (CWBA-360)
-    const connectionNames = names('jdbc').catch((e: unknown) => {
-      if (signal?.aborted) throw e;
-      return [] as string[];
-    });
-    const [jdbc, analysis, metadata, dsw] = await Promise.all([connectionNames, names('analysis'), names('metadata'), names('dsw')]);
-    const dswSet = new Set(dsw);
-    const connections = await Promise.all(
-      jdbc.map(async (id) => {
-        let detail: string | undefined;
-        try {
-          detail = describeConnection(await getJson(`${BASE}/jdbc/connection/${enc(id)}`, z.unknown(), signal));
-        } catch {
-          detail = undefined;
-        }
-        return { kind: 'jdbc' as const, id, detail };
-      }),
-    );
-    return [
-      ...connections,
-      ...analysis.map((id) => ({ kind: 'analysis' as const, id, downloadUrl: `${BASE}/analysis/catalog/${enc(id)}` })),
-      ...metadata
-        .filter((id) => !dswSet.has(id))
-        .map((id) => ({ kind: 'metadata' as const, id, downloadUrl: `${BASE}/metadata/domain/${enc(id)}` })),
-      ...dsw.map((id) => ({ kind: 'dsw' as const, id, downloadUrl: `${BASE}/dsw/${enc(id)}/download` })),
-    ];
-  },
-  async databaseTypes(signal) {
-    const schema = z.object({
-      dbTypes: z.pipe(z.union([z.array(z.record(z.string(), z.unknown())), z.record(z.string(), z.unknown())]), z.transform((v) => (Array.isArray(v) ? v : [v]))),
-    });
-    const { dbTypes } = await getJson(`${PLUGIN_ROOT}/data-access/api/dialect/getDatabaseTypes`, schema, signal);
-    return dbTypes
-      .map((t) => ({
-        name: String(t.name),
-        shortName: String(t.shortName),
-        accessTypes: (Array.isArray(t.supportedAccessTypes) ? t.supportedAccessTypes : [t.supportedAccessTypes]).map(String).filter((a) => a === 'NATIVE' || a === 'JNDI'),
-        defaultPort: Number(t.defaultDatabasePort) > 0 ? Number(t.defaultDatabasePort) : undefined,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  },
-  async getConnection(name, signal) {
-    return connectionFormFrom((await getJson(`${BASE}/jdbc/connection/${enc(name)}`, z.record(z.string(), z.unknown()), signal)) as Record<string, unknown>);
-  },
-  async testConnection(body) {
-    const response = await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/connections/test`, { body, contentType: 'application/json', accept: 'application/json' });
-    const answer = testAnswerSchema.safeParse(await response.json().catch(() => null));
-    return describeTest(JSON.parse(body) as Record<string, unknown>, response.status, answer.success ? answer.data : {});
-  },
-  async connectors(signal) {
-    // Lenient: a field the console doesn't know as given falls back rather than failing the whole list.
-    const or = <T,>(schema: z.ZodMiniType<T>, fallback: T) => z.catch(schema, fallback);
-    const nullable = <T,>(schema: z.ZodMiniType<T>) =>
-      or(
-        z.pipe(
-          z.nullable(z.optional(schema)),
-          z.transform((v) => v ?? null),
-        ),
-        null,
-      ) as z.ZodMiniType<T | null>;
-    const property = z.object({
-      name: z.string(),
-      label: z.string(),
-      type: or(z.enum(['string', 'int', 'bool', 'enum', 'file', 'text']), 'string'),
-      required: or(z.boolean(), false),
-      secret: or(z.boolean(), false),
-      default: nullable(z.union([z.string(), z.number(), z.boolean()])),
-      values: nullable(z.array(z.string())),
-      group: or(z.enum(['basic', 'auth', 'advanced']), 'basic'),
-      showWhen: nullable(z.object({ property: z.string(), equals: z.array(z.unknown()) })),
-      help: nullable(z.string()),
-    });
-    const schema = z.object({
-      connectors: z.array(
-        z.object({
-          id: z.string(),
-          name: z.string(),
-          description: nullable(z.string()),
-          category: z.string(),
-          kind: or(z.enum(['jdbc', 'native']), 'jdbc'),
-          type: nullable(z.string()),
-          icon: nullable(z.string()),
-          properties: z.array(property),
-          capabilities: or(z.array(z.string()), []),
-        }),
-      ),
-    });
-    return (await getJson('/connectors/v1/installed', schema, signal)).connectors;
-  },
-  async driverNeeded(signal) {
-    const text = z.catch(z.nullable(z.optional(z.string())), null);
-    const schema = z.object({
-      driverNeeded: z.catch(
-        z.array(
-          z.object({
-            id: z.string(),
-            name: z.string(),
-            type: text,
-            driver: text,
-            acceptedVersions: text,
-            licence: text,
-            downloadUrl: text,
-          }),
-        ),
-        [],
-      ),
-    });
-    const list = (await getJson('/connectors/v1/installed', schema, signal)).driverNeeded;
-    return list.map((d) => ({
-      id: d.id,
-      name: d.name,
-      type: d.type ?? null,
-      driver: d.driver ?? null,
-      acceptedVersions: d.acceptedVersions ?? null,
-      licence: d.licence ?? null,
-      downloadUrl: d.downloadUrl?.startsWith('https://') ? d.downloadUrl : null,
-    }));
-  },
-  async saveConnection(name, body) {
-    const response = await send('PUT', `${BASE}/jdbc/connection/${enc(name)}`, { body, contentType: 'application/json' });
-    if (!response.ok) throw new Error(response.status === 304 ? t('common.errors.nothingChanged') : t('common.errors.connectionNotSaved', { status: response.status }));
-  },
-  async modelDesigner(editor, signal) {
-    try {
-      const r = await getJson(editor.access, z.object({ canDesign: z.boolean() }), signal);
-      return r.canDesign;
-    } catch {
-      return false; // not installed, or not allowed
-    }
-  },
-  async editableModels(editor, signal) {
-    const pick = (items: Array<Record<string, unknown>>, id: string) =>
-      new Set(items.filter((i) => i.canSave !== false).map((i) => String(i[id])));
-    const [a, m] = await Promise.all([
-      editor.analysisModels ? getJson(editor.analysisModels, editableSchema('catalogs', 'name'), signal) : { catalogs: [] },
-      editor.metadataModels ? getJson(editor.metadataModels, editableSchema('domains', 'id'), signal) : { domains: [] },
-    ]);
-    return { analysis: pick(a.catalogs as Array<Record<string, unknown>>, 'name'), metadata: pick(m.domains as Array<Record<string, unknown>>, 'id') };
-  },
-  async remove(source) {
-    const response = await send('DELETE', `${BASE}/${PATHS[source.kind]}/${enc(source.id)}`);
-    // JDBC answers 304 when nothing was removed.
-    if (!response.ok) throw new Error(response.status === 304 ? t('common.errors.nothingRemoved') : t('common.errors.deleteFailed', { status: response.status }));
-  },
-};
+
+const http = () => import('./datasources-http').then((m) => m.httpDataSourceSource);
+
+/** Every call loads the HTTP implementation first, then forwards (CWBA-1058: not in the first download). */
+export const httpDataSourceSource = new Proxy({} as DataSourceSource, {
+  get: (_, name) =>
+    name === 'connectorConnections'
+      ? httpConnectorConnections
+      : (...args: unknown[]) => http().then((source) => (source[name as keyof typeof source] as (...a: unknown[]) => unknown)(...args)),
+});
 
 const Context = createContext<DataSourceSource>(httpDataSourceSource);
 

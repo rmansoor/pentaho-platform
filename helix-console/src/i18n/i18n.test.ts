@@ -36,13 +36,23 @@ import { schedules as schedulesZh } from './zh-CN/schedules';
 import { runs as runsEs } from './es/runs';
 import { runs as runsFr } from './fr/runs';
 import { runs as runsZh } from './zh-CN/runs';
+import { filesMore as filesMoreEn } from './en/files-more';
+import { filesMore as filesMoreDe } from './de/files-more';
+import { filesMore as filesMoreEs } from './es/files-more';
+import { filesMore as filesMoreFr } from './fr/files-more';
+import { filesMore as filesMoreZh } from './zh-CN/files-more';
+import { datasources as datasourcesEn } from './en/datasources';
+import { datasources as datasourcesDe } from './de/datasources';
+import { datasources as datasourcesEs } from './es/datasources';
+import { datasources as datasourcesFr } from './fr/datasources';
+import { datasources as datasourcesZh } from './zh-CN/datasources';
 
 /** The whole catalogs: the first download and the areas' texts. */
-const en: Catalog = { ...firstEn, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn, applyChildren: applyChildrenEn, runs: runsEn, fileDialogs: fileDialogsEn, schedules: schedulesEn };
-const de: Catalog = { ...firstDe, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe, applyChildren: applyChildrenDe, runs: runsDe, fileDialogs: fileDialogsDe, schedules: schedulesDe };
-const es: Catalog = { ...firstEs, admin: { ...firstEs.admin, ...adminEs }, datasets: datasetsEs, applyChildren: applyChildrenEs, runs: runsEs, fileDialogs: fileDialogsEs, schedules: schedulesEs };
-const fr: Catalog = { ...firstFr, admin: { ...firstFr.admin, ...adminFr }, datasets: datasetsFr, applyChildren: applyChildrenFr, runs: runsFr, fileDialogs: fileDialogsFr, schedules: schedulesFr };
-const zh: Catalog = { ...firstZh, admin: { ...firstZh.admin, ...adminZh }, datasets: datasetsZh, applyChildren: applyChildrenZh, runs: runsZh, fileDialogs: fileDialogsZh, schedules: schedulesZh };
+const en: Catalog = { ...firstEn, files: { ...firstEn.files, ...filesMoreEn }, admin: { ...firstEn.admin, ...adminEn }, datasets: datasetsEn, applyChildren: applyChildrenEn, runs: runsEn, fileDialogs: fileDialogsEn, schedules: schedulesEn, datasources: datasourcesEn };
+const de: Catalog = { ...firstDe, files: { ...firstDe.files, ...filesMoreDe }, admin: { ...firstDe.admin, ...adminDe }, datasets: datasetsDe, applyChildren: applyChildrenDe, runs: runsDe, fileDialogs: fileDialogsDe, schedules: schedulesDe, datasources: datasourcesDe };
+const es: Catalog = { ...firstEs, files: { ...firstEs.files, ...filesMoreEs }, admin: { ...firstEs.admin, ...adminEs }, datasets: datasetsEs, applyChildren: applyChildrenEs, runs: runsEs, fileDialogs: fileDialogsEs, schedules: schedulesEs, datasources: datasourcesEs };
+const fr: Catalog = { ...firstFr, files: { ...firstFr.files, ...filesMoreFr }, admin: { ...firstFr.admin, ...adminFr }, datasets: datasetsFr, applyChildren: applyChildrenFr, runs: runsFr, fileDialogs: fileDialogsFr, schedules: schedulesFr, datasources: datasourcesFr };
+const zh: Catalog = { ...firstZh, files: { ...firstZh.files, ...filesMoreZh }, admin: { ...firstZh.admin, ...adminZh }, datasets: datasetsZh, applyChildren: applyChildrenZh, runs: runsZh, fileDialogs: fileDialogsZh, schedules: schedulesZh, datasources: datasourcesZh };
 /** Every translation, by language (CWBA-54). */
 const TRANSLATIONS: [string, Catalog][] = [['de', de], ['es', es], ['fr', fr], ['zh-CN', zh]];
 
@@ -93,7 +103,7 @@ describe('catalogs', () => {
 
   it('marks every machine translation as not reviewed (CWBA-54)', async () => {
     const files = import.meta.glob<{ reviewed?: boolean }>(['./es/*.ts', './fr/*.ts', './zh-CN/*.ts', '!**/index.ts'], { eager: true });
-    expect(Object.keys(files).length).toBe(36);
+    expect(Object.keys(files).length).toBe(39); // files-more, CWBA-1058
     for (const [file, m] of Object.entries(files)) expect(m.reviewed, file).toBe(false);
   });
 
@@ -109,7 +119,8 @@ describe('catalogs', () => {
 describe('t', () => {
   afterEach(() => applyLanguage('en'));
 
-  it('fills in values and follows plural rules', () => {
+  it('fills in values and follows plural rules', async () => {
+    await loadTexts('datasources'); // an area since CWBA-1058
     expect(t('files.itemCount', { count: 1 })).toBe('1 item');
     expect(t('files.itemCount', { count: 3 })).toBe('3 items');
     expect(t('files.moveToTrash', { count: 0 })).toBe('Move to trash');

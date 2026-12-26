@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Dialog, toast } from '@helix/ui';
 import { repoKeys, useRepoSource } from '../../api/repo-context';
-import { RESERVED_NAME_CHARACTERS } from '../../api/repo';
+import { folderNameProblem } from './folder-name';
 import { displayFolder } from './columns';
 import { t } from '../../i18n';
 
@@ -14,15 +14,6 @@ export interface NewFolderDialogProps {
   onCreated?: (path: string) => void;
 }
 
-/** Explains a name the repository will refuse, or null when it's fine. */
-export function folderNameProblem(name: string): string | null {
-  const trimmed = name.trim();
-  if (!trimmed) return t('files.newFolder.enterName');
-  if (trimmed === '.' || trimmed === '..') return t('files.newFolder.reserved');
-  const bad = RESERVED_NAME_CHARACTERS.find((c) => trimmed.includes(c));
-  if (bad) return bad === '\t' ? t('files.newFolder.noTabs') : t('files.newFolder.badCharacter', { character: bad });
-  return null;
-}
 
 export function NewFolderDialog({ open, parent, onClose, onCreated }: NewFolderDialogProps) {
   const source = useRepoSource();

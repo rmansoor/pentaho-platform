@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RepoItem } from '../../api/repo';
-import { folderNameProblem } from './NewFolderDialog';
+import { folderNameProblem } from './folder-name';
 import { nameTaken } from './use-file-mutations';
 import { baseName } from './use-file-actions';
 import { t } from '../../i18n';

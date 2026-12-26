@@ -10,7 +10,8 @@ import {
   weekdaysToCron,
   type ScheduleForm,
 } from './schedule-form';
-import { parseJobsResponse, type ScheduledJob } from '../../api/scheduler';
+import { type ScheduledJob } from '../../api/scheduler';
+import { parseJobsResponse } from '../../api/scheduler-http';
 import { loadTexts } from '../../i18n';
 
 // The Schedules texts load with their area (not in the first download).
