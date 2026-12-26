@@ -574,7 +574,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     state: 'PLAN',
     by: 'admin',
     restInstalled: true,
-    calls: 6,
+    calls: 9, // three checkable datasets: the old read, then the REST columns and rows (CWBA-1066)
     stoppedEarly: false,
     pending: 0,
     finishRemoves: [],
@@ -1601,7 +1601,7 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
           plan.datasets = plan.datasets.filter((d) => !moved.some((m) => m.id === d.id));
           plan.pending += moved.length;
           plan.finishRemoves = plan.connections.map((c) => c.name).filter((n) => moved.some((m) => m.connection === n) && !plan.datasets.some((d) => d.connection === n));
-          plan.calls = 2 * plan.datasets.filter((d) => d.result !== 'CANT_MAP').length;
+          plan.calls = 3 * plan.datasets.filter((d) => d.result !== 'CANT_MAP').length;
         }
         run.state = 'DONE';
       }

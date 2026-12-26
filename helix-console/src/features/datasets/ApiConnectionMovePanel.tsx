@@ -98,6 +98,8 @@ export default function ApiConnectionMovePanel() {
   const queryClient = useQueryClient();
   const id = useId();
   const [asking, setAsking] = useState<Asking>(null);
+  // CWBA-1066: what Finish would remove, fetched fresh when the dialog opens, never taken from an earlier plan
+  const [finishRemoves, setFinishRemoves] = useState<string[] | null>(null);
   const plan = useQuery({ queryKey: datasetKeys.apiConnectionMovePlan, queryFn: ({ signal }) => api.planApiConnectionMove(signal) });
   const current = useQuery({
     queryKey: datasetKeys.apiConnectionMove,
@@ -122,6 +124,7 @@ export default function ApiConnectionMovePanel() {
   });
   const after = (kind: 'undone' | 'finished') => (count: number) => {
     setAsking(null);
+    setFinishRemoves(null);
     toast(t(`datasets.apiMove.${kind}`, { count }));
     queryClient.setQueryData(datasetKeys.apiConnectionMove, undefined);
     void queryClient.invalidateQueries({ queryKey: datasetKeys.apiConnectionMovePlan, exact: true });
@@ -132,6 +135,20 @@ export default function ApiConnectionMovePanel() {
     mutationFn: () => api.undoApiConnectionMove(),
     onSuccess: after('undone'),
     onError: (e: Error) => toast(t('datasets.apiMove.undoFailed', { message: describeError(e) }), { tone: 'danger' }),
+  });
+  const askFinish = useMutation({
+    mutationFn: () =>
+      queryClient.fetchQuery({
+        queryKey: datasetKeys.apiConnectionMovePlan,
+        queryFn: ({ signal }) => api.planApiConnectionMove(signal),
+        staleTime: 0,
+      }),
+    onSuccess: (fresh) => {
+      if (fresh.pending === 0) return; // undone or finished meanwhile: the fresh plan hides the button
+      setFinishRemoves(fresh.finishRemoves);
+      setAsking('finish');
+    },
+    onError: (e: Error) => toast(t('datasets.apiMove.finishFailed', { message: describeError(e) }), { tone: 'danger' }),
   });
   const finish = useMutation({
     mutationFn: () => api.finishApiConnectionMove(),
@@ -145,7 +162,7 @@ export default function ApiConnectionMovePanel() {
   const p = plan.data;
   const last = current.data;
   const same = last?.state === 'DONE' ? last.datasets.filter((d) => d.result === 'SAME' && d.moved === 'NO').length : 0;
-  const busy = running || start.isPending || undo.isPending || finish.isPending;
+  const busy = running || start.isPending || undo.isPending || finish.isPending || askFinish.isPending;
   const shown = last ?? p;
   const checked = last?.state === 'DONE' && last.datasets.some((d) => d.result !== 'NOT_CHECKED' && d.result !== 'CANT_MAP');
 
@@ -164,8 +181,8 @@ export default function ApiConnectionMovePanel() {
     },
     finish: {
       title: t('datasets.apiMove.ask.finishTitle'),
-      body: p.finishRemoves.length
-        ? t('datasets.apiMove.ask.finishRemoves', { count: p.finishRemoves.length, names: p.finishRemoves.join(', ') })
+      body: finishRemoves?.length
+        ? t('datasets.apiMove.ask.finishRemoves', { count: finishRemoves.length, names: finishRemoves.join(', ') })
         : t('datasets.apiMove.ask.finishRemovesNone'),
       confirm: t('datasets.apiMove.finish'),
       tone: 'danger' as const,
@@ -221,7 +238,7 @@ export default function ApiConnectionMovePanel() {
           <Button size="sm" aria-disabled={busy} onClick={() => !busy && undo.mutate()}>
             {undo.isPending ? t('datasets.apiMove.undoing') : t('datasets.apiMove.undo')}
           </Button>
-          <Button size="sm" aria-disabled={busy} onClick={() => !busy && setAsking('finish')}>
+          <Button size="sm" aria-disabled={busy} onClick={() => !busy && askFinish.mutate()}>
             {t('datasets.apiMove.finish')}
           </Button>
         </div>
@@ -236,7 +253,10 @@ export default function ApiConnectionMovePanel() {
         tone={ask?.tone ?? 'primary'}
         busy={start.isPending || finish.isPending}
         onConfirm={() => (asking === 'finish' ? finish.mutate() : start.mutate(asking === 'check'))}
-        onClose={() => setAsking(null)}
+        onClose={() => {
+          setAsking(null);
+          setFinishRemoves(null);
+        }}
       />
     </section>
   );
