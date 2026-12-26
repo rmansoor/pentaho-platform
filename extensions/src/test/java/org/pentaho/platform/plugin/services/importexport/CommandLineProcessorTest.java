@@ -291,11 +291,29 @@ public class CommandLineProcessorTest extends Assert {
   private volatile int responseStatus = 200;
   private volatile byte[] responseBody = new byte[0];
 
+  private final List<String> tokenRequestQueries = new CopyOnWriteArrayList<>();
+  private volatile String csrfToken;
+
   private String startStub() throws Exception {
     stopStub();
     requests.clear();
+    tokenRequestQueries.clear();
     server = HttpServer.create( new InetSocketAddress( "127.0.0.1", 0 ), 0 );
     server.createContext( "/", exchange -> {
+      if ( exchange.getRequestURI().getRawPath().endsWith( "/api/csrf/token" ) ) {
+        // our CSRF layer's token endpoint: protection is off unless a test sets a token
+        tokenRequestQueries.add( exchange.getRequestURI().getRawQuery() );
+        exchange.getRequestBody().readAllBytes();
+        if ( csrfToken != null ) {
+          exchange.getResponseHeaders().add( "X-CSRF-HEADER", "X-CSRF-TOKEN" );
+          exchange.getResponseHeaders().add( "X-CSRF-TOKEN", csrfToken );
+          exchange.sendResponseHeaders( 200, -1 );
+        } else {
+          exchange.sendResponseHeaders( 204, -1 );
+        }
+        exchange.close();
+        return;
+      }
       Recorded r = new Recorded();
       r.method = exchange.getRequestMethod();
       r.rawPath = exchange.getRequestURI().getRawPath();
@@ -326,6 +344,7 @@ public class CommandLineProcessorTest extends Assert {
   public void resetStub() {
     responseStatus = 200;
     responseBody = new byte[0];
+    csrfToken = null;
   }
 
   private static String basic( String user, String password ) {
@@ -496,6 +515,25 @@ public class CommandLineProcessorTest extends Assert {
     // preemptive: the header is on the first and only request, with no 401 challenge round trip
     assertEquals( 1, requests.size() );
     assertEquals( basic( "admin", "password" ), requests.get( 0 ).header( "Authorization" ) );
+  }
+
+  @Test
+  public void get009bCsrfTokenIsFetchedForTheRequestUrlAndSent() throws Exception {
+    String url = startStub();
+    csrfToken = "the-token";
+    File zip = File.createTempFile( "clp-import", ".zip" );
+    try {
+      CommandLineProcessor.main( new String[] { "--import", "--url=" + url, "--username=admin",
+        "--password=password", "--path=/public/test", "--file-path=" + zip.getAbsolutePath() } );
+      assertNull( CommandLineProcessor.getException() );
+      assertEquals( 1, tokenRequestQueries.size() );
+      assertEquals( "url=" + java.net.URLEncoder.encode( url + "/api/repo/files/import", StandardCharsets.UTF_8 ),
+        tokenRequestQueries.get( 0 ) );
+      assertEquals( 1, requests.size() );
+      assertEquals( "the-token", requests.get( 0 ).header( "X-csrf-token" ) );
+    } finally {
+      zip.delete();
+    }
   }
 
   @Test
