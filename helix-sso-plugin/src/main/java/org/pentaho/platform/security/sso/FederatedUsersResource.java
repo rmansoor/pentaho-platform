@@ -105,6 +105,9 @@ public class FederatedUsersResource {
     }
     PlatformUserCache.evict( name );
     logger.info( "SSO user '" + name + "' removed by " + currentUser() );
+    // CWBA-836: the name can next sign in through another identity provider account
+    org.pentaho.platform.engine.security.UserAccountChanges.changed( name,
+      org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener.Change.SSO_LINK );
     return Response.noContent().build();
   }
 

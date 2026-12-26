@@ -25,7 +25,8 @@
     "golden": "playwright test -c playwright.golden.config.ts",
     "e2e:sso": "playwright test -c playwright.sso.config.ts",
     "e2e:suite": "playwright test -c playwright.suite.config.ts",
-    "e2e:smoke": "playwright test -c playwright.suite.config.ts --grep @smoke"
+    "e2e:smoke": "playwright test -c playwright.suite.config.ts --grep @smoke",
+    "e2e:core-only": "playwright test -c playwright.core-only.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "5.3.0",
