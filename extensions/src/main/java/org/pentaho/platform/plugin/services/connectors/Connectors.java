@@ -109,11 +109,41 @@ public final class Connectors {
           log.info( "Connectors: the connectors of plugin {} don't load: it is turned off or being removed", name );
           continue;
         }
+        String reserved = reservedConnector( p );
+        if ( reserved != null ) {
+          log.error( "Connectors: the connectors of plugin {} don't load: the connector id {} is kept for the server's own "
+            + "settings (helix.{}.*)", name, reserved, reserved );
+          continue;
+        }
         out.add( p );
       }
     }
     out.sort( null );
     return out;
+  }
+
+  /**
+   * CWBA-1061: connector ids that are the server's own setting names ({@code helix.<name>.*}). A connector reads its
+   * server settings as {@code helix.<connector id>.<name>} (a server-choice), so its id must never be one of these: a
+   * plugin with such a connector doesn't load.
+   */
+  public static final Set<String> RESERVED_IDS = Set.of( "admin", "audit", "auth", "carte", "connector", "connectors",
+    "console", "data-access", "dataset", "datasets", "download", "grants", "helix", "import", "kettle", "login", "oauth",
+    "pdi", "platform", "plugin", "plugins", "provides", "patched", "prpt", "repository", "samples", "scheduler",
+    "scope", "search", "secrets", "security", "server", "session", "sso", "studio", "system", "tray", "vfs", "worker",
+    "workers" );
+
+  /** The first connector id of {@code plugin} (its {@code connectors/<id>/} folders) that is reserved, or null. */
+  static String reservedConnector( Path plugin ) throws java.io.IOException {
+    try ( DirectoryStream<Path> s = Files.newDirectoryStream( plugin.resolve( ConnectorDescriptor.FOLDER ) ) ) {
+      for ( Path c : s ) {
+        String id = c.getFileName().toString();
+        if ( RESERVED_IDS.contains( id.toLowerCase( java.util.Locale.ROOT ) ) ) {
+          return id;
+        }
+      }
+    }
+    return null;
   }
 
   /**
@@ -126,6 +156,11 @@ public final class Connectors {
     ConnectorRegistry r = registry;
     if ( r == null ) {
       return Optional.empty();
+    }
+    String reserved = reservedConnector( plugin );
+    if ( reserved != null ) {
+      throw new java.io.IOException( "the connector id " + reserved + " is kept for the server's own settings (helix."
+        + reserved + ".*)" );
     }
     ConnectorRegistry.Added added = r.add( List.of( plugin ) );
     String name = plugin.getFileName().toString();
