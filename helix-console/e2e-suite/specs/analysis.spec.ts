@@ -110,11 +110,11 @@ const pivot = (page: Page) => page.getByRole('main').getByRole('table');
 
 async function rows(t: Locator): Promise<Map<string, number[]>> {
   await expect(t.getByRole('rowheader', { name: 'Grand total' })).toBeVisible({ timeout: 60_000 });
+  // read in one go: the table re-renders after each change, and a row counted first may be gone a moment later
+  const read = await t.locator('tbody tr').evaluateAll((trs) =>
+    trs.map((tr) => [tr.querySelector('th')?.textContent?.trim() ?? '', [...tr.querySelectorAll('td')].map((td) => td.textContent ?? '')] as const));
   const out = new Map<string, number[]>();
-  for (const row of await t.getByRole('rowgroup').nth(1).getByRole('row').all()) {
-    const label = (await row.getByRole('rowheader').first().textContent())?.trim();
-    if (label) out.set(label, (await row.getByRole('cell').allTextContents()).map(money));
-  }
+  for (const [label, cells] of read) if (label) out.set(label, cells.map(money));
   return out;
 }
 
