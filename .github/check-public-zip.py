@@ -2,7 +2,7 @@
 """CWBA-692: the public server zip ships no pre-installed Helix plugins.
 
 Until plugin packages are signed (CWBA-615) and the license lock exists, the zip published to helix-rebrand-latest
-must be the plain build: pentaho-solutions/system/.plugin-manager holds provides.json and nothing else (no bundled/
+must be the plain build: pentaho-solutions/system/.plugin-manager holds provides.json and trusted-keys.json (as committed) and nothing else (no bundled/
 packages, no state.json, no installed/ records, no plugin-manager.properties), none of the Helix plugins that ship
 as packages has a folder in pentaho-solutions/system, and provides.json is the file the Maven build wrote, byte for
 byte.
@@ -15,6 +15,7 @@ import re
 import sys
 import zipfile
 
+TRUSTED_KEYS = 'assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/.plugin-manager/trusted-keys.json'
 PM = re.compile(r'^[^/]+/pentaho-solutions/system/\.plugin-manager/(.*)$')
 SYSTEM = re.compile(r'^[^/]+/pentaho-solutions/system/([^/]+)/')
 # The Helix plugins that ship as packages (.hpk) and are installed through the Plugin Manager, never built into the
@@ -48,6 +49,10 @@ def main():
                 continue
             if m.group(1) == 'provides.json':
                 provides = hashlib.sha256(z.read(name)).hexdigest()
+            elif m.group(1) == 'trusted-keys.json':
+                # CWBA-615: the signing keys the server trusts ship with it, exactly as committed in the source tree
+                if z.read(name) != open(TRUSTED_KEYS, 'rb').read():
+                    problems.append(f"{name} differs from {TRUSTED_KEYS}")
             else:
                 problems.append(f"unexpected {name}")
     problems += [f"pentaho-solutions/system/{f} is in the zip: a Helix plugin package, installed" for f in sorted(folders)]
@@ -61,7 +66,7 @@ def main():
     if problems:
         print("The public zip must ship no pre-installed plugins until signing (CWBA-615) and the license lock exist.")
         return 1
-    print(f"Public zip check passed: .plugin-manager holds only provides.json, sha256 {provides}")
+    print(f"Public zip check passed: .plugin-manager holds only provides.json (sha256 {provides}) and the committed trusted-keys.json")
     return 0
 
 
