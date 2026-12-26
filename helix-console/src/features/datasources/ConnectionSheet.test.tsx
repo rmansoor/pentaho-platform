@@ -5,7 +5,7 @@ import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
-import { connectionBody } from '../../api/datasources';
+import { connectionBody, type Connector } from '../../api/datasources';
 
 const open = (ds = createFixtureDataSourceSource()) =>
   renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), ds).then((r) => ({ ...r, ds }));
@@ -115,6 +115,75 @@ describe('Database connection editor', () => {
     await user.click(screen.getAllByRole('button', { name: /^New/ }).find((b) => b.getAttribute('aria-haspopup') === 'menu')!);
     await user.click(screen.getByRole('menuitem', { name: 'Database connection' }));
     expect(await screen.findByRole('dialog', { name: 'New database connection' })).toBeInTheDocument();
+  });
+});
+
+// CWBA-1037: PostgreSQL and Hypersonic installed both as a built-in type and as a connector
+function withTwins() {
+  const ds = createFixtureDataSourceSource();
+  const types = ds.databaseTypes.bind(ds);
+  const connectors = ds.connectors!.bind(ds);
+  const twin = (id: string, name: string): Connector => ({
+    id,
+    name,
+    description: '',
+    category: 'database',
+    kind: 'jdbc',
+    type: `CONNECTOR_${id.toUpperCase()}`,
+    icon: null,
+    capabilities: ['read', 'test'],
+    properties: [{ name: 'database', label: 'Database', type: 'string' as const, required: true, secret: false, default: null, values: null, group: 'basic', showWhen: null, help: null }],
+  });
+  ds.databaseTypes = async (...a: Parameters<typeof types>) => [
+    ...(await types(...a)),
+    { name: 'PostgreSQL', shortName: 'CONNECTOR_POSTGRESQL', accessTypes: ['NATIVE'] },
+    { name: 'Hypersonic', shortName: 'CONNECTOR_HSQLDB', accessTypes: ['NATIVE'] },
+  ];
+  ds.connectors = async (...a: Parameters<typeof connectors>) => [...(await connectors(...a)), twin('postgresql', 'PostgreSQL'), twin('hsqldb', 'Hypersonic')];
+  return ds;
+}
+
+describe('one entry per database (CWBA-1037)', () => {
+  it('lists PostgreSQL once, as its connector, with a switch to the built-in driver', async () => {
+    const user = userEvent.setup();
+    await open(withTwins());
+    await user.click(await screen.findByRole('button', { name: 'New database connection' }));
+    const sheet = await screen.findByRole('dialog', { name: 'New database connection' });
+    const type = await within(sheet).findByLabelText('Database type');
+    await waitFor(() => expect(within(type).getAllByRole('option', { name: 'PostgreSQL' })).toHaveLength(1));
+    expect(within(type).getByRole('option', { name: 'PostgreSQL' })).toHaveValue('CONNECTOR_POSTGRESQL');
+    expect(within(sheet).queryByLabelText(/built-in driver/)).toBeNull();
+
+    await user.selectOptions(type, 'CONNECTOR_POSTGRESQL');
+    const builtIn = within(sheet).getByRole('checkbox', { name: /Use the server's built-in driver/ });
+    expect(builtIn).not.toBeChecked();
+    await user.click(builtIn);
+    expect(type).toHaveValue('POSTGRESQL');
+    expect(within(type).getByRole('option', { name: 'PostgreSQL (built-in driver)' })).toBeInTheDocument();
+    expect(within(sheet).getByLabelText('Port')).toHaveValue('5432');
+    await user.click(within(sheet).getByRole('checkbox', { name: /Use the server's built-in driver/ }));
+    expect(type).toHaveValue('CONNECTOR_POSTGRESQL');
+  });
+
+  it('opens a connection made with the built-in type as it is, the box ticked', async () => {
+    const user = userEvent.setup();
+    await open(withTwins());
+    await user.click(await screen.findByRole('button', { name: 'Edit SampleData' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit "SampleData"' });
+    const type = await within(sheet).findByLabelText('Database type');
+    await waitFor(() => expect(type).toHaveValue('HYPERSONIC'));
+    expect(within(type).getByRole('option', { name: 'Hypersonic (built-in driver)' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('checkbox', { name: /Use the server's built-in driver/ })).toBeChecked();
+    expect(within(sheet).getByRole('radio', { name: 'JNDI' })).toBeChecked();
+  });
+
+  it('shows no switch for a database with only one way in', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(await screen.findByRole('button', { name: 'New database connection' }));
+    const sheet = await screen.findByRole('dialog', { name: 'New database connection' });
+    await user.selectOptions(await within(sheet).findByLabelText('Database type'), 'POSTGRESQL');
+    expect(within(sheet).queryByRole('checkbox', { name: /built-in driver/ })).toBeNull();
   });
 });
 

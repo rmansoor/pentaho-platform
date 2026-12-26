@@ -52,6 +52,7 @@ export const datasources: Catalog['datasources'] = {
     loading: 'Chargement du connecteur…',
     notInstalled: 'Le connecteur de cette connexion n’est pas installé sur le serveur. Installez son plugin pour la tester, la modifier ou l’utiliser.',
     driverNeededOption: '{name} (pilote requis)',
+    driverNeededTwinOption: 'Connecteur {name} (pilote requis)',
     driverNeededHint: 'Nécessite d’abord un pilote installé par un administrateur : {names}.',
     driverNeededLink: 'Obtenir {driver}',
     waitsForDriver: '{name} nécessite un pilote installé par un administrateur ({driver}). Les paramètres de la connexion sont conservés ; elle fonctionne à nouveau une fois le pilote installé et le serveur redémarré.',
@@ -105,6 +106,9 @@ export const datasources: Catalog['datasources'] = {
     testing: 'Test en cours…',
     create: 'Créer la connexion',
     chooseType: 'Choisissez un type de base de données',
+    builtInDriverOption: '{name} (pilote intégré)',
+    useBuiltInDriver: 'Utiliser le pilote intégré du serveur',
+    useBuiltInDriverHelp: 'Le connecteur est recommandé : il isole son pilote et se met à jour avec son plugin. Utilisez le pilote intégré pour une source de données JNDI ou un pilote installé dans le dossier des bibliothèques du serveur.',
     problems: {
       name: 'Donnez un nom à la connexion',
       type: 'Choisissez un type de base de données',

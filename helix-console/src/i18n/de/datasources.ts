@@ -51,6 +51,7 @@ export const datasources: Catalog['datasources'] = {
     loading: 'Konnektor wird geladen…',
     notInstalled: 'Der Konnektor dieser Verbindung ist auf dem Server nicht installiert. Installieren Sie sein Plug-in, um sie zu testen, zu ändern oder zu verwenden.',
     driverNeededOption: '{name} (Treiber erforderlich)',
+    driverNeededTwinOption: '{name}-Konnektor (Treiber erforderlich)',
     driverNeededHint: 'Benötigt zuerst einen Treiber, den ein Administrator installiert: {names}.',
     driverNeededLink: '{driver} herunterladen',
     waitsForDriver: '{name} benötigt einen Treiber, den ein Administrator installiert ({driver}). Die Einstellungen der Verbindung bleiben erhalten; sie funktioniert wieder, sobald der Treiber installiert und der Server neu gestartet ist.',
@@ -104,6 +105,9 @@ export const datasources: Catalog['datasources'] = {
     testing: 'Wird getestet…',
     create: 'Verbindung erstellen',
     chooseType: 'Datenbanktyp auswählen',
+    builtInDriverOption: '{name} (integrierter Treiber)',
+    useBuiltInDriver: 'Integrierten Treiber des Servers verwenden',
+    useBuiltInDriverHelp: 'Empfohlen ist der Konnektor: Er hält seinen Treiber getrennt und wird mit seinem Plugin aktualisiert. Verwenden Sie den integrierten Treiber für eine JNDI-Datenquelle oder einen Treiber im Bibliotheksordner des Servers.',
     problems: {
       name: 'Geben Sie der Verbindung einen Namen',
       type: 'Wählen Sie einen Datenbanktyp',

@@ -52,6 +52,7 @@ export const datasources: Catalog['datasources'] = {
     loading: '正在加载连接器…',
     notInstalled: '服务器上未安装此连接所用的连接器。请安装其插件后再测试、更改或使用此连接。',
     driverNeededOption: '{name}（需要驱动程序）',
+    driverNeededTwinOption: '{name} 连接器（需要驱动程序）',
     driverNeededHint: '需要管理员先安装驱动程序：{names}。',
     driverNeededLink: '获取 {driver}',
     waitsForDriver: '{name} 需要由管理员安装的驱动程序（{driver}）。连接的设置会保留；安装驱动程序并重启服务器后即可再次使用。',
@@ -105,6 +106,9 @@ export const datasources: Catalog['datasources'] = {
     testing: '正在测试…',
     create: '创建连接',
     chooseType: '选择数据库类型',
+    builtInDriverOption: '{name}（内置驱动程序）',
+    useBuiltInDriver: '使用服务器的内置驱动程序',
+    useBuiltInDriverHelp: '建议使用连接器：它单独保存驱动程序，并随插件一起更新。如需 JNDI 数据源，或使用安装在服务器库文件夹中的驱动程序，请使用内置驱动程序。',
     problems: {
       name: '请为连接命名',
       type: '请选择数据库类型',

@@ -52,6 +52,7 @@ export const datasources: Catalog['datasources'] = {
     loading: 'Cargando el conector…',
     notInstalled: 'El conector de esta conexión no está instalado en el servidor. Instale su plugin para probarla, cambiarla o usarla.',
     driverNeededOption: '{name} (se necesita controlador)',
+    driverNeededTwinOption: 'Conector de {name} (se necesita controlador)',
     driverNeededHint: 'Necesita antes un controlador que instala un administrador: {names}.',
     driverNeededLink: 'Obtener {driver}',
     waitsForDriver: '{name} necesita un controlador que instala un administrador ({driver}). Los ajustes de la conexión se conservan; vuelve a funcionar cuando se instala el controlador y se reinicia el servidor.',
@@ -105,6 +106,9 @@ export const datasources: Catalog['datasources'] = {
     testing: 'Probando…',
     create: 'Crear conexión',
     chooseType: 'Elija un tipo de base de datos',
+    builtInDriverOption: '{name} (controlador integrado)',
+    useBuiltInDriver: 'Usar el controlador integrado del servidor',
+    useBuiltInDriverHelp: 'Se recomienda el conector: mantiene su controlador aparte y se actualiza con su complemento. Use el controlador integrado para un origen de datos JNDI o un controlador instalado en la carpeta de bibliotecas del servidor.',
     problems: {
       name: 'Asigne un nombre a la conexión',
       type: 'Elija un tipo de base de datos',
