@@ -51,6 +51,7 @@ import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.core.Is.is;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThat;
@@ -186,6 +187,50 @@ public class PooledDatasourceHelperTest {
       assertThat( ex.getMessage(), containsString( "nl.cwi.monetdb.jdbc.MonetDriver" ) );
       assertThat( ex.getMessage(), containsString( "isn't installed" ) );
       assertFalse( ex.getMessage(), ex.getMessage().contains( "Exception" ) );
+    }
+  }
+
+  /**
+   * CWBA-999: the repository now keeps a type the server no longer offers (DatabaseHelper), so a saved Firebird, IBM i or
+   * MonetDB connection reaches the pool with its type and no dialect. It still says its driver isn't installed
+   * (CWBA-631), as a DialectNotAvailableException (start-up logs it as one warning), for a pool, a plain data source
+   * (start-up's NonPooledDatasourceSystemListener and reports) and a test.
+   */
+  @Test
+  public void aKeptTypeWithoutADialectSaysItsDriverIsNotInstalled() throws Exception {
+    DatabaseDialectService dialectService = new DatabaseDialectService( false );
+    mp = new MicroPlatform( SOLUTION_PATH );
+    mp.defineInstance( IDatabaseDialectService.class, dialectService );
+    mp.start();
+    for ( String type : new String[] { "FIREBIRD", "AS/400", "MONETDB", "NOT_A_TYPE" } ) {
+      final DatabaseConnection con = new DatabaseConnection();
+      con.setId( "Old" );
+      con.setName( "Old " + type );
+      con.setAccessType( DatabaseAccessType.NATIVE );
+      // as DatabaseHelper keeps it when the dialect service doesn't know the type
+      con.setDatabaseType( new org.pentaho.database.model.DatabaseType( type, type,
+        java.util.List.of( DatabaseAccessType.NATIVE ), -1, null ) );
+      con.setHostname( "localhost" );
+      con.setDatabaseName( "sales" );
+      con.setUsername( "u" );
+      con.setPassword( "p" );
+      if ( dialectService.getDialect( con ) != null ) {
+        continue; // this build of the dialects still knows the type: CWBA-631's own path (aDriverThatIsNotInstalledSaysSo)
+      }
+      for ( java.util.concurrent.Callable<?> use : java.util.List.<java.util.concurrent.Callable<?>>of(
+        () -> PooledDatasourceHelper.setupPooledDataSource( con ),
+        () -> PooledDatasourceHelper.convert( con, () -> dialectService ) ) ) {
+        try {
+          use.call();
+          fail( type + ": expecting the exception to be thrown" );
+        } catch ( DialectNotAvailableException ex ) {
+          assertThat( ex.getMessage(), containsString( "Old " + type ) );
+          assertThat( ex.getMessage(), containsString( type ) );
+          assertThat( ex.getMessage(), containsString( "isn't installed" ) );
+          assertFalse( ex.getMessage(), ex.getMessage().contains( "Exception" ) );
+          assertTrue( ex.getCause() instanceof DriverNotInitializedException );
+        }
+      }
     }
   }
 

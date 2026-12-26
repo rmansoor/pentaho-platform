@@ -532,6 +532,64 @@ public class JcrBackedDatasourceMgmtServiceTest {
     }
   }
 
+  /**
+   * CWBA-999: a connection of a built-in type moved to its connector keeps no Kettle-obfuscated (Encr) password: the
+   * stored form holds only the password encrypted with the server's key.
+   */
+  @Test
+  public void anUpgradedConnectionNoLongerStoresItsEncrPassword() throws Exception {
+    System.setProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY,
+      java.nio.file.Files.createTempDirectory( "cwba999" ).resolve( "secrets.key" ).toString() );
+    try {
+      IUnifiedRepository repo = mock( IUnifiedRepository.class );
+      doReturn( reservedChars ).when( repo ).getReservedChars();
+      IConnectorDialect dialect = mock( IConnectorDialect.class );
+      org.mockito.Mockito.lenient().when( dialect.secretProperties() ).thenReturn( java.util.Set.of( "password" ) );
+      IDatabaseDialectService dialects = mock( IDatabaseDialectService.class );
+      IDatabaseConnection legacy = connectorConnection( "pw-legacy-456" );
+      legacy.setDatabaseType( new org.pentaho.database.model.DatabaseType( "PostgreSQL", "POSTGRESQL",
+        List.of( DatabaseAccessType.NATIVE ), 5432, null ) );
+      IDatabaseConnection upgraded = connectorConnection( "pw-legacy-456" );
+      org.mockito.Mockito.lenient().when( dialects.getDatabaseTypes() ).thenReturn( List.of( legacy.getDatabaseType(),
+        upgraded.getDatabaseType() ) );
+      org.mockito.Mockito.lenient().when( dialects.getDialect( any( IDatabaseConnection.class ) ) ).thenReturn( dialect );
+      DatabaseHelper helper = new DatabaseHelper( dialects );
+      // as stored before the upgrade: Kettle's Encr form of the password
+      org.pentaho.platform.api.repository2.unified.data.node.DataNode before = helper.databaseConnectionToDataNode( legacy );
+      String encr = before.getProperty( "PASSWORD" ).getString();
+      Assert.assertEquals( org.pentaho.di.core.encryption.Encr.encryptPasswordIfNotUsingVariables( "pw-legacy-456" ), encr );
+      RepositoryFile file = new RepositoryFile.Builder( "f1", "warehouse.kdb" ).title( "warehouse" ).versionId( "1" ).build();
+      doReturn( file ).when( repo ).getFile( anyString() );
+      doReturn( new NodeRepositoryFileData( before ) ).when( repo ).getDataForRead( eq( "f1" ), eq( NodeRepositoryFileData.class ) );
+      doReturn( file ).when( repo ).updateFile( any( RepositoryFile.class ), any( NodeRepositoryFileData.class ), nullable( String.class ) );
+      JcrBackedDatasourceMgmtService spy = spy( new JcrBackedDatasourceMgmtService( repo, dialects ) );
+      when( spy.hasDataAccessPermission() ).thenReturn( true );
+
+      spy.updateDatasourceByName( "warehouse", upgraded );
+
+      org.mockito.ArgumentCaptor<NodeRepositoryFileData> data = org.mockito.ArgumentCaptor.forClass( NodeRepositoryFileData.class );
+      verify( repo ).updateFile( any( RepositoryFile.class ), data.capture(), nullable( String.class ) );
+      org.pentaho.platform.api.repository2.unified.data.node.DataNode after = data.getValue().getNode();
+      String storedPassword = after.getProperty( "PASSWORD" ).getString();
+      Assert.assertFalse( encr.equals( storedPassword ) );
+      StringBuilder everything = new StringBuilder();
+      for ( org.pentaho.platform.api.repository2.unified.data.node.DataProperty prop : after.getProperties() ) {
+        everything.append( prop.getName() ).append( '=' ).append( prop.getString() ).append( '\n' );
+      }
+      for ( org.pentaho.platform.api.repository2.unified.data.node.DataNode child : after.getNodes() ) {
+        for ( org.pentaho.platform.api.repository2.unified.data.node.DataProperty prop : child.getProperties() ) {
+          everything.append( prop.getName() ).append( '=' ).append( prop.getString() ).append( '\n' );
+        }
+      }
+      Assert.assertFalse( everything.toString(), everything.toString().contains( encr ) );
+      Assert.assertFalse( everything.toString(), everything.toString().contains( "pw-legacy-456" ) );
+      IDatabaseConnection stored = helper.dataNodeToDatabaseConnection( "f1", "warehouse", after );
+      Assert.assertTrue( ConnectorSecrets.isSealed( stored.getPassword() ) );
+    } finally {
+      System.clearProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY );
+    }
+  }
+
   /** CWBA-801: the refusal stays the cause, so the REST layer answers 422 instead of 500. */
   @Test
   public void aRefusedSecretIsKeptAsTheCause() throws Exception {

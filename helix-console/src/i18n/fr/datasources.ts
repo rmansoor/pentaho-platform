@@ -41,6 +41,14 @@ export const datasources: Catalog['datasources'] = {
   deleted: '{kind, select, jdbc {Connexion à la base de données « {name} » supprimée} analysis {Analyse « {name} » supprimée} metadata {Métadonnées « {name} » supprimées} other {Source de données « {name} » supprimée}}',
   analysisKept: '{count, plural, one {# modèle d’analyse est conservé} other {# modèles d’analyse sont conservés}}. Ils nécessitent le plugin Analysis.',
   deleteFailed: 'Suppression impossible : {message}',
+  upgrade: {
+    title: 'Connexions créées avant les connecteurs',
+    intro: 'Au démarrage, le serveur passe chaque connexion au connecteur qui a remplacé son pilote. Celles-ci attendent encore.',
+    install: 'installez le connecteur {connector} (Administration › Plugins) ; elle passera au prochain démarrage',
+    administrator: 'nécessite un administrateur : {detail}. Ouvrez-la et réglez cela avec le connecteur, ou laissez-la telle quelle',
+    noConnector: 'aucun connecteur ne remplace encore {type}',
+    notMoved: "Cette connexion a été créée avant les connecteurs et n'a pas été passée à l'un d'eux : {status}.",
+  },
   connector: {
     group: 'Plugins de connecteur',
     signIn: 'Connexion',

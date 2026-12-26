@@ -238,13 +238,14 @@ public class DatabaseHelper {
   }
 
   /**
-   * The connection type of that name. A connector's type (CWBA-632) is kept when its connector isn't loaded (its plugin
-   * turned off, removed or waiting for a driver): the connection then fails with a message that says so, and saving it
-   * again doesn't lose its type.
+   * The connection type of that name. A type this server doesn't offer is kept as it is: a connector's whose connector
+   * isn't loaded (its plugin turned off, removed or waiting for a driver, CWBA-632), and a built-in type whose driver
+   * Helix no longer ships (MYSQL, ORACLE, SNOWFLAKEHV, ... since CWBA-631). The connection then fails with a message
+   * that says so, the connections upgrade (CWBA-999) can still see what it is, and saving it again doesn't lose its type.
    */
   private IDatabaseType type( String shortName ) {
     IDatabaseType type = databaseTypeHelper.getDatabaseTypeByShortName( shortName );
-    if ( type == null && shortName.startsWith( "CONNECTOR_" ) ) {
+    if ( type == null && !shortName.isBlank() ) {
       type = new DatabaseType( shortName, shortName, List.of( DatabaseAccessType.NATIVE ), -1, null );
     }
     return type;

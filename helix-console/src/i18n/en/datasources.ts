@@ -38,6 +38,14 @@ export const datasources = {
   deleted: '{kind, select, jdbc {Deleted database connection "{name}"} analysis {Deleted analysis "{name}"} metadata {Deleted metadata "{name}"} other {Deleted data source "{name}"}}',
   analysisKept: '{count, plural, one {# analysis model is kept} other {# analysis models are kept}}. They need the Analysis plugin.',
   deleteFailed: "Couldn't delete: {message}",
+  upgrade: {
+    title: 'Connections made before connectors',
+    intro: 'The server moves each connection to the connector that replaced its driver when it starts. These ones are waiting.',
+    install: 'install the {connector} connector (Administration › Plugins); it moves at the next start',
+    administrator: 'needs an administrator: {detail}. Open it and set this with the connector, or leave it as it is',
+    noConnector: 'no connector replaces {type} yet',
+    notMoved: 'This connection was made before connectors and was not moved to one: {status}.',
+  },
   connector: {
     group: 'Connector plugins',
     signIn: 'Sign-in',
