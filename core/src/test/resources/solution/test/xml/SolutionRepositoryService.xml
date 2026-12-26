@@ -281,15 +281,6 @@
                                   url="http://localhost:8080/pentaho/content/pentaho-cdf/RenderXCDF?solution=bi-developers&amp;path=cdf-samples/30-documentation/30-component_reference/10-core/25-DialComponent&amp;action=dial_component.xcdf&amp;template=mantle"
                                   visible="true"/>
                         </file>
-                        <file description="OpenFlashChartComponent Documentation" isDirectory="true"
-                              lastModifiedDate="1260219798000" localized-name="OpenFlashChartComponent"
-                              name="26-OpenFlashChartComponent" visible="true">
-                            <file description="OpenFlashChartComponent" isDirectory="false"
-                                  lastModifiedDate="1255717630000" localized-name="OpenFlashChartComponent"
-                                  name="openflashchart_component.xcdf"
-                                  param-service-url="http://localhost:8080/pentaho/content/pentaho-cdf?solution=bi-developers&amp;path=cdf-samples/30-documentation/30-component_reference/10-core/26-OpenFlashChartComponent&amp;action=openflashchart_component.xcdf"
-                                  url="http://localhost:8080/pentaho/content/pentaho-cdf/RenderXCDF?solution=bi-developers&amp;path=cdf-samples/30-documentation/30-component_reference/10-core/26-OpenFlashChartComponent&amp;action=openflashchart_component.xcdf&amp;template=mantle"
-                                  visible="true"/>
                         </file>
                         <file description="TrafficComponent Documentation" isDirectory="true"
                               lastModifiedDate="1260219798000" localized-name="TrafficComponent"
@@ -935,9 +926,6 @@
                   localized-name="Jtable" name="jtable.xaction" visible="true"/>
             <file description="kettletransformation.xaction" isDirectory="false" lastModifiedDate="1255717630000"
                   localized-name="Kettle Transformation" name="kettletransformation.xaction" visible="true"/>
-            <file description="openflashchart.xaction" isDirectory="false" lastModifiedDate="1255717630000"
-                  localized-name="Drillable Bar Chart sourced from OLAP Source" name="openflashchart.xaction"
-                  visible="true"/>
             <file description="timelineeventfeeder.xaction" isDirectory="false" lastModifiedDate="1255717630000"
                   localized-name="timelineeventfeeder" name="timelineeventfeeder.xaction" visible="true"/>
             <file description="timelinefeeder.xaction" isDirectory="false" lastModifiedDate="1255717630000"

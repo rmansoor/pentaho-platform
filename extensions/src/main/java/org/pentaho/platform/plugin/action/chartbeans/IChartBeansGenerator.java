@@ -38,18 +38,7 @@ public interface IChartBeansGenerator {
 
   public String mergeStaticImageHtmlTemplate( String imageUrl );
 
-  public String mergeOpenFlashChartHtmlTemplate( String openFlashChartJson, String swfUrl );
-
-  public String buildEmptyOpenFlashChartHtmlFragment( String msg );
-
-  public String buildOpenFlashChartHtmlFragment( String openFlashChartJson, String swfUrl, String chartWidth,
-      String chartHeight );
-
   public String getHtmlTemplate();
-
-  public String getFlashScriptFragment();
-
-  public String getFlashObjectFragment();
 
   public String mergeJFreeChartHtmlTemplate( File imageFile, String imageMap, String imageMapName, int chartWidth,
       int chartHeight, String contextPath );
