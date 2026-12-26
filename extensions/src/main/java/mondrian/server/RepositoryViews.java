@@ -11,6 +11,11 @@ import mondrian.olap.MondrianServer;
  * is unknown to it, so a connection to it fails with "Unknown catalog". {@link FileRepository#clearServerInfo()}, which
  * that timer calls, is protected: this class is in Mondrian's package to call it. The next connection reads the
  * content again.
+ *
+ * <p>Why a class in Mondrian's package: the platform can't reach the server's view any other way, and calling the same
+ * method as Mondrian's own timer changes nothing Mondrian doesn't already do every few seconds. A Mondrian upgrade must
+ * keep {@code FileRepository.clearServerInfo()}; if it is removed or renamed, this class stops compiling. If our
+ * patched Mondrian is rebuilt, a public method there would be the cleaner way, and this class can go.
  */
 public final class RepositoryViews {
 
