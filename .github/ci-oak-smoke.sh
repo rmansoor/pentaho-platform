@@ -20,6 +20,9 @@
 # With PENTAHO_SMOKE_KEEP=1 the server stays up after the checks passed, for the tests that follow (CWBA-418).
 # Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005). PENTAHO_SMOKE_PREPARE: a command run with the
 # unzipped server folder before the start.
+# PENTAHO_SMOKE_REUSE=1 (CWBA-1030): start the server already in <work folder> again, with its repository, instead of
+# unzipping a new one; the zip and plugins arguments are then not used. Its logs are cleared first, so the checks see
+# this start only.
 set -uo pipefail
 
 ZIP=$1
@@ -33,9 +36,15 @@ TIMEOUT=${PENTAHO_SMOKE_TIMEOUT:-900}
 
 fail() { echo "::error title=Oak smoke test::$*"; exit 1; }
 
-rm -rf "$WORK" && mkdir -p "$WORK" || fail "cannot create $WORK"
-unzip -q "$ZIP" -d "$WORK" || fail "cannot unzip $ZIP"
 SRV="$WORK/pentaho-server"
+if [ "${PENTAHO_SMOKE_REUSE:-0}" = 1 ]; then
+  [ -d "$SRV/pentaho-solutions/system" ] || fail "PENTAHO_SMOKE_REUSE=1 but no server in $WORK"
+  rm -f "$SRV"/tomcat/logs/*.log "$SRV"/tomcat/logs/*.txt "$SRV/tomcat/logs/catalina.out"
+  PLUGINS=/nonexistent
+else
+  rm -rf "$WORK" && mkdir -p "$WORK" || fail "cannot create $WORK"
+  unzip -q "$ZIP" -d "$WORK" || fail "cannot unzip $ZIP"
+fi
 [ -d "$SRV/pentaho-solutions/system" ] || fail "no pentaho-server/pentaho-solutions/system in $ZIP"
 
 for p in "$PLUGINS"/*.zip; do

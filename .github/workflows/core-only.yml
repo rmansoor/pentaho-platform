@@ -1,0 +1,190 @@
+# CWBA-1030 (engine plugins, rules 7 and 11): Helix core must start and work with no engine plugin installed
+# (no Reporting, no Analysis, no Pipelines). Design: Confluence page 7241838.
+#
+#   engine boundary: .github/check-engine-boundary.py. Core code reaches an engine only through its service interface;
+#     today's direct uses are listed in .github/engine-boundary-allowed.txt, which may only shrink. Seconds, no build.
+#   core-only server: one server started twice (.github/ci-core-only.sh). Start A with the engines: one report, one
+#     pipeline and one analysis are saved and the report and the pipeline scheduled. Start B with every engine plugin
+#     taken out: the logs must have no ERROR and no missing engine class, and the browser tests
+#     (helix-console/e2e-suite/core-only) check core (sign-in, console, Files, Datasets, Schedules, Users, Roles,
+#     Installed plugins) and the "needs the plugin" screens, answers and paused schedules of CWBA-1032/1034/1036.
+#
+# Which server: a pull request uses the published helix-rebrand-latest zip with the pull request's console, tests and
+# CI scripts, as helix-e2e.yml does (a server build per pull request takes over two hours). Each helix-rebrand push
+# checks its own fresh zip: pentaho-server-ce.yml calls this workflow with its run id.
+#
+# Neither job is a required check yet: they become required once all three engines are out of core (CWBA-1030).
+# No secrets: the administrator is the fresh server's own default account, on a machine that is thrown away.
+name: core-only
+
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      server_run:
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      server_run:
+        description: "Optional: a pentaho-server-ce run id whose server zip (and commit) to test"
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-only-${{ github.ref }}-${{ inputs.server_run || 'latest' }}
+  cancel-in-progress: true
+
+jobs:
+  boundary:
+    name: engine boundary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check that core uses no new engine class or library
+        run: python3 .github/check-engine-boundary.py
+
+  server:
+    name: core-only server
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SERVER_RUN: ${{ inputs.server_run }}
+    steps:
+      - name: Download the server build
+        id: build
+        run: |
+          WORK="$RUNNER_TEMP/core-only"; echo "WORK=$WORK" >> "$GITHUB_ENV"
+          mkdir -p "$WORK/zip" "$WORK/dl-server"
+          if [ -n "$SERVER_RUN" ]; then
+            sha=$(gh run view "$SERVER_RUN" -R "$GITHUB_REPOSITORY" --json headSha --jq .headSha) \
+              && gh run download "$SERVER_RUN" -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D "$WORK/dl-server" \
+              || { echo "::error title=No server build::Could not download the server zip of run $SERVER_RUN"; exit 1; }
+            find "$WORK/dl-server" -name 'pentaho-server-ce-*.zip' -type f -exec mv {} "$WORK/zip/" \;
+            echo "Server build: run $SERVER_RUN, [\`${sha:0:10}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$sha)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            # pentaho-server-ce.yml replaces the pre-release's zip (it is gone for a moment), hence the retries
+            for try in 1 2 3; do
+              rm -rf "$WORK/zip" && mkdir -p "$WORK/zip"
+              sha=$(gh release view helix-rebrand-latest -R "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish) \
+                && gh release download helix-rebrand-latest -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D "$WORK/zip" \
+                && [ "$sha" = "$(gh release view helix-rebrand-latest -R "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish)" ] \
+                && break
+              [ "$try" != 3 ] || { echo "::error title=No server build::Could not download the helix-rebrand-latest pre-release"; exit 1; }
+              sleep 60
+            done
+            echo "Server build: helix-rebrand-latest, [\`${sha:0:10}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$sha)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          ls "$WORK"/zip/pentaho-server-ce-*.zip >/dev/null || { echo "::error::No server zip"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      # a pull request runs its own tests and scripts; a server build runs those of its commit
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || steps.build.outputs.sha }}
+          sparse-checkout: |
+            .github
+            helix-console
+
+      - name: Download the plugins
+        run: |
+          mkdir -p "$WORK/plugins"
+          for spec in data-access:data-access.yml:data-access-plugin \
+                      pentaho-analytics-studio:analytics-studio.yml:analytics-studio \
+                      pentaho-studio-dashboards:studio-dashboards.yml:studio-dashboards; do
+            IFS=: read -r repo wf art <<< "$spec"
+            branch=$(gh repo view "rmansoor/$repo" --json defaultBranchRef --jq .defaultBranchRef.name)
+            read -r id sha < <(gh run list -R "rmansoor/$repo" --workflow "$wf" --branch "$branch" --status success \
+              --limit 1 --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
+            [ -n "$id" ] || { echo "::error::No green $wf build on rmansoor/$repo@$branch"; exit 1; }
+            echo "rmansoor/$repo@$branch: run $id ($sha)" | tee -a "$GITHUB_STEP_SUMMARY"
+            gh run download "$id" -R "rmansoor/$repo" -n "$art-$sha" -D "$WORK/dl-$repo"
+            find "$WORK/dl-$repo" -name '*.zip' -exec cp {} "$WORK/plugins/" \;
+          done
+          ls -l "$WORK/plugins"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      # Keep in step with helix-console.node.version in helix-console/pom.xml.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.7.0'
+          package-manager-cache: false
+
+      - name: Install the tests
+        working-directory: helix-console
+        run: npm ci --no-audit --no-fund
+
+      - name: Start A, with the engines
+        run: bash .github/ci-core-only.sh start-a "$WORK"/zip/pentaho-server-ce-*.zip "$WORK/plugins" "$WORK/run"
+
+      # The published build has helix-rebrand's console; a pull request's tests need the pull request's console.
+      - name: Use the pull request's console
+        if: ${{ github.event_name == 'pull_request' }}
+        working-directory: helix-console
+        run: |
+          npm run build
+          served="$WORK/run/pentaho-server/tomcat/webapps/pentaho/console"
+          [ -f "$served/index.html" ] || { echo "::error::No console at $served"; exit 1; }
+          rm -rf "$served" && cp -R dist "$served"
+
+      - name: Save content and schedules of each engine
+        working-directory: helix-console
+        env:
+          CORE_ONLY_PHASE: seed
+          HELIX_URL: http://localhost:8080
+          HELIX_USER: admin
+          HELIX_PASSWORD: password
+        run: npm run e2e:core-only
+
+      - name: Stop the server
+        run: bash .github/ci-core-only.sh stop "$WORK/run"
+
+      - name: Start B, with no engine plugin
+        id: start-b
+        run: bash .github/ci-core-only.sh start-b "$WORK/run"
+
+      - name: Check the logs after start B
+        run: bash .github/ci-core-only.sh logs "$WORK/run"
+
+      # Chrome comes with the runner (the config asks for it), so no browser is downloaded.
+      - name: Run the core-only tests
+        id: tests
+        if: ${{ !cancelled() && steps.start-b.outcome == 'success' }}
+        working-directory: helix-console
+        env:
+          HELIX_URL: http://localhost:8080
+          HELIX_USER: admin
+          HELIX_PASSWORD: password
+        run: npm run e2e:core-only
+
+      - name: Check the logs after the tests
+        if: ${{ !cancelled() && steps.start-b.outcome == 'success' }}
+        run: bash .github/ci-core-only.sh logs "$WORK/run"
+
+      - name: Keep the test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-only-report${{ inputs.server_run && format('-{0}', inputs.server_run) || '' }}
+          path: |
+            helix-console/e2e-suite/report-core-only
+            helix-console/e2e-suite/results-core-only
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Keep the server logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-only-server-logs${{ inputs.server_run && format('-{0}', inputs.server_run) || '' }}
+          path: ${{ runner.temp }}/core-only/run/pentaho-server/tomcat/logs
+          retention-days: 14
+          if-no-files-found: ignore
