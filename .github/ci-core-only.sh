@@ -85,8 +85,11 @@ case "${1:-}" in
     ;;
 
   logs)
-    [ $# = 2 ] || fail "usage: ci-core-only.sh logs <work>"
+    # strict (after start B): any ERROR, SEVERE or missing engine class fails. engines (after the tests): only a missing
+    # engine class or an error naming an engine package fails; the tests' other errors are listed, as on any server.
+    [ $# = 2 ] || [ $# = 3 ] || fail "usage: ci-core-only.sh logs <work> [strict|engines]"
     LOGS="$2/pentaho-server/tomcat/logs"
+    MODE=${3:-strict}
     problems=$(
       grep -hnE '^[0-9-]+ [0-9:,]+ (ERROR|FATAL) ' "$LOGS/pentaho.log" 2>/dev/null
       grep -hn 'SEVERE' "$LOGS/catalina.out" 2>/dev/null
@@ -97,6 +100,18 @@ case "${1:-}" in
     if [ -z "$problems" ]; then
       summary "Logs since start B: no ERROR, no SEVERE, no engine class missing."
       exit 0
+    fi
+    if [ "$MODE" = engines ]; then
+      # an ERROR line with the stack below it: engine-related when the next 40 lines name an engine package
+      engine=$(grep -hnE -A40 '^[0-9-]+ [0-9:,]+ (ERROR|FATAL) ' "$LOGS/pentaho.log" 2>/dev/null \
+        | grep -E "($ENGINE_CLASSES)" | head -5)
+      if [ -z "$missing" ] && [ -z "$engine" ]; then
+        summary '' '### Core-only server: errors during the tests (none from a missing engine)' '' '```' \
+          "$(head -20 <<< "$problems" | cut -c1-300)" '```'
+        echo "No engine class missing and no error from an engine package; other errors are in the step summary."
+        exit 0
+      fi
+      [ -z "$engine" ] || problems="$engine"$'\n'"$problems"
     fi
     summary '' '### Core-only server: problems in the logs' '' "First blocker: \`$(head -1 <<< "$problems" | cut -c1-300)\`" ''
     [ -z "$missing" ] || summary 'Engine classes missing (count, class):' '```' "$missing" '```'

@@ -169,7 +169,7 @@ jobs:
 
       - name: Check the logs after the tests
         if: ${{ !cancelled() && steps.start-b.outcome == 'success' }}
-        run: bash .github/ci-core-only.sh logs "$WORK/run"
+        run: bash .github/ci-core-only.sh logs "$WORK/run" engines
 
       - name: Keep the test report
         if: ${{ !cancelled() }}

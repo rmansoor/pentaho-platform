@@ -30,17 +30,20 @@ test.describe('core only', { tag: ['@CWBA-1030', '@core-only'] }, () => {
     await openFolder(userPage, FOLDER);
     for (const c of CONTENT) await expect(fileRow(userPage, c.title)).toBeVisible();
 
-    const note = `/home/${ACCOUNTS.analyst.user}/core-only-note.txt`;
-    const saved = await userApi.write('put', `/pentaho/api/repo/files/${pathId(note)}`, { headers: { 'Content-Type': 'text/plain' }, data: 'core only' });
+    // .txt isn't among the repository's known extensions (importExport.xml); .xml is, on any server
+    const note = `/home/${ACCOUNTS.analyst.user}/core-only-note.xml`;
+    const body = '<note>core only</note>';
+    const saved = await userApi.write('put', `/pentaho/api/repo/files/${pathId(note)}`, { headers: { 'Content-Type': 'text/xml' }, data: body });
     expect(saved.status()).toBe(200);
-    expect(await (await userApi.request.get(`/pentaho/api/repo/files/${pathId(note)}`)).text()).toBe('core only');
+    expect(await (await userApi.request.get(`/pentaho/api/repo/files/${pathId(note)}`)).text()).toBe(body);
   });
 
   test('Datasets opens', async ({ adminPage, userPage }) => {
-    for (const page of [adminPage, userPage]) {
-      await page.goto('/pentaho/console/datasets');
-      await expect(heading(page, 'Datasets')).toBeVisible();
-    }
+    await adminPage.goto('/pentaho/console/datasets');
+    await expect(heading(adminPage, 'Datasets')).toBeVisible();
+    // managing data sources needs a permission the analyst role doesn't have, with or without the engines
+    await userPage.goto('/pentaho/console/datasets');
+    await expect(heading(userPage, "You don't have access to this area")).toBeVisible();
   });
 
   test('Schedules opens and lists the schedules', async ({ adminPage }) => {
