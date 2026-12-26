@@ -87,6 +87,7 @@ Okta, Microsoft Entra and Google need real accounts: they are manual tests (see 
 | `specs/data-sources.spec.ts` | CWBA-978 | Datasets from a CSV file (profile, calculated column, publish, certify), PostgreSQL connections and SQL datasets, safe edit (reports a change breaks) |
 | `specs/vfs.spec.ts` | CWBA-979 | VFS connections on MinIO: add and test, a dataset from a cloud folder, delete warnings, scheduled output and who may use it |
 | `specs/schedules.spec.ts` | CWBA-977 | editing a schedule, its history, a failed run, who may schedule, e-mailed output (mail catcher) |
+| `specs/analysis.spec.ts` | CWBA-981 | Studio Analysis: building from a model, pivot, keep only, a chart, save and open again; roles in a model (table and Show details); a scheduled CSV with the schedule's own filter values; a read-only folder |
 
 **Studio Pipelines gets no nightly coverage until its repository is public.** The plugin is built from a private repository, so the GitHub run can't install it and `pipelines.spec.ts` skips there, with that reason. Run it locally: build the plugin from main (`dist/studio-pipelines.zip`), put it in the plugins folder you give `harness/server.sh up`, and run the spec through `heavy`. The assistant test starts its own mock OpenAI-compatible endpoint on 127.0.0.1 (`E2E_MOCK_AI_PORT`, default 8971). It sets the shared AI provider and puts it back afterwards. It skips if a provider is already set.
 
