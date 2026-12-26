@@ -40,6 +40,14 @@ export const datasources: Catalog['datasources'] = {
   deleted: '{kind, select, jdbc {Datenbankverbindung „{name}“ gelöscht} analysis {Analyse „{name}“ gelöscht} metadata {Metadaten „{name}“ gelöscht} other {Datenquelle „{name}“ gelöscht}}',
   analysisKept: '{count, plural, one {# Analysemodell bleibt erhalten} other {# Analysemodelle bleiben erhalten}}. Sie benötigen das Plug-in „Analysis“.',
   deleteFailed: 'Löschen fehlgeschlagen: {message}',
+  upgrade: {
+    title: 'Verbindungen von vor den Konnektoren',
+    intro: 'Der Server verschiebt beim Start jede Verbindung zu dem Konnektor, der ihren Treiber ersetzt. Diese warten noch.',
+    install: 'Installieren Sie den Konnektor {connector} (Administration › Plugins); sie wird beim nächsten Start verschoben',
+    administrator: 'braucht einen Administrator: {detail}. Öffnen Sie sie und legen Sie das mit dem Konnektor fest, oder lassen Sie sie, wie sie ist',
+    noConnector: 'noch kein Konnektor ersetzt {type}',
+    notMoved: 'Diese Verbindung stammt von vor den Konnektoren und wurde nicht verschoben: {status}.',
+  },
   connector: {
     group: 'Konnektor-Plug-ins',
     signIn: 'Anmeldung',

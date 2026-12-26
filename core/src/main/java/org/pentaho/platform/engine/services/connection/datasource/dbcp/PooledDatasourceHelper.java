@@ -318,7 +318,18 @@ public class PooledDatasourceHelper {
         "PooledDatasourceHelper.ERROR_0012_CONNECTOR_NOT_LOADED", databaseConnection.getName(),
         type.substring( CONNECTOR_TYPE.length() ).toLowerCase( java.util.Locale.ROOT ).replace( '_', '-' ) ) );
     }
+    // CWBA-999: a connection of a built-in type that the upgrade couldn't move says why (its connector isn't
+    // installed, or an administrator must look at a security setting), instead of "driver not found"
+    java.util.Map<String, String> attributes = databaseConnection.getAttributes();
+    String status = attributes == null ? null : attributes.get( UPGRADE_STATUS );
+    if ( status != null && !status.isBlank() && ( type == null || !type.startsWith( CONNECTOR_TYPE ) ) ) {
+      throw new DBDatasourceServiceException( Messages.getInstance().getErrorString(
+        "PooledDatasourceHelper.ERROR_0014_NOT_UPGRADED", databaseConnection.getName(), status ) );
+    }
   }
+
+  /** The attribute the connections upgrade (CWBA-999) leaves on a connection it couldn't move. */
+  public static final String UPGRADE_STATUS = "HELIX_UPGRADE";
 
   private static void throwDBDatasourceServiceException( String dbName, String errorString ) throws DBDatasourceServiceException {
     throw new DBDatasourceServiceException( Messages.getInstance().getErrorString( errorString, dbName ) );

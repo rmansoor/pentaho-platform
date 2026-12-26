@@ -41,6 +41,14 @@ export const datasources: Catalog['datasources'] = {
   deleted: '{kind, select, jdbc {已删除数据库连接“{name}”} analysis {已删除分析“{name}”} metadata {已删除元数据“{name}”} other {已删除数据源“{name}”}}',
   analysisKept: '已保留 {count} 个分析模型。它们需要 Analysis 插件。',
   deleteFailed: '无法删除：{message}',
+  upgrade: {
+    title: '连接器之前创建的连接',
+    intro: '服务器启动时会把每个连接迁移到替代其驱动程序的连接器。以下连接仍在等待。',
+    install: '请安装 {connector} 连接器（管理 › 插件）；下次启动时迁移',
+    administrator: '需要管理员处理：{detail}。打开它并用连接器设置此项，或保持原样',
+    noConnector: '还没有连接器替代 {type}',
+    notMoved: '此连接创建于连接器之前，尚未迁移到连接器：{status}。',
+  },
   connector: {
     group: '连接器插件',
     signIn: '登录信息',

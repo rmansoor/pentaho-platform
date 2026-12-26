@@ -51,6 +51,9 @@
         <bean id="memoryAuthorizationCacheSystemListener" class="org.pentaho.platform.engine.security.authorization.core.caching.MemoryAuthorizationDecisionCacheSystemListener">
           <constructor-arg ref="authorizationDecisionCache" />
         </bean>
+        <!-- [helix] CWBA-999: once the repository is set up and default content is in, connections of built-in types get the
+             connector that replaced their driver (when it is installed); before the removal check, which then sees them -->
+        <bean id="connectionsUpgradeSystemListener" class="org.pentaho.platform.plugin.services.connectors.ConnectionsUpgradeSystemListener" />
         <!-- [helix] CWBA-704: last, once the repository is set up: connector plugins plugins.yaml asked to remove go only
              if no saved connection uses them -->
         <bean id="connectorRemovalCheckListener" class="org.pentaho.platform.plugin.services.pluginmgr.ConnectorRemovalCheckListener" />
