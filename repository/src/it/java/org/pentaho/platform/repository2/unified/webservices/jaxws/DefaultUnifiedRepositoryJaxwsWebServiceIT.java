@@ -151,7 +151,7 @@ public class DefaultUnifiedRepositoryJaxwsWebServiceIT extends DefaultUnifiedRep
     logger.info( "getFile" );
     JcrRepositoryDumpToFile dumpToFile =
         new JcrRepositoryDumpToFile( testJcrTemplate, jcrTransactionTemplate, repositoryAdminUsername,
-            "c:/build/testrepo_9", Mode.CUSTOM );
+            new java.io.File( System.getProperty( "java.io.tmpdir" ), "testrepo_9" ).getPath(), Mode.CUSTOM );
     dumpToFile.execute();
     RepositoryFile f = repo.getFile( ClientRepositoryPaths.getUserHomeFolderPath( USERNAME_SUZY ) );
     assertNotNull( f.getId() );

@@ -1788,7 +1788,7 @@ public class DefaultUnifiedRepositoryContentIT extends DefaultUnifiedRepositoryB
     }
     JcrRepositoryDumpToFile dumpToFile =
         new JcrRepositoryDumpToFile( testJcrTemplate, jcrTransactionTemplate, repositoryAdminUsername,
-            "c:/build/testrepo_17", Mode.CUSTOM );
+            new java.io.File( System.getProperty( "java.io.tmpdir" ), "testrepo_17" ).getPath(), Mode.CUSTOM );
     dumpToFile.execute();
   }
 

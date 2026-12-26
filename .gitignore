@@ -25,3 +25,6 @@ extensions/localhost.tmp/
 logs/
 target/
 http:/
+# repository dump files older integration tests wrote into the module directory
+repository-oak/c:/
+repository-oak/dump*.zip
