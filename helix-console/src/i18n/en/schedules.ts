@@ -380,6 +380,13 @@ export const schedules = {
     markOwn: '{count, plural, one {Waiting: you already have # run going} other {Waiting: you already have # runs going}}',
     hint: '{count, plural, one {Each person can have one analysis, report or dashboard running in the background at a time on a server.} other {Each person can have # analyses, reports or dashboards running in the background at once on a server.}} This run starts after one of them finishes.',
   },
+  // CWBA-1023: why a run failed, when the action gave no sentence
+  failureCode: {
+    NOT_FOUND: 'The schedule’s file isn’t there any more, or has moved.',
+    NOT_ALLOWED: 'The schedule’s owner may no longer open or run its file. An administrator can check the file’s permissions.',
+    INTERRUPTED: 'The run was cut off: its server stopped.',
+    OTHER: 'The run failed without a reason in plain words. An administrator can look in the server log at {when}.',
+  },
   lastFailure: {
     mark: 'Last run failed, {when}',
     noReason: 'No reason was given in plain words. An administrator can look in the server log at {when}.',

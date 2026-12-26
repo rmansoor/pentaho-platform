@@ -3,7 +3,7 @@ import { Dialog } from '@helix/ui';
 import { schedulerKeys, useSchedulerSource } from '../../api/scheduler-context';
 import type { ScheduledJob } from '../../api/scheduler';
 import { formatDateTime } from '../files/format';
-import { historyRows, KIND_KEY, queuedReason } from './schedule-events';
+import { failureText, historyRows, KIND_KEY, queuedReason } from './schedule-events';
 import { t } from '../../i18n';
 
 /** What a RAN event's detail says (CWBA-606; WAITING: put back for later, CWBA-713); any other value isn't shown. */
@@ -66,6 +66,9 @@ function HistoryBody({ job }: { job: ScheduledJob }) {
             </div>
             {row.kind === 'RECOVERED' && row.detail && <div className="text-[12.5px] text-fg-soft">{t('schedules.history.cutOffOn', { server: row.detail })}</div>}
             {row.kind === 'QUEUED' && <QueuedReason detail={row.detail} />}
+            {row.kind === 'RAN' && row.detail === 'FAILED' && failureText(row.reason, row.reasonCode, row.at) && (
+              <div className="text-[12.5px] text-danger-fg">{failureText(row.reason, row.reasonCode, row.at)}</div>
+            )}
             {row.kind !== 'RAN' && row.kind !== 'RECOVERED' && row.kind !== 'QUEUED' && row.detail && <div className="text-[12.5px] text-fg-soft">{row.detail}</div>}
           </li>
         ))}

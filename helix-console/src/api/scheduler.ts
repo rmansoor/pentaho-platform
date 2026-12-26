@@ -44,6 +44,23 @@ export interface ScheduleEvent {
   kind: ScheduleEventKind | 'OTHER';
   server: string | null;
   detail: string | null;
+  /** CWBA-1023, a failed run, for its owner and administrators only: the action's sentence. */
+  reason?: string | null;
+  /** CWBA-1023: why as a code; null for others, and from a server without it. */
+  reasonCode?: FailureCode | null;
+}
+
+/**
+ * CWBA-1023: why a run failed, when the action gave no sentence (ACTION: it did). From the server's checks only, never
+ * an exception's message; only the schedule's owner and administrators get it.
+ */
+export type FailureCode = 'ACTION' | 'NOT_FOUND' | 'NOT_ALLOWED' | 'INTERRUPTED' | 'OTHER';
+export const FAILURE_CODES: readonly FailureCode[] = ['ACTION', 'NOT_FOUND', 'NOT_ALLOWED', 'INTERRUPTED', 'OTHER'];
+
+/** A code from the server: one this console knows, OTHER for a newer one, null for none. */
+export function failureCode(code: string | null | undefined): FailureCode | null {
+  if (!code) return null;
+  return (FAILURE_CODES as readonly string[]).includes(code) ? (code as FailureCode) : 'OTHER';
 }
 
 /** Why this server has stopped picking up runs (CWBA-608). */
@@ -87,7 +104,7 @@ export interface ScheduledJob {
    * CWBA-504: the last run, when it failed. `reason` is the action's own sentence for people; null when it gave none,
    * or when the reader is neither the schedule's owner nor an administrator (the server leaves it out).
    */
-  lastFailure?: { at: Date; reason: string | null } | null;
+  lastFailure?: { at: Date; reason: string | null; reasonCode?: FailureCode | null } | null;
   /** Folder the output is written to, from the stream provider parameter. */
   outputFolder?: string;
   /** Set for system jobs that run an action class instead of a file (e.g. the content cleaner). */
@@ -145,7 +162,7 @@ const jobSchema = z.object({
   jobTrigger: z.nullish(triggerSchema),
   // CWBA-608: never let a field the list doesn't need break it
   lastSkipped: z.catch(z.nullish(z.object({ kind: z.string(), at: z.number() })), null),
-  lastFailure: z.catch(z.nullish(z.object({ at: z.number(), reason: z.nullish(z.string()) })), null),
+  lastFailure: z.catch(z.nullish(z.object({ at: z.number(), reason: z.nullish(z.string()), reasonCode: z.nullish(z.string()) })), null),
   jobParams: z.nullish(z.object({ jobParams: z.nullish(z.union([paramSchema, z.array(paramSchema)])) })),
 });
 
@@ -251,7 +268,9 @@ export function parseJobsResponse(json: unknown): ScheduledJob[] {
       lastRun: asDate(job.lastRun),
       recurrence: describeRecurrence(job.jobTrigger),
       lastSkipped: job.lastSkipped ? { kind: job.lastSkipped.kind as ScheduleEventKind, at: new Date(job.lastSkipped.at) } : null,
-      lastFailure: job.lastFailure ? { at: new Date(job.lastFailure.at), reason: job.lastFailure.reason || null } : null,
+      lastFailure: job.lastFailure
+        ? { at: new Date(job.lastFailure.at), reason: job.lastFailure.reason || null, reasonCode: failureCode(job.lastFailure.reasonCode) }
+        : null,
       outputFolder: outputFolderOf(param('ActionAdapterQuartzJob-StreamProvider')),
       actionClass: param('ActionAdapterQuartzJob-ActionClass') || undefined,
       params: Object.fromEntries(
@@ -344,6 +363,8 @@ export interface FailedOnce {
   inputFile?: string;
   at: Date;
   reason: string | null;
+  /** CWBA-1023 */
+  reasonCode?: FailureCode | null;
 }
 
 async function postJob(path: string, request: object): Promise<string> {

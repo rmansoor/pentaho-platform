@@ -1,5 +1,6 @@
 import { z } from 'zod/mini';
 import { ApiError, getResponse } from './http';
+import { failureCode } from './scheduler';
 import type { ClusterHealth, FailedOnce, HoldReason, JobHistory, ScheduleEvent, ScheduleEventKind } from './scheduler';
 
 /*
@@ -29,6 +30,8 @@ const eventsSchema = z.object({
         kind: z.string(),
         server: z.nullish(z.string()),
         detail: z.nullish(z.string()),
+        reason: z.nullish(z.string()),
+        reasonCode: z.nullish(z.string()),
       }),
     ),
   ),
@@ -71,6 +74,7 @@ export function parseJobEvents(json: unknown): ScheduleEvent[] {
     kind: (EVENT_KINDS as readonly string[]).includes(e.kind) ? (e.kind as ScheduleEventKind) : 'OTHER',
     server: e.server ?? null,
     detail: e.detail ?? null,
+    ...(e.reason || e.reasonCode ? { reason: e.reason || null, reasonCode: failureCode(e.reasonCode) } : {}),
   }));
 }
 
@@ -128,6 +132,7 @@ const failedOnceSchema = z.object({
         inputFile: z.nullish(z.string()),
         at: z.number(),
         reason: z.nullish(z.string()),
+        reasonCode: z.nullish(z.string()),
       }),
     ),
   ),
@@ -141,6 +146,7 @@ export function parseFailedOnce(json: unknown): FailedOnce[] {
     ...(f.inputFile ? { inputFile: f.inputFile } : {}),
     at: new Date(f.at),
     reason: f.reason || null,
+    reasonCode: failureCode(f.reasonCode),
   }));
 }
 

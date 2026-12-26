@@ -383,6 +383,13 @@ export const schedules: Catalog['schedules'] = {
     markOwn: '{count, plural, one {等待中：您已有 # 个运行正在进行} other {等待中：您已有 # 个运行正在进行}}',
     hint: '{count, plural, one {每人在一台服务器上同一时间只能在后台运行一个分析、报表或仪表板。} other {每人在一台服务器上最多可同时在后台运行 # 个分析、报表或仪表板。}}此运行将在其中一个完成后开始。',
   },
+  // CWBA-1023: why a run failed, when the action gave no sentence
+  failureCode: {
+    NOT_FOUND: '计划的文件已不存在或已被移动。',
+    NOT_ALLOWED: '计划的所有者不再有权打开或运行其文件。管理员可以检查该文件的权限。',
+    INTERRUPTED: '运行被中断：其服务器已停止。',
+    OTHER: '运行失败，但没有易懂的原因。管理员可以查看 {when} 的服务器日志。',
+  },
   lastFailure: {
     mark: '上次运行失败，{when}',
     noReason: '未给出易懂的原因。管理员可以在服务器日志中查看 {when} 的记录。',
