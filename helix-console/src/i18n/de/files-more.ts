@@ -73,6 +73,11 @@ export const filesMore: Pick<Catalog['files'], 'report' | 'upload' | 'trashPage'
     failed: 'Der Bericht konnte nicht geladen werden: {message}',
   },
   upload: {
+    cantStore: 'Kann nicht in Dateien gespeichert werden: Helix legt diesen Typ hier nicht ab.',
+    makeDataset: 'Datensatz erstellen',
+    removeRefused: 'Entfernen Sie die Dateien, die Dateien nicht speichern kann',
+    typesSummary: 'Welche Dateien können hochgeladen werden?',
+    typesHint: 'Datendateien wie .csv, .xlsx oder .parquet werden zu Datensätzen: Verwenden Sie Datensatz erstellen.',
     more: 'Weitere Importoptionen',
     charset: 'Zeichenkodierung',
     logLevel: 'Importprotokoll',

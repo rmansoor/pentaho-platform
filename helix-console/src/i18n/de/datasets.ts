@@ -307,6 +307,7 @@ export const datasets: Catalog['datasets'] = {
     startRowHint: 'Überspringt Titel oder Hinweise über der Tabelle.',
     previewAgain: 'Erneut anzeigen',
     chooseFile: 'CSV-Datei auswählen',
+    chosenFile: 'Ausgewählte Datei: {name}',
     currentFile: 'Aktuelle Datei: {name}',
     replaceFile: 'Wählen Sie eine andere Datei, um sie zu ersetzen.',
     headerRow: 'Die erste Zeile enthält die Spaltennamen',

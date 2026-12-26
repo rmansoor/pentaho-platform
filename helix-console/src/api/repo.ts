@@ -370,6 +370,8 @@ export interface RepoSource {
   getEditors(signal?: AbortSignal): Promise<Openers>;
   /** Extensions the scheduler can run (GET /repos/executableTypes, canSchedule). */
   getSchedulableExtensions(signal?: AbortSignal): Promise<string[]>;
+  /** Extensions an upload can store (GET /repo/files/import/extensions, CWBA-1019), as matched; null where the server can't say. */
+  getImportExtensions(signal?: AbortSignal): Promise<string[] | null>;
   /** Creates a folder; ApiError 409 when the name is taken. */
   createFolder(path: string): Promise<void>;
   /** What the signed-in user may do with this file or folder. */
@@ -656,6 +658,15 @@ export const httpRepoSource: RepoSource = {
     });
     const types = (await getJson('/repos/executableTypes', schema, signal)).executableFileTypeDto;
     return [...new Set(types.filter((t) => t.canSchedule).map((t) => t.extension.toLowerCase()))];
+  },
+  async getImportExtensions(signal) {
+    try {
+      return (await getJson('/repo/files/import/extensions', z.object({ extensions: z.array(z.string()) }), signal)).extensions;
+    } catch (e) {
+      // A server from before CWBA-1019 hasn't this: the dialog then lists nothing and the server still decides.
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
   },
   async upload(folder, files, options) {
     const form = new FormData();

@@ -146,6 +146,15 @@ public class RepositoryImportResourceTest {
     PentahoSystem.shutdown();
   }
 
+  /** CWBA-1019: the upload dialog lists what an import accepts. */
+  @Test
+  public void testGetExtensions() throws Exception {
+    doReturn( new java.util.TreeSet<>( java.util.Set.of( "prpt", "ktr", "zip" ) ) ).when( iPlatformMimeResolver ).getExtensions();
+    jakarta.ws.rs.core.Response response = new RepositoryImportResource().getExtensions();
+    org.junit.Assert.assertEquals( 200, response.getStatus() );
+    org.junit.Assert.assertEquals( "{\"extensions\":[\"ktr\",\"prpt\",\"zip\"]}", response.getEntity() );
+  }
+
   @Test
   public void doPostImport() {
     RepositoryImportResource importResource = new RepositoryImportResource();

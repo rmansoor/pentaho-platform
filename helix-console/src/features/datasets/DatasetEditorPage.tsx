@@ -80,6 +80,7 @@ import {
   isYearMonth,
 } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
+import { clearPendingDatasetFile, pendingDatasetFile } from './pending-file';
 
 const inputClass = 'h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-fg';
 const SOURCE_TYPES: Array<{ type: SourceType; icon: LucideIcon }> = [
@@ -104,8 +105,15 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
   const api = useDatasetSource();
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState<DatasetForm>(() => (initial ? formFrom(initial.definition) : emptyForm()));
-  const [file, setFile] = useState<File | null>(null);
+  // CWBA-1019: a new dataset may start from a file chosen in Files' upload dialog ("Make a dataset").
+  const [handed] = useState<File | null>(() => (initial ? null : pendingDatasetFile()));
+  const [form, setForm] = useState<DatasetForm>(() =>
+    initial ? formFrom(initial.definition) : handed ? { ...emptyForm(), name: handed.name.replace(/\.[^.]+$/, ''), format: formatOf(handed.name) } : emptyForm(),
+  );
+  const [file, setFile] = useState<File | null>(handed);
+  useEffect(() => {
+    if (handed) clearPendingDatasetFile(handed);
+  }, [handed]);
   const [stored, setStored] = useState<Stored | undefined>(initial);
   const [sample, setSample] = useState<Sample | null>(null);
   const [grids, setGrids] = useState<Array<{ table?: string; sample: Sample }>>([]);
@@ -1236,7 +1244,13 @@ function FileFields({
       <Field
         label={t('datasets.editor.file')}
         problem={problem}
-        hint={!file && form.filePath ? `${t('datasets.editor.currentFile', { name: form.fileName || form.filePath })} ${t('datasets.editor.replaceFile')}` : undefined}
+        hint={
+          file
+            ? t('datasets.editor.chosenFile', { name: file.name })
+            : form.filePath
+              ? `${t('datasets.editor.currentFile', { name: form.fileName || form.filePath })} ${t('datasets.editor.replaceFile')}`
+              : undefined
+        }
       >
         {(props) => (
           <input
