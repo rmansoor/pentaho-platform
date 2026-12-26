@@ -225,6 +225,35 @@ jobs:
           [ -f "$jsp" ] || { echo "::error::No sign-in page at $jsp"; exit 1; }
           cp ../assemblies/pentaho-war/src/main/webapp/jsp/PUCLogin.jsp "$jsp"
 
+      # specs/plugins.spec.ts (CWBA-986) builds a connector plugin from H2's driver and starts an H2 database with it.
+      # The same jar and checksum as pentaho-server-ce.yml's connector e2e, cached; without it those tests skip.
+      - name: H2 from the cache
+        if: ${{ env.SUITE != 'smoke' && matrix.variant != 'sso' }}
+        id: h2-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/h2/h2-2.3.232.jar
+          key: h2-2.3.232-8dae62d22db8982c3dcb3826edb9c727c5d302063a67eef7d63d82de401f07d3
+      - name: H2 for the connector tests
+        if: ${{ env.SUITE != 'smoke' && matrix.variant != 'sso' }}
+        env:
+          H2_SHA256: 8dae62d22db8982c3dcb3826edb9c727c5d302063a67eef7d63d82de401f07d3
+        run: |
+          jar="$RUNNER_TEMP/h2/h2-2.3.232.jar"
+          mkdir -p "$(dirname "$jar")"
+          if [ "${{ steps.h2-cache.outputs.cache-hit }}" != true ]; then
+            for base in https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
+              code=$(curl -sSL -o "$jar.part" -w '%{http_code}' "$base/com/h2database/h2/2.3.232/h2-2.3.232.jar" || true)
+              if [ "$code" = 200 ]; then mv "$jar.part" "$jar"; break; fi
+              echo "::warning::$base answered $code for H2"
+            done
+          fi
+          if [ -f "$jar" ] && echo "$H2_SHA256  $jar" | sha256sum -c --quiet; then
+            echo "HELIX_E2E_H2_JAR=$jar" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No H2 jar: the connector tests of plugins.spec.ts skip"; rm -f "$jar"
+          fi
+
       # Chrome comes with the runner (playwright.suite.config.ts asks for it), so no browser is downloaded.
       - name: Run the suite
         id: tests
@@ -235,6 +264,8 @@ jobs:
           HELIX_PASSWORD: password
           HELIX_ADMIN_USER: admin
           HELIX_ADMIN_PASSWORD: password
+          # specs/plugins.spec.ts (CWBA-986) sets a test catalog key and mirror in the server's own folder
+          HELIX_SERVER_DIR: ${{ env.WORK }}/run/pentaho-server
         run: |
           if [ "${{ matrix.variant }}" = sso ]; then npm run e2e:sso
           elif [ "$SUITE" = smoke ]; then npm run e2e:smoke
