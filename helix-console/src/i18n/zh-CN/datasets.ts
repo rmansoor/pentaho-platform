@@ -71,6 +71,7 @@ export const datasets: Catalog['datasets'] = {
   },
   publishedAs: '已发布为“{name}”',
   independent: '独立模型',
+  analysisNeedsPlugin: '分析模型：需要 Analysis 插件。安装之前，发布只会生成元数据模型。',
   independentTitle: '已在“模型”中设为独立：发布将不再替换{what}',
   independentWhat: { domain: '用于报表的模型', catalog: '用于分析的模型', both: '其模型' },
   shareNamed: '共享 {name}',

@@ -68,6 +68,7 @@ export const datasets = {
   },
   publishedAs: 'Published as "{name}"',
   independent: 'Independent model',
+  analysisNeedsPlugin: 'Analysis model: needs the Analysis plugin. Publishing makes the metadata model only, until it is installed.',
   independentTitle: 'Made independent in Models: publishing no longer replaces {what}',
   independentWhat: { domain: 'the model for reports', catalog: 'the model for analyses', both: 'its models' },
   shareNamed: 'Share {name}',

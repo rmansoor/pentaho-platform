@@ -39,6 +39,7 @@ export const datasources: Catalog['datasources'] = {
   deleteConnection: 'Les rapports, modèles et planifications qui utilisent cette connexion cesseront de fonctionner.',
   deleteModel: 'Les rapports et analyses construits dessus cesseront de fonctionner. Exportez-le d’abord si vous risquez d’en avoir besoin.',
   deleted: '{kind, select, jdbc {Connexion à la base de données « {name} » supprimée} analysis {Analyse « {name} » supprimée} metadata {Métadonnées « {name} » supprimées} other {Source de données « {name} » supprimée}}',
+  analysisKept: '{count, plural, one {# modèle d’analyse est conservé} other {# modèles d’analyse sont conservés}}. Ils nécessitent le plugin Analysis.',
   deleteFailed: 'Suppression impossible : {message}',
   connector: {
     group: 'Plugins de connecteur',
