@@ -266,4 +266,25 @@ public class LauncherTest {
     assertEquals( 30, bad.workerConnectorRescanSeconds() );
     assertTrue( bad.problems().stream().anyMatch( m -> m.contains( "worker.connector-rescan-seconds" ) ) );
   }
+
+  /**
+   * CWDI-436: a Java process that runs out of memory can stay alive without working (its timers and heartbeat threads
+   * died), and the launcher only starts a process again when it has ended. Both children end on OutOfMemoryError.
+   */
+  @Test
+  public void bothChildrenEndWhenTheyRunOutOfMemory() throws Exception {
+    Supervisor sup = new Supervisor( l, BundledSettings.from( new Properties() ) );
+    assertTrue( sup.workerCommand().toString(), sup.workerCommand().contains( "-XX:+ExitOnOutOfMemoryError" ) );
+    assertTrue( sup.trayCommand().toString(), sup.trayCommand().contains( "-XX:+ExitOnOutOfMemoryError" ) );
+    assertTrue( sup.workerCommand().indexOf( "-XX:+ExitOnOutOfMemoryError" )
+      < sup.workerCommand().indexOf( "org.pentaho.di.www.Carte" ) );
+  }
+
+  /** CWDI-436: the end of a child that ran out of memory says so, and what to change. */
+  @Test
+  public void anEndOutOfMemoryIsNamed() {
+    assertEquals( "worker stopped by itself (exit code 3): it ran out of memory (worker.heap=2g). Raise worker.heap "
+      + "or lower worker.slots in bundled.properties.", Supervisor.endLine( "worker", 3, "worker.heap", "2g" ) );
+    assertEquals( "worker stopped by itself (exit code 1).", Supervisor.endLine( "worker", 1, "worker.heap", "2g" ) );
+  }
 }

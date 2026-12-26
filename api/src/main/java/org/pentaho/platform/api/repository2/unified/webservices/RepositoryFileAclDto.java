@@ -51,9 +51,13 @@ public class RepositoryFileAclDto implements Serializable {
     entriesInheriting = inheriting;
     this.aces = aces;
   }
-  @Deprecated
+  /**
+   * Sets the entries and leaves {@link #isEntriesInheriting()} as it is. JSON and XML bodies are read through this
+   * setter: it used to turn inheriting off, so a body that said {@code "entriesInheriting": true} before its
+   * {@code "aces"} was stored as not inheriting (CWBA-1068).
+   */
   public void setAces( List<RepositoryFileAclAceDto> aces ) {
-    setAces( aces, false );
+    this.aces = aces;
   }
 
   public String getId() {

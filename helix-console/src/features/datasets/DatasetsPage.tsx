@@ -37,6 +37,7 @@ import { WizardUpgradeSheet } from './WizardUpgradeSheet';
 import { QueryError } from '../files/QueryError';
 import { formatDateTime } from '../files/format';
 import { t } from '../../i18n';
+import { useEngines } from '../../api/engines';
 
 const ICON: Record<SourceType, LucideIcon> = { FILE: FileSpreadsheet, SQL: Code2, TABLES: Table2 };
 
@@ -59,6 +60,7 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
   const [deleting, setDeleting] = useState<DatasetSummary | null>(null);
   const [sharing, setSharing] = useState<DatasetSummary | null>(null);
   const [refreshing, setRefreshing] = useState<DatasetSummary | null>(null);
+  const analysis = useEngines().state('analysis').runtime;
   const [versioning, setVersioning] = useState<DatasetSummary | null>(null);
   const [tracing, setTracing] = useState<DatasetSummary | null>(null);
   /** The reports the server said use the dataset being deleted (CWBA-80): deleting again confirms. */
@@ -245,6 +247,12 @@ export function DatasetsPage({ onCreate, onEdit }: { onCreate: () => void; onEdi
                           className="shrink-0 rounded-full bg-divider px-2 py-px text-[12px] font-semibold text-fg-muted"
                         >
                           {t('datasets.independent')}
+                        </span>
+                      )}
+                      {/* CWBA-1036: its analysis model isn't published (or used) while the Analysis plugin is missing */}
+                      {d.published && !analysis && !d.published.catalogDetached && (
+                        <span title={t('datasets.analysisNeedsPlugin')} className="shrink-0 rounded-full bg-divider px-2 py-px text-[12px] font-semibold text-fg-muted">
+                          {t('common.engines.tag', { engine: t('common.engines.names.analysis') })}
                         </span>
                       )}
                       {d.certification && (

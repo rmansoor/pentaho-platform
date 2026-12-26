@@ -71,9 +71,12 @@ test('The sample data sources are listed, and an analysis can be exported', { ta
   await page.goto('/pentaho/console/connections');
   const list = page.getByRole('list', { name: 'Databases and models' });
   await page.getByRole('searchbox', { name: 'Search data sources' }).fill('retail');
-  await expect(list.getByRole('listitem').filter({ hasText: 'Analysis' })).toContainText('Retail');
+  const analysis = list.getByRole('listitem').filter({ hasText: 'Analysis' });
+  await expect(analysis).toContainText('Retail');
+  // CWBA-785: Export and Delete are in the row's More actions menu
   const started = page.waitForEvent('download');
-  await list.getByRole('link', { name: 'Export Retail', exact: true }).click();
+  await analysis.getByRole('button', { name: 'More actions for Retail', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Export' }).click();
   const bytes = readFileSync(await (await started).path());
   // the Mondrian schema, alone or in a zip
   expect(bytes.includes('<Schema') || bytes.subarray(0, 2).toString() === 'PK').toBe(true);
@@ -110,7 +113,8 @@ test('A new connection is saved, listed, opened again without its password, and 
     await page.keyboard.press('Escape');
     await expect(edit).toBeHidden();
 
-    await row.getByRole('button', { name: `Delete ${name}` }).click();
+    await row.getByRole('button', { name: `More actions for ${name}`, exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
     await page.getByRole('dialog', { name: `Delete "${name}"?` }).getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(row).toHaveCount(0);
   } finally {

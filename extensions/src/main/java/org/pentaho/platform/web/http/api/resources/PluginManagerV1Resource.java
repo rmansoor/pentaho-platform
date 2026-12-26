@@ -471,14 +471,14 @@ public class PluginManagerV1Resource {
       file = d.file();
       PluginStager.Action action = PluginParts.installed( folders.system(), id ).isPresent()
         ? PluginStager.Action.UPGRADE : PluginStager.Action.INSTALL;
-      return stageFile( folders, file, d.fileName(), action, "portal:" + d.portal() + "/" + d.fileName() );
+      return stageFile( folders, file, d.fileName(), action, d.source() );
     } catch ( PortalCatalog.NotLinked e ) {
       return error( 409, e.getMessage() );
     } catch ( PackageRefusedException e ) {
       PluginAudit.line( "refused-portal-install", id, null, user(), e.getMessage() );
       return refusedResponse( e.refusals() );
     } catch ( IOException e ) {
-      log.warn( "Plugin Manager: {} could not be downloaded from the portal: {}", id, e.getMessage() );
+      log.warn( "Plugin Manager: {} could not be downloaded from the portal or its mirror: {}", id, e.getMessage() );
       return error( 502, e.getMessage() );
     } finally {
       if ( file != null ) {

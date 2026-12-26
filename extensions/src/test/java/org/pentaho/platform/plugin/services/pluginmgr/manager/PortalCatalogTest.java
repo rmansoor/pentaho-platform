@@ -52,6 +52,8 @@ public class PortalCatalogTest {
   String url;
   byte[] catalog;
   byte[] signature;
+  /** The catalog's generatedAt; a later one for a newer catalog (CWBA-568). */
+  String generatedAt = java.time.Instant.now().minusSeconds( 3600 ).toString();
   final Map<String, byte[]> packages = new HashMap<>();
   boolean script;
 
@@ -135,6 +137,7 @@ public class PortalCatalogTest {
   void serve( KeyPair signer, Object[]... versions ) throws Exception {
     ObjectNode root = JSON.createObjectNode();
     root.put( "catalogVersion", 1 );
+    root.put( "generatedAt", generatedAt );
     root.put( "publisher", url );
     ObjectNode p = root.putArray( "plugins" ).addObject();
     p.put( "id", "sales" );
@@ -146,6 +149,7 @@ public class PortalCatalogTest {
       ObjectNode e = list.addObject();
       e.put( "version", (String) v[ 0 ] );
       e.put( "channel", "stable" );
+      e.put( "file", "sales-" + v[ 0 ] + ".hpk" );
       e.put( "sha256", (String) v[ 1 ] );
       e.put( "size", 100 );
       e.putObject( "requires" ).put( "helix", (String) v[ 2 ] );
@@ -213,6 +217,59 @@ public class PortalCatalogTest {
     assertEquals( 422, api().installFromPortal( "{\"id\":\"../etc\"}" ).getStatus() );
   }
 
+  /** CWBA-568: with catalog-mirror set, the catalog and packages come from a plain web folder; no link, no token. */
+  @Test
+  public void aServerWithACatalogMirrorInstallsFromItWithoutALink() throws Exception {
+    serve( catalogKey, new Object[] { "1.0.0", publish( "71", "sales", "1.0.0" ), ">=1.0.0 <2.0.0", 71 } );
+    Path folder = tmp.newFolder( "mirror" ).toPath();
+    Files.write( folder.resolve( "catalog.json" ), catalog );
+    Files.write( folder.resolve( "catalog.json.sig" ), signature );
+    Files.createDirectories( folder.resolve( "packages" ) );
+    Files.write( folder.resolve( "packages/sales-1.0.0.hpk" ), packages.get( "71" ) );
+    java.util.List<String> auth = new java.util.concurrent.CopyOnWriteArrayList<>();
+    HttpServer web = HttpServer.create( new InetSocketAddress( "127.0.0.1", 0 ), 0 );
+    String mirror = "http://127.0.0.1:" + web.getAddress().getPort() + "/m";
+    web.createContext( "/m/", x -> {
+      auth.add( String.valueOf( x.getRequestHeaders().getFirst( "Authorization" ) ) );
+      Path f = folder.resolve( x.getRequestURI().getPath().substring( 3 ) ).normalize();
+      byte[] b = f.startsWith( folder ) && Files.isRegularFile( f ) ? Files.readAllBytes( f ) : null;
+      x.sendResponseHeaders( b == null ? 404 : 200, b == null ? -1 : b.length );
+      if ( b != null ) x.getResponseBody().write( b );
+      x.close();
+    } );
+    web.start();
+    try {
+      Files.writeString( folders.root().resolve( "plugin-manager.properties" ), "catalog-mirror=" + mirror + "\n" );
+      JsonNode status = body( api().portal() );
+      assertFalse( status.get( "linked" ).asBoolean() );
+      assertEquals( mirror, status.get( "mirror" ).asText() );
+
+      Response r = api().available( false );
+      assertEquals( r.getEntity().toString(), 200, r.getStatus() );
+      assertEquals( "mirror", body( r ).get( "source" ).asText() );
+      assertEquals( mirror, body( r ).get( "mirror" ).asText() );
+      assertEquals( "1.0.0", body( r ).get( "available" ).get( 0 ).get( "version" ).asText() );
+
+      r = api().installFromPortal( "{\"id\":\"sales\"}" );
+      assertEquals( r.getEntity().toString(), 200, r.getStatus() );
+      assertEquals( "packages", body( r ).get( "signedBy" ).asText() );
+      assertTrue( Files.readString( folders.action( "sales" ) ).contains( "mirror:" + mirror + "/sales-1.0.0.hpk" ) );
+      assertTrue( "no token goes to a mirror: " + auth, auth.stream().allMatch( "null"::equals ) );
+
+      // a mirror that serves another package than the catalog names is refused, and nothing is left
+      api().cancel( "sales" );
+      Files.write( folder.resolve( "packages/sales-1.0.0.hpk" ), "not the package".getBytes( StandardCharsets.UTF_8 ) );
+      r = api().installFromPortal( "{\"id\":\"sales\"}" );
+      assertEquals( 422, r.getStatus() );
+      assertEquals( "BAD_CHECKSUM", body( r ).get( "refusals" ).get( 0 ).get( "reason" ).asText() );
+      try ( var left = Files.list( folders.uploads() ) ) {
+        assertEquals( 0, left.count() );
+      }
+    } finally {
+      web.stop( 0 );
+    }
+  }
+
   @Test
   public void aCatalogSignedWithAnotherKeyIsRefused() throws Exception {
     // the package key is trusted for packages, not for catalogs
@@ -221,6 +278,39 @@ public class PortalCatalogTest {
     Response r = api().available( false );
     assertEquals( 422, r.getStatus() );
     assertEquals( "SIGNATURE", body( r ).get( "refusals" ).get( 0 ).get( "reason" ).asText() );
+    assertEquals( 422, api().installFromPortal( "{\"id\":\"sales\"}" ).getStatus() );
+    assertFalse( Files.exists( folders.pending( "sales" ) ) );
+  }
+
+  /** CWBA-568: the catalog's age, with a warning past 7 days; an older catalog than one already read is refused. */
+  @Test
+  public void anOldCatalogIsAWarningAndAnOlderOneIsRefused() throws Exception {
+    String sha = publish( "71", "sales", "1.0.0" );
+    generatedAt = java.time.Instant.now().minus( java.time.Duration.ofDays( 9 ) ).toString();
+    serve( catalogKey, new Object[] { "1.0.0", sha, ">=1.0.0 <2.0.0", 71 } );
+    link();
+    Response r = api().available( false );
+    assertEquals( 200, r.getStatus() );
+    assertEquals( 9, body( r ).get( "ageDays" ).asInt() );
+    assertTrue( body( r ).get( "old" ).asBoolean() );
+    assertTrue( body( r ).get( "ageWarning" ).asText().contains( "generated 9 days ago" ) );
+    assertEquals( generatedAt, body( api().portal() ).get( "catalogGeneratedAt" ).asText() );
+
+    String newer = java.time.Instant.now().minusSeconds( 60 ).toString();
+    generatedAt = newer;
+    serve( catalogKey, new Object[] { "1.0.0", sha, ">=1.0.0 <2.0.0", 71 },
+      new Object[] { "1.0.1", publish( "72", "sales", "1.0.1" ), ">=1.0.0 <2.0.0", 72 } );
+    r = api().available( false );
+    assertFalse( body( r ).get( "old" ).asBoolean() );
+    assertTrue( body( r ).get( "ageWarning" ).isNull() );
+
+    // an older catalog with other content, correctly signed, is refused
+    generatedAt = java.time.Instant.now().minus( java.time.Duration.ofDays( 9 ) ).toString();
+    serve( catalogKey, new Object[] { "1.0.0", sha, ">=1.0.0 <2.0.0", 71 } );
+    r = api().available( false );
+    assertEquals( 422, r.getStatus() );
+    assertTrue( body( r ).get( "refusals" ).get( 0 ).get( "message" ).asText().contains( "before the one this"
+      + " installation already read (" + newer + ")" ) );
     assertEquals( 422, api().installFromPortal( "{\"id\":\"sales\"}" ).getStatus() );
     assertFalse( Files.exists( folders.pending( "sales" ) ) );
   }

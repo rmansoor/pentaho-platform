@@ -175,6 +175,13 @@
     <filter-class>org.pentaho.platform.web.http.filters.ScheduleOutputFolderFilter</filter-class>
   </filter>
 
+  <!-- [helix] A missing engine (Reporting, Pipelines, Analysis) answers 404 "engine-not-installed" to a signed-in user,
+       never an error (CWBA-1032). After the Spring Security chain, which signs the user in. -->
+  <filter>
+    <filter-name>Engine Not Installed Filter</filter-name>
+    <filter-class>org.pentaho.platform.web.http.filters.EngineNotInstalledFilter</filter-class>
+  </filter>
+
   <!-- insert additional filters -->
 
   <filter-mapping>
@@ -258,6 +265,12 @@
     <dispatcher>FORWARD</dispatcher>
     <dispatcher>INCLUDE</dispatcher>
     <dispatcher>ASYNC</dispatcher>
+  </filter-mapping>
+  <filter-mapping>
+    <filter-name>Engine Not Installed Filter</filter-name>
+    <url-pattern>/plugin/*</url-pattern>
+    <url-pattern>/api/*</url-pattern>
+    <url-pattern>/kettle/*</url-pattern>
   </filter-mapping>
   <!-- insert additional filter-mappings -->
 

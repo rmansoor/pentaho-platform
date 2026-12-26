@@ -43,6 +43,8 @@ import java.net.URLEncoder;
 import java.nio.channels.IllegalSelectorException;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidParameterException;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -445,6 +447,172 @@ public class FileServiceTest {
     assertEquals( mockStream, result.getOutputStream() );
     assertEquals( "test.xml.zip", result.getEncodedFileName() );
     verify( fileService ).getDownloadExportProcessor( path, true, true );
+  }
+
+  // endregion
+
+  // region doGetItemsAsDownload (CWBA-480)
+
+  private static final String FOLDER_ID = ":home:user";
+
+  private org.pentaho.platform.api.repository2.unified.IUnifiedRepository itemsRepo( RepositoryFile... files ) {
+    org.pentaho.platform.api.repository2.unified.IUnifiedRepository repo =
+      mock( org.pentaho.platform.api.repository2.unified.IUnifiedRepository.class );
+    for ( RepositoryFile f : files ) {
+      when( repo.getFile( f.getPath() ) ).thenReturn( f );
+    }
+    doReturn( repo ).when( fileService ).getRepository();
+    return repo;
+  }
+
+  private static RepositoryFile item( String name, boolean folder, long size ) {
+    return new RepositoryFile.Builder( name ).path( "/home/user/" + name ).id( name ).folder( folder ).fileSize( size )
+      .build();
+  }
+
+  @Test
+  public void testDoGetItemsAsDownload_refusesNamesThatLeaveTheFolder() throws Throwable {
+    itemsRepo();
+    for ( String bad : new String[] { "../secret.prpt", "a/b.prpt", "a\\b.prpt", "..", "x..y", "", " " } ) {
+      try {
+        fileService.doGetItemsAsDownload( FOLDER_ID, Arrays.asList( "ok.prpt", bad ), "true" );
+        fail( "should refuse " + bad );
+      } catch ( InvalidParameterException expected ) {
+        // refused, as it should be
+      }
+    }
+    verify( fileService, never() ).getDownloadExportProcessor( nullable( String.class ), eq( true ), eq( true ) );
+  }
+
+  @Test( expected = InvalidParameterException.class )
+  public void testDoGetItemsAsDownload_noNames() throws Throwable {
+    fileService.doGetItemsAsDownload( FOLDER_ID, Collections.emptyList(), "true" );
+  }
+
+  @Test
+  public void testDoGetItemsAsDownload_missingItemAnswersAsTheSingleDownload() throws Throwable {
+    itemsRepo( item( "a.prpt", false, 10 ) );
+    doNothing().when( fileService ).validateDownloadAccess( nullable( String.class ) );
+    try {
+      fileService.doGetItemsAsDownload( FOLDER_ID, Arrays.asList( "a.prpt", "gone.prpt" ), "true" );
+      fail( "should be not found" );
+    } catch ( FileNotFoundException expected ) {
+      // the single download says the same for gone.prpt
+    }
+    verify( fileService, never() ).getDownloadExportProcessor( nullable( String.class ), eq( true ), eq( true ) );
+  }
+
+  @Test
+  public void testDoGetItemsAsDownload_forbiddenItemStopsEverythingBeforeExport() throws Throwable {
+    itemsRepo( item( "a.prpt", false, 10 ), item( "b.prpt", false, 10 ) );
+    doNothing().when( fileService ).validateDownloadAccess( "/home/user/a.prpt" );
+    doThrow( new PentahoAccessControlException( "no" ) ).when( fileService ).validateDownloadAccess( "/home/user/b.prpt" );
+    try {
+      fileService.doGetItemsAsDownload( FOLDER_ID, Arrays.asList( "a.prpt", "b.prpt" ), "true" );
+      fail( "should be forbidden" );
+    } catch ( PentahoAccessControlException expected ) {
+      // the single download of b.prpt answers the same
+    }
+    verify( fileService, never() ).getDownloadExportProcessor( nullable( String.class ), eq( true ), eq( true ) );
+  }
+
+  @Test
+  @SuppressWarnings( "unchecked" )
+  public void testDoGetItemsAsDownload_sameNameTwiceCountsOnce() throws Throwable {
+    RepositoryFile a = item( "a.prpt", false, 10 );
+    RepositoryFile reports = item( "Reports", true, 0 );
+    org.pentaho.platform.api.repository2.unified.IUnifiedRepository repo = itemsRepo( a, reports );
+    when( repo.getTree( any( org.pentaho.platform.api.repository2.unified.RepositoryRequest.class ) ) )
+      .thenReturn( new org.pentaho.platform.api.repository2.unified.RepositoryFileTree( reports, Collections.emptyList() ) );
+    doNothing().when( fileService ).validateDownloadAccess( nullable( String.class ) );
+    BaseExportProcessor processor = mock( BaseExportProcessor.class );
+    doReturn( processor ).when( fileService ).getDownloadExportProcessor( "/home/user/a.prpt", true, true );
+    doReturn( mock( ExportHandler.class ) ).when( fileService ).getDownloadExportHandler();
+    StreamingOutput stream = mock( StreamingOutput.class );
+    org.mockito.ArgumentCaptor<List<RepositoryFile>> items = org.mockito.ArgumentCaptor.forClass( List.class );
+    doReturn( stream ).when( fileService ).getDownloadStream( items.capture(), eq( processor ) );
+
+    FileService.DownloadFileWrapper result =
+      fileService.doGetItemsAsDownload( FOLDER_ID, Arrays.asList( "a.prpt", "Reports", "a.prpt" ), null );
+
+    assertEquals( Arrays.asList( a, reports ), items.getValue() );
+    assertEquals( stream, result.getOutputStream() );
+    assertEquals( "user.zip", result.getEncodedFileName() );
+  }
+
+  @Test
+  public void testDoGetItemsAsDownload_withoutManifestWhenAsked() throws Throwable {
+    itemsRepo( item( "a.prpt", false, 10 ) );
+    doNothing().when( fileService ).validateDownloadAccess( nullable( String.class ) );
+    BaseExportProcessor processor = mock( BaseExportProcessor.class );
+    doReturn( processor ).when( fileService ).getDownloadExportProcessor( "/home/user/a.prpt", true, false );
+    doReturn( mock( ExportHandler.class ) ).when( fileService ).getDownloadExportHandler();
+    doReturn( mock( StreamingOutput.class ) ).when( fileService ).getDownloadStream( any( List.class ), eq( processor ) );
+
+    fileService.doGetItemsAsDownload( FOLDER_ID, Collections.singletonList( "a.prpt" ), "false" );
+
+    verify( fileService ).getDownloadExportProcessor( "/home/user/a.prpt", true, false );
+  }
+
+  @Test
+  public void testDoGetItemsAsDownload_sizeLimitCountsHiddenFilesBelowFolders() throws Throwable {
+    RepositoryFile a = item( "a.prpt", false, 600 );
+    RepositoryFile reports = item( "Reports", true, 0 );
+    RepositoryFile hidden = new RepositoryFile.Builder( "h.prpt" ).path( "/home/user/Reports/h.prpt" ).id( "h" )
+      .hidden( true ).fileSize( 500 ).build();
+    org.pentaho.platform.api.repository2.unified.IUnifiedRepository repo = itemsRepo( a, reports );
+    org.pentaho.platform.api.repository2.unified.RepositoryFileTree leaf =
+      new org.pentaho.platform.api.repository2.unified.RepositoryFileTree( hidden, Collections.emptyList() );
+    org.mockito.ArgumentCaptor<org.pentaho.platform.api.repository2.unified.RepositoryRequest> request =
+      org.mockito.ArgumentCaptor.forClass( org.pentaho.platform.api.repository2.unified.RepositoryRequest.class );
+    when( repo.getTree( request.capture() ) ).thenReturn(
+      new org.pentaho.platform.api.repository2.unified.RepositoryFileTree( reports, Collections.singletonList( leaf ) ) );
+    doNothing().when( fileService ).validateDownloadAccess( nullable( String.class ) );
+
+    String old = System.getProperty( FileService.DOWNLOAD_MAX_BYTES );
+    System.setProperty( FileService.DOWNLOAD_MAX_BYTES, "1000" );
+    try {
+      fileService.doGetItemsAsDownload( FOLDER_ID, Arrays.asList( "a.prpt", "Reports" ), "true" );
+      fail( "should be too large" );
+    } catch ( FileService.DownloadTooLargeException e ) {
+      assertEquals( 1100, e.getSize() );
+      assertEquals( 1000, e.getLimit() );
+    } finally {
+      if ( old == null ) {
+        System.clearProperty( FileService.DOWNLOAD_MAX_BYTES );
+      } else {
+        System.setProperty( FileService.DOWNLOAD_MAX_BYTES, old );
+      }
+    }
+    assertTrue( "hidden files count, as the export includes them", request.getValue().isShowHidden() );
+    assertEquals( Integer.valueOf( -1 ), request.getValue().getDepth() );
+    verify( fileService, never() ).getDownloadExportProcessor( nullable( String.class ), eq( true ), eq( true ) );
+  }
+
+  @Test
+  public void testDoGetItemsAsDownload_checkOnlyExportsNothing() throws Throwable {
+    itemsRepo( item( "a.prpt", false, 10 ) );
+    doNothing().when( fileService ).validateDownloadAccess( nullable( String.class ) );
+
+    assertEquals( null, fileService.doGetItemsAsDownload( FOLDER_ID, Collections.singletonList( "a.prpt" ), "true", true ) );
+    verify( fileService, never() ).getDownloadExportProcessor( nullable( String.class ), eq( true ), eq( true ) );
+  }
+
+  @Test
+  public void testDownloadMaxBytesDefault() {
+    String old = System.getProperty( FileService.DOWNLOAD_MAX_BYTES );
+    try {
+      System.clearProperty( FileService.DOWNLOAD_MAX_BYTES );
+      assertEquals( 2L * 1024 * 1024 * 1024, fileService.downloadMaxBytes() );
+      System.setProperty( FileService.DOWNLOAD_MAX_BYTES, "not a number" );
+      assertEquals( 2L * 1024 * 1024 * 1024, fileService.downloadMaxBytes() );
+    } finally {
+      if ( old == null ) {
+        System.clearProperty( FileService.DOWNLOAD_MAX_BYTES );
+      } else {
+        System.setProperty( FileService.DOWNLOAD_MAX_BYTES, old );
+      }
+    }
   }
 
   // endregion

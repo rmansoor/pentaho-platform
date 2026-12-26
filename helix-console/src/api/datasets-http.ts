@@ -200,6 +200,43 @@ const stagingMoveSchema = z.object({
   datasets: z.array(stagingMoveItemSchema).default([]),
   wizardModels: z.array(z.string()).default([]),
 });
+const apiConnectionMoveSchema = z.object({
+  state: z.enum(['PLAN', 'CHECKING', 'MOVING', 'DONE']),
+  by: optionalString,
+  started: optionalString,
+  finished: optionalString,
+  restInstalled: z.boolean().default(false),
+  calls: z.number().default(0),
+  stoppedEarly: z.boolean().default(false),
+  pending: z.number().default(0),
+  finishRemoves: z.array(z.string()).default([]),
+  moved: z.number().default(0),
+  connections: z.array(z.object({
+    name: z.string(),
+    moveTo: optionalString,
+    signIn: z.enum(['NONE', 'TOKEN', 'PASSWORD', 'API_KEY']).nullish().transform((v) => v ?? undefined),
+    headers: z.array(z.string()).default([]),
+    canMove: z.boolean().default(false),
+    reason: optionalString,
+    readersBefore: optionalString,
+    readersAfter: z.array(z.string()).default([]),
+    datasets: z.number().default(0),
+    created: z.boolean().default(false),
+  })).default([]),
+  datasets: z.array(z.object({
+    id: z.string(),
+    name: optionalString,
+    owner: optionalString,
+    connection: optionalString,
+    path: optionalString,
+    query: z.array(z.string()).default([]),
+    resource: optionalString,
+    result: z.enum(['NOT_CHECKED', 'SAME', 'DIFFERS', 'CANT_MAP', 'FAILS']),
+    detail: optionalString,
+    moved: z.enum(['NO', 'MOVED', 'SKIPPED', 'FAILED']).default('NO'),
+  })).default([]),
+});
+const countSchema = z.object({ datasets: z.number() });
 const stagingMoveOutcomesSchema = z.array(z.object({
   id: z.string(),
   name: optionalString,
@@ -213,6 +250,14 @@ const pulledSchema = z.object({
 });
 const fileConnectionsSchema = z.object({ connections: z.array(z.object({ name: z.string(), type: z.string().nullish().transform((v) => v ?? undefined) })) });
 const remoteFilesSchema = z.object({ files: z.array(z.object({ name: z.string(), modified: z.string(), size: z.number() })) });
+const formerCloudConnectionsSchema = z.object({
+  present: z.boolean(),
+  changed: z.number().nullable(),
+  connections: z.array(z.object({ name: z.string(), type: z.string(), stillThere: z.boolean() })),
+  versions: z.number(),
+  removable: z.boolean(),
+  refusal: z.string().nullable(),
+});
 const fileConnectionAccessSchema = z.array(z.object({ name: z.string(), type: z.string(), allowed: z.boolean(), root: z.string().optional() }));
 const transformationSettingsSchema = z.object({ folder: z.string(), allowCodeSteps: z.boolean() });
 const vfsConnectionSchema = z.object({
@@ -299,16 +344,44 @@ const impactSchema = z.object({
     .default([]),
   hidden: z.number().default(0),
 });
-const assistantProviderSchema = z.enum(['NONE', 'CLAUDE', 'OPENAI', 'AZURE_OPENAI', 'GEMINI', 'ON_PREM']);
+const assistantProviderSchema = z.enum(['NONE', 'CLAUDE', 'OPENAI', 'AZURE_OPENAI', 'GEMINI', 'BEDROCK', 'ON_PREM']);
 const assistantSettingsSchema = z.object({
   enabled: z.boolean(),
   provider: assistantProviderSchema,
-  model: z.string().optional(),
-  endpoint: z.string().optional(),
-  deployment: z.string().optional(),
-  apiVersion: z.string().optional(),
+  providerLabel: z.string().nullish().transform((v) => v ?? undefined),
+  model: z.string().nullish().transform((v) => v ?? undefined),
   apiKeySet: z.boolean().default(false),
   sendsData: z.boolean().default(false),
+});
+const aiProviderIdSchema = z.enum(['claude', 'openai', 'azure-openai', 'gemini', 'bedrock', 'openai-compatible']);
+const aiProvidersSchema = z.object({
+  provider: aiProviderIdSchema.nullable().default(null),
+  model: z.string().default(''),
+  endpoint: z.string().default(''),
+  deployment: z.string().default(''),
+  apiVersion: z.string().default(''),
+  keySaved: z.boolean().default(false),
+  region: z.string().default(''),
+  accessKeyId: z.string().default(''),
+  sessionTokenSaved: z.boolean().default(false),
+  ready: z.boolean().default(false),
+  missing: z.array(z.string()).default([]),
+  updatedBy: z.string().nullish(),
+  updatedAt: z.number().optional(),
+  problem: z.string().optional(),
+  providers: z
+    .array(
+      z.object({
+        id: aiProviderIdSchema,
+        label: z.string(),
+        usesModel: z.boolean(),
+        usesEndpoint: z.boolean(),
+        usesDeployment: z.boolean(),
+        needsKey: z.boolean(),
+        usesAws: z.boolean(),
+      }),
+    )
+    .default([]),
 });
 const draftTableSchema = z.object({
   ready: z.boolean(),
@@ -681,7 +754,9 @@ export const httpDatasetSource: DatasetSource = {
     return read(response, vfsConnectionSchema);
   },
   async deleteVfsConnection(id, confirm) {
-    await send('DELETE', `${VFS}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json' });
+    // CWBA-1004: send() hands back 4xx answers; a refusal (a dataset uses it: 409 in-use) must reach the caller
+    const response = await send('DELETE', `${VFS}/${enc(id)}${confirm ? '?confirm=true' : ''}`, { accept: 'application/json' });
+    if (!response.ok) await read(response, z.unknown());
   },
   async vfsPrincipals(kind, q, signal) {
     return read(await getResponse(`${VFS}/principals?kind=${kind}&q=${enc(q)}&limit=50`, signal), principalsSchema);
@@ -715,6 +790,13 @@ export const httpDatasetSource: DatasetSource = {
       accept: 'application/json',
     });
     return read(response, fileConnectionAccessSchema);
+  },
+  async formerCloudConnections(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/former-cloud-connections`, signal), formerCloudConnectionsSchema);
+  },
+  async removeFormerCloudConnections() {
+    const response = await send('DELETE', `${PLUGIN_ROOT}/data-access/api/v2/settings/former-cloud-connections`, { accept: 'application/json' });
+    return read(response, formerCloudConnectionsSchema);
   },
   async transformationSettings(signal) {
     return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/transformations`, signal), transformationSettingsSchema);
@@ -754,13 +836,24 @@ export const httpDatasetSource: DatasetSource = {
     });
     return read(response, assistantSettingsSchema);
   },
-  async testAssistant(settings) {
-    const response = await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/assistant/test`, {
-      body: JSON.stringify(settings),
+  async aiProviders(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/ai-providers`, signal), aiProvidersSchema);
+  },
+  async setAiProviders(change) {
+    const response = await send('PUT', `${PLUGIN_ROOT}/data-access/api/v2/settings/ai-providers`, {
+      body: JSON.stringify(change),
       contentType: 'application/json',
       accept: 'application/json',
     });
-    return read(response, z.object({ ok: z.boolean(), error: z.string().optional() }));
+    return read(response, aiProvidersSchema);
+  },
+  async testAiProviders(change) {
+    const response = await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/ai-providers/test`, {
+      body: JSON.stringify(change),
+      contentType: 'application/json',
+      accept: 'application/json',
+    });
+    return read(response, z.object({ ok: z.boolean(), error: z.string().nullish().transform((v) => v ?? undefined) }));
   },
   async staging(signal) {
     return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/staging`, signal), stagingStateSchema);
@@ -792,6 +885,29 @@ export const httpDatasetSource: DatasetSource = {
   },
   async finishStagingMove() {
     return read(await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/staging/move/finish`, { accept: 'application/json' }), stagingMoveOutcomesSchema);
+  },
+  async planApiConnectionMove(signal) {
+    return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections/move/plan`, signal), apiConnectionMoveSchema);
+  },
+  async startApiConnectionMove(dryRun) {
+    return read(
+      await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections/move?dryRun=${String(dryRun)}`, { accept: 'application/json' }),
+      apiConnectionMoveSchema,
+    );
+  },
+  async apiConnectionMove(signal) {
+    try {
+      return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections/move`, signal), apiConnectionMoveSchema);
+    } catch (e) {
+      if ((e instanceof DatasetError || e instanceof ApiError) && e.status === 404) return undefined;
+      throw e;
+    }
+  },
+  async undoApiConnectionMove() {
+    return (await read(await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections/move/undo`, { accept: 'application/json' }), countSchema)).datasets;
+  },
+  async finishApiConnectionMove() {
+    return (await read(await send('POST', `${PLUGIN_ROOT}/data-access/api/v2/settings/api-connections/move/finish`, { accept: 'application/json' }), countSchema)).datasets;
   },
   async tables(connection, signal) {
     return read(await getResponse(`${PLUGIN_ROOT}/data-access/api/v2/connections/${enc(connection)}/tables`, signal), tableListSchema);

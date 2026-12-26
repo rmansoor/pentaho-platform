@@ -21,6 +21,7 @@ import {
   type Sharing,
   type StagingState,
   type StagingMove,
+  type ApiConnectionMove,
   type StagedTable,
   type Stored,
   type JoinSuggestion,
@@ -30,10 +31,122 @@ import {
   type PreviewColumn,
   type WizardPreview,
   type WizardSource,
+  type AiProvidersChange,
+  type AiProvidersSetting,
+  type AiProviderId,
+  type AiProviderInfo,
 } from '../datasets';
 
 /** The providers whose suggestions send data outside the server (CWBA-751). */
-const SENDS_DATA: AssistantSettings['provider'][] = ['CLAUDE', 'OPENAI', 'AZURE_OPENAI', 'GEMINI'];
+const SENDS_DATA: AssistantSettings['provider'][] = ['CLAUDE', 'OPENAI', 'AZURE_OPENAI', 'GEMINI', 'BEDROCK'];
+
+/** The AI providers as the server lists them (studio-common's AiProvider). */
+export const AI_PROVIDERS: AiProviderInfo[] = [
+  { id: 'claude', label: 'Anthropic Claude', usesModel: true, usesEndpoint: false, usesDeployment: false, needsKey: true, usesAws: false },
+  { id: 'openai', label: 'OpenAI', usesModel: true, usesEndpoint: false, usesDeployment: false, needsKey: true, usesAws: false },
+  { id: 'azure-openai', label: 'Azure OpenAI', usesModel: false, usesEndpoint: true, usesDeployment: true, needsKey: true, usesAws: false },
+  { id: 'gemini', label: 'Google Gemini', usesModel: true, usesEndpoint: false, usesDeployment: false, needsKey: true, usesAws: false },
+  { id: 'bedrock', label: 'AWS Bedrock', usesModel: true, usesEndpoint: false, usesDeployment: false, needsKey: true, usesAws: true },
+  { id: 'openai-compatible', label: 'Other OpenAI-compatible endpoint', usesModel: true, usesEndpoint: true, usesDeployment: false, needsKey: false, usesAws: false },
+];
+
+/** The shared AI provider as Datasets names it. */
+const AS_DATASETS: Record<AiProviderId, AssistantSettings['provider']> = {
+  claude: 'CLAUDE',
+  openai: 'OPENAI',
+  'azure-openai': 'AZURE_OPENAI',
+  gemini: 'GEMINI',
+  bedrock: 'BEDROCK',
+  'openai-compatible': 'ON_PREM',
+};
+
+/** What the server keeps of the shared AI provider, keys included (the fixture's own copy; never returned). */
+export interface FixtureAi {
+  provider: AiProviderId | null;
+  model: string;
+  endpoint: string;
+  deployment: string;
+  apiVersion: string;
+  apiKey: string;
+  region: string;
+  accessKeyId: string;
+  sessionToken: string;
+  updatedBy?: string;
+}
+
+export const NO_AI: FixtureAi = { provider: null, model: '', endpoint: '', deployment: '', apiVersion: '', apiKey: '', region: '', accessKeyId: '', sessionToken: '' };
+
+function missingOf(a: FixtureAi): string[] {
+  const p = AI_PROVIDERS.find((x) => x.id === a.provider);
+  if (!p) return ['provider'];
+  const out: string[] = [];
+  if (p.usesModel && !a.model) out.push('model');
+  if (p.usesEndpoint && !a.endpoint) out.push('endpoint');
+  if (p.usesDeployment && !a.deployment) out.push('deployment');
+  if (p.usesDeployment && !a.apiVersion) out.push('apiVersion');
+  if (p.usesAws) {
+    if (!a.region) out.push('region');
+    if (!a.accessKeyId) out.push('accessKeyId');
+    if (!a.apiKey) out.push('secretAccessKey');
+  } else if (p.needsKey && !a.apiKey) out.push('apiKey');
+  return out;
+}
+
+/** The shared setting as the server shows administrators: no key, only whether one is saved. */
+export function aiView(a: FixtureAi): AiProvidersSetting {
+  const missing = missingOf(a);
+  return {
+    provider: a.provider,
+    model: a.model,
+    endpoint: a.endpoint,
+    deployment: a.deployment,
+    apiVersion: a.apiVersion,
+    keySaved: !!a.apiKey,
+    region: a.region,
+    accessKeyId: a.accessKeyId,
+    sessionTokenSaved: !!a.sessionToken,
+    ready: missing.length === 0,
+    missing,
+    updatedBy: a.updatedBy ?? null,
+    providers: structuredClone(AI_PROVIDERS),
+  };
+}
+
+/** A change applied as on the server (AiSettings.with): a key is kept only while the provider stays the same. */
+function aiWith(a: FixtureAi, c: AiProvidersChange): FixtureAi {
+  const provider = c.provider === undefined ? a.provider : c.provider || null;
+  const same = provider === a.provider;
+  const p = AI_PROVIDERS.find((x) => x.id === provider);
+  if (provider && !p) throw new DatasetError(422, 'validation-failed', 'Not a provider');
+  if (!p) return { ...NO_AI, updatedBy: 'admin' };
+  const pick = (k: 'model' | 'endpoint' | 'deployment' | 'apiVersion' | 'region' | 'accessKeyId') => (c[k] !== undefined ? c[k]!.trim() : same ? a[k] : '');
+  let apiKey = same ? a.apiKey : '';
+  let sessionToken = same ? a.sessionToken : '';
+  if (c.clearApiKey) {
+    apiKey = '';
+    sessionToken = '';
+  }
+  if (c.clearSessionToken) sessionToken = '';
+  const newKey = c.apiKey || c.secretAccessKey;
+  if (newKey) apiKey = newKey.trim();
+  if (c.sessionToken) sessionToken = c.sessionToken.trim();
+  const endpoint = p.usesEndpoint ? pick('endpoint') : '';
+  if (endpoint && !(p.id === 'azure-openai' ? /^https:\/\/.+/i : /^https?:\/\/.+/i).test(endpoint)) {
+    throw new DatasetError(422, 'validation-failed', p.id === 'azure-openai' ? 'The endpoint must be an https:// address.' : 'The endpoint must be an http:// or https:// address.');
+  }
+  return {
+    provider: p.id,
+    model: p.usesModel ? pick('model') : '',
+    endpoint,
+    deployment: p.usesDeployment ? pick('deployment') : '',
+    apiVersion: p.usesDeployment ? pick('apiVersion') : '',
+    apiKey,
+    region: p.usesAws ? pick('region') : '',
+    accessKeyId: p.usesAws ? pick('accessKeyId') : '',
+    sessionToken: p.usesAws ? sessionToken : '',
+    updatedBy: 'admin',
+  };
+}
 
 /** Rows the fixture's sources return when sampled. */
 const ORDERS: Sample = {
@@ -187,6 +300,9 @@ export type FixtureDatasetSource = DatasetSource & {
   /** CWBA-413: the move of uploaded data running or last run, and the datasets moved whose old tables are kept. */
   move?: StagingMove;
   movedFrom: Map<string, { connection: string; table: string }>;
+  /** CWBA-1055: what a plan of moving API connections shows; the last check or move. */
+  apiMovePlan: ApiConnectionMove;
+  apiMoveRun?: ApiConnectionMove;
   /** Each dataset's loads, newest first. */
   history: Map<string, DatasetRefresh[]>;
   /** Profiles to answer with, by dataset id; others are worked out from the sample. */
@@ -213,6 +329,8 @@ export type FixtureDatasetSource = DatasetSource & {
   /** Review of #30: the VFS connections datasets may use, with their roots. */
   fileAccess: Array<{ name: string; root?: string }>;
   ktrSettings: { folder: string; allowCodeSteps: boolean };
+  /** CWBA-542: the former cloud connections file; tests set it (none by default, as on a new server). */
+  formerCloud: import('../datasets').FormerCloudConnections;
   /** What each API path answers (JSON text), by "connection path". */
   apiAnswers: Map<string, string>;
   /** Transformations in the repository, by path (CWBA-78): their steps and parameters. */
@@ -220,11 +338,14 @@ export type FixtureDatasetSource = DatasetSource & {
   /** Reports that use each dataset, by id (CWBA-80); and what publishing a change would break. */
   reportsUsing: Map<string, LineageReport[]>;
   nextImpact?: DatasetImpact;
-  /** The modeling assistant's settings (CWBA-79); the saved API key, kept apart as the server does. */
+  /** The modeling assistant's settings (CWBA-79): on or off, and the shared AI provider as Datasets names it. */
   assistantSettings: AssistantSettings;
-  apiKey?: string;
-  /** What the language model answers to the Test button (CWBA-751): an error message, or nothing when it works. */
-  assistantTestError?: string;
+  /** The AI provider of all assistants (CWBA-969), keys included, as the server keeps it. */
+  ai: FixtureAi;
+  /** Whether the caller may see and change the AI provider (administrators only). */
+  aiAdmin: boolean;
+  /** What the AI provider answers to the Test button: an error message, or nothing when it works. */
+  aiTestError?: string;
 };
 
 /** A new file's columns don't match when its name says so ("…-bad.csv"); one with a bad value fails its load ("…-misfit.csv"). */
@@ -449,8 +570,48 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       wizardModels: source.wizard.filter((w) => w.kind === 'CSV' && w.status !== 'UPGRADED').map((w) => w.name ?? w.domainId),
     };
   };
+  const apiPlan = (): ApiConnectionMove => ({
+    state: 'PLAN',
+    by: 'admin',
+    restInstalled: true,
+    calls: 9, // three checkable datasets: the old read, then the REST columns and rows (CWBA-1066)
+    stoppedEarly: false,
+    pending: 0,
+    finishRemoves: [],
+    moved: 0,
+    connections: [
+      { name: 'Shop', moveTo: 'Shop', signIn: 'TOKEN', headers: ['Authorization'], canMove: true, readersBefore: 'anyone who may make datasets', readersAfter: [], datasets: 2, created: false },
+      { name: 'Rates', moveTo: 'Rates', signIn: 'API_KEY', headers: ['X-Api-Key'], canMove: true, readersBefore: 'anyone who may make datasets', readersAfter: [], datasets: 1, created: false },
+      {
+        name: 'Partners',
+        headers: ['X-Api-Key', 'X-Tenant'],
+        canMove: false,
+        reason: 'it sends 2 headers; the REST connector sends one sign-in header',
+        readersAfter: [],
+        datasets: 1,
+        created: false,
+      },
+    ],
+    datasets: [
+      { id: 'orders', name: 'Open orders', owner: 'ann', connection: 'Shop', path: '/orders', query: ['status'], resource: 'orders', result: 'NOT_CHECKED', moved: 'NO' },
+      { id: 'prices', name: 'Prices', owner: 'bob', connection: 'Shop', path: '/prices', query: [], resource: 'prices', result: 'NOT_CHECKED', moved: 'NO' },
+      { id: 'rates', name: 'Exchange rates', owner: 'bob', connection: 'Rates', path: '/rates', query: [], resource: 'rates', result: 'NOT_CHECKED', moved: 'NO' },
+      {
+        id: 'partners',
+        name: 'Partners',
+        owner: 'ann',
+        connection: 'Partners',
+        path: '/list',
+        query: [],
+        result: 'CANT_MAP',
+        detail: "its API connection can't move: it sends 2 headers; the REST connector sends one sign-in header",
+        moved: 'NO',
+      },
+    ],
+  });
   const source: FixtureDatasetSource = {
     calls: [],
+    apiMovePlan: apiPlan(),
     stored,
     loadSteps: 0,
     shares: new Map(),
@@ -469,9 +630,12 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
     vfsUsage: new Map(),
     fileAccess: [{ name: 'Sales lake' }, { name: 'Archive' }],
     ktrSettings: { folder: '/public/datasets/transformations', allowCodeSteps: false },
+    formerCloud: { present: false, changed: null, connections: [], versions: 0, removable: false, refusal: null },
     apiAnswers: new Map(),
     transformations: new Map(),
     assistantSettings: { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false },
+    ai: { ...NO_AI },
+    aiAdmin: true,
     async certify(id, note) {
       await wait();
       if (!source.canCertify) throw new DatasetError(403, 'forbidden', "You don't have permission to certify datasets");
@@ -1236,6 +1400,16 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       source.fileAccess = allowed.map((a) => ({ name: a.name, ...(a.root ? { root: a.root.replace(/^\/+|\/+$/g, '') } : {}) }));
       return source.fileConnectionAccess();
     },
+    async formerCloudConnections() {
+      return structuredClone(source.formerCloud);
+    },
+    async removeFormerCloudConnections() {
+      source.calls.push('former-cloud-connections remove');
+      if (!source.formerCloud.present) throw new DatasetError(409, 'conflict', 'There is no former cloud connections file');
+      if (!source.formerCloud.removable) throw new DatasetError(409, 'conflict', source.formerCloud.refusal ?? 'It may not be removed yet');
+      source.formerCloud = { present: false, changed: null, connections: [], versions: 0, removable: false, refusal: null };
+      return structuredClone(source.formerCloud);
+    },
     async transformationSettings() {
       return { ...source.ktrSettings };
     },
@@ -1311,33 +1485,38 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       return structuredClone(source.assistantSettings);
     },
     async setAssistant(change) {
-      source.calls.push(`assistant ${change.enabled ? 'on' : 'off'} ${change.provider}`);
-      if (change.provider === 'ON_PREM' && !/^https?:\/\/.+/i.test(change.endpoint ?? '')) {
-        throw new DatasetError(422, 'validation-failed', 'The endpoint must be an http(s) URL, such as http://llm.internal:11434/v1', 'endpoint');
-      }
-      if (change.provider === 'AZURE_OPENAI' && !/^https:\/\/.+/i.test(change.endpoint ?? '')) {
-        throw new DatasetError(422, 'validation-failed', 'The endpoint must be an https URL, such as https://NAME.openai.azure.com', 'endpoint');
-      }
-      // As on the server: a key left out is kept only for the same provider, so it never goes to another company.
-      if (change.apiKey !== undefined) source.apiKey = change.apiKey || undefined;
-      else if (change.provider !== source.assistantSettings.provider) source.apiKey = undefined;
-      const apiKeySet = !!source.apiKey;
-      source.assistantSettings = {
-        enabled: change.enabled,
-        provider: change.provider,
-        ...(change.provider === 'CLAUDE' ? { model: change.model?.trim() || 'claude-opus-5-5' } : change.model?.trim() ? { model: change.model.trim() } : {}),
-        ...(change.endpoint?.trim() ? { endpoint: change.endpoint.trim() } : {}),
-        ...(change.provider === 'AZURE_OPENAI' && change.deployment?.trim() ? { deployment: change.deployment.trim() } : {}),
-        ...(change.provider === 'AZURE_OPENAI' && change.apiVersion?.trim() ? { apiVersion: change.apiVersion.trim() } : {}),
-        apiKeySet,
-        sendsData: change.enabled && SENDS_DATA.includes(change.provider),
-      };
+      source.calls.push(`assistant ${change.enabled ? 'on' : 'off'}`);
+      source.assistantSettings = { ...source.assistantSettings, enabled: change.enabled, sendsData: change.enabled && SENDS_DATA.includes(source.assistantSettings.provider) };
       return structuredClone(source.assistantSettings);
     },
-    async testAssistant(change) {
-      source.calls.push(`assistant test ${change.provider}`);
-      if (change.provider === 'NONE') return { ok: false, error: 'Choose a language model to test' };
-      return source.assistantTestError ? { ok: false, error: source.assistantTestError } : { ok: true };
+    async aiProviders() {
+      if (!source.aiAdmin) throw new DatasetError(403, 'forbidden', 'Only administrators may see the AI provider setting');
+      return aiView(source.ai);
+    },
+    async setAiProviders(change) {
+      if (!source.aiAdmin) throw new DatasetError(403, 'forbidden', 'Only administrators may change the AI provider');
+      source.calls.push(`ai save ${change.provider ?? source.ai.provider ?? 'none'}`);
+      source.ai = aiWith(source.ai, change);
+      // What Datasets' assistant shows follows the shared provider.
+      const view = aiView(source.ai);
+      const provider = view.ready && source.ai.provider ? AS_DATASETS[source.ai.provider] : 'NONE';
+      source.assistantSettings = {
+        enabled: source.assistantSettings.enabled,
+        provider,
+        ...(provider !== 'NONE' ? { model: source.ai.provider === 'azure-openai' ? source.ai.deployment : source.ai.model } : {}),
+        apiKeySet: provider !== 'NONE',
+        sendsData: source.assistantSettings.enabled && SENDS_DATA.includes(provider),
+      };
+      return view;
+    },
+    async testAiProviders(change) {
+      if (!source.aiAdmin) throw new DatasetError(403, 'forbidden', 'Only administrators may test the AI provider');
+      const tried = aiWith(source.ai, change);
+      source.calls.push(`ai test ${tried.provider ?? 'none'}`);
+      if (!tried.provider) return { ok: false, error: 'Choose an AI provider to test.' };
+      const missing = missingOf(tried);
+      if (missing.length) return { ok: false, error: `Not set up completely: ${missing.join(', ')} missing.` };
+      return source.aiTestError ? { ok: false, error: source.aiTestError } : { ok: true };
     },
     async staging() {
       return structuredClone({ ...staging, moved: source.movedFrom.size });
@@ -1384,6 +1563,63 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       source.move = undefined;
       staging = { connection: staging.defaults.connection, saved: {}, defaults: staging.defaults };
       return out;
+    },
+    async planApiConnectionMove() {
+      source.calls.push('api move plan');
+      return structuredClone(source.apiMovePlan);
+    },
+    async startApiConnectionMove(dryRun) {
+      source.calls.push(dryRun ? 'api move check' : 'api move');
+      const run = structuredClone(source.apiMovePlan);
+      run.state = dryRun ? 'CHECKING' : 'MOVING';
+      source.apiMoveRun = run;
+      return structuredClone(run);
+    },
+    async apiConnectionMove() {
+      const run = source.apiMoveRun;
+      if (run && run.state !== 'DONE') {
+        // the first look after the start finds it done
+        const moving = run.state === 'MOVING';
+        for (const d of run.datasets.filter((x) => x.result === 'NOT_CHECKED')) {
+          if (d.id === 'prices') {
+            d.result = 'DIFFERS';
+            d.detail = 'row 3 differs in column price';
+          } else {
+            d.result = 'SAME';
+            d.detail = '2 rows, 4 columns';
+            if (moving) d.moved = 'MOVED';
+          }
+        }
+        if (moving) {
+          const moved = run.datasets.filter((d) => d.moved === 'MOVED');
+          run.moved = moved.length;
+          for (const c of run.connections) {
+            const owners = [...new Set(moved.filter((d) => d.connection === c.name).map((d) => d.owner!))];
+            if (owners.length) Object.assign(c, { created: true, readersAfter: owners });
+          }
+          const plan = source.apiMovePlan;
+          plan.datasets = plan.datasets.filter((d) => !moved.some((m) => m.id === d.id));
+          plan.pending += moved.length;
+          plan.finishRemoves = plan.connections.map((c) => c.name).filter((n) => moved.some((m) => m.connection === n) && !plan.datasets.some((d) => d.connection === n));
+          plan.calls = 3 * plan.datasets.filter((d) => d.result !== 'CANT_MAP').length;
+        }
+        run.state = 'DONE';
+      }
+      return run && structuredClone(run);
+    },
+    async undoApiConnectionMove() {
+      source.calls.push('api move undo');
+      const n = source.apiMovePlan.pending;
+      source.apiMovePlan = apiPlan();
+      source.apiMoveRun = undefined;
+      return n;
+    },
+    async finishApiConnectionMove() {
+      source.calls.push(`api move finish ${source.apiMovePlan.finishRemoves.join(',')}`);
+      const n = source.apiMovePlan.pending;
+      source.apiMovePlan = { ...source.apiMovePlan, pending: 0, finishRemoves: [] };
+      source.apiMoveRun = undefined;
+      return n;
     },
     async finishStagingMove() {
       source.calls.push('finish move');

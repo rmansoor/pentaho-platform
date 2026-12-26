@@ -13,10 +13,11 @@ export type PageId =
   | 'permissions'
   | 'sso'
   | 'tokens'
+  | 'audit'
   | 'pdi'
   | 'connections'
   | 'storage'
-  | 'assistant'
+  | 'ai-providers'
   | 'drivers'
   | 'mail'
   | 'maintenance'
@@ -47,17 +48,20 @@ export interface PageContext {
   drivers: boolean;
   /** Users can be added here (a local user store), so Sample users… is offered. */
   usersEditable: boolean;
+  /** CWBA-1034: the Pipelines engine is installed; without it there is no PDI status and no Transformations card. */
+  pipelines?: boolean;
 }
 
 export const GROUPS: GroupId[] = ['people', 'data', 'server', 'plugins'];
 
-const BUILT_IN: PageId[] = ['users', 'roles', 'permissions', 'sso', 'tokens', 'pdi', 'connections', 'storage', 'assistant', 'drivers', 'mail', 'maintenance', 'plugins', 'catalog'];
+const BUILT_IN: PageId[] = ['users', 'roles', 'permissions', 'sso', 'tokens', 'audit', 'pdi', 'connections', 'storage', 'ai-providers', 'drivers', 'mail', 'maintenance', 'plugins', 'catalog'];
 
 /**
  * The old tabs' ids (until CWBA-786): kept for at least one release so saved links and bookmarks still open the
- * right page. Settings held the connections, storage, assistant and maintenance cards; it opens Connections.
+ * right page. Settings held the connections, storage, assistant and maintenance cards; it opens Connections. The
+ * Modeling assistant page became AI providers (CWBA-969).
  */
-const OLD: Record<string, PageId> = { settings: 'connections' };
+const OLD: Record<string, PageId> = { settings: 'connections', assistant: 'ai-providers' };
 
 /** A plugin panel about data or pipelines (Tray, PDI) sits with Pipeline runs; any other with the plugins. */
 export const isDataPanel = (p: PluginPanelInfo) => /tray|pipeline|kettle|pdi/i.test(`${p.id} ${p.url}`);
@@ -73,11 +77,12 @@ export function adminPages(c: PageContext): AdminPageEntry[] {
       ? [{ id: 'sso' as const, group: 'people' as const, label: t('admin.tabs.sso'), cards: [t('admin.sso.providers.title'), t('admin.sso.roles.title'), t('admin.sso.signIn.title')] }]
       : []),
     { id: 'tokens', group: 'people', label: t('admin.pages.tokens'), cards: [] },
-    { id: 'pdi', group: 'data', label: t('admin.tabs.pdi'), cards: [] },
+    { id: 'audit', group: 'people', label: t('admin.pages.audit'), cards: [t('admin.audit.retentionTitle')] },
+    ...(c.pipelines === false ? [] : [{ id: 'pdi' as const, group: 'data' as const, label: t('admin.tabs.pdi'), cards: [] }]),
     ...c.panels.filter(isDataPanel).map(panel),
     { id: 'connections', group: 'data', label: t('admin.pages.connections'), cards: [t('datasets.vfs.title'), t('datasets.apiConnections.title'), t('datasets.fileAccess.title')] },
-    { id: 'storage', group: 'data', label: t('admin.pages.storage'), cards: [t('datasets.staging.title'), t('datasets.ktrSettings.title')] },
-    { id: 'assistant', group: 'data', label: t('admin.pages.assistant'), cards: [] },
+    { id: 'storage', group: 'data', label: t('admin.pages.storage'), cards: [t('datasets.staging.title'), ...(c.pipelines === false ? [] : [t('datasets.ktrSettings.title')])] },
+    { id: 'ai-providers', group: 'data', label: t('admin.pages.aiProviders'), cards: [t('admin.ai.title'), t('datasets.assistantSettings.title')] },
     ...(c.drivers ? [{ id: 'drivers' as const, group: 'data' as const, label: t('admin.pages.drivers'), cards: [] }] : []),
     { id: 'mail', group: 'server', label: t('admin.tabs.mail'), cards: [] },
     {

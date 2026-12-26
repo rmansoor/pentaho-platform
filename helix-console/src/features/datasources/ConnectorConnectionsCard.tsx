@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plug, Plus, Trash2, X } from 'lucide-react';
 import { Button, Card, Dialog, Switch, cn, toast } from '@helix/ui';
-import { DatasetError, describeError, type Problem } from '../../api/datasets';
+import { DatasetError, datasetKeys, describeError, useDatasetSource, type Problem } from '../../api/datasets';
 import { useDataSourceSource, type Connector, type ConnectorProperty } from '../../api/datasources';
 import {
   CONNECTOR_ACCESS,
@@ -354,7 +354,33 @@ function Labelled({ id, label, hint, error, required, children }: { id: string; 
   );
 }
 
+/** CWBA-652: one of the server's VFS connections, by id; the connector gets that connection's files. */
+function VfsConnectionSetting({ id, property: p, value, error, onChange }: { id: string; property: ConnectorProperty; value: string; error?: string; onChange: (v: string) => void }) {
+  const api = useDatasetSource();
+  const connections = useQuery({ queryKey: datasetKeys.vfsConnections, queryFn: ({ signal }) => api.vfsConnections(signal) });
+  const list = connections.data ?? [];
+  const hint = connections.isSuccess && list.length === 0 ? t('datasources.connector.noVfsConnections') : (p.help ?? undefined);
+  return (
+    <Labelled id={id} label={p.label} hint={hint} error={error} required={p.required}>
+      {(props) => (
+        <select {...props} value={value} disabled={connections.isLoading} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+          <option value="">{t('datasources.connector.notSet')}</option>
+          {value && !list.some((c) => c.id === value) && <option value={value}>{value}</option>}
+          {list.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      )}
+    </Labelled>
+  );
+}
+
 function Setting({ id, property: p, value, error, onChange }: { id: string; property: ConnectorProperty; value: string; error?: string; onChange: (v: string) => void }) {
+  if (p.type === 'vfs-connection') {
+    return <VfsConnectionSetting id={id} property={p} value={value} error={error} onChange={onChange} />;
+  }
   if (p.type === 'bool') {
     return (
       <label htmlFor={id} className="flex items-center gap-2 text-[13px] font-semibold text-fg-soft">

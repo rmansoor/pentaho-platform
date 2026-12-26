@@ -14,6 +14,7 @@ import { ApiError } from '../../api/http';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
 import { missingSetting, useConnectors, useDriverNeeded } from './connectors';
+import { hasBuiltInNamed, twinOf, typeOptions } from './typeChoices';
 
 /** A connector plugin's settings (CWBA-622), loaded only when a connector type is chosen. */
 const ConnectorFields = lazy(() => import('./ConnectorFields'));
@@ -104,6 +105,19 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
     ? t('datasources.connector.waitsForDriver', { name: waitsForDriver.name, driver: waitsForDriver.driver ?? waitsForDriver.name })
     : t('datasources.connector.notInstalled');
   const accessTypes = type?.accessTypes.length ? type.accessTypes : ['NATIVE', 'JNDI'];
+  // CWBA-1037: one entry per database; a connector and a built-in type of the same name share it
+  const options = typeOptions(types.data, form.typeShortName, (name) => t('datasources.connection.builtInDriverOption', { name }));
+  const twin = twinOf(types.data, form.typeShortName);
+  const chooseType = (shortName: string) => {
+    const next = types.data.find((ty) => ty.shortName === shortName);
+    setForm({
+      ...form,
+      typeShortName: shortName,
+      port: next?.defaultPort ? String(next.defaultPort) : form.port,
+      access: next && !next.accessTypes.includes(form.access) ? (next.accessTypes[0] as 'NATIVE' | 'JNDI') : form.access,
+    });
+    setResult(null);
+  };
   const set = <K extends keyof ConnectionForm>(key: K, value: ConnectionForm[K]) => {
     setForm({ ...form, [key]: value });
     setResult(null);
@@ -180,16 +194,7 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
               id={id}
               data-field="type"
               value={form.typeShortName}
-              onChange={(e) => {
-                const next = types.data.find((t) => t.shortName === e.target.value);
-                setForm({
-                  ...form,
-                  typeShortName: e.target.value,
-                  port: next?.defaultPort ? String(next.defaultPort) : form.port,
-                  access: next && !next.accessTypes.includes(form.access) ? (next.accessTypes[0] as 'NATIVE' | 'JNDI') : form.access,
-                });
-                setResult(null);
-              }}
+              onChange={(e) => chooseType(e.target.value)}
               {...invalid}
               className={cn(inputClass, className)}
             >
@@ -198,25 +203,23 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
                   {t('datasources.connection.chooseType')}
                 </option>
               )}
-              {types.data
-                .filter((t) => !t.shortName.startsWith(CONNECTOR_TYPE_PREFIX))
-                .map((t) => (
-                  <option key={t.shortName} value={t.shortName}>
-                    {t.name}
-                  </option>
-                ))}
-              {(types.data.some((t) => t.shortName.startsWith(CONNECTOR_TYPE_PREFIX)) || needingDriver.length > 0) && (
+              {options.main.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+              {(options.connectors.length > 0 || needingDriver.length > 0) && (
                 <optgroup label={t('datasources.connector.group')}>
-                  {types.data
-                    .filter((ty) => ty.shortName.startsWith(CONNECTOR_TYPE_PREFIX))
-                    .map((ty) => (
-                      <option key={ty.shortName} value={ty.shortName}>
-                        {ty.name}
-                      </option>
-                    ))}
+                  {options.connectors.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
                   {needingDriver.map((d) => (
                     <option key={d.id} value={d.type ?? d.id} disabled>
-                      {t('datasources.connector.driverNeededOption', { name: d.name })}
+                      {hasBuiltInNamed(types.data, d.name)
+                        ? t('datasources.connector.driverNeededTwinOption', { name: d.name })
+                        : t('datasources.connector.driverNeededOption', { name: d.name })}
                     </option>
                   ))}
                 </optgroup>
@@ -225,6 +228,25 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
             </select>
           )}
         </Field>
+
+        {twin && (
+          <label className="-mt-3 flex items-start gap-2 text-[13px]">
+            <input
+              type="checkbox"
+              data-field="builtInDriver"
+              checked={form.typeShortName === twin.builtIn}
+              onChange={(e) => chooseType(e.target.checked ? twin.builtIn : twin.connector)}
+              aria-describedby={`${formId}-builtin-help`}
+              className="mt-0.5 size-4"
+            />
+            <span>
+              {t('datasources.connection.useBuiltInDriver')}
+              <span id={`${formId}-builtin-help`} className="block text-fg-muted">
+                {t('datasources.connection.useBuiltInDriverHelp')}
+              </span>
+            </span>
+          </label>
+        )}
 
         {needingDriver.length > 0 && (
           <p className="m-0 -mt-3 text-[13px] text-fg-muted">

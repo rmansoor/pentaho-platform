@@ -14,6 +14,8 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import org.glassfish.jersey.media.multipart.FormDataParam;
@@ -115,6 +117,7 @@ import java.security.GeneralSecurityException;
 import java.security.InvalidParameterException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -269,6 +272,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildRefusedResponse( e );
     } catch ( FileService.RepositoryBusyException e ) {
       return buildBusyResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t );
     }
@@ -302,6 +307,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildRefusedResponse( e );
     } catch ( FileService.RepositoryBusyException e ) {
       return buildBusyResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       t.printStackTrace();
       return buildServerErrorResponse( t );
@@ -438,6 +445,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildRefusedResponse( e );
     } catch ( FileService.InvalidNameException e ) {
       return Response.status( Response.Status.FORBIDDEN ).entity( "containsIllegalCharacters" ).build();
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t );
     }
@@ -735,6 +744,62 @@ public class FileResource extends AbstractJaxRSResource {
   }
 
   /**
+   * CWBA-480: downloads several items of one folder as one zip, with the manifest unless {@code withManifest=false}.
+   * Each item answers exactly as its single download ({@code /download}) would; every item is checked before the
+   * first byte is sent.
+   *
+   * <p><b>Example Request:</b><br />
+   * GET pentaho/api/repo/files/:home:admin/download-items?name=Sales.prpt&amp;name=Reports
+   * </p>
+   *
+   * @param folderPathId    Colon separated path of the folder the items are in.
+   * @param names           The names of the items, one parameter each; a name twice counts once.
+   * @param strWithManifest false for a zip without the manifest.
+   * @param check           true: run every check and the size limit, export nothing, answer 204.
+   * @return the zip, named after the folder.
+   */
+  @GET
+  @Path( "{pathId : .+}/download-items" )
+  @Produces( MediaType.WILDCARD )
+  @StatusCodes( {
+      @ResponseCode( code = 200, condition = "Successful download." ),
+      @ResponseCode( code = 204, condition = "check=true: the download would be allowed." ),
+      @ResponseCode( code = 400, condition = "No names, or a name with a path separator or '..'." ),
+      @ResponseCode( code = 403, condition = "An item the user may not download." ),
+      @ResponseCode( code = 404, condition = "An item that isn't there." ),
+      @ResponseCode( code = 413, condition = "The items together are bigger than helix.download.maxBytes." ),
+      @ResponseCode( code = 500, condition = "Failed to download for another reason." )} )
+  public Response doGetItemsAsDownload( @PathParam( "pathId" ) String folderPathId,
+                                        @QueryParam( "name" ) List<String> names,
+                                        @QueryParam( "withManifest" ) String strWithManifest,
+                                        @QueryParam( "check" ) String check ) {
+    try {
+      if ( "true".equals( check ) ) {
+        fileService.doGetItemsAsDownload( folderPathId, names, strWithManifest, true );
+        return Response.noContent().build();
+      }
+      return buildZipOkResponse( fileService.doGetItemsAsDownload( folderPathId, names, strWithManifest ) );
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
+    } catch ( FileService.DownloadTooLargeException e ) {
+      return Response.status( 413 ).type( MediaType.APPLICATION_JSON_TYPE )
+        .entity( "{\"size\":" + e.getSize() + ",\"limit\":" + e.getLimit() + "}" ).build();
+    } catch ( InvalidParameterException e ) {
+      logger.error( getMessagesInstance().getString( "FileResource.EXPORT_FAILED", e.getMessage() ), e );
+      return buildStatusResponse( Response.Status.BAD_REQUEST );
+    } catch ( IllegalSelectorException | PentahoAccessControlException e ) {
+      logger.error( getMessagesInstance().getString( "FileResource.EXPORT_FAILED", e.getMessage() ), e );
+      return buildStatusResponse( Response.Status.FORBIDDEN );
+    } catch ( FileNotFoundException e ) {
+      logger.error( getMessagesInstance().getString( "FileResource.EXPORT_FAILED", e.getMessage() ), e );
+      return buildStatusResponse( Response.Status.NOT_FOUND );
+    } catch ( Throwable e ) {
+      logger.error( getMessagesInstance().getString( "FileResource.EXPORT_FAILED", folderPathId + " " + e.getMessage() ), e );
+      return buildStatusResponse( Response.Status.INTERNAL_SERVER_ERROR );
+    }
+  }
+
+  /**
    * Retrieves the file from the repository as inline. This is mainly used for css and dependent files for the html
    * document.
    *
@@ -828,6 +893,8 @@ public class FileResource extends AbstractJaxRSResource {
       }
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Exception exception ) {
       logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ), exception );
       return buildStatusResponse( Response.Status.INTERNAL_SERVER_ERROR );
@@ -882,6 +949,8 @@ public class FileResource extends AbstractJaxRSResource {
       }
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Exception exception ) {
       logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ), exception );
       return buildStatusResponse( Response.Status.INTERNAL_SERVER_ERROR );
@@ -983,6 +1052,8 @@ public class FileResource extends AbstractJaxRSResource {
     } catch ( FileNotFoundException e ) {
       logger.error( getMessagesInstance().getErrorString( "FileResource.FILE_NOT_FOUND", pathId ), e );
       return buildStatusResponse( Response.Status.NOT_FOUND );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ), t );
       return buildStatusResponse( Response.Status.INTERNAL_SERVER_ERROR );
@@ -1057,6 +1128,8 @@ public class FileResource extends AbstractJaxRSResource {
     } catch ( FileNotFoundException e ) {
       logger.error( getMessagesInstance().getErrorString( "FileResource.FILE_NOT_FOUND", pathId ), e );
       return buildStatusResponse( Response.Status.NOT_FOUND );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ), t );
       return buildStatusResponse( Response.Status.INTERNAL_SERVER_ERROR );
@@ -1193,6 +1266,8 @@ public class FileResource extends AbstractJaxRSResource {
       return Response.ok().build();
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return Response.serverError().entity( t.getMessage() ).build();
     }
@@ -1230,6 +1305,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildOkResponse();
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t );
     }
@@ -1897,6 +1974,65 @@ public class FileResource extends AbstractJaxRSResource {
     return new RepositoryFileDtoWrapper( fileService.doGetChildren( FileUtils.PATH_SEPARATOR, filter, showHidden, includeAcls ) );
   }
 
+  private static final ObjectMapper NAME_SEARCH_JSON = new ObjectMapper();
+
+  /**
+   * Files anywhere in the repository whose title or name holds the search text, ignoring case and accents (CWBA-1021,
+   * the console's Go to). Only what the caller may read, without hidden files or system folders, as the folder tree;
+   * the server stops walking folders once the limit is reached.
+   *
+   * <p><b>Example Request:</b><br />
+   * GET pentaho/api/repo/files/search?q=sales&amp;limit=20
+   * </p>
+   *
+   * @param query the text; at least 3 characters
+   * @param limit most files to return, 1 to 50; 20 when left out
+   * @return {"files": [file, ...], "more": true when there were more than the limit, "partial": true when the walk
+   *         stopped at the folder or time cap (helix.search.max-folders, helix.search.max-millis) before the end}
+   */
+  @GET
+  @Path( "/search" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @StatusCodes( {
+      @ResponseCode( code = 200, condition = "The files found." ),
+      @ResponseCode( code = 400, condition = "The text is shorter than 3 characters, or the limit is out of range." ),
+      @ResponseCode( code = 401, condition = "Not signed in." )} )
+  public Response doSearchFileNames( @QueryParam( "q" ) String query, @QueryParam( "limit" ) Integer limit ) {
+    FileService.NameSearchResult<RepositoryFileDto> found;
+    try {
+      found = fileService.searchFileNames( query, limit );
+    } catch ( IllegalArgumentException e ) {
+      return Response.status( Response.Status.BAD_REQUEST ).type( MediaType.TEXT_PLAIN ).entity( e.getMessage() ).build();
+    }
+    List<Map<String, Object>> files = new ArrayList<>();
+    for ( RepositoryFileDto file : found.getFiles() ) {
+      Map<String, Object> json = new LinkedHashMap<>();
+      json.put( "id", file.getId() );
+      json.put( "name", file.getName() );
+      json.put( "path", file.getPath() );
+      json.put( "title", file.getTitle() );
+      json.put( "description", file.getDescription() );
+      json.put( "folder", file.isFolder() );
+      json.put( "hidden", file.isHidden() );
+      json.put( "fileSize", file.getFileSize() );
+      json.put( "createdDate", file.getCreatedDate() );
+      json.put( "lastModifiedDate", file.getLastModifiedDate() );
+      json.put( "owner", file.getOwner() );
+      files.add( json );
+    }
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put( "files", files );
+    body.put( "more", found.isMore() );
+    if ( found.isPartial() ) {
+      body.put( "partial", true );
+    }
+    try {
+      return Response.ok( NAME_SEARCH_JSON.writeValueAsString( body ), MediaType.APPLICATION_JSON ).build();
+    } catch ( JsonProcessingException e ) {
+      throw new WebApplicationException( e, Response.Status.INTERNAL_SERVER_ERROR );
+    }
+  }
+
   /**
    * Retrieve the recursive list of children of the selected repository file.
    *
@@ -2234,6 +2370,8 @@ public class FileResource extends AbstractJaxRSResource {
 
     } catch ( DataSourceFileRefusedException e ) {
       return buildRefusedResponse( e );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t.getMessage() );
     }
@@ -2293,6 +2431,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildStatusResponse( Response.Status.UNAUTHORIZED );
     } catch ( InvalidXmlPayloadException | JAXBException | XMLStreamException e ) {
       return Response.status( Response.Status.UNSUPPORTED_MEDIA_TYPE ).entity( "Invalid or unparseable XML payload." ).build();
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t.getMessage() );
     } finally {
@@ -2348,6 +2488,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildRefusedResponse( e );
     } catch ( GeneralSecurityException e ) {
       return buildStatusResponse( Response.Status.UNAUTHORIZED );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t.getMessage() );
     }
@@ -2393,6 +2535,8 @@ public class FileResource extends AbstractJaxRSResource {
       return buildRefusedResponse( e );
     } catch ( FileService.InvalidNameException e ) {
       return Response.status( Response.Status.FORBIDDEN ).entity( "containsIllegalCharacters" ).build();
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t.getMessage() );
     }

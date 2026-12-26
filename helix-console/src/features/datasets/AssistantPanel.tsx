@@ -68,7 +68,7 @@ export function AssistantPanel({
                   who: settings.data.provider === 'NONE' ? '' : t(`datasets.assistantSettings.who.${settings.data.provider}`),
                 })
               : settings.data.provider === 'ON_PREM'
-                ? t('datasets.assistant.onPrem', { endpoint: hostOf(settings.data.endpoint) })
+                ? t('datasets.assistant.onPrem')
                 : t('datasets.assistant.rulesOnly')}
           </p>
         </div>
@@ -140,13 +140,4 @@ export function AssistantPanel({
       )}
     </section>
   );
-}
-
-/** The endpoint's host, to say where descriptions come from; the whole value when it isn't a URL. */
-function hostOf(endpoint: string | undefined): string {
-  try {
-    return new URL(endpoint ?? '').host || (endpoint ?? '');
-  } catch {
-    return endpoint ?? '';
-  }
 }

@@ -4,6 +4,12 @@ import type { Catalog } from '..';
 export const schedules: Catalog['schedules'] = {
   title: 'Planifications',
   state: { active: 'Active', paused: 'Suspendue', complete: 'Terminée', error: 'Erreur', blocked: 'Bloquée', unknown: 'Inconnu' },
+  /** CWBA-1032: schedules the scheduler paused because their engine plugin isn't installed. */
+  engine: {
+    paused: 'En pause : nécessite le plugin {engine}',
+    pausedCount: '{count, plural, one {# planification est en pause} other {# planifications sont en pause}} jusqu’à l’installation du plugin {engine}. Elles reprennent d’elles-mêmes.',
+    missedRuns: '{count, plural, one {# exécution a été manquée} other {# exécutions ont été manquées}} pendant la pause',
+  },
   done: {
     pause: '« {name} » suspendue',
     resume: '« {name} » reprise',
@@ -382,6 +388,13 @@ export const schedules: Catalog['schedules'] = {
     mark: '{count, plural, one {En attente : {owner} a déjà # exécution en cours} other {En attente : {owner} a déjà # exécutions en cours}}',
     markOwn: '{count, plural, one {En attente : vous avez déjà # exécution en cours} other {En attente : vous avez déjà # exécutions en cours}}',
     hint: '{count, plural, one {Chaque personne peut avoir une seule analyse, un seul rapport ou tableau de bord en arrière-plan à la fois sur un serveur.} other {Chaque personne peut avoir # analyses, rapports ou tableaux de bord en arrière-plan à la fois sur un serveur.}} Cette exécution démarre quand l’un d’eux se termine.',
+  },
+  // CWBA-1023: why a run failed, when the action gave no sentence
+  failureCode: {
+    NOT_FOUND: 'Le fichier de la planification n’existe plus ou a été déplacé.',
+    NOT_ALLOWED: 'Le propriétaire de la planification ne peut plus ouvrir ni exécuter son fichier. Un administrateur peut vérifier les autorisations du fichier.',
+    INTERRUPTED: 'L’exécution a été interrompue : son serveur s’est arrêté.',
+    OTHER: 'L’exécution a échoué sans raison compréhensible. Un administrateur peut consulter le journal du serveur à {when}.',
   },
   lastFailure: {
     mark: 'Échec de la dernière exécution, {when}',

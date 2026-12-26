@@ -62,6 +62,8 @@ export interface FileSource {
   stagingTable?: string;
   /** Files appended after this one, loaded after it in order; set by the server. */
   appended?: Array<{ path: string; originalName?: string }>;
+  /** The columns the file was loaded into the staging table as; set by the server, sent back unchanged (CWBA-1003). */
+  stagedColumns?: Array<Record<string, unknown>>;
 }
 
 /** A file in cloud storage (a PDI VFS connection, a folder and a pattern) or what a REST path answers on a named API connection. */
@@ -108,6 +110,20 @@ export interface ConnectorOutput {
 
 /** A named API connection as the server shows it: header names, never values. */
 /** A VFS connection, whether datasets may use it, and the folder they're limited to (administrators). */
+/**
+ * CWBA-542: the former cloud connections file the upgrade to VFS connections left (`cloud-connections.json`). No
+ * secret: each connection's name and type, and whether it is still a VFS connection. `removable` false with
+ * `refusal` saying why (the connections haven't been copied yet, or a file can't be read).
+ */
+export interface FormerCloudConnections {
+  present: boolean;
+  changed: number | null;
+  connections: Array<{ name: string; type: string; stillThere: boolean }>;
+  versions: number;
+  removable: boolean;
+  refusal: string | null;
+}
+
 export interface FileConnectionAccess {
   name: string;
   type: string;
@@ -581,6 +597,56 @@ export interface StagingMoveOutcome {
   warning?: string;
 }
 
+/** CWBA-1055: an API connection in a move to the REST connector: how it would sign in (never a value) or why it can't. */
+export interface ApiMoveConnection {
+  name: string;
+  /** The REST connection's name. */
+  moveTo?: string;
+  signIn?: 'NONE' | 'TOKEN' | 'PASSWORD' | 'API_KEY';
+  /** Header names only. */
+  headers: string[];
+  canMove: boolean;
+  reason?: string;
+  readersBefore?: string;
+  readersAfter: string[];
+  datasets: number;
+  created: boolean;
+}
+
+/** CWBA-1055: a dataset on an API connection: what the check found, what the move did. Never a value. */
+export interface ApiMoveDataset {
+  id: string;
+  name?: string;
+  owner?: string;
+  connection?: string;
+  path?: string;
+  /** Query parameter names only. */
+  query: string[];
+  resource?: string;
+  result: 'NOT_CHECKED' | 'SAME' | 'DIFFERS' | 'CANT_MAP' | 'FAILS';
+  detail?: string;
+  moved: 'NO' | 'MOVED' | 'SKIPPED' | 'FAILED';
+}
+
+/** CWBA-1055: a plan (calls nothing), or a check or move running or done. */
+export interface ApiConnectionMove {
+  state: 'PLAN' | 'CHECKING' | 'MOVING' | 'DONE';
+  by?: string;
+  started?: string;
+  finished?: string;
+  restInstalled: boolean;
+  /** Outside calls a check makes. */
+  calls: number;
+  stoppedEarly: boolean;
+  /** Datasets moved earlier, waiting for undo or finish. */
+  pending: number;
+  /** The API connections finishing now would remove. */
+  finishRemoves: string[];
+  moved: number;
+  connections: ApiMoveConnection[];
+  datasets: ApiMoveDataset[];
+}
+
 /** A report that uses a dataset (CWBA-80): directly, or a dashboard showing one that does (`via`). */
 export interface LineageReport {
   path: string;
@@ -629,41 +695,89 @@ export interface DatasetImpact {
 }
 
 /**
- * The modeling assistant's language model (CWBA-79, CWBA-751): none (rules on the server only), Claude, OpenAI, Azure
- * OpenAI, Google Gemini, or another OpenAI-compatible endpoint (ON_PREM, its name from before CWBA-751).
+ * The AI provider the modeling assistant uses, as Datasets names it: since CWBA-968 the one shared by all assistants
+ * (none while it isn't set up). ON_PREM is another OpenAI-compatible endpoint (its name from before CWBA-751).
  */
-export type AssistantProvider = 'NONE' | 'CLAUDE' | 'OPENAI' | 'AZURE_OPENAI' | 'GEMINI' | 'ON_PREM';
+export type AssistantProvider = 'NONE' | 'CLAUDE' | 'OPENAI' | 'AZURE_OPENAI' | 'GEMINI' | 'BEDROCK' | 'ON_PREM';
 
-/** The result of the settings' Test button: one small call to the language model, nothing saved (CWBA-751). */
+/** The result of a Test button: one small call to the AI provider, nothing saved. */
 export interface AssistantTest {
   ok: boolean;
-  /** The provider's own words when it failed, without the key. */
+  /** The provider's own words when it failed, without any key. */
   error?: string;
 }
 
-/** The modeling assistant's settings as the server shows them: the API key is never returned. */
+/** The modeling assistant's settings as anyone who may see datasets sees them: on or off, and the shared provider. */
 export interface AssistantSettings {
   enabled: boolean;
   provider: AssistantProvider;
+  /** The provider's name as administrators see it, such as AWS Bedrock. */
+  providerLabel?: string;
+  /** The model (for Azure OpenAI, the deployment). */
   model?: string;
-  endpoint?: string;
-  /** Azure OpenAI only. */
-  deployment?: string;
-  apiVersion?: string;
+  /** Whether the shared AI provider is set up completely. */
   apiKeySet: boolean;
-  /** Suggestions send column names, statistics and a few values outside the server (Claude, OpenAI, Azure, Gemini). */
+  /** Suggestions send column names, statistics and a few values outside the server (every provider but ON_PREM). */
   sendsData: boolean;
 }
 
-/** What an administrator saves: `apiKey` left out keeps the saved key, '' removes it. */
+/** What an administrator changes on Datasets' own assistant: only whether it is offered (CWBA-968). */
 export interface AssistantSettingsChange {
   enabled: boolean;
-  provider: AssistantProvider;
+}
+
+/** The AI providers to choose from (CWBA-969), by the server's ids. */
+export type AiProviderId = 'claude' | 'openai' | 'azure-openai' | 'gemini' | 'bedrock' | 'openai-compatible';
+
+/** A provider and the fields it uses, as the server lists them. */
+export interface AiProviderInfo {
+  id: AiProviderId;
+  label: string;
+  usesModel: boolean;
+  usesEndpoint: boolean;
+  usesDeployment: boolean;
+  needsKey: boolean;
+  usesAws: boolean;
+}
+
+/**
+ * The AI provider of all assistants (Datasets, Studio Pipelines, Studio Dashboards), as administrators see it: keys,
+ * secret access keys and session tokens are never returned, only whether one is saved.
+ */
+export interface AiProvidersSetting {
+  provider: AiProviderId | null;
+  model: string;
+  endpoint: string;
+  deployment: string;
+  apiVersion: string;
+  keySaved: boolean;
+  region: string;
+  accessKeyId: string;
+  sessionTokenSaved: boolean;
+  ready: boolean;
+  /** The fields still missing, by name (model, endpoint, deployment, apiVersion, apiKey, region, accessKeyId, secretAccessKey). */
+  missing: string[];
+  updatedBy?: string | null;
+  updatedAt?: number;
+  /** Why the saved setting can't be used, if so. */
+  problem?: string;
+  providers: AiProviderInfo[];
+}
+
+/** A change: a key left out (or empty) keeps the saved one while the provider stays; '' as provider is none. */
+export interface AiProvidersChange {
+  provider?: AiProviderId | '';
   model?: string;
   endpoint?: string;
   deployment?: string;
   apiVersion?: string;
   apiKey?: string;
+  clearApiKey?: boolean;
+  region?: string;
+  accessKeyId?: string;
+  secretAccessKey?: string;
+  sessionToken?: string;
+  clearSessionToken?: boolean;
 }
 
 export type SuggestionKind = 'TYPE' | 'MEASURE' | 'HIERARCHY' | 'DESCRIPTION' | 'JOIN';
@@ -969,6 +1083,10 @@ export interface DatasetSource {
   /** Administrators: every VFS connection and whether datasets may use it (review of #30). */
   fileConnectionAccess(signal?: AbortSignal): Promise<FileConnectionAccess[]>;
   setFileConnectionAccess(allowed: Array<{ name: string; root?: string }>): Promise<FileConnectionAccess[]>;
+  /** Administrators (CWBA-542): the former cloud connections file, if the upgrade left one. */
+  formerCloudConnections(signal?: AbortSignal): Promise<FormerCloudConnections>;
+  /** Administrators: deletes it permanently; refused (409) while it may not go yet. Answers the new state. */
+  removeFormerCloudConnections(): Promise<FormerCloudConnections>;
   /** Administrators: where transformations come from, whether code steps are allowed (review of #31). */
   transformationSettings(signal?: AbortSignal): Promise<TransformationSettings>;
   setTransformationSettings(settings: TransformationSettings): Promise<TransformationSettings>;
@@ -983,10 +1101,14 @@ export interface DatasetSource {
   suggestions(id: string, definition?: Definition, signal?: AbortSignal): Promise<Suggestions>;
   /** The modeling assistant's settings (the console hides the assistant when it is off). */
   assistant(signal?: AbortSignal): Promise<AssistantSettings>;
-  /** Administrators: turn the assistant on or off and choose its language model. */
+  /** Administrators: turn the modeling assistant on or off (its provider is the shared one). */
   setAssistant(settings: AssistantSettingsChange): Promise<AssistantSettings>;
-  /** Administrators: one small call to the language model as the form stands (a key left out: the saved one). */
-  testAssistant(settings: AssistantSettingsChange): Promise<AssistantTest>;
+  /** Administrators: the AI provider of all assistants (CWBA-969). */
+  aiProviders(signal?: AbortSignal): Promise<AiProvidersSetting>;
+  /** Administrators: change the AI provider of all assistants. */
+  setAiProviders(change: AiProvidersChange): Promise<AiProvidersSetting>;
+  /** Administrators: one small call to the AI provider as the form stands (a key left out: the saved one); nothing saved. */
+  testAiProviders(change: AiProvidersChange): Promise<AssistantTest>;
   /** Database connection names, for SQL and TABLES sources. */
   connections(signal?: AbortSignal): Promise<string[]>;
   /** The tables and views on a connection, for a TABLES source. */
@@ -1005,6 +1127,16 @@ export interface DatasetSource {
   undoStagingMove(): Promise<StagingMoveOutcome[]>;
   /** Administrators: drop the old tables a move kept; undo is no longer possible. */
   finishStagingMove(): Promise<StagingMoveOutcome[]>;
+  /** Administrators: what moving the API connections to the REST connector would do; calls nothing outside (CWBA-1055). */
+  planApiConnectionMove(signal?: AbortSignal): Promise<ApiConnectionMove>;
+  /** Administrators: start a check (`dryRun`, reads both ways, changes nothing) or the move, in the background. */
+  startApiConnectionMove(dryRun: boolean): Promise<ApiConnectionMove>;
+  /** Administrators: the check or move running now or the last one; undefined when none ran since the server started. */
+  apiConnectionMove(signal?: AbortSignal): Promise<ApiConnectionMove | undefined>;
+  /** Administrators: move the datasets back to their API connections; answers how many. */
+  undoApiConnectionMove(): Promise<number>;
+  /** Administrators: end the move, removing the API connections nothing reads; answers how many datasets. */
+  finishApiConnectionMove(): Promise<number>;
 }
 
 /** The HTTP implementation, loaded with the first call (CWBA-597: it isn't needed for the first screen). */
@@ -1038,17 +1170,21 @@ export const datasetKeys = {
   staging: ['datasets', 'staging'] as const,
   stagingMove: ['datasets', 'staging', 'move'] as const,
   assistant: ['datasets', 'assistant'] as const,
+  aiProviders: ['datasets', 'ai-providers'] as const,
   suggestions: (id: string) => ['datasets', 'suggestions', id] as const,
   lineage: (id: string) => ['datasets', 'lineage', id] as const,
   fileConnections: ['datasets', 'file-connections'] as const,
   remoteFiles: (connection: string, folder: string, pattern: string) => ['datasets', 'remote-files', connection, folder, pattern] as const,
   apiConnections: ['datasets', 'api-connections'] as const,
+  apiConnectionMovePlan: ['datasets', 'api-connections', 'move', 'plan'] as const,
+  apiConnectionMove: ['datasets', 'api-connections', 'move'] as const,
   sharedCloudConnections: ['datasets', 'shared-cloud-connections'] as const,
   apiConnectionNames: ['datasets', 'api-connection-names'] as const,
   remoteFolders: (connection: string, folder: string) => ['datasets', 'remote-folders', connection, folder] as const,
   vfsConnections: ['datasets', 'vfs-connections'] as const,
   vfsConnectionTypes: ['datasets', 'vfs-connection-types'] as const,
   fileConnectionAccess: ['datasets', 'file-connection-access'] as const,
+  formerCloudConnections: ['datasets', 'former-cloud-connections'] as const,
   transformationSettings: ['datasets', 'transformation-settings'] as const,
   transformation: (path: string) => ['datasets', 'transformation', path] as const,
   sharing: (id: string) => ['datasets', 'sharing', id] as const,

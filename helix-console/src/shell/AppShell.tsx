@@ -8,7 +8,7 @@ import { CommandPalette } from './CommandPalette';
 import { DocumentTabs, TABS_HEIGHT } from './DocumentTabs';
 import { useTabsStore } from './tabs-store';
 import { BridgeHost } from '../compat/BridgeHost';
-import { SessionExpiredDialog } from './SessionExpiredDialog';
+import { SessionRecovery } from './SessionRecovery';
 import { AreaGuard } from './AreaGuard';
 import { ServerBanner } from './ServerBanner';
 import { ShellDialogs } from './ShellDialogs';
@@ -133,7 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <CommandPalette />
       <ShellDialogs />
       <BridgeHost />
-      <SessionExpiredDialog />
+      <SessionRecovery />
     </div>
   );
 }

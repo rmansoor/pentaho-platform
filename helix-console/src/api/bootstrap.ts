@@ -47,6 +47,10 @@ export const bootstrapSchema = z.object({
       resourceBundleUri: z.nullish(z.string()),
     }),
   ),
+  /** CWBA-1032: the optional engines and what of each is installed; missing from older servers. */
+  engines: z.nullish(
+    z.array(z.object({ id: z.string(), runtime: z.boolean(), designer: z.boolean(), fileTypes: z.array(z.string()) })),
+  ),
   userSettings: z.record(z.string(), z.nullish(z.string())),
   /** A few system settings (pentaho.xml): documentation-url, startup-perspective, show-only-perspective. */
   system: z.nullish(z.record(z.string(), z.nullish(z.string()))),
@@ -85,6 +89,18 @@ export interface Session {
    * While it does, editors that can't send the token are hidden (see csrf-legacy.ts). Unknown counts as off.
    */
   csrfEnforced?: boolean;
+  /**
+   * The optional engines (CWBA-1032): Reporting, Pipelines and Analysis, and what of each is installed. Absent when
+   * the server doesn't say (one before CWBA-1032): then every engine counts as installed, as before.
+   */
+  engines?: EngineState[];
+}
+
+export interface EngineState {
+  id: string;
+  runtime: boolean;
+  designer: boolean;
+  fileTypes: string[];
 }
 
 export function sessionFromBootstrap(json: unknown): Session {
@@ -101,6 +117,7 @@ export function sessionFromBootstrap(json: unknown): Session {
     productVersion: b.productVersion,
     documentationUrl: b.system?.['documentation-url'] ?? '',
     csrfEnforced: b.system?.['csrf-enforce'] === 'true',
+    ...(b.engines ? { engines: b.engines.map((e) => ({ ...e, designer: e.runtime && e.designer, fileTypes: e.fileTypes.map((x) => x.toLowerCase()) })) } : {}),
     perspectives: b.perspectives
       .filter((p) => !!p.contentUrl?.trim())
       .map((p) => ({ id: p.id, title: p.title ?? p.id, contentUrl: p.contentUrl!.trim(), resourceBundleUri: p.resourceBundleUri ?? undefined, priority: p.layoutPriority ?? 0 }))

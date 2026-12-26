@@ -64,4 +64,33 @@ public class FederatedUsersResourceTest {
     assertEquals( List.of(), tokens.tokensOf( "alice" ) );
     org.junit.Assert.assertNull( tokens.authenticate( "alice", secret ) );
   }
+
+  /** CWBA-836: removing an SSO user tells the account-change listeners, as a change made by the administrator. */
+  @Test
+  public void removingAUserTellsTheAccountChangeListeners() throws Exception {
+    java.util.List<org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener.AccountChange> heard =
+      new java.util.concurrent.CopyOnWriteArrayList<>();
+    org.pentaho.platform.api.engine.IPentahoObjectRegistration reg =
+      org.pentaho.platform.engine.core.system.PentahoSystem.registerObject(
+        (org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener) heard::add );
+    org.pentaho.platform.engine.core.system.PentahoSessionHolder.setSession(
+      new org.pentaho.platform.engine.core.system.StandaloneSession( "admin" ) );
+    try {
+      store.record( "alice", List.of( "Authenticated" ), "keycloak", "sub-a", null );
+      FederatedUsersResource resource = new FederatedUsersResource( store, () -> true );
+      assertEquals( 204, resource.remove( "alice" ).getStatus() );
+      assertEquals( 1, heard.size() );
+      assertEquals( "alice", heard.get( 0 ).getUser() );
+      assertEquals( org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener.Change.SSO_LINK,
+        heard.get( 0 ).getChange() );
+      assertEquals( "admin", heard.get( 0 ).getActor() );
+      // refused and unknown removals tell nobody
+      assertEquals( 404, resource.remove( "alice" ).getStatus() );
+      assertEquals( 403, new FederatedUsersResource( store, () -> false ).remove( "alice" ).getStatus() );
+      assertEquals( 1, heard.size() );
+    } finally {
+      reg.remove();
+      org.pentaho.platform.engine.core.system.PentahoSessionHolder.removeSession();
+    }
+  }
 }

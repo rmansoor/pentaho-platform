@@ -47,12 +47,17 @@ export const ACTION_USER = 'ActionAdapterQuartzJob-ActionUser';
  * Job parameters the console sets itself or the server adds; never sent as report parameters and
  * never fed back into the report prompt.
  */
+/** CWBA-1032: the scheduler's marks an edit sends back unchanged (EnginePause in the scheduler plugin). */
+const KEPT_MARKS = ['helix.pausedFor', 'helix.pausedAt', 'helix.skipBefore'];
+
 export function isSystemParameter(name: string): boolean {
   return (
     name.startsWith('_SCH_EMAIL') ||
     name.startsWith('ActionAdapterQuartzJob-') ||
     name === 'lineage-id' ||
     name === 'uiPassParam' ||
+    // CWBA-1032: the scheduler's own marks for a missing engine plugin
+    name.startsWith('helix.') ||
     // the output's options (CWBA-374): sent from the form, as typed parameters (outputOptions)
     name === 'appendDateFormat' ||
     name === 'autoCreateUniqueFilename'
@@ -427,7 +432,11 @@ export function formFromJob(job: ScheduledJob, home: string): ScheduleForm {
     overwrite: job.params.autoCreateUniqueFilename === 'false',
     email: emailFromParams(job.params, job.name),
     savedParameters: Object.fromEntries(Object.entries(job.paramLists ?? {}).filter(([name]) => !isSystemParameter(name))),
-    keep: job.params['lineage-id'] ? [{ name: 'lineage-id', type: 'string', stringValue: [job.params['lineage-id']] }] : [],
+    keep: [
+      ...(job.params['lineage-id'] ? [{ name: 'lineage-id', type: 'string', stringValue: [job.params['lineage-id']] }] : []),
+      // CWBA-1032: a schedule paused for a missing engine stays marked when it is edited, so it still resumes by itself
+      ...KEPT_MARKS.filter((name) => job.params[name]).map((name) => ({ name, type: 'string', stringValue: [job.params[name]!] })),
+    ],
   };
 }
 

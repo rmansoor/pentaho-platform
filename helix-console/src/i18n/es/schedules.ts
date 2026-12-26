@@ -4,6 +4,12 @@ import type { Catalog } from '..';
 export const schedules: Catalog['schedules'] = {
   title: 'Programaciones',
   state: { active: 'Activa', paused: 'En pausa', complete: 'Finalizada', error: 'Error', blocked: 'Bloqueada', unknown: 'Desconocido' },
+  /** CWBA-1032: schedules the scheduler paused because their engine plugin isn't installed. */
+  engine: {
+    paused: 'En pausa: necesita el plugin {engine}',
+    pausedCount: '{count, plural, one {# programación está en pausa} other {# programaciones están en pausa}} hasta que se instale el plugin {engine}. Se reanudan solas.',
+    missedRuns: '{count, plural, one {Se omitió # ejecución} other {Se omitieron # ejecuciones}} durante la pausa',
+  },
   done: {
     pause: 'Se pausó “{name}”',
     resume: 'Se reanudó “{name}”',
@@ -382,6 +388,13 @@ export const schedules: Catalog['schedules'] = {
     mark: '{count, plural, one {En espera: {owner} ya tiene # ejecución en curso} other {En espera: {owner} ya tiene # ejecuciones en curso}}',
     markOwn: '{count, plural, one {En espera: ya tiene # ejecución en curso} other {En espera: ya tiene # ejecuciones en curso}}',
     hint: '{count, plural, one {Cada persona puede tener un análisis, informe o panel ejecutándose en segundo plano a la vez en un servidor.} other {Cada persona puede tener # análisis, informes o paneles ejecutándose en segundo plano a la vez en un servidor.}} Esta ejecución empieza cuando termine uno de ellos.',
+  },
+  // CWBA-1023: why a run failed, when the action gave no sentence
+  failureCode: {
+    NOT_FOUND: 'El archivo de la programación ya no existe o se ha movido.',
+    NOT_ALLOWED: 'El propietario de la programación ya no puede abrir ni ejecutar su archivo. Un administrador puede revisar los permisos del archivo.',
+    INTERRUPTED: 'La ejecución se interrumpió: su servidor se detuvo.',
+    OTHER: 'La ejecución falló sin un motivo comprensible. Un administrador puede consultar el registro del servidor en {when}.',
   },
   lastFailure: {
     mark: 'La última ejecución falló, {when}',

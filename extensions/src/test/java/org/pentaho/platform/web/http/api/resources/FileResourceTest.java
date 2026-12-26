@@ -805,6 +805,45 @@ public class FileResourceTest {
     verify( fileResource ).buildZipOkResponse( mockDownloadFileWrapper );
   }
 
+  // CWBA-480: several items as one zip
+  @Test
+  public void testDoGetItemsAsDownload() throws Throwable {
+    java.util.List<String> names = java.util.Arrays.asList( "a.prpt", "Reports" );
+    FileService.DownloadFileWrapper wrapper = mock( FileService.DownloadFileWrapper.class );
+    doReturn( wrapper ).when( fileResource.fileService ).doGetItemsAsDownload( PATH_ID, names, "true" );
+    Response ok = mock( Response.class );
+    doReturn( ok ).when( fileResource ).buildZipOkResponse( wrapper );
+    assertEquals( ok, fileResource.doGetItemsAsDownload( PATH_ID, names, "true", null ) );
+
+    // check=true answers 204 and exports nothing
+    assertEquals( 204, fileResource.doGetItemsAsDownload( PATH_ID, names, "true", "true" ).getStatus() );
+    verify( fileResource.fileService ).doGetItemsAsDownload( PATH_ID, names, "true", true );
+  }
+
+  @Test
+  public void testDoGetItemsAsDownloadErrors() throws Throwable {
+    java.util.List<String> names = java.util.Collections.singletonList( "a.prpt" );
+    doThrow( new FileService.DownloadTooLargeException( 3000, 1000 ) ).when( fileResource.fileService )
+      .doGetItemsAsDownload( PATH_ID, names, "true", true );
+    Response tooLarge = fileResource.doGetItemsAsDownload( PATH_ID, names, "true", "true" );
+    assertEquals( 413, tooLarge.getStatus() );
+    assertEquals( "{\"size\":3000,\"limit\":1000}", tooLarge.getEntity() );
+
+    Object[][] cases = {
+      { new InvalidParameterException( "x" ), 400 },
+      { new IllegalSelectorException(), 403 },
+      { new PentahoAccessControlException( "x" ), 403 },
+      { new FileNotFoundException( "x" ), 404 },
+      { new RuntimeException( "x" ), 500 },
+    };
+    for ( Object[] c : cases ) {
+      doThrow( (Throwable) c[ 0 ] ).when( fileResource.fileService ).doGetItemsAsDownload( PATH_ID, names, "false" );
+      doReturn( Response.status( (Integer) c[ 1 ] ).build() ).when( fileResource )
+        .buildStatusResponse( Response.Status.fromStatusCode( (Integer) c[ 1 ] ) );
+      assertEquals( c[ 1 ], fileResource.doGetItemsAsDownload( PATH_ID, names, "false", null ).getStatus() );
+    }
+  }
+
   @Test
   public void testDoGetFileOrDirAsDownloadError() throws Throwable {
     String userAgent = "userAgent";
@@ -952,6 +991,20 @@ public class FileResourceTest {
     doThrow( mock( RuntimeException.class ) ).when( fileResource.fileService ).setFileAcls( PATH_ID, repository );
 
     assertEquals( INTERNAL_SERVER_ERROR.getStatusCode(), fileResource.setFileAcls( PATH_ID, repository ).getStatus() );
+  }
+
+  @Test
+  public void testSetFileAclsByANonOwnerIsForbidden() throws Exception {
+    // CWBA-1067: changing the permissions of a file the caller may read but doesn't own answers 403, not 500
+    RepositoryFileAclDto repository = mock( RepositoryFileAclDto.class );
+    doReturn( true ).when( fileResource ).validateUsersAndRoles( any() );
+    doThrow( new UnifiedRepositoryAccessDeniedException( "Access denied while updating permissions" ) )
+      .when( fileResource.fileService ).setFileAcls( PATH_ID, repository );
+
+    Response testResponse = fileResource.setFileAcls( PATH_ID, repository );
+
+    assertEquals( FORBIDDEN.getStatusCode(), testResponse.getStatus() );
+    assertEquals( RepositoryAccessDeniedMapper.MESSAGE, testResponse.getEntity() );
   }
 
   /*
@@ -2107,4 +2160,36 @@ public class FileResourceTest {
       }
     }
   }
+
+  @Test
+  public void testCreateFileRefusedIsForbidden() throws Exception {
+    // CWBA-989: writing a file where the caller may only read answers 403, not 500
+    InputStream mockInputStream = mock( InputStream.class );
+    doThrow( new UnifiedRepositoryAccessDeniedException( "Access Denied" ) ).when( fileResource.fileService )
+      .createFile( nullable( String.class ), eq( PATH_ID ), eq( mockInputStream ) );
+
+    Response testResponse = fileResource.createFile( PATH_ID, mockInputStream );
+
+    assertEquals( FORBIDDEN.getStatusCode(), testResponse.getStatus() );
+    assertEquals( RepositoryAccessDeniedMapper.MESSAGE, testResponse.getEntity() );
+  }
+
+  @Test
+  public void testDoCreateDirsRefusedIsForbidden() throws Exception {
+    doThrow( new UnifiedRepositoryAccessDeniedException( "Access Denied" ) ).when( fileResource.fileService ).doCreateDirSafe( PATH_ID );
+
+    Response testResponse = fileResource.doCreateDirs( PATH_ID );
+
+    assertEquals( FORBIDDEN.getStatusCode(), testResponse.getStatus() );
+  }
+
+  @Test
+  public void testDoRenameRefusedIsForbidden() throws Exception {
+    doThrow( new UnifiedRepositoryAccessDeniedException( "Access Denied" ) ).when( fileResource.fileService ).doRename( PATH_ID, "new.prpt" );
+
+    Response testResponse = fileResource.doRename( PATH_ID, "new.prpt" );
+
+    assertEquals( FORBIDDEN.getStatusCode(), testResponse.getStatus() );
+  }
+
 }

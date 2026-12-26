@@ -1,6 +1,6 @@
 import { z } from 'zod/mini';
 import { legacySession, sessionFromBootstrap, type Session } from './bootstrap';
-import { ApiError, getJson, getText, send, sendOk } from './http';
+import { ApiError, getJson, getResponseWithErrors, getText, send, sendOk } from './http';
 import { t } from '../i18n';
 
 /*
@@ -186,6 +186,22 @@ export function parseFolderResponse(json: unknown): RepoFolder {
 }
 
 /** Repository path ("/public/Steel Wheels") to the REST path id (":public:Steel Wheels"), URL-encoded. */
+/** GET /repo/files/search: {files: dto[], more} (CWBA-1021). */
+const nameSearchSchema = z.object({ files: z.array(fileDtoSchema), more: z.optional(z.boolean()), partial: z.optional(z.boolean()) });
+
+export function parseNameSearch(json: unknown): { items: RepoItem[]; more: boolean; partial: boolean } {
+  const found = nameSearchSchema.parse(json);
+  // partial: the server stopped at its folder or time cap before reading every folder
+  return { items: found.files.filter((f) => !f.folder).map(toItem), more: found.more === true, partial: found.partial === true };
+}
+
+/** The fixture's search: the files whose name holds `text` whatever the case, by name, and whether more than `limit` were found. */
+export function pickMatches(items: RepoItem[], text: string, limit: number): { items: RepoItem[]; more: boolean } {
+  const want = text.replace(/[*|]/g, ' ').trim().toLowerCase();
+  const hits = items.filter((i) => i.name.toLowerCase().includes(want)).sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
+  return { items: hits.slice(0, limit), more: hits.length > limit };
+}
+
 export function toPathId(path: string): string {
   const id = path.replace(/:/g, '\t').replace(/\//g, ':');
   return encodeURIComponent(id || ':');
@@ -247,9 +263,10 @@ export function parseAclResponse(json: unknown): FileAcl {
 }
 
 /**
- * Body for PUT /repo/files/{id}/acl. Server quirk: the DTO's list setter resets
- * entriesInheriting to false, so turning inheritance on means sending no `aces` at all;
- * sending entries turns it off. Display-only entries are dropped.
+ * Body for PUT /repo/files/{id}/acl. Inheriting sends no `aces` at all; its own entries
+ * send them with entriesInheriting false. (Before CWBA-1068 the server's list setter reset
+ * entriesInheriting to false, so inheriting with an empty list was stored as not inheriting.)
+ * Display-only entries are dropped.
  */
 export function aclRequestBody(acl: FileAcl): string {
   const base = { owner: acl.owner, ownerType: acl.ownerKind === 'role' ? 1 : 0 };
@@ -370,6 +387,10 @@ export interface RepoSource {
   getEditors(signal?: AbortSignal): Promise<Openers>;
   /** Extensions the scheduler can run (GET /repos/executableTypes, canSchedule). */
   getSchedulableExtensions(signal?: AbortSignal): Promise<string[]>;
+  /** Files (not folders) whose name holds `text`, across folders, that the user may read (CWBA-1021): the first `limit`. */
+  searchNames(text: string, limit: number, signal?: AbortSignal): Promise<{ items: RepoItem[]; more: boolean; partial?: boolean }>;
+  /** Extensions an upload can store (GET /repo/files/import/extensions, CWBA-1019), as matched; null where the server can't say. */
+  getImportExtensions(signal?: AbortSignal): Promise<string[] | null>;
   /** Creates a folder; ApiError 409 when the name is taken. */
   createFolder(path: string): Promise<void>;
   /** What the signed-in user may do with this file or folder. */
@@ -378,6 +399,8 @@ export interface RepoSource {
   upload(folder: string, files: File[], options: UploadOptions): Promise<UploadResult>;
   /** Whether the signed-in user may download (export) this file or folder: GET /repo/files/canDownload. */
   canDownload(path: string, signal?: AbortSignal): Promise<boolean>;
+  /** CWBA-480: whether these items of one folder may be downloaded together, asked before the download starts. */
+  checkDownloadItems(folder: string, names: string[]): Promise<DownloadItemsCheck>;
   /** POST /repos/{id}/parameter with a form body (see api/reports.ts); the XML as text. */
   reportPrompt(file: string, body: string): Promise<string>;
 }
@@ -451,6 +474,20 @@ export function webDesignerUrl(path: string): string {
 export function downloadUrl(path: string, options: { zip?: boolean } = {}): string {
   return `/pentaho/api/repo/files/${toPathId(path)}/download?withManifest=${options.zip !== false}`;
 }
+
+/**
+ * CWBA-480: several items of one folder as one zip. The folder is sent once, with the items' names only; with
+ * `check` the server runs every check and the size limit and answers 204 without exporting.
+ */
+export function downloadItemsUrl(folder: string, names: string[], check = false): string {
+  return `/pentaho/api/repo/files/${toPathId(folder)}/download-items?${names.map((n) => `name=${encodeURIComponent(n)}`).join('&')}${check ? '&check=true' : ''}`;
+}
+
+/** The longest download address offered: Tomcat takes 8 KB, a proxy in front of it may take less. */
+export const MAX_DOWNLOAD_URL_LENGTH = 6000;
+
+/** The server's answer to a download of several items, asked before it starts: 204, or 413 with the sizes. */
+export type DownloadItemsCheck = { status: number; size?: number; limit?: number };
 
 /** Saves what `url` serves (the server sends it as an attachment) without leaving the page. */
 export function startDownload(url: string): void {
@@ -641,6 +678,20 @@ export const httpRepoSource: RepoSource = {
     const types = (await getJson('/repos/executableTypes', schema, signal)).executableFileTypeDto;
     return [...new Set(types.filter((t) => t.canSchedule).map((t) => t.extension.toLowerCase()))];
   },
+  async searchNames(text, limit, signal) {
+    // One capped search on the server (CWBA-1021): it walks only what the user may read and stops at the limit
+    const query = `q=${encodeURIComponent(text)}&limit=${limit}`;
+    return parseNameSearch(await getJson(`/repo/files/search?${query}`, z.unknown(), signal));
+  },
+  async getImportExtensions(signal) {
+    try {
+      return (await getJson('/repo/files/import/extensions', z.object({ extensions: z.array(z.string()) }), signal)).extensions;
+    } catch (e) {
+      // A server from before CWBA-1019 hasn't this: the dialog then lists nothing and the server still decides.
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
   async upload(folder, files, options) {
     const form = new FormData();
     form.append('importDir', folder);
@@ -664,6 +715,10 @@ export const httpRepoSource: RepoSource = {
   async canDownload(path, signal) {
     const text = await getText(`/repo/files/canDownload?dirPath=${encodeURIComponent(path)}`, signal, 'text/plain');
     return text.trim() === 'true';
+  },
+  async checkDownloadItems(folder, names) {
+    const response = await getResponseWithErrors(downloadItemsUrl(folder, names, true));
+    return { status: response.status, ...(response.status === 413 ? await response.json().catch(() => ({})) : {}) };
   },
   async rename(path, name) {
     const response = await send('PUT', `/repo/files/${toPathId(path)}/rename?newName=${encodeURIComponent(name)}`);

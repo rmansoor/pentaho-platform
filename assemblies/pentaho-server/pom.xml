@@ -249,18 +249,14 @@
       <groupId>jaxen</groupId>
       <artifactId>jaxen</artifactId>
     </dependency>
-    <dependency>
-      <groupId>net.snowflake</groupId>
-      <artifactId>snowflake-jdbc</artifactId>
-      <version>${snowflake-jdbc.version}</version>
-    </dependency>
   </dependencies>
   <build>
     <plugins>
       <plugin>
         <artifactId>maven-dependency-plugin</artifactId>
         <executions>
-          <!-- sets ${pentaho:pentaho-war:war} and ${pentaho:pentaho-solutions:zip} to the artifacts' files (CWBA-554) -->
+          <!-- sets ${pentaho:pentaho-war:war} and ${pentaho:pentaho-solutions:zip} to the artifacts' files (CWBA-554), and the
+               platform drivers' ${org.hsqldb:hsqldb:jar} and ${org.postgresql:postgresql:jar} (CWBA-631) -->
           <execution>
             <id>artifact-paths</id>
             <phase>initialize</phase>
@@ -352,6 +348,11 @@
                 <argument>${helix.patched.libraries}</argument>
                 <argument>--commit</argument>
                 <argument>${env.GITHUB_SHA}</argument>
+                <!-- CWBA-631: the drivers in tomcat/lib for the platform's own databases (decision D7) -->
+                <argument>--platform-driver</argument>
+                <argument>${org.hsqldb:hsqldb:jar}</argument>
+                <argument>--platform-driver</argument>
+                <argument>${org.postgresql:postgresql:jar}</argument>
                 <argument>${pentaho:pentaho-war:war}</argument>
                 <argument>${pentaho:pentaho-solutions:zip}</argument>
               </arguments>

@@ -16,6 +16,7 @@ package org.pentaho.platform.web.http.api.resources;
 
 import org.codehaus.enunciate.jaxrs.ResponseCode;
 import org.codehaus.enunciate.jaxrs.StatusCodes;
+import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException;
 import org.pentaho.platform.web.http.api.resources.services.FileService;
 import org.pentaho.platform.web.http.api.resources.utils.FileUtils;
 
@@ -89,6 +90,8 @@ public class DirectoryResource extends AbstractJaxRSResource {
       }
     } catch ( FileService.InvalidNameException e ) {
       return Response.status( Response.Status.FORBIDDEN ).entity( "containsIllegalCharacters" ).build();
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      return new RepositoryAccessDeniedMapper().toResponse( e ); // CWBA-989: a refusal is a 403, not a 500
     } catch ( Throwable t ) {
       return Response.serverError().entity( "" ).build();
     }

@@ -36,6 +36,7 @@ import java.util.Base64;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 import static org.junit.Assert.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -564,6 +565,19 @@ public class UserRoleDaoResourceTest {
 
     userRoleResource.updateRolesForCurrentSession();
     verify( session ).setAttribute( IPentahoSession.SESSION_ROLES, expectedAuthorities );
+  }
+
+
+  @Test
+  public void testGetRolesForUserNotAdministratorIsForbidden() throws Exception {
+    // CWBA-994: a user who isn't an administrator gets 403, like logicalRoleMap, not 500
+    when( userRoleService.getRolesForUser( "admin" ) ).thenThrow( new SecurityException() );
+    try {
+      userRoleResource.getRolesForUser( "admin" );
+      fail( "expected a 403" );
+    } catch ( WebApplicationException e ) {
+      assertEquals( Response.Status.FORBIDDEN.getStatusCode(), e.getResponse().getStatus() );
+    }
   }
 
 }

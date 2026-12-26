@@ -1,6 +1,8 @@
 import { Button } from '@helix/ui';
 import { ApiError, signInUrl } from '../../api/http';
 import { t } from '../../i18n';
+import { useSession } from '../../api/repo-context';
+import { EngineMissing } from './EngineMissing';
 
 /** Error state for a failed load: signed out, unreachable, missing/forbidden, or anything else. */
 export function QueryError({
@@ -13,6 +15,8 @@ export function QueryError({
   secondary?: { label: string; onClick: () => void };
 }) {
   const api = error instanceof ApiError ? error : undefined;
+  // CWBA-1032: the server said an engine plugin isn't installed: say which, never "couldn't load"
+  if (api?.engine) return <EngineFailure engine={api.engine} />;
   const [heading, detail] = api?.signedOut
     ? [t('common.errors.signedOut'), t('common.errors.signedOutHint')]
     : api?.unreachable
@@ -45,4 +49,9 @@ export function QueryError({
       </div>
     </div>
   );
+}
+
+function EngineFailure({ engine }: { engine: NonNullable<ApiError['engine']> }) {
+  const isAdministrator = !!useSession().data?.isAdministrator;
+  return <EngineMissing engine={engine.engine} designer={engine.part === 'designer'} isAdministrator={isAdministrator} />;
 }

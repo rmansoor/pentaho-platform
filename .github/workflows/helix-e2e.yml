@@ -1,0 +1,268 @@
+# The Helix e2e suite (epic CWBA-972, harness CWBA-973): helix-console/e2e-suite against a fresh server, signed in as an
+# administrator, a normal user and a user with no rights, which the suite makes and removes itself.
+#
+# Like console-e2e.yml it builds no server: it starts the server zip pentaho-server-ce.yml published last (the
+# pre-release helix-rebrand-latest) with the plugins' latest green builds, and runs the tests of the same commit.
+#   - pull requests that change the console or the suite: only the @smoke tests, with the pull request's console
+#     (budget: the whole job under 10 minutes);
+#   - nightly (master's console-e2e-nightly.yml calls this file on helix-rebrand) and by hand: the full suite.
+# The HTML report, the JUnit file and the traces of failed tests are kept as artifacts on every run.
+#
+# The full run has a second server (variant "sso", CWBA-974): the same build with the Helix SSO plugin (the latest
+# green helix-sso.yml build of helix-rebrand) and the test Keycloak in a container (realm "helix",
+# helix-sso-plugin/src/test/keycloak), for helix-console/e2e-sso. Okta, Entra and Google need real accounts and stay
+# manual tests.
+#
+# No Actions cache and no repository secrets. The administrator is the fresh server's own default account, on a machine
+# that is thrown away; the suite's other accounts get passwords made up for the run. No paid AI or cloud services:
+# assistants use a mock provider.
+name: helix-e2e
+
+on:
+  workflow_call:
+    inputs:
+      suite:
+        type: string
+        default: full
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "full, or smoke (the pull request set)"
+        type: choice
+        options: [full, smoke]
+        default: full
+      # as in console-e2e.yml (CWBA-834): the id of a pentaho-server-ce.yml run whose server zip (and commit) to test
+      server_run:
+        description: "Optional: a pentaho-server-ce run id whose server zip (and commit) to test"
+        type: string
+        default: ''
+      # to try a branch's tests and CI scripts before they are merged: the tests then come from the branch you run this
+      # workflow on, not from the server's commit
+      tests_from_branch:
+        description: "Use the tests and CI scripts of the branch this runs on (not those of the server's commit)"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - 'helix-console/**'
+      - '.github/workflows/helix-e2e.yml'
+      - '.github/ci-oak-smoke.sh'
+      - 'assemblies/pentaho-war/src/main/webapp/jsp/PUCLogin.jsp'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helix-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: helix e2e (${{ github.event_name == 'pull_request' && 'smoke' || inputs.suite || 'full' }}${{ matrix.variant == 'sso' && ', sso' || '' }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # the single sign-on server only in the full run
+        variant: ${{ fromJSON((github.event_name == 'pull_request' || inputs.suite == 'smoke') && '["main"]' || '["main","sso"]') }}
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 60 }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SUITE: ${{ github.event_name == 'pull_request' && 'smoke' || inputs.suite || 'full' }}
+    steps:
+      - name: Download the latest server build
+        id: build
+        env:
+          SERVER_RUN: ${{ inputs.server_run }}
+        run: |
+          WORK="$RUNNER_TEMP/e2e-server"; echo "WORK=$WORK" >> "$GITHUB_ENV"
+          if [ -n "$SERVER_RUN" ]; then
+            mkdir -p "$WORK/zip" "$WORK/dl-server"
+            sha=$(gh run view "$SERVER_RUN" -R "$GITHUB_REPOSITORY" --json headSha --jq .headSha) \
+              && gh run download "$SERVER_RUN" -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D "$WORK/dl-server" \
+              || { echo "::error title=No server build::Could not download the server zip of run $SERVER_RUN"; exit 1; }
+            find "$WORK/dl-server" -name 'pentaho-server-ce-*.zip' -type f -exec mv {} "$WORK/zip/" \;
+            ls "$WORK"/zip/pentaho-server-ce-*.zip >/dev/null || { echo "::error::Run $SERVER_RUN has no server zip"; exit 1; }
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            echo "Server build: run $SERVER_RUN, [\`${sha:0:10}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$sha)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # pentaho-server-ce.yml replaces the pre-release's zip (it is gone for a moment), hence the retries
+          for try in 1 2 3; do
+            rm -rf "$WORK" && mkdir -p "$WORK/zip"
+            sha=$(gh release view helix-rebrand-latest -R "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish) \
+              && gh release download helix-rebrand-latest -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D "$WORK/zip" \
+              && [ "$sha" = "$(gh release view helix-rebrand-latest -R "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish)" ] \
+              && break
+            [ "$try" != 3 ] || { echo "::error title=No server build::Could not download the helix-rebrand-latest pre-release"; exit 1; }
+            sleep 60
+          done
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Server build: [\`${sha:0:10}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$sha), suite: $SUITE" >> "$GITHUB_STEP_SUMMARY"
+
+      # the tests that belong to the server; a pull request runs its own
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ (github.event_name == 'pull_request' || inputs.tests_from_branch) && github.sha || steps.build.outputs.sha }}
+          sparse-checkout: |
+            .github
+            helix-console
+            extensions/src/test/resources/PdiJobEntriesResourceTest
+            assemblies/pentaho-war/src/main/webapp/jsp
+            helix-sso-plugin/src/test/keycloak
+
+      - name: Download the plugins
+        run: |
+          mkdir -p "$WORK/plugins"
+          for spec in data-access:data-access.yml:data-access-plugin \
+                      pentaho-analytics-studio:analytics-studio.yml:analytics-studio \
+                      pentaho-studio-reporting:studio-reporting.yml:studio-reporting \
+                      pentaho-studio-dashboards:studio-dashboards.yml:studio-dashboards; do
+            IFS=: read -r repo wf art <<< "$spec"
+            branch=$(gh repo view "rmansoor/$repo" --json defaultBranchRef --jq .defaultBranchRef.name)
+            read -r id sha < <(gh run list -R "rmansoor/$repo" --workflow "$wf" --branch "$branch" --status success \
+              --limit 1 --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
+            [ -n "$id" ] || { echo "::error::No green $wf build on rmansoor/$repo@$branch"; exit 1; }
+            echo "rmansoor/$repo@$branch: run $id ($sha)" | tee -a "$GITHUB_STEP_SUMMARY"
+            gh run download "$id" -R "rmansoor/$repo" -n "$art-$sha" -D "$WORK/dl-$repo"
+            find "$WORK/dl-$repo" -name '*.zip' -exec cp {} "$WORK/plugins/" \;
+          done
+          ls -l "$WORK/plugins"
+
+      - name: Download the SSO plugin
+        if: ${{ matrix.variant == 'sso' }}
+        run: |
+          read -r id sha < <(gh run list -R "$GITHUB_REPOSITORY" --workflow helix-sso.yml --branch helix-rebrand --status success \
+            --limit 1 --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
+          [ -n "$id" ] || { echo "::error::No green helix-sso.yml build on helix-rebrand"; exit 1; }
+          echo "helix-sso plugin: run $id ($sha)" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n helix-sso-plugin -D "$WORK/dl-sso"
+          find "$WORK/dl-sso" -name 'helix-sso-plugin-*.zip' -exec cp {} "$WORK/plugins/" \;
+          ls "$WORK"/plugins/helix-sso-plugin-*.zip >/dev/null
+
+      # The realm's client secrets are made for this run (keycloak.sh keeps them next to itself, on this throwaway
+      # machine); they are masked in the log. The server reads its client secret from HELIX_SSO_KEYCLOAK_SECRET.
+      - name: Start the test Keycloak
+        if: ${{ matrix.variant == 'sso' }}
+        env:
+          HELIX_URL: http://localhost:8080
+          KEYCLOAK_WAIT: '480'
+        run: |
+          kc=helix-sso-plugin/src/test/keycloak/keycloak.sh
+          for which in "" automation; do echo "::add-mask::$($kc secret $which)"; done
+          $kc up
+          {
+            echo "HELIX_SSO_KEYCLOAK_SECRET=$($kc secret)"
+            echo "HELIX_SSO_AUTOMATION_SECRET=$($kc secret automation)"
+            echo "HELIX_KEYCLOAK_URL=http://localhost:8180"
+            echo "SMOKE_PREPARE=$GITHUB_WORKSPACE/helix-console/e2e-sso/prepare-server.sh"
+            echo "EXTRA_PLUGINS=helix-sso"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      # Keep in step with helix-console.node.version in helix-console/pom.xml.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.7.0'
+          package-manager-cache: false
+
+      # CWBA-978: a throwaway PostgreSQL for the data source tests; its password is made up here and masked
+      - name: Start the test PostgreSQL
+        if: ${{ matrix.variant != 'sso' && env.SUITE != 'smoke' }}
+        run: |
+          vars=$(helix-console/e2e-suite/harness/postgres.sh up)
+          for kv in ${vars#export }; do
+            [ "${kv%%=*}" != E2E_PG_PASSWORD ] || echo "::add-mask::${kv#*=}"
+            echo "$kv" >> "$GITHUB_ENV"
+          done
+
+      # CWBA-979: a throwaway S3-compatible store (MinIO) for the VFS connection tests; its keys are made up here and masked
+      - name: Start the test MinIO
+        if: ${{ matrix.variant != 'sso' && env.SUITE != 'smoke' }}
+        run: |
+          vars=$(helix-console/e2e-suite/harness/minio.sh up)
+          for kv in ${vars#export }; do
+            case "${kv%%=*}" in E2E_S3_ACCESS_KEY|E2E_S3_SECRET_KEY) echo "::add-mask::${kv#*=}" ;; esac
+            echo "$kv" >> "$GITHUB_ENV"
+          done
+
+      # CWBA-977: a throwaway mail catcher (Mailpit) for the schedule e-mail test
+      - name: Start the test mail catcher
+        if: ${{ matrix.variant != 'sso' && env.SUITE != 'smoke' }}
+        run: |
+          vars=$(helix-console/e2e-suite/harness/mailpit.sh up)
+          for kv in ${vars#export }; do echo "$kv" >> "$GITHUB_ENV"; done
+
+      - name: Install the tests
+        working-directory: helix-console
+        run: npm ci --no-audit --no-fund
+
+      - name: Start the server
+        id: server
+        env:
+          PENTAHO_SMOKE_CONSOLE: '1'
+          PENTAHO_SMOKE_KEEP: '1'
+        run: |
+          # the suite's own settings, then the single sign-on variant's (CWBA-982)
+          E2E_ALSO_PREPARE="${SMOKE_PREPARE:-}" PENTAHO_SMOKE_PREPARE="$GITHUB_WORKSPACE/helix-console/e2e-suite/harness/prepare-server.sh" \
+            bash .github/ci-oak-smoke.sh "$WORK"/zip/pentaho-server-ce-*.zip "$WORK/plugins" "$WORK/run" \
+            data-access analytics-studio studio-reporting studio-dashboards ${EXTRA_PLUGINS:-}
+
+      # The published build has helix-rebrand's console; a pull request's tests need the pull request's console and
+      # sign-in page.
+      - name: Use the pull request's console
+        if: ${{ github.event_name == 'pull_request' }}
+        working-directory: helix-console
+        run: |
+          npm run build
+          served="$WORK/run/pentaho-server/tomcat/webapps/pentaho/console"
+          [ -f "$served/index.html" ] || { echo "::error::No console at $served"; exit 1; }
+          rm -rf "$served" && cp -R dist "$served"
+          jsp="$WORK/run/pentaho-server/tomcat/webapps/pentaho/jsp/PUCLogin.jsp"
+          [ -f "$jsp" ] || { echo "::error::No sign-in page at $jsp"; exit 1; }
+          cp ../assemblies/pentaho-war/src/main/webapp/jsp/PUCLogin.jsp "$jsp"
+
+      # Chrome comes with the runner (playwright.suite.config.ts asks for it), so no browser is downloaded.
+      - name: Run the suite
+        id: tests
+        working-directory: helix-console
+        env:
+          HELIX_URL: http://localhost:8080
+          HELIX_USER: admin
+          HELIX_PASSWORD: password
+          HELIX_ADMIN_USER: admin
+          HELIX_ADMIN_PASSWORD: password
+        run: |
+          if [ "${{ matrix.variant }}" = sso ]; then npm run e2e:sso
+          elif [ "$SUITE" = smoke ]; then npm run e2e:smoke
+          else npm run e2e:suite; fi
+
+      - name: Say that nothing was checked
+        if: ${{ failure() && steps.tests.outcome == 'skipped' }}
+        env:
+          WHY: ${{ steps.server.outcome == 'failure' && 'The server did not start cleanly. See the step "Start the server" and the server-logs artifact.' || 'See the failed step.' }}
+        run: printf '### Helix e2e failed before the tests\n\nNothing was checked. %s\n' "$WHY" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the test report
+        if: ${{ always() && steps.tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: helix-e2e-report-${{ env.SUITE }}-${{ matrix.variant }}
+          path: |
+            helix-console/e2e-suite/report/
+            helix-console/e2e-suite/results/
+            helix-console/e2e-sso/report/
+            helix-console/e2e-sso/results/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Keep the server logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: helix-e2e-server-logs-${{ matrix.variant }}
+          path: ${{ runner.temp }}/e2e-server/run/pentaho-server/tomcat/logs
+          retention-days: 7
+          if-no-files-found: ignore

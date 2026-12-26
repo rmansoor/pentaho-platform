@@ -286,6 +286,23 @@ Open a file from Files, Home, a favourite or the palette. It opens as a tab in t
   - Going back from **Edit** to viewing reloads the page, so unsaved changes are lost; Helix asks first.
 - **Files no plugin opens** show "No viewer for .xyz files", with a **Download** button.
 
+### When an engine plugin isn't installed
+
+Reports, pipelines and analyses each need their engine plugin: **Reporting**, **Pipelines** or **Analysis**. A server can
+run without any of them. Without one:
+
+- Its **New** items are gone, and so are **Edit**, **Run in background** and **Schedule** for its files.
+- Its files stay in **Files**, marked "Needs the Reporting plugin" (or Pipelines, or Analysis). Opening one shows "This
+  needs the Reporting plugin." Administrators get **Install it**, which opens the plugin catalog; everyone else is asked
+  to tell their administrator. **Download**, **Share**, **Move** and **Delete** still work, and nothing is deleted.
+- Its schedules are paused, never failing: the Schedules list shows "Paused: needs the Reporting plugin", and they can't
+  be resumed or run by hand. A schedule you paused yourself stays as you left it.
+- When the plugin is installed, at the server's next start, its schedules resume by themselves. Runs that were due
+  while it was missing aren't made up: the list says "3 runs were missed while paused".
+- If only the designer (Studio Reporting, Studio Pipelines) is missing, files open and run as usual, without **Edit**.
+
+**Administration › Plugins** shows the three engines at the top, each installed or not.
+
 ## Sharing and permissions on files and folders
 
 Each file and folder says who may do what with it. Open **Share…**, or **Properties > Sharing**.
@@ -517,8 +534,8 @@ Open your user menu: your name at the bottom of the left-hand menu.
 Administration needs **Administer Security**. Its pages are grouped in a side list; **Find a setting** searches the pages
 and their cards. A page that needs attention is marked.
 
-- **People & access:** Users, Roles, Permissions, Single sign-on (with the plugin), Tokens for scripts.
-- **Data & pipelines:** Pipeline runs, Tray (with the plugin), Connections, Data storage, Modeling assistant, Connector
+- **People & access:** Users, Roles, Permissions, Single sign-on (with the plugin), Tokens for scripts, Audit.
+- **Data & pipelines:** Pipeline runs, Tray (with the plugin), Connections, Data storage, AI providers, Connector
   drivers.
 - **Server:** Mail server, Maintenance.
 - **Plugins:** Installed plugins, and pages that plugins add.
@@ -633,6 +650,25 @@ a token works on the Plugin Manager only. Give the account a name (2 to 40 chara
 starting with a letter) and the token a name, then copy the token: it is shown only once. Use it with `--account` and
 `--token-file`. **Revoke** stops a token at once.
 
+### Audit
+
+The audit trail shows who signed in or was refused, signed out, changed sharing, users, roles or system permissions, and
+published, deleted or restored what, with the time, the outcome and the client's address. Narrow it by date (both days
+included, in your time zone), exact user name, type and outcome; it shows 100 entries a page. **Download CSV** gets
+everything the filters match, up to 100,000 rows. Opening the page and downloading it are recorded too.
+
+- A refused sign-in names the user only if the account exists; otherwise it says *unknown user*. What was typed in the
+  name field is never kept, since people sometimes type their password there.
+- Sign-ins are recorded once per session; scripts that sign in with every call are recorded at most every 30 minutes
+  per user and address.
+- Passwords and file contents are never recorded. Session time-outs, reads and runs, and refused individual requests
+  are not recorded.
+- **Keep entries for** sets how many days entries are kept (1 to 3650, 180 at first); older ones are deleted once a day.
+- If entries ever had to be dropped (the database was unavailable for a long time), one entry says how many; the server's
+  `helix.audit` log still has them.
+- Behind a proxy or load balancer, the address shown is the proxy's, unless Tomcat's `RemoteIpValve` is set up with
+  the trusted proxies' addresses (`internalProxies`) so that it takes the client's address from `X-Forwarded-For`.
+
 ### Pipeline runs
 
 Shows the transformations and jobs that run on this server itself (from Spoon, or from plugins that use Carte), and the
@@ -640,12 +676,26 @@ server's memory, CPU, load and uptime. **Open steps and log** shows each step's 
 A run can be **Stopped**, **Paused**, **Resumed**, or **Removed** from the list once it has ended. Runs on Tray workers
 are on the Tray page instead. The server forgets runs after a while, and when it restarts.
 
-### Connections, Data storage, Modeling assistant, Connector drivers
+### Connections, Data storage, AI providers, Connector drivers
 
 These pages hold the settings that Datasets and connections use: **VFS connections** (cloud storage, with who may read
 it, write to it or receive scheduled output), **API connections**, **File connections for datasets**, **Uploaded files**
-(the database that CSV uploads are loaded into), **Transformations for datasets**, the **Modeling assistant**, and the
-**Connector drivers** you upload yourself. The Data access user guide describes them.
+(the database that CSV uploads are loaded into), **Transformations for datasets**, and the **Connector drivers** you
+upload yourself. The Data access user guide describes them.
+
+**Move to the REST connector** (under API connections, administrators only) moves datasets that read through an API
+connection to the REST connector. The panel first lists what would move and why the rest can't, without calling
+anything, and says how many external endpoints a check calls. **Check** asks first, then reads each dataset both ways,
+one read at a time, and compares the rows; nothing changes, and the report shows only counts, column names and where
+rows differ, never a value. **Move** makes a REST connection for each API connection, shared for reading with the owners
+of its datasets only, and switches the datasets that read the same. **Undo the move** switches them back. **Finish**
+names the API connections it will remove and asks before it does; undo is no longer possible afterwards.
+
+**AI providers** (formerly Modeling assistant; old links still open it) sets the one AI provider and model that every
+assistant uses: the modeling assistant in Datasets, the pipeline assistant in Studio Pipelines and the widget assistant
+in Studio Dashboards. Choose Claude, OpenAI, Azure OpenAI, Google Gemini, AWS Bedrock or another OpenAI-compatible
+endpoint and fill in its fields; keys and secrets are write-only. **Test** makes one small call and saves nothing. Below
+it, **Modeling assistant** turns the Datasets assistant on or off. Only administrators can open the page.
 
 ### Mail server
 

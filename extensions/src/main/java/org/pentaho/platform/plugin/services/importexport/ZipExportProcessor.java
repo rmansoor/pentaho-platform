@@ -37,6 +37,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.Serializable;
@@ -44,6 +45,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.zip.ZipEntry;
@@ -112,6 +114,20 @@ public class ZipExportProcessor extends BaseExportProcessor {
    * @throws ExportException indicates an error in import processing
    */
   public File performExport( RepositoryFile exportRepositoryFile ) throws ExportException, IOException {
+    // send a response right away if not found
+    if ( exportRepositoryFile == null ) {
+      // todo: add to messages.properties
+      throw new FileNotFoundException( "JCR file not found: " + this.path );
+    }
+    return performExportItems( Collections.singletonList( exportRepositoryFile ) );
+  }
+
+  /**
+   * CWBA-480: exports several items of one folder (this processor's path is one of them) into one zip with one
+   * manifest, each item exactly as its own download would export it. The zip is written to a temporary file, so a
+   * failure part way never ends as a zip that looks complete.
+   */
+  public File performExportItems( List<RepositoryFile> exportRepositoryFiles ) throws ExportException, IOException {
     logger = getRepositoryExportLogger();
     File exportFile = null;
 
@@ -125,25 +141,19 @@ public class ZipExportProcessor extends BaseExportProcessor {
       filePath = "/";
     }
 
-    // send a response right away if not found
-    if ( exportRepositoryFile == null ) {
-      // todo: add to messages.properties
-      throw new FileNotFoundException( "JCR file not found: " + this.path );
-    }
-
+    boolean done = false;
     try ( ZipOutputStream zos = new ZipOutputStream( new FileOutputStream( exportFile ) ) ) {
-      if ( exportRepositoryFile.isFolder() ) { // Handle recursive export
-        exportManifest.getManifestInformation().setRootFolder( path.substring( 0, path.lastIndexOf( "/" ) + 1 ) );
-
-        // don't zip root folder without name
-        if ( !ClientRepositoryPaths.getRootFolderPath().equals( exportRepositoryFile.getPath() ) ) {
-          zos.putNextEntry( new ZipEntry( getFixedZipEntryName( exportRepositoryFile, filePath ) ) );
+      exportManifest.getManifestInformation().setRootFolder( path.substring( 0, path.lastIndexOf( "/" ) + 1 ) );
+      for ( RepositoryFile exportRepositoryFile : exportRepositoryFiles ) {
+        if ( exportRepositoryFile.isFolder() ) { // Handle recursive export
+          // don't zip root folder without name
+          if ( !ClientRepositoryPaths.getRootFolderPath().equals( exportRepositoryFile.getPath() ) ) {
+            zos.putNextEntry( new ZipEntry( getFixedZipEntryName( exportRepositoryFile, filePath ) ) );
+          }
+          exportDirectory( exportRepositoryFile, zos, filePath );
+        } else {
+          exportFile( exportRepositoryFile, zos, filePath );
         }
-        exportDirectory( exportRepositoryFile, zos, filePath );
-
-      } else {
-        exportManifest.getManifestInformation().setRootFolder( path.substring( 0, path.lastIndexOf( "/" ) + 1 ) );
-        exportFile( exportRepositoryFile, zos, filePath );
       }
 
       if ( this.withManifest ) {
@@ -160,6 +170,12 @@ public class ZipExportProcessor extends BaseExportProcessor {
         }
 
         zos.closeEntry();
+      }
+      done = true;
+    } finally {
+      if ( !done ) {
+        // a half-written zip is never handed out
+        Files.deleteIfExists( exportFile.toPath() );
       }
     }
 

@@ -56,11 +56,27 @@ export function serializePickList(items: PickItem[]): string {
 
 export const pickListKey = (key: PickListKey) => ['user-settings', key] as const;
 
+/** A file's name without its extension, as Files shows it: what Recent is labelled with (CWBA-1024). */
+export function fileTitle(path: string): string {
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
+/**
+ * Recent is labelled by file name whatever was stored (CWBA-1024): titles saved before came from the page address,
+ * which a plugin can set to anything ("r", "x").
+ */
+const named = (items: PickItem[]) => items.map((i) => ({ ...i, title: fileTitle(i.fullPath) }));
+
 export function usePickList(key: PickListKey) {
   const source = useRepoSource();
   return useQuery({
     queryKey: pickListKey(key),
-    queryFn: async ({ signal }) => parsePickList(await source.getUserSetting(key, signal)),
+    queryFn: async ({ signal }) => {
+      const items = parsePickList(await source.getUserSetting(key, signal));
+      return key === 'recent' ? named(items) : items;
+    },
   });
 }
 
@@ -136,7 +152,7 @@ export function moveItem<T>(items: T[], from: number, to: number): T[] {
 }
 
 /** Records a file as opened; used once the console opens files itself. */
-export function recordRecent(items: PickItem[], path: string, title: string, now = Date.now()): PickItem[] {
+export function recordRecent(items: PickItem[], path: string, now = Date.now()): PickItem[] {
   const rest = items.filter((i) => i.fullPath !== path);
-  return [{ fullPath: path, title, lastUse: now, kind: kindOf(path) }, ...rest].slice(0, MAX_RECENTS);
+  return [{ fullPath: path, title: fileTitle(path), lastUse: now, kind: kindOf(path) }, ...named(rest)].slice(0, MAX_RECENTS);
 }

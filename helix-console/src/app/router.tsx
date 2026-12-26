@@ -27,13 +27,13 @@ const withTexts = <T,>(page: Promise<T>, ...areas: TextArea[]) => Promise.all([p
 // (and are fetched ahead when a link to them is hovered: defaultPreload 'intent').
 const SchedulesPage = lazyRouteComponent(() => withTexts(import('../features/schedules/SchedulesPage'), 'schedules'), 'SchedulesPage');
 // Its connector connections (CWBA-717) use the datasets' texts.
-const DataSourcesPage = lazyRouteComponent(() => withTexts(import('../features/datasources/DataSourcesPage'), 'datasets'), 'DataSourcesPage');
+const DataSourcesPage = lazyRouteComponent(() => withTexts(import('../features/datasources/DataSourcesPage'), 'datasets', 'datasources'), 'DataSourcesPage');
 const DatasetsPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetsPage'), 'datasets', 'schedules'), 'DatasetsPage');
 const DatasetEditorPage = lazyRouteComponent(() => withTexts(import('../features/datasets/DatasetEditorPage'), 'datasets', 'schedules'), 'DatasetEditorPage');
 // Its Settings tab has the datasets' settings.
-const AdminPage = lazyRouteComponent(() => withTexts(import('../features/admin/AdminPage'), 'admin', 'datasets'), 'AdminPage');
-const TrashPage = lazyRouteComponent(() => import('../features/files/TrashPage'), 'TrashPage');
-const ViewerPage = lazyRouteComponent(() => withTexts(import('../features/viewer/ViewerPage'), 'runs'), 'ViewerPage');
+const AdminPage = lazyRouteComponent(() => withTexts(import('../features/admin/AdminPage'), 'admin', 'datasets', 'datasources'), 'AdminPage');
+const TrashPage = lazyRouteComponent(() => withTexts(import('../features/files/TrashPage'), 'files'), 'TrashPage');
+const ViewerPage = lazyRouteComponent(() => withTexts(import('../features/viewer/ViewerPage'), 'runs', 'files'), 'ViewerPage');
 
 /** `values` from the address: parameter name -> its values (strings); anything else is ignored. */
 export function reportValuesFrom(raw: unknown): Record<string, string[]> | undefined {

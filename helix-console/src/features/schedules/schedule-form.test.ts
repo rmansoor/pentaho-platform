@@ -10,7 +10,8 @@ import {
   weekdaysToCron,
   type ScheduleForm,
 } from './schedule-form';
-import { parseJobsResponse, type ScheduledJob } from '../../api/scheduler';
+import { type ScheduledJob } from '../../api/scheduler';
+import { parseJobsResponse } from '../../api/scheduler-http';
 import { loadTexts } from '../../i18n';
 
 // The Schedules texts load with their area (not in the first download).
@@ -190,6 +191,31 @@ describe('report parameters and email', () => {
     expect(edited.savedParameters).toEqual({ LINE: ['Ships'], CODES: ['a', 'b'] });
     expect(edited.keep).toEqual([{ name: 'lineage-id', type: 'string', stringValue: ['L1'] }]);
     expect(parameterUiUrl('/public/r.prpt', edited.savedParameters)).toBe('/pentaho/api/repos/:public:r.prpt/parameterUi?LINE=Ships&CODES=a&CODES=b');
+  });
+
+  it('keeps the scheduler\'s marks for a missing engine through an edit, never as report parameters (CWBA-1032)', () => {
+    const job = parseJobsResponse({
+      job: {
+        jobId: 'admin\tr\t1',
+        jobName: 'r',
+        state: 'PAUSED',
+        jobParams: {
+          jobParams: [
+            { name: 'LINE', value: 'Ships' },
+            { name: 'helix.pausedFor', value: 'reporting' },
+            { name: 'helix.pausedAt', value: '1800000000000' },
+            { name: 'helix.missedRuns', value: '2' },
+          ],
+        },
+        jobTrigger: { '@type': 'simpleJobTrigger', uiPassParam: 'DAILY', repeatInterval: 86400 },
+      },
+    })[0]!;
+    const edited = formFromJob(job, '/home/admin');
+    expect(edited.savedParameters).toEqual({ LINE: ['Ships'] });
+    expect(edited.keep).toEqual([
+      { name: 'helix.pausedFor', type: 'string', stringValue: ['reporting'] },
+      { name: 'helix.pausedAt', type: 'string', stringValue: ['1800000000000'] },
+    ]);
   });
 
   it('checks email addresses', () => {

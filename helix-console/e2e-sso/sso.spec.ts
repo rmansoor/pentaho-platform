@@ -1,4 +1,6 @@
 import { expect, request as apiRequest, test, type APIRequestContext, type Page } from '@playwright/test';
+import { openAdmin, REPORT as SAMPLE } from '../e2e/support';
+import { read, save, type Settings } from './configure';
 
 /*
  * Single sign-on, end to end (CWBA-292): a real browser, the server's sign-in page, the test Keycloak
@@ -14,7 +16,8 @@ import { expect, request as apiRequest, test, type APIRequestContext, type Page 
 const IDP = process.env.HELIX_SSO_IDP ?? 'keycloak';
 const IDP_NAME = process.env.HELIX_SSO_IDP_NAME ?? 'Keycloak';
 const ADMIN = { user: process.env.HELIX_ADMIN_USER ?? '', password: process.env.HELIX_ADMIN_PASSWORD ?? '' };
-const REPORT = '/public/Steel Wheels/Reports/Inventory List (report).prpt';
+// CWBA-974: the retail sample (Steel Wheels is gone from the sample data)
+const REPORT = `${SAMPLE.folder}/${SAMPLE.file}`;
 const OUTPUT = 'SSO e2e alice';
 
 test.describe.configure({ mode: 'serial' });
@@ -105,6 +108,64 @@ test('an unknown or unreachable provider returns to the sign-in page with a mess
   await expect(page).toHaveURL(/\/pentaho\/Login/);
   await expect(page.getByRole('alert').filter({ hasText: 'Single sign-on is not available right now' })).toBeVisible();
   await expect(page.locator('input[name="j_username"]')).toBeVisible();
+});
+
+// CWBA-974: settings changed through the settings API (as Administration > Single sign-on saves them), and put back.
+async function changeSettings(baseURL: string, change: (s: Settings) => Settings) {
+  const before = await read(admin);
+  await save(admin, baseURL, change(structuredClone(before)));
+  // the settings carry a version (optimistic locking): put the old values back on top of the current version
+  return async () => save(admin, baseURL, { ...before, version: (await read(admin)).version });
+}
+
+test('allowed domains: a user whose e-mail domain is not allowed is refused, and signs in once it is', async ({ page, browser, baseURL }) => {
+  const restore = await changeSettings(baseURL!, (s) => ({
+    ...s,
+    registrations: s.registrations.map((r) => (r.id === IDP ? { ...r, allowedDomains: ['other.example'] } : r)),
+  }));
+  try {
+    await signInWithIdp(page, 'alice'); // alice@example.test
+    await expect(page).toHaveURL(/\/pentaho\/Login/);
+    await expect(page.getByRole('alert').filter({ hasText: 'Single sign-on could not sign you in' })).toBeVisible();
+    expect(await sessionUser(page)).toMatch(/HTTP 401/);
+  } finally {
+    await restore();
+  }
+  const again = await browser.newContext();
+  try {
+    const visitor = await again.newPage();
+    await signInWithIdp(visitor, 'alice');
+    expect(await sessionUser(visitor)).toBe('alice');
+  } finally {
+    await again.close();
+  }
+});
+
+test('role map: a changed mapping gives the group its new roles at the next sign-in', async ({ browser, baseURL }) => {
+  const rolesOf = async (name: string) =>
+    [(await (await admin.get(`/pentaho/api/userrolelist/getRolesForUser?user=${name}`, { headers: { Accept: 'application/json' } })).json()).role ?? []].flat();
+  const restore = await changeSettings(baseURL!, (s) => ({
+    ...s,
+    roleMap: s.roleMap.map((row) => (row.group === 'helix-analysts' ? { ...row, roles: [...row.roles, 'Power User'] } : row)),
+  }));
+  try {
+    const context = await browser.newContext();
+    try {
+      await signInWithIdp(await context.newPage(), 'alice');
+      expect(await rolesOf('alice')).toEqual(expect.arrayContaining(['Business Analyst', 'Report Author', 'Power User']));
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await restore();
+  }
+  const context = await browser.newContext();
+  try {
+    await signInWithIdp(await context.newPage(), 'alice');
+    expect(await rolesOf('alice')).not.toContain('Power User');
+  } finally {
+    await context.close();
+  }
 });
 
 test('the local administrator still signs in with a password (break-glass)', async ({ page }) => {
@@ -209,9 +270,8 @@ test('an administrator adds a provider by its type, tests it, and people sign in
   await page.locator('input[name="j_password"]').fill(ADMIN.password);
   await page.keyboard.press('Enter');
   await page.waitForURL((url) => !url.pathname.endsWith('/Login'));
-  await page.goto('/pentaho/console/');
-  await page.getByRole('link', { name: 'Administration' }).first().click();
-  await page.getByRole('tab', { name: 'Single sign-on' }).click();
+  // CWBA-786: Administration has grouped pages instead of tabs
+  await openAdmin(page, 'Single sign-on');
   await page.getByRole('button', { name: 'Add identity provider' }).click();
 
   const d = page.getByRole('dialog', { name: 'Add identity provider' });

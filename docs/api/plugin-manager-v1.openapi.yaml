@@ -190,7 +190,7 @@ paths:
     get:
       summary: Whether this server is linked to the license portal (CWBA-588); the token is never answered
       responses:
-        "200": { description: "{linked, portal, linkedAt, linkedBy, catalogKeys}" }
+        "200": { description: "{linked, portal, linkedAt, linkedBy, catalogKeys, mirror}; mirror is catalog-mirror from plugin-manager.properties (CWBA-568), or null" }
         "403": { description: Not allowed to manage plugins }
     post:
       summary: Link this server to the license portal with a server link token (CWBA-588); people only
@@ -204,7 +204,7 @@ paths:
                 portal: { type: string, description: "https://host[/path]; http only to this computer" }
                 token: { type: string, description: "A portal server link token, pdil_..." }
       responses:
-        "200": { description: "{linked, portal, linkedAt, linkedBy, catalogKeys}" }
+        "200": { description: "{linked, portal, linkedAt, linkedBy, catalogKeys, mirror}; mirror is catalog-mirror from plugin-manager.properties (CWBA-568), or null" }
         "400": { description: "{error}: a wrong address or token" }
         "403": { description: Not allowed to manage plugins, or the caller is a script }
     delete:
@@ -215,7 +215,7 @@ paths:
         "404": { description: Not linked }
   /available:
     get:
-      summary: What the portal's signed catalog offers this server (CWBA-588)
+      summary: What the portal's signed catalog offers this server (CWBA-588), read from catalog-mirror when set (CWBA-568)
       description: >-
         Plugins and updates this server can run (checked against its Helix version, Kettle line, Java, libraries and
         installed plugins), newer versions it can't run and why, and installed versions the catalog marks withdrawn.
@@ -223,9 +223,9 @@ paths:
       parameters:
         - { name: beta, in: query, required: false, schema: { type: boolean }, description: Also offer pre-releases }
       responses:
-        "200": { description: "{portal, signedBy, generatedAt, available: [Offer], updates: [Offer], withdrawn: [{id, version, reason}], notOffered: [string], skipped: [string]}; an Offer is {id, name, installed, version, channel, size, published, license, newerVersion, newerNotHere}" }
+        "200": { description: "{portal, source (portal or mirror), mirror, signedBy, generatedAt, available: [Offer], updates: [Offer], withdrawn: [{id, version, reason}], notOffered: [string], skipped: [string]}; an Offer is {id, name, installed, version, channel, size, published, license, newerVersion, newerNotHere}" }
         "403": { description: Not allowed to manage plugins }
-        "409": { description: "{error}: the server isn't linked" }
+        "409": { description: "{error}: the server isn't linked and has no catalog mirror" }
         "422": { description: "The catalog's signature failed (SIGNATURE, UNSIGNED) or it can't be read", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
         "502": { description: "{error}: the portal can't be reached, or refused the token" }
   /install-from-portal:
@@ -248,7 +248,7 @@ paths:
       responses:
         "200": { description: "As /install: {id, name, version, action, sha256, signedBy, warnings, restartNeeded}" }
         "403": { description: Not allowed to manage plugins }
-        "409": { description: "{error}: the server isn't linked" }
+        "409": { description: "{error}: the server isn't linked and has no catalog mirror" }
         "422": { description: "Not in the catalog, withdrawn, a bad checksum or refused as an upload would be", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
         "502": { description: "{error}: the portal can't be reached, or refused the token" }
 components:

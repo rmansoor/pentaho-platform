@@ -15,6 +15,8 @@
 package org.pentaho.platform.plugin.services.importexport;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.fail;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -23,6 +25,7 @@ import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -61,6 +64,7 @@ import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.api.repository2.unified.Converter;
 import org.pentaho.platform.api.repository2.unified.IRepositoryFileData;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
+import org.pentaho.platform.api.importexport.ExportException;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileSid;
@@ -347,6 +351,60 @@ public class ZipExportProcessorTest {
       assertTrue( "expected entry: [" + e + "]", zipEntriesFiles.contains( e ) );
     }
     assertEquals( "entries count", expectedEntries.length, zipEntriesFiles.size() );
+  }
+
+  // CWBA-480: several items in one zip; one item gives the same entries and manifest as the single download
+  @Test
+  public void testPerformExport_listOfItemsMatchesSingleDownload() throws Exception {
+    String expFolderPath = "/home/test user/two words";
+    exportHandler.setConverters( assignConverterForExt( defaultConverter, "prpt" ) );
+
+    ZipExportProcessor single = new ZipExportProcessor( expFolderPath, repo, true );
+    single.addExportHandler( exportHandler );
+    File one = single.performExport( repo.getFile( expFolderPath + "/" ) );
+
+    ZipExportProcessor several = new ZipExportProcessor( expFolderPath, repo, true );
+    several.addExportHandler( exportHandler );
+    File list = several.performExportItems( Collections.singletonList( repo.getFile( expFolderPath + "/" ) ) );
+
+    assertEquals( extractZipEntries( one ), extractZipEntries( list ) );
+    assertEquals( manifestWithoutDate( one ), manifestWithoutDate( list ) );
+  }
+
+  // CWBA-480: an export that fails part way leaves no zip behind that could look complete
+  @Test
+  public void testPerformExport_failureLeavesNoZip() throws Exception {
+    String expFolderPath = "/home/test user/two words";
+    ZipExportProcessor zip = new ZipExportProcessor( expFolderPath, repo, true );
+    ExportHandler failing = mock( ExportHandler.class );
+    when( failing.doExport( any( RepositoryFile.class ), nullable( String.class ) ) ).thenThrow( new ExportException( "broken" ) );
+    zip.addExportHandler( failing );
+
+    File tmp = new File( System.getProperty( "java.io.tmpdir" ) );
+    Set<String> before = new HashSet<>( java.util.Arrays.asList( tmp.list() ) );
+    try {
+      zip.performExportItems( Collections.singletonList( repo.getFile( expFolderPath + "/" ) ) );
+      fail( "the export should fail" );
+    } catch ( ExportException expected ) {
+      // the export failed, as it should
+    }
+    Set<String> after = new HashSet<>( java.util.Arrays.asList( tmp.list() ) );
+    after.removeAll( before );
+    for ( String left : after ) {
+      assertFalse( "a half-written zip was left: " + left, left.startsWith( ZipExportProcessor.EXPORT_TEMP_FILENAME_PREFIX ) );
+    }
+  }
+
+  private String manifestWithoutDate( File zipFile ) throws IOException {
+    try ( ZipInputStream zis = new ZipInputStream( new FileInputStream( zipFile ) ) ) {
+      for ( ZipEntry entry = zis.getNextEntry(); entry != null; entry = zis.getNextEntry() ) {
+        if ( "exportManifest.xml".equals( entry.getName() ) ) {
+          String xml = new String( zis.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8 );
+          return xml.replaceAll( "exportDate=\"[^\"]*\"", "" ).replaceAll( "<exportDate>[^<]*</exportDate>", "" );
+        }
+      }
+    }
+    return null;
   }
 
   private Map<String, Converter> assignConverterForExt( Converter conv, String... exts ) {

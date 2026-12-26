@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { parseJobsResponse } from '../../api/scheduler';
+import { parseJobsResponse } from '../../api/scheduler-http';
 import {
   blockoutFormFromJob,
   blockoutProblem,

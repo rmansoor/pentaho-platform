@@ -18,7 +18,14 @@ import { useSession } from '../api/repo-context';
 import { displayFolder } from '../features/files/columns';
 import { useContentState } from './content-state';
 import { usePluginAreas } from '../api/plugin-menu';
-import { FileChooserDialog, type FileChooserRequest } from '../features/files/FileChooserDialog';
+import type { FileChooserRequest } from '../features/files/FileChooserDialog';
+import { lazyOn } from '../shell/lazy-sheet';
+
+/** A plugin's file chooser, downloaded the first time one is asked for (CWBA-1058). */
+const FileChooserDialog = lazyOn(
+  () => import('../features/files/FileChooserDialog').then((m) => m.FileChooserDialog),
+  (p: { request: FileChooserRequest | null }) => p.request !== null,
+);
 import type { RepoItem } from '../api/repo';
 import { t } from '../i18n';
 

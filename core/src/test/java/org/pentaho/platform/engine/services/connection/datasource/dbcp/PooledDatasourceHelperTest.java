@@ -50,6 +50,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.core.Is.is;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThat;
@@ -154,6 +155,38 @@ public class PooledDatasourceHelperTest {
       assertThat( ex.getMessage(), containsString( "No dialect" ) );
     }
 
+  }
+
+  /** CWBA-631: a connection whose driver left the server says so, without a class name or stack trace. */
+  @Test
+  public void aDriverThatIsNotInstalledSaysSo() throws Exception {
+    DatabaseDialectService dialectService = new DatabaseDialectService( false );
+    final DatabaseTypeHelper databaseTypeHelper = new DatabaseTypeHelper( dialectService.getDatabaseTypes() );
+    mp = new MicroPlatform( SOLUTION_PATH );
+    mp.defineInstance( IDatabaseDialectService.class, dialectService );
+    mp.start();
+
+    final DatabaseConnection con = new DatabaseConnection();
+    con.setId( "Sales" );
+    con.setName( "Sales on MonetDB" );
+    con.setAccessType( DatabaseAccessType.NATIVE );
+    con.setDatabaseType( databaseTypeHelper.getDatabaseTypeByShortName( "GENERIC" ) );
+    con.setUsername( "u" );
+    con.setPassword( "p" );
+    final HashMap<String, String> attrs = new HashMap<>();
+    attrs.put( DatabaseConnection.ATTRIBUTE_CUSTOM_DRIVER_CLASS, "nl.cwi.monetdb.jdbc.MonetDriver" );
+    attrs.put( DatabaseConnection.ATTRIBUTE_CUSTOM_URL, "jdbc:monetdb://localhost:50000/sales" );
+    con.setAttributes( attrs );
+
+    try {
+      PooledDatasourceHelper.setupPooledDataSource( con );
+      fail( "Expecting the exception to be thrown" );
+    } catch ( DBDatasourceServiceException ex ) {
+      assertThat( ex.getMessage(), containsString( "Sales on MonetDB" ) );
+      assertThat( ex.getMessage(), containsString( "nl.cwi.monetdb.jdbc.MonetDriver" ) );
+      assertThat( ex.getMessage(), containsString( "isn't installed" ) );
+      assertFalse( ex.getMessage(), ex.getMessage().contains( "Exception" ) );
+    }
   }
 
   @Test
@@ -309,6 +342,23 @@ public class PooledDatasourceHelperTest {
       fail( "Expected an exception.  No dialect service." );
     } catch ( Exception e ) {
       assertThat( e, instanceOf( DBDatasourceServiceException.class ) );
+    }
+  }
+
+  /** CWBA-631: the same in convert(), for a driver class the server doesn't have. */
+  @Test
+  public void aMissingDriverSaysItIsNotInstalledInConvert() {
+    when( databaseType.getShortName() ).thenReturn( "GENERIC" );
+    when( connection.getName() ).thenReturn( "Sales on MonetDB" );
+    when( connection.getAttributes() ).thenReturn( ImmutableMap.of(
+        GenericDatabaseDialect.ATTRIBUTE_CUSTOM_DRIVER_CLASS, "nl.cwi.monetdb.jdbc.MonetDriver" ) );
+    when( ( (IDriverLocator) driverLocatorDialect ).initialize( "nl.cwi.monetdb.jdbc.MonetDriver" ) ).thenReturn( false );
+    try {
+      PooledDatasourceHelper.convert( connection, () -> dialectService );
+      fail( "Expected exception" );
+    } catch ( Exception e ) {
+      assertThat( e.getMessage(), containsString( "Sales on MonetDB" ) );
+      assertThat( e.getMessage(), containsString( "isn't installed" ) );
     }
   }
 

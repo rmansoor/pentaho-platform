@@ -18,7 +18,11 @@
 # one request lists the registered plugins. With PENTAHO_SMOKE_CONSOLE=1 the Helix console must load too (CWBA-340).
 # PENTAHO_SMOKE_PREINSTALLED="<id> ..." names plugins the zip already has installed (CWBA-692): checked like packages.
 # With PENTAHO_SMOKE_KEEP=1 the server stays up after the checks passed, for the tests that follow (CWBA-418).
-# Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005).
+# Ports: PENTAHO_SMOKE_PORT (8080), PENTAHO_SMOKE_SHUTDOWN_PORT (8005). PENTAHO_SMOKE_PREPARE: a command run with the
+# unzipped server folder before the start.
+# PENTAHO_SMOKE_REUSE=1 (CWBA-1030): start the server already in <work folder> again, with its repository, instead of
+# unzipping a new one; the zip and plugins arguments are then not used. Its logs are cleared first, so the checks see
+# this start only.
 set -uo pipefail
 
 ZIP=$1
@@ -32,9 +36,15 @@ TIMEOUT=${PENTAHO_SMOKE_TIMEOUT:-900}
 
 fail() { echo "::error title=Oak smoke test::$*"; exit 1; }
 
-rm -rf "$WORK" && mkdir -p "$WORK" || fail "cannot create $WORK"
-unzip -q "$ZIP" -d "$WORK" || fail "cannot unzip $ZIP"
 SRV="$WORK/pentaho-server"
+if [ "${PENTAHO_SMOKE_REUSE:-0}" = 1 ]; then
+  [ -d "$SRV/pentaho-solutions/system" ] || fail "PENTAHO_SMOKE_REUSE=1 but no server in $WORK"
+  rm -f "$SRV"/tomcat/logs/*.log "$SRV"/tomcat/logs/*.txt "$SRV/tomcat/logs/catalina.out"
+  PLUGINS=/nonexistent
+else
+  rm -rf "$WORK" && mkdir -p "$WORK" || fail "cannot create $WORK"
+  unzip -q "$ZIP" -d "$WORK" || fail "cannot unzip $ZIP"
+fi
 [ -d "$SRV/pentaho-solutions/system" ] || fail "no pentaho-server/pentaho-solutions/system in $ZIP"
 
 for p in "$PLUGINS"/*.zip; do
@@ -58,6 +68,12 @@ if compgen -G "$PLUGINS/*.hpk" >/dev/null; then
     PACKAGES+=( "$(basename "$p")" )
   done
   "$SRV/helix-plugins.sh" plan 2>/dev/null
+fi
+
+# CWBA-974: PENTAHO_SMOKE_PREPARE names a command run with the server folder before the start, e.g. the e2e's
+# helix-console/e2e-sso/prepare-server.sh, which points the SSO plugin at the test Keycloak.
+if [ -n "${PENTAHO_SMOKE_PREPARE:-}" ]; then
+  $PENTAHO_SMOKE_PREPARE "$SRV" || fail "PENTAHO_SMOKE_PREPARE ($PENTAHO_SMOKE_PREPARE) failed"
 fi
 
 PROPS="$SRV/pentaho-solutions/system/repository.spring.properties"
@@ -256,7 +272,8 @@ if grep -q csrfProtectionFilter "$SRV/pentaho-solutions/system/applicationContex
     --data-urlencode j_username=admin --data-urlencode j_password=password "$B/j_spring_security_check") \
     || fail "the form sign-in failed"
   [[ "$signin" == 302* && "$signin" != *login_error* ]] || fail "the form sign-in did not sign in: $signin"
-  target="$B/api/repo/dirs/:home:admin:smoke-csrf-check"
+  # a name of its own per start: a server started again (PENTAHO_SMOKE_REUSE) already has the first start's folder
+  target="$B/api/repo/dirs/:home:admin:smoke-csrf-check-$(date +%s)"
   got=$(curl -sS -o /dev/null -D - -c "$JAR" -b "$JAR" -X PUT "$target" | tr -d '\r')
   { grep -qE '^HTTP/[0-9.]+ 403' <<< "$got" && grep -qi '^x-csrf-rejected: true' <<< "$got"; } \
     || fail "a session write without the CSRF token should get 403 with X-CSRF-REJECTED, got: $(head -1 <<< "$got")"
