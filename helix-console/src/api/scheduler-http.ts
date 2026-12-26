@@ -133,6 +133,20 @@ export function outputFolderOf(streamProvider: string | undefined): string | und
   return out.slice(0, out.lastIndexOf('/')) || '/';
 }
 
+/** CWBA-1032: the job parameters the scheduler sets when it pauses a schedule for a missing engine, and resumes it. */
+export const PAUSED_FOR = 'helix.pausedFor';
+export const MISSED_RUNS = 'helix.missedRuns';
+const ENGINE_IDS = ['reporting', 'pipelines', 'analysis'] as const;
+
+function enginePause(value: string | undefined): ScheduledJob['pausedFor'] {
+  return ENGINE_IDS.find((e) => e === value) ?? null;
+}
+
+function missedRunsOf(value: string | undefined): number | null {
+  const n = value ? Number(value) : NaN;
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 /** Parses GET /getJobs. Exported for tests. */
 export function parseJobsResponse(json: unknown): ScheduledJob[] {
   return jobsSchema.parse(json).job.map((job) => {
@@ -155,6 +169,8 @@ export function parseJobsResponse(json: unknown): ScheduledJob[] {
       lastFailure: job.lastFailure
         ? { at: new Date(job.lastFailure.at), reason: job.lastFailure.reason || null, reasonCode: failureCode(job.lastFailure.reasonCode) }
         : null,
+      pausedFor: enginePause(param(PAUSED_FOR)),
+      missedRuns: missedRunsOf(param(MISSED_RUNS)),
       outputFolder: outputFolderOf(param('ActionAdapterQuartzJob-StreamProvider')),
       actionClass: param('ActionAdapterQuartzJob-ActionClass') || undefined,
       params: Object.fromEntries(

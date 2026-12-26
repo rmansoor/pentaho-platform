@@ -4,6 +4,7 @@ import { useAdminSource } from '../../api/admin';
 import { usePluginRefreshItems } from '../../api/plugin-menu';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { useEngines, type EngineId } from '../../api/engines';
 import { t } from '../../i18n';
 
 /** A server cache an administrator can clear: what the classic console's Tools › Refresh menu listed. */
@@ -25,8 +26,17 @@ export const useLastRefreshed = create<{ at: Record<string, number> }>()(
 );
 const stamp = (id: string) => useLastRefreshed.setState((s) => ({ at: { ...s.at, [id]: Date.now() } }));
 
-function builtIn(): Cache[] {
-  return BUILT_IN_CACHES.map((id) => ({
+/** CWBA-1032: caches only an engine has; hidden while that engine isn't installed. */
+const ENGINE_CACHES: Partial<Record<(typeof BUILT_IN_CACHES)[number], EngineId>> = {
+  reportingDataCache: 'reporting',
+  mondrianSchemaCache: 'analysis',
+};
+
+function builtIn(installed: (id: EngineId) => boolean): Cache[] {
+  return BUILT_IN_CACHES.filter((id) => {
+    const engine = ENGINE_CACHES[id];
+    return !engine || installed(engine);
+  }).map((id) => ({
     id,
     label: t(`admin.refresh.caches.${id}.label`),
     hint: t(`admin.refresh.caches.${id}.hint`),
@@ -41,8 +51,9 @@ function builtIn(): Cache[] {
 export function useCacheRefresh(enabled = true) {
   const admin = useAdminSource();
   const plugins = usePluginRefreshItems(enabled).data ?? [];
+  const engines = useEngines();
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
-  const caches: Cache[] = enabled ? [...builtIn(), ...plugins.map((p) => ({ id: `plugin:${p.url}`, label: p.label, path: p.url }))] : [];
+  const caches: Cache[] = enabled ? [...builtIn((id) => engines.state(id).runtime), ...plugins.map((p) => ({ id: `plugin:${p.url}`, label: p.label, path: p.url }))] : [];
 
   const mark = (ids: string[], on: boolean) =>
     setPending((current) => {

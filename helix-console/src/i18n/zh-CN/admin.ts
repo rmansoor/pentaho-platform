@@ -147,6 +147,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   },
   pipelineSettings: { title: '管道设置', text: '执行策略、文件夹和助手设置位于 Pipelines 的起始页。', open: '打开 Pipelines' },
   plugins: {
+    /** CWBA-1032: Reporting, Pipelines and Analysis, installed or not. */
+    engines: { title: '引擎', installed: '已安装', missing: '未安装', noDesigner: '未安装设计器' },
     loading: '正在加载插件…',
     caption: '已安装的插件',
     intro: '此服务器上的插件。大多数更改在服务器下次启动时生效；新的连接器会立即添加。',

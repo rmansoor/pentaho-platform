@@ -23,6 +23,15 @@ export const common: Catalog['common'] = {
   favoriteRemoved: '已将“{name}”从收藏夹中移除',
   optional: '{label}（可选）',
   none: '—',
+  /** CWBA-1032: content whose engine plugin isn't installed. */
+  engines: {
+    names: { reporting: 'Reporting', pipelines: 'Pipelines', analysis: 'Analysis' },
+    needs: '此内容需要 {engine} 插件。',
+    needsDesigner: '编辑此内容需要 {engine} 设计器插件。',
+    askAdmin: '请联系管理员安装。',
+    install: '安装',
+    tag: '需要 {engine} 插件',
+  },
   errors: {
     signedOut: '您已退出登录',
     signedOutHint: '请登录 Helix 服务器，然后重试。',

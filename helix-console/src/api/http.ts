@@ -30,7 +30,16 @@ export function signInUrl(): string {
  */
 const CSRF_REJECTED = 'X-CSRF-REJECTED';
 
+/** The engine a 404 says is missing (CWBA-1032, the server's EngineNotInstalledFilter). */
+export interface MissingEngine {
+  engine: 'reporting' | 'pipelines' | 'analysis';
+  part: 'runtime' | 'designer';
+}
+
 export class ApiError extends Error {
+  /** Set when the server answered that an engine plugin isn't installed: the message then says which. */
+  engine?: MissingEngine;
+
   constructor(
     readonly status: number,
     readonly url: string,
@@ -74,7 +83,35 @@ async function doFetch(url: string, init: RequestInit, retried = false): Promise
   if (response.redirected && /\/Login\b/i.test(response.url)) {
     throw new ApiError(401, url, t('common.errors.notSignedIn'));
   }
+  if (response.status === 404) {
+    const missing = await missingEngine(response);
+    if (missing) {
+      const error = new ApiError(404, url, missingEngineMessage(missing));
+      error.engine = missing;
+      throw error;
+    }
+  }
   return response;
+}
+
+const ENGINES = ['reporting', 'pipelines', 'analysis'] as const;
+
+/** The engine named by the server's 404 "engine-not-installed" answer (CWBA-1032); null for any other 404. */
+async function missingEngine(response: Response): Promise<MissingEngine | null> {
+  if (!/application\/json/i.test(response.headers.get('Content-Type') ?? '')) return null;
+  try {
+    const body = (await response.clone().json()) as { code?: unknown; engine?: unknown; part?: unknown };
+    if (body?.code !== 'engine-not-installed' || !ENGINES.includes(body.engine as MissingEngine['engine'])) return null;
+    return { engine: body.engine as MissingEngine['engine'], part: body.part === 'designer' ? 'designer' : 'runtime' };
+  } catch {
+    return null;
+  }
+}
+
+/** "This needs the Reporting plugin.", in the user's language. */
+export function missingEngineMessage(missing: MissingEngine): string {
+  const engine = t(`common.engines.names.${missing.engine}`);
+  return missing.part === 'designer' ? t('common.engines.needsDesigner', { engine }) : t('common.engines.needs', { engine });
 }
 
 /**

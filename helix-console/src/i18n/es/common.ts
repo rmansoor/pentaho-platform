@@ -23,6 +23,15 @@ export const common: Catalog['common'] = {
   favoriteRemoved: 'Se quitó “{name}” de favoritos',
   optional: '{label} (opcional)',
   none: '—',
+  /** CWBA-1032: content whose engine plugin isn't installed. */
+  engines: {
+    names: { reporting: 'Reporting', pipelines: 'Pipelines', analysis: 'Analysis' },
+    needs: 'Esto necesita el plugin {engine}.',
+    needsDesigner: 'Para editar esto se necesita el plugin de diseño {engine}.',
+    askAdmin: 'Pida a su administrador que lo instale.',
+    install: 'Instalarlo',
+    tag: 'Necesita el plugin {engine}',
+  },
   errors: {
     signedOut: 'Ha cerrado sesión',
     signedOutHint: 'Inicie sesión en el servidor Helix y vuelva a intentarlo.',

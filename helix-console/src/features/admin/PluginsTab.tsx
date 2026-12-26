@@ -18,6 +18,7 @@ import { QueryError } from '../files/QueryError';
 import { ScriptTokens } from './ScriptTokens';
 import { LegacyDashboardsCheck } from './LegacyDashboardsCheck';
 import { WithdrawnWarnings } from './PortalPlugins';
+import { EnginesCard } from './EnginesCard';
 import { t } from '../../i18n';
 
 /** Customer-supplied connector drivers (CWBA-623), loaded with the tab, not the first screen. */
@@ -146,6 +147,7 @@ export function PluginsTab({ onOpenCatalog }: { onOpenCatalog?: () => void } = {
           onCancel={(c) => void apply({ run: () => actions.cancel(c.id), done: t('admin.plugins.cancelled', { name: nameOf(c.id) }) })}
         />
       )}
+      <EnginesCard onOpenCatalog={onOpenCatalog} />
       <WithdrawnWarnings actions={actions} nameOf={nameOf} onOpenCatalog={onOpenCatalog} />
       <LegacyDashboardsCheck actions={actions} />
       <Card className="overflow-hidden">

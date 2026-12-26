@@ -20,6 +20,15 @@ export const common = {
   favoriteRemoved: 'Removed "{name}" from favorites',
   optional: '{label} (optional)',
   none: '—',
+  /** CWBA-1032: content whose engine plugin isn't installed. */
+  engines: {
+    names: { reporting: 'Reporting', pipelines: 'Pipelines', analysis: 'Analysis' },
+    needs: 'This needs the {engine} plugin.',
+    needsDesigner: 'Editing this needs the {engine} designer plugin.',
+    askAdmin: 'Ask your administrator to install it.',
+    install: 'Install it',
+    tag: 'Needs the {engine} plugin',
+  },
   errors: {
     signedOut: "You're signed out",
     signedOutHint: 'Sign in to the Helix server, then try again.',

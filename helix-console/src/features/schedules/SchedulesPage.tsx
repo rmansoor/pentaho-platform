@@ -18,6 +18,7 @@ import { describeNote, useScheduleNotes } from './schedule-notes';
 import { lazySheet } from '../../shell/lazy-sheet';
 import { lastSkipKey, lastSkipOf } from './schedule-events';
 import { t } from '../../i18n';
+import { EngineMissing } from '../files/EngineMissing';
 
 // CWBA-608: opened rarely, so downloaded when first opened
 const ScheduleHistorySheet = lazySheet(() => import('./ScheduleHistorySheet').then((m) => m.ScheduleHistorySheet));
@@ -64,6 +65,13 @@ export function SchedulesPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [bulk, setBulk] = useState<ScheduledJob[] | null>(null);
+
+  // CWBA-1032: schedules the scheduler paused for a missing engine, by engine, for the line above the list
+  const enginePaused = useMemo(() => {
+    const counts = new Map<NonNullable<ScheduledJob['pausedFor']>, number>();
+    for (const job of jobs.data ?? []) if (job.state === 'paused' && job.pausedFor) counts.set(job.pausedFor, (counts.get(job.pausedFor) ?? 0) + 1);
+    return [...counts];
+  }, [jobs.data]);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: schedulerKeys.all });
   const act = useMutation({
@@ -143,6 +151,16 @@ export function SchedulesPage() {
         </div>
       )}
 
+      {enginePaused.map(([engine, count]) => (
+        <EngineMissing
+          key={engine}
+          compact
+          engine={engine}
+          isAdministrator={admin}
+          message={t('schedules.engine.pausedCount', { count, engine: t(`common.engines.names.${engine}`) })}
+        />
+      ))}
+
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-divider px-[18px] py-3.5">
           {/* With no schedule at all, nothing to search, filter or hand over: only Refresh (CWBA-785, S4). */}
@@ -179,7 +197,7 @@ export function SchedulesPage() {
               className="h-9 rounded-control border border-border-strong bg-surface px-2 text-fg"
             >
               <option value="">{t('schedules.any')}</option>
-              {(['active', 'paused', 'complete', 'error'] as const).map((s) => (
+              {(['active', 'paused', 'complete', 'error', 'blocked'] as const).map((s) => (
                 <option key={s} value={s}>
                   {stateLabel(s)}
                 </option>
@@ -278,7 +296,13 @@ export function SchedulesPage() {
                 </tr>
               </thead>
               <tbody>
-                {visible.map((job) => (
+                {visible.map((job) => {
+                  // CWBA-1032: paused for a missing engine: it resumes by itself; Resume and Run now say why they can't
+                  const enginePause = job.state === 'paused' ? job.pausedFor : null;
+                  const enginePauseReason = enginePause
+                    ? t('common.engines.needs', { engine: t(`common.engines.names.${enginePause}`) })
+                    : undefined;
+                  return (
                   <tr key={job.id} className="border-t border-divider align-middle hover:bg-bg">
                     {(
                       <td className="w-10 pl-[18px]">
@@ -333,11 +357,14 @@ export function SchedulesPage() {
                       {formatDateTime(job.lastRun) ?? t('schedules.notYet')}
                       <LastSkip job={job} />
                       <LastFailureMark job={job} />
+                      {job.missedRuns ? (
+                        <span className="block text-[12px] text-fg-muted">{t('schedules.engine.missedRuns', { count: job.missedRuns })}</span>
+                      ) : null}
                     </td>
                     <td className="px-3 py-2.5 text-fg-soft">{job.owner}</td>
                     <td className="px-3 py-2.5">
-                      <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold', STATE_TONE[job.state])}>
-                        {stateLabel(job.state)}
+                      <span className={cn('inline-flex min-h-6 items-center rounded-full px-2.5 text-[12px] font-bold', STATE_TONE[job.state])}>
+                        {enginePause ? t('schedules.engine.paused', { engine: t(`common.engines.names.${enginePause}`) }) : stateLabel(job.state)}
                       </span>
                     </td>
                     <td className="px-[18px] py-2.5">
@@ -346,9 +373,9 @@ export function SchedulesPage() {
                           size="sm"
                           variant="ghost"
                           aria-label={t('schedules.runNamed', { name: job.name })}
-                          title={t('schedules.runNow')}
-                          aria-disabled={busy === job.id}
-                          onClick={() => busy !== job.id && act.mutate({ job, action: 'run' })}
+                          title={enginePauseReason ?? t('schedules.runNow')}
+                          aria-disabled={busy === job.id || !!enginePause}
+                          onClick={() => busy !== job.id && !enginePause && act.mutate({ job, action: 'run' })}
                         >
                           <Zap size={16} aria-hidden="true" />
                         </IconButton>
@@ -357,9 +384,9 @@ export function SchedulesPage() {
                             size="sm"
                             variant="ghost"
                             aria-label={t('schedules.resumeNamed', { name: job.name })}
-                            title={t('schedules.resume')}
-                            aria-disabled={busy === job.id}
-                            onClick={() => busy !== job.id && act.mutate({ job, action: 'resume' })}
+                            title={enginePauseReason ?? t('schedules.resume')}
+                            aria-disabled={busy === job.id || !!enginePause}
+                            onClick={() => busy !== job.id && !enginePause && act.mutate({ job, action: 'resume' })}
                           >
                             <Play size={16} aria-hidden="true" />
                           </IconButton>
@@ -407,7 +434,8 @@ export function SchedulesPage() {
                       </span>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
