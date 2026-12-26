@@ -164,6 +164,10 @@
         <Logger name="org.pentaho.platform.scheduler2.action.SchedulerOutputPathResolver" level="WARN"/>
         <Logger name="org.pentaho.platform.web.http.api.resources.SchedulerOutputPathResolver" level="WARN"/>
         <Logger name="org.pentaho.platform.web.http.api.resources.SchedulerResource" level="WARN"/>
+        <!-- [helix] Audit lines named helix.audit.*: the platform's audit log (HelixAuditLog), JNDI and service-identity
+             refusals, and plugins (Studio Dashboards: embed grants, comments). Same as org.pentaho.helix.audit.* below:
+             INFO, through the root appenders. Without it root ERROR dropped every one of them. -->
+        <Logger name="helix.audit" level="INFO"/>
         <!-- [helix] Audit: connector drivers added or removed, and connections given to the PDI designer (CWBA-623, CWBA-624c); never a value -->
         <Logger name="org.pentaho.helix.audit.connectors" level="INFO"/>
         <!-- [helix] Audit: a permission start-up gave a shipped role once, on an older server (CWBA-961, CWBA-1043) -->
