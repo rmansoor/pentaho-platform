@@ -20,7 +20,6 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
-import com.sun.jersey.core.header.QualitySourceMediaType;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -86,10 +85,11 @@ public abstract class AbstractJaxRSResource {
       Map<String, String> params = new HashMap<String, String>( origHtmlMediaType.getParameters() );
       params.put( "q", "2.0" ); //$NON-NLS-1$ //$NON-NLS-2$
 
-      QualitySourceMediaType newhtmlMediaType =
-        new QualitySourceMediaType( origHtmlMediaType.getType(), origHtmlMediaType.getSubtype(), 2000, params );
+      MediaType newhtmlMediaType =
+        new MediaType( origHtmlMediaType.getType(), origHtmlMediaType.getSubtype(), params );
 
-      // reinsert ahead of xml and with increased qos value
+      // reinsert ahead of xml and with increased qos value; a plain MediaType carries the same parameters (q=2.0)
+      // the old quality-source type did, so the list handed to content generators is the same
       mediaTypes.add( xmlPos, newhtmlMediaType );
 
       // VariantListBuilder vlb = Variant.VariantListBuilder.newInstance();
