@@ -35,30 +35,42 @@ function HistoryBody({ job }: { job: ScheduledJob }) {
   if (events.isPending) return <p className="text-fg-muted">{t('schedules.history.loading')}</p>;
   if (events.isError) return <p role="alert" className="text-danger-fg">{t('schedules.history.failed', { message: events.error.message })}</p>;
   if (events.data === null) return <p className="text-fg-muted">{t('schedules.history.unavailable')}</p>;
-  const rows = historyRows(events.data);
-  if (!rows.length) return <p className="text-fg-muted">{t('schedules.history.none')}</p>;
+  const rows = historyRows(events.data.events);
+  // CWBA-1012: a single server lists the runs, and says it doesn't record skipped runs
+  const note = events.data.skippedRecorded ? null : <p className="text-fg-muted">{t('schedules.history.unavailable')}</p>;
+  if (!rows.length) {
+    return (
+      <>
+        {note}
+        <p className="text-fg-muted">{t('schedules.history.none')}</p>
+      </>
+    );
+  }
   return (
-    <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t('schedules.history.title', { name: job.name })}>
-      {rows.map((row) => (
-        <li key={`${row.kind}-${row.at.getTime()}`} className="rounded-control border border-divider px-3 py-2">
-          <div className="font-semibold">
-            {row.count > 1
-              ? t('schedules.history.missedSpan', { count: row.count, from: formatDateTime(row.from ?? row.at) ?? '', to: formatDateTime(row.at) ?? '' })
-              : t(`schedules.history.kind.${KIND_KEY[row.kind]}`)}
-            {row.kind === 'RAN' && RAN_STATUS.includes(row.detail as (typeof RAN_STATUS)[number]) && (
-              <span className="font-normal"> · {t(`schedules.history.ranStatus.${row.detail as (typeof RAN_STATUS)[number]}`)}</span>
-            )}
-          </div>
-          <div className="text-[12.5px] text-fg-muted">
-            {row.count === 1 && t('schedules.history.due', { when: formatDateTime(row.at) ?? '' })}
-            {row.server && <span className="ml-2">{t(row.kind === 'QUEUED' ? 'schedules.history.cutOffOn' : 'schedules.history.onServer', { server: row.server })}</span>}
-          </div>
-          {row.kind === 'RECOVERED' && row.detail && <div className="text-[12.5px] text-fg-soft">{t('schedules.history.cutOffOn', { server: row.detail })}</div>}
-          {row.kind === 'QUEUED' && <QueuedReason detail={row.detail} />}
-          {row.kind !== 'RAN' && row.kind !== 'RECOVERED' && row.kind !== 'QUEUED' && row.detail && <div className="text-[12.5px] text-fg-soft">{row.detail}</div>}
-        </li>
-      ))}
-    </ol>
+    <>
+      {note}
+      <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t('schedules.history.title', { name: job.name })}>
+        {rows.map((row) => (
+          <li key={`${row.kind}-${row.at.getTime()}`} className="rounded-control border border-divider px-3 py-2">
+            <div className="font-semibold">
+              {row.count > 1
+                ? t('schedules.history.missedSpan', { count: row.count, from: formatDateTime(row.from ?? row.at) ?? '', to: formatDateTime(row.at) ?? '' })
+                : t(`schedules.history.kind.${KIND_KEY[row.kind]}`)}
+              {row.kind === 'RAN' && RAN_STATUS.includes(row.detail as (typeof RAN_STATUS)[number]) && (
+                <span className="font-normal"> · {t(`schedules.history.ranStatus.${row.detail as (typeof RAN_STATUS)[number]}`)}</span>
+              )}
+            </div>
+            <div className="text-[12.5px] text-fg-muted">
+              {row.count === 1 && t('schedules.history.due', { when: formatDateTime(row.at) ?? '' })}
+              {row.server && <span className="ml-2">{t(row.kind === 'QUEUED' ? 'schedules.history.cutOffOn' : 'schedules.history.onServer', { server: row.server })}</span>}
+            </div>
+            {row.kind === 'RECOVERED' && row.detail && <div className="text-[12.5px] text-fg-soft">{t('schedules.history.cutOffOn', { server: row.detail })}</div>}
+            {row.kind === 'QUEUED' && <QueuedReason detail={row.detail} />}
+            {row.kind !== 'RAN' && row.kind !== 'RECOVERED' && row.kind !== 'QUEUED' && row.detail && <div className="text-[12.5px] text-fg-soft">{row.detail}</div>}
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 

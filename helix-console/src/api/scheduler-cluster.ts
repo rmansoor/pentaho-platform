@@ -1,10 +1,11 @@
 import { z } from 'zod/mini';
 import { ApiError, getResponse } from './http';
-import type { ClusterHealth, FailedOnce, HoldReason, ScheduleEvent, ScheduleEventKind } from './scheduler';
+import type { ClusterHealth, FailedOnce, HoldReason, JobHistory, ScheduleEvent, ScheduleEventKind } from './scheduler';
 
 /*
  * CWBA-608: what the scheduler cluster reports, from the scheduler plugin (CWBA-690/691/604):
- *   GET .../scheduler/jobEvents?jobId=&limit=     -> {events: [{at, kind, server, detail}]}, newest first, 30 days
+ *   GET .../scheduler/jobEvents?jobId=&limit=     -> {events: [{at, kind, server, detail}], skippedRecorded}, newest
+ *                                                    first, 30 days; skippedRecorded false on a single server (CWBA-1012)
  *   GET .../scheduler/cluster/health              -> {clustered, checkedAt, pausedForAll, pausedBy, pausedSince,
  *                                                     thisServer: {...}, servers: [{name, version, sameVersion}]}
  * clockOffsetMs > 0: this server's clock is ahead of the database's. Without a cluster both answer (no events, clustered false). A server without these endpoints answers 404, and
@@ -31,6 +32,7 @@ const eventsSchema = z.object({
       }),
     ),
   ),
+  skippedRecorded: z.nullish(z.boolean()),
 });
 
 const healthSchema = z.object({
@@ -100,9 +102,14 @@ export function parseClusterHealth(json: unknown): ClusterHealth {
   };
 }
 
-export async function fetchJobEvents(path: string, signal?: AbortSignal): Promise<ScheduleEvent[] | null> {
+/** A schedule's history; a server that doesn't say (before CWBA-1012) is taken to record skipped runs. */
+export function parseJobHistory(json: unknown): JobHistory {
+  return { events: parseJobEvents(json), skippedRecorded: eventsSchema.parse(json).skippedRecorded ?? true };
+}
+
+export async function fetchJobEvents(path: string, signal?: AbortSignal): Promise<JobHistory | null> {
   const json = await read(path, signal);
-  return json === null ? null : parseJobEvents(json);
+  return json === null ? null : parseJobHistory(json);
 }
 
 export async function fetchClusterHealth(path: string, signal?: AbortSignal): Promise<ClusterHealth | null> {

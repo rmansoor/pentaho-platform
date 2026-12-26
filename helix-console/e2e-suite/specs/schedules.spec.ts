@@ -105,10 +105,9 @@ test.describe('Schedules', { tag: ['@CWBA-977'] }, () => {
 
       await row.getByRole('button', { name: `History of ${name}` }).click();
       const history = page.getByRole('dialog', { name: `History of ${name}` });
-      // the history lists what the scheduler cluster records at each due time; a single server records none of it, so
-      // this only checks that it opens and answers (see the test plan)
+      // CWBA-1012: a single server lists the runs it made, and says it records no skipped runs; the cluster records both
       await expect(history).toContainText('What happened at each due time in the last 30 days');
-      await expect(history.getByText(/^(Nothing was recorded for this schedule in the last 30 days\.|Ran)/).first()).toBeVisible({ timeout: 30_000 });
+      await expect(history.getByRole('listitem').filter({ hasText: /^Ran/ }).first()).toBeVisible({ timeout: 30_000 });
     } finally {
       await admin.server.deleteSchedules(name);
       await settled(admin, output, name);

@@ -1,6 +1,6 @@
 import { ApiError } from '../http';
 import { parseJobsResponse, type SchedulerSource, type SchedulerStatus, type CloudOutputTarget } from '../scheduler';
-import { parseClusterHealth, parseFailedOnce, parseJobEvents } from '../scheduler-cluster';
+import { parseClusterHealth, parseFailedOnce, parseJobHistory } from '../scheduler-cluster';
 
 /*
  * Sample schedules in the live 11.1 /getJobs shape (strings for numbers and dates, jobParams as
@@ -266,7 +266,7 @@ export function createFixtureSchedulerSource(
     },
     async jobEvents(jobId) {
       if (!options.jobEvents) return null;
-      return parseJobEvents(options.jobEvents[jobId] ?? { events: [] });
+      return parseJobHistory(options.jobEvents[jobId] ?? { events: [] });
     },
     async failedOnce() {
       return options.failedOnce ? parseFailedOnce(options.failedOnce) : [];

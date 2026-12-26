@@ -29,6 +29,15 @@ export type JobState = 'active' | 'paused' | 'complete' | 'error' | 'blocked' | 
  * free server); server: the one it was cut off on, if it was.
  */
 export type ScheduleEventKind = 'SKIPPED_OVERLAP' | 'MISSED' | 'SKIPPED_PAUSED' | 'RAN' | 'RECOVERED' | 'INTERRUPTED' | 'QUEUED';
+/**
+ * A schedule's history (CWBA-608). skippedRecorded is false on a single server: it lists the runs, but records no
+ * skipped or missed due times (CWBA-1012).
+ */
+export interface JobHistory {
+  events: ScheduleEvent[];
+  skippedRecorded: boolean;
+}
+
 export interface ScheduleEvent {
   /** The due time. */
   at: Date;
@@ -315,7 +324,7 @@ export interface SchedulerSource {
    * CWBA-608: a schedule's skipped and missed due times, newest first (kept 30 days). null when the server
    * doesn't keep them (no scheduler cluster API: 404).
    */
-  jobEvents(jobId: string, signal?: AbortSignal): Promise<ScheduleEvent[] | null>;
+  jobEvents(jobId: string, signal?: AbortSignal): Promise<JobHistory | null>;
   /** CWBA-608: the scheduler cluster's health (administrators). null when the server can't say or won't (403/404). */
   clusterHealth(signal?: AbortSignal): Promise<ClusterHealth | null>;
   /**
