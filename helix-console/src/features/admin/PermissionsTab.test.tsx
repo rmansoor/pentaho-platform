@@ -90,7 +90,7 @@ describe('Permissions', () => {
     const nav = await screen.findByRole('navigation', { name: 'Administration pages' });
     const groups = within(nav).getAllByRole('heading', { level: 2 }).map((h) => [h.textContent, [...h.nextElementSibling!.querySelectorAll('button')].map((b) => b.textContent)]);
     expect(groups).toEqual([
-      ['People & access', ['Users', 'Roles', 'Permissions', 'Tokens for scripts']],
+      ['People & access', ['Users', 'Roles', 'Permissions', 'Tokens for scripts', 'Audit']],
       ['Data & pipelines', ['Pipeline runs', 'Connections', 'Data storage', 'AI providers']],
       ['Server', ['Mail server', 'Maintenance']],
       ['Plugins', ['Installed plugins', 'Plugins from the portal']],

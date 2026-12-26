@@ -517,7 +517,7 @@ Open your user menu: your name at the bottom of the left-hand menu.
 Administration needs **Administer Security**. Its pages are grouped in a side list; **Find a setting** searches the pages
 and their cards. A page that needs attention is marked.
 
-- **People & access:** Users, Roles, Permissions, Single sign-on (with the plugin), Tokens for scripts.
+- **People & access:** Users, Roles, Permissions, Single sign-on (with the plugin), Tokens for scripts, Audit.
 - **Data & pipelines:** Pipeline runs, Tray (with the plugin), Connections, Data storage, AI providers, Connector
   drivers.
 - **Server:** Mail server, Maintenance.
@@ -632,6 +632,25 @@ Scripts and the `helix-plugins` command line use a **script account** and a toke
 a token works on the Plugin Manager only. Give the account a name (2 to 40 characters: lower-case letters, digits and -,
 starting with a letter) and the token a name, then copy the token: it is shown only once. Use it with `--account` and
 `--token-file`. **Revoke** stops a token at once.
+
+### Audit
+
+The audit trail shows who signed in or was refused, signed out, changed sharing, users, roles or system permissions, and
+published, deleted or restored what, with the time, the outcome and the client's address. Narrow it by date (both days
+included, in your time zone), exact user name, type and outcome; it shows 100 entries a page. **Download CSV** gets
+everything the filters match, up to 100,000 rows. Opening the page and downloading it are recorded too.
+
+- A refused sign-in names the user only if the account exists; otherwise it says *unknown user*. What was typed in the
+  name field is never kept, since people sometimes type their password there.
+- Sign-ins are recorded once per session; scripts that sign in with every call are recorded at most every 30 minutes
+  per user and address.
+- Passwords and file contents are never recorded. Session time-outs, reads and runs, and refused individual requests
+  are not recorded.
+- **Keep entries for** sets how many days entries are kept (1 to 3650, 180 at first); older ones are deleted once a day.
+- If entries ever had to be dropped (the database was unavailable for a long time), one entry says how many; the server's
+  `helix.audit` log still has them.
+- Behind a proxy or load balancer, the address shown is the proxy's, unless Tomcat's `RemoteIpValve` is set up with
+  the trusted proxies' addresses (`internalProxies`) so that it takes the client's address from `X-Forwarded-For`.
 
 ### Pipeline runs
 

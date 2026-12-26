@@ -13,6 +13,7 @@ export type PageId =
   | 'permissions'
   | 'sso'
   | 'tokens'
+  | 'audit'
   | 'pdi'
   | 'connections'
   | 'storage'
@@ -51,7 +52,7 @@ export interface PageContext {
 
 export const GROUPS: GroupId[] = ['people', 'data', 'server', 'plugins'];
 
-const BUILT_IN: PageId[] = ['users', 'roles', 'permissions', 'sso', 'tokens', 'pdi', 'connections', 'storage', 'ai-providers', 'drivers', 'mail', 'maintenance', 'plugins', 'catalog'];
+const BUILT_IN: PageId[] = ['users', 'roles', 'permissions', 'sso', 'tokens', 'audit', 'pdi', 'connections', 'storage', 'ai-providers', 'drivers', 'mail', 'maintenance', 'plugins', 'catalog'];
 
 /**
  * The old tabs' ids (until CWBA-786): kept for at least one release so saved links and bookmarks still open the
@@ -74,6 +75,7 @@ export function adminPages(c: PageContext): AdminPageEntry[] {
       ? [{ id: 'sso' as const, group: 'people' as const, label: t('admin.tabs.sso'), cards: [t('admin.sso.providers.title'), t('admin.sso.roles.title'), t('admin.sso.signIn.title')] }]
       : []),
     { id: 'tokens', group: 'people', label: t('admin.pages.tokens'), cards: [] },
+    { id: 'audit', group: 'people', label: t('admin.pages.audit'), cards: [t('admin.audit.retentionTitle')] },
     { id: 'pdi', group: 'data', label: t('admin.tabs.pdi'), cards: [] },
     ...c.panels.filter(isDataPanel).map(panel),
     { id: 'connections', group: 'data', label: t('admin.pages.connections'), cards: [t('datasets.vfs.title'), t('datasets.apiConnections.title'), t('datasets.fileAccess.title')] },
