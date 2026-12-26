@@ -147,6 +147,12 @@ public class PentahoPlatformImporter implements IPlatformImporter {
       } catch ( ConverterException ce ) {
         Throwable cause = ce.getCause();
         if ( cause instanceof KettleMissingPluginsException ) {
+          // CWBA-991: steps Helix no longer ships get words that say so, and what to use instead
+          java.util.Optional<String> removed = RemovedKettlePlugins.explain( cause );
+          if ( removed.isPresent() ) {
+            throw new PlatformImportException( removed.get(),
+              PlatformImportException.PUBLISH_JOB_OR_TRANS_WITH_MISSING_PLUGINS, cause );
+          }
           throw new PlatformImportException( messages
               .getString( "PentahoPlatformImporter.ERROR_0008_PUBLISH_JOB_OR_TRANS_WITH_MISSING_PLUGINS", cause.getLocalizedMessage() ),
               PlatformImportException.PUBLISH_JOB_OR_TRANS_WITH_MISSING_PLUGINS, cause
