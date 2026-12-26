@@ -19,6 +19,8 @@
   </description>
 
   <properties>
+    <!-- a module with tests that runs none fails the build (guards against a test engine that finds nothing) -->
+    <failIfNoTests>true</failIfNoTests>
     <!-- helix-10.1: Jackrabbit 2's security code uses java.security.acl (removed in Java 14), as the repository module did -->
     <maven.compiler.release>11</maven.compiler.release>
     <!-- CWBA-1002: these tests compile, but no JVM here can run them: Java 14+ lacks java.security.acl (Jackrabbit 2
