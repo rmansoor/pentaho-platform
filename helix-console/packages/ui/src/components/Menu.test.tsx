@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Menu, placeMenu, type MenuItem } from './Menu';
+import { ContextMenu } from './ContextMenu';
 
 /* CWBA-170: checkbox and radio items. */
 
@@ -116,5 +117,114 @@ describe('Menu placement', () => {
     await user.tab();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+});
+
+/* CWBA-1095: closing when the focus goes into a frame (a Studio editor), and on Escape anywhere in the page.
+   CWBA-1091: a menu whose items can't be used yet still takes the keys. */
+describe('Menu closing', () => {
+  const plain = (onAction = vi.fn()): MenuItem[] => [
+    { label: 'Open', onSelect: onAction },
+    { label: 'Rename', onSelect: onAction },
+  ];
+
+  it('closes when the window loses the focus, as to a Studio editor frame, without taking the focus back', async () => {
+    const user = userEvent.setup();
+    render(<Menu items={plain()} trigger={(props) => <button {...props}>Tabs</button>} />);
+    await user.click(screen.getByRole('button', { name: 'Tabs' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new FocusEvent('blur'));
+    });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tabs' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Tabs' })).not.toHaveFocus();
+  });
+
+  it('stays open while the focus moves between its items, and on hover-out', async () => {
+    const user = userEvent.setup();
+    render(<Menu items={plain()} trigger={(props) => <button {...props}>Tabs</button>} />);
+    await user.click(screen.getByRole('button', { name: 'Tabs' }));
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Rename' })).toHaveFocus();
+    await user.unhover(screen.getByRole('menu'));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('closes on Escape with the focus outside it, and gives the focus to its button', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Menu items={plain()} trigger={(props) => <button {...props}>Tabs</button>} />
+        <input aria-label="Filter" />
+      </>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Tabs' }));
+    screen.getByRole('button', { name: 'Tabs' }).focus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tabs' })).toHaveFocus();
+  });
+
+  it('Escape is taken once: the page around it (a dialog) sees it handled', async () => {
+    const user = userEvent.setup();
+    const seen: boolean[] = [];
+    const listen = (e: KeyboardEvent) => e.key === 'Escape' && seen.push(e.defaultPrevented);
+    render(<Menu items={plain()} trigger={(props) => <button {...props}>Tabs</button>} />);
+    await user.click(screen.getByRole('button', { name: 'Tabs' }));
+    window.addEventListener('keydown', listen);
+    try {
+      await user.keyboard('{Escape}');
+    } finally {
+      window.removeEventListener('keydown', listen);
+    }
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(seen).toEqual([true]);
+  });
+
+  it('with no item usable yet, the menu takes the focus, Escape closes it, and the first usable item takes the focus over', async () => {
+    const user = userEvent.setup();
+    function Loading() {
+      const [ready, setReady] = useState(false);
+      const items: MenuItem[] = [
+        { label: 'Paste', onSelect: vi.fn(), disabled: true },
+        { label: 'Download this folder', onSelect: vi.fn(), disabled: !ready },
+      ];
+      return (
+        <>
+          <Menu items={items} trigger={(props) => <button {...props}>More actions</button>} />
+          <button onClick={() => setReady(true)}>loaded</button>
+        </>
+      );
+    }
+    render(<Loading />);
+    screen.getByRole('button', { name: 'More actions' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('menu')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'More actions' })).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('menu')).toHaveFocus();
+    act(() => {
+      screen.getByRole('button', { name: 'loaded' }).click();
+    });
+    expect(screen.getByRole('menuitem', { name: 'Download this folder' })).toHaveFocus();
+  });
+});
+
+describe('ContextMenu closing (CWBA-1095)', () => {
+  it('closes when the window loses the focus, and on Escape with the focus outside it', () => {
+    const onClose = vi.fn();
+    render(<ContextMenu at={{ x: 10, y: 10 }} label="Actions" items={[{ label: 'Open', onSelect: vi.fn() }]} onClose={onClose} />);
+    act(() => {
+      window.dispatchEvent(new FocusEvent('blur'));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 });

@@ -32,11 +32,23 @@ export function ContextMenu({ at, items, label, onClose }: ContextMenuProps) {
     menuItems()[0]?.focus();
     const onPointer = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && onClose();
     const onScroll = () => onClose();
+    // CWBA-1095: a click or Escape in a frame (a Studio editor, a plugin page) never reaches this document, but the
+    // window loses the focus: the menu closes then. Escape closes it wherever the focus is in the page.
+    const onBlur = (e: FocusEvent) => !(e.target instanceof Node) && onClose();
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      onClose();
+    };
     document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
     window.addEventListener('resize', onScroll);
+    window.addEventListener('blur', onBlur);
     return () => {
       document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onScroll);
+      window.removeEventListener('blur', onBlur);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [at]);
