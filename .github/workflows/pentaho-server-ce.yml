@@ -670,6 +670,8 @@ jobs:
     timeout-minutes: 150
     env:
       BASELINE: d1897936d4a9a6fb66757d03869336aa519d2355
+      # that commit's own green pentaho-server-ce push run: the only source of the baseline zip, and part of its cache key
+      BASELINE_RUN: '51802725477'
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
@@ -679,7 +681,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: upgrade/baseline
-          key: connections-upgrade-baseline-zip-${{ env.BASELINE }}
+          key: connections-upgrade-baseline-run-${{ env.BASELINE_RUN }}-${{ env.BASELINE }}
       # The baseline is that commit's own server build (its pentaho-server-ce push run), not a new build of its sources:
       # rebuilt today, its old sources get today's snapshot libraries (the scheduler plugin then needs classes its
       # core doesn't have, and the server doesn't start). The artifact is kept 3 days; the cache keeps it after that.
@@ -687,9 +689,9 @@ jobs:
         if: steps.baseline-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow pentaho-server-ce.yml --commit "$BASELINE" --status success \
-            --limit 1 --json databaseId --jq '.[0].databaseId')
-          [ -n "$id" ] || { echo "::error title=No baseline::No green pentaho-server-ce run for $BASELINE"; exit 1; }
+          id=$BASELINE_RUN
+          sha=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json headSha,conclusion --jq 'select(.conclusion == "success") | .headSha')
+          [ "$sha" = "$BASELINE" ] || { echo "::error title=No baseline::Run $id is not a green build of $BASELINE ($sha)"; exit 1; }
           echo "Baseline: run $id of $BASELINE" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p upgrade/dl-baseline upgrade/baseline
           gh run download "$id" -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D upgrade/dl-baseline \
@@ -701,7 +703,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: upgrade/baseline
-          key: connections-upgrade-baseline-zip-${{ env.BASELINE }}
+          key: connections-upgrade-baseline-run-${{ env.BASELINE_RUN }}-${{ env.BASELINE }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
