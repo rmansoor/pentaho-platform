@@ -55,7 +55,8 @@ describe('Home (CWBA-22)', () => {
     repo.getItem = (path, signal) => (path.startsWith('/public/Flaky/') ? Promise.reject(new ApiError(500, path, 'Server error')) : getItem(path, signal));
     await renderApp('/home', repo);
     const recent = await screen.findByRole('list', { name: 'Recent' });
-    await waitFor(() => expect(names(recent)).toEqual(['Inventory List', 'Flaky report']));
+    // Named by file, not by the stored title (CWBA-1024).
+    await waitFor(() => expect(names(recent)).toEqual(['Inventory List', 'Report']));
   });
 
   it('saves nothing when a favorite can’t move further', async () => {

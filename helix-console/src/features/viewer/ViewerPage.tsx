@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Blockable } from '../../shell/Blockable';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { CalendarPlus, Download, Ellipsis, ExternalLink, Hourglass, LayoutPanelLeft, Share2, Shuffle, Star } from 'lucide-react';
 import { Button, IconButton, Menu, type MenuItem } from '@helix/ui';
 import { repoKeys, useEditors, useFolder, useOpeners, useRepoSource, useSchedulableExtensions, useSession } from '../../api/repo-context';
@@ -25,6 +26,8 @@ import { RunPanel } from './RunPanel';
 import { pipelineRuns } from '../../api/pipeline-runs';
 import { isStudioPerspective } from './studio-tools';
 import { t } from '../../i18n';
+import { usePluginNewItems } from '../../api/plugin-menu';
+import { hasRequired } from '../../shell/new-actions';
 
 export interface ViewerPageProps {
   path: string;
@@ -112,6 +115,11 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   const title = givenTitle || titleOf(path);
   const item: RepoItem = { id: path, path, name: path.slice(path.lastIndexOf('/') + 1), title, folder: false, hidden: false, kind: kindOf(path), created: null, modified: null };
   const ext = extensionOfPath(path);
+  // CWBA-1018: a Dashboard Designer file has no viewer; Studio Dashboards, when installed, imports it (after asking)
+  const navigate = useNavigate();
+  const pluginNew = usePluginNewItems().data;
+  const sessionPermissions = useSession().data?.permissions;
+  const importXdash = ext === 'xdash' ? importXdashUrl(pluginNew ?? [], path, (req) => !!sessionPermissions && hasRequired(sessionPermissions, req)) : null;
   const perspective = openers.data?.[ext];
   const editPerspective = editors.data?.[ext];
   // Edit is for those who may change the file (CWBA-372): the button, and a page opened to edit, wait
@@ -184,17 +192,17 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
     recorded.current = path;
     // Acceptance (HOM-02): the file is at the top of Recents at once, before the save comes back.
     const shown = queryClient.getQueryData<PickItem[]>(pickListKey('recent'));
-    if (shown) queryClient.setQueryData(pickListKey('recent'), recordRecent(shown, path, title));
+    if (shown) queryClient.setQueryData(pickListKey('recent'), recordRecent(shown, path));
     void (async () => {
       try {
-        const next = recordRecent(parsePickList(await source.getUserSetting('recent')), path, title);
+        const next = recordRecent(parsePickList(await source.getUserSetting('recent')), path);
         await source.setUserSetting('recent', serializePickList(next));
         await queryClient.invalidateQueries({ queryKey: ['user-settings', 'recent'] });
       } catch {
         // Recents are a convenience; a failure here must not get in the way of the report.
       }
     })();
-  }, [url, path, title, source, queryClient]);
+  }, [url, path, source, queryClient]);
 
   return (
     <div className="-mx-4 -mb-6 flex h-[calc(100dvh-var(--hx-topbar-h)-var(--hx-tabs-h,0px))] flex-col md:-mx-8">
@@ -322,8 +330,13 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
             <p className="m-0 font-bold">{ext ? t('files.viewer.noViewer', { ext }) : t('files.viewer.noViewerUnknown')}</p>
             <p className="m-0 max-w-[50ch] text-fg-muted">
-              {t('files.viewer.noViewerHint')}
+              {importXdash ? t('runs.importXdash.hint') : t('files.viewer.noViewerHint')}
             </p>
+            {importXdash && (
+              <Button variant="primary" onClick={() => void navigate({ to: '/content', search: { url: importXdash, title } } as never)}>
+                {t('runs.importXdash.button')}
+              </Button>
+            )}
             <a
               href={`${API_ROOT}/repo/files/${toPathId(path)}/download`}
               className="inline-flex h-9 items-center gap-2 rounded-control bg-accent px-3.5 text-[13px] font-bold text-accent-ink no-underline hover:bg-accent-hover"
@@ -374,4 +387,13 @@ function FolderTrail({ folder }: { folder: string }) {
       <span className="min-w-0 shrink-0 truncate" style={{ maxWidth: '60%' }}>{SEP}{parts[parts.length - 1]}</span>
     </>
   );
+}
+
+/**
+ * CWBA-1018: the address that has Studio Dashboards import a Dashboard Designer file, or null when it isn't installed or
+ * the user may not use its New item. Studio Dashboards asks before it writes anything.
+ */
+export function importXdashUrl(items: { url: string; requires?: string[] }[], path: string, allowed: (requires: string[] | undefined) => boolean): string | null {
+  const item = items.find((i) => /\/studio-dashboards\//.test(i.url) && allowed(i.requires));
+  return item ? `${item.url.split('#')[0]}#import=${encodeURIComponent(path)}` : null;
 }
