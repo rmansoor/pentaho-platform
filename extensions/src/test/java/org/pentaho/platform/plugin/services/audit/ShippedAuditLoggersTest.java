@@ -92,6 +92,22 @@ public class ShippedAuditLoggersTest {
     }
   }
 
+  /** Audit loggers named before helix.audit.* existed: kept by exact name, never renamed (people may filter on them). */
+  @Test
+  public void olderAuditNamesAreKeptLikeThePlatformsOwn() {
+    Element platform = LOGGERS.get( "org.pentaho.helix.audit.roles" );
+    for ( String name : new String[] { "org.pentaho.platform.scheduler.connector.audit", "org.pentaho.platform.ai.audit",
+      "org.pentaho.platform.connectors.audit", "org.pentaho.studio.pipelines.approvals.audit",
+      "org.pentaho.studio.pipelines.ai.AuditLog" } ) {
+      Element logger = LOGGERS.get( name );
+      assertNotNull( name + " has its own logger", logger );
+      assertTrue( name + " is written at INFO", keepsInfo( name ) );
+      assertEquals( name + " additivity", platform.getAttribute( "additivity" ), logger.getAttribute( "additivity" ) );
+      assertEquals( name + " appenders", 0, logger.getElementsByTagName( "AppenderRef" ).getLength()
+        + logger.getElementsByTagName( "appender-ref" ).getLength() );
+    }
+  }
+
   @Test
   public void otherLibrariesStayQuiet() {
     assertEquals( "ERROR", rootLevel.toUpperCase() );

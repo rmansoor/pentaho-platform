@@ -168,6 +168,13 @@
              refusals, and plugins (Studio Dashboards: embed grants, comments). Same as org.pentaho.helix.audit.* below:
              INFO, through the root appenders. Without it root ERROR dropped every one of them. -->
         <Logger name="helix.audit" level="INFO"/>
+        <!-- [helix] Audit loggers named before helix.audit.* existed; kept by their exact names (CWBA-1102).
+             New plugins should log under helix.audit.* instead of adding lines here. -->
+        <Logger name="org.pentaho.platform.scheduler.connector.audit" level="INFO"/>
+        <Logger name="org.pentaho.platform.ai.audit" level="INFO"/>
+        <Logger name="org.pentaho.platform.connectors.audit" level="INFO"/>
+        <Logger name="org.pentaho.studio.pipelines.approvals.audit" level="INFO"/>
+        <Logger name="org.pentaho.studio.pipelines.ai.AuditLog" level="INFO"/>
         <!-- [helix] Audit: connector drivers added or removed, and connections given to the PDI designer (CWBA-623, CWBA-624c); never a value -->
         <Logger name="org.pentaho.helix.audit.connectors" level="INFO"/>
         <!-- [helix] Audit: a permission start-up gave a shipped role once, on an older server (CWBA-961, CWBA-1043) -->
