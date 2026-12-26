@@ -264,6 +264,7 @@ export const files: Omit<Catalog['files'], 'report' | 'upload' | 'trashPage'> = 
   downloadStarted: 'Téléchargement de « {name}.zip »',
   downloadTooLarge: 'Ces éléments occupent {size} ; un téléchargement peut occuper au plus {limit}. Sélectionnez moins d’éléments.',
   downloadItemsFailed: 'Le téléchargement n’a pas pu démarrer ({status})',
+  downloadItemsGone: 'L’un de ces éléments n’existe plus, ou vous ne pouvez plus l’ouvrir. Actualisez le dossier et réessayez.',
   /** The file action menu (CWBA-370): row menu, More actions and the viewer's toolbar share these. */
   menu: {
     openInPipelines: 'Ouvrir dans Pipelines',

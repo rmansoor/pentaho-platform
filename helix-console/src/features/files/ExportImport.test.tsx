@@ -71,6 +71,18 @@ describe('Download (export)', () => {
     expect(hrefs).toEqual([]);
   });
 
+  it('says plainly when one of the items is gone or can no longer be opened, and downloads nothing (CWBA-1063)', async () => {
+    const user = userEvent.setup();
+    const hrefs = captureDownloads();
+    await renderApp(REPORTS, createFixtureRepoSource({ goneOnDownload: ['/public/Steel Wheels/Reports/Top Customers.prpt'] }));
+    await selectTwo(user);
+    await user.click(await screen.findByRole('menuitem', { name: 'Download 2 items as .zip' }));
+
+    expect(await screen.findByText("One of these items is gone, or you can't open it any more. Refresh the folder and try again.")).toBeInTheDocument();
+    expect(screen.queryByText(/Couldn't start the download/)).not.toBeInTheDocument();
+    expect(hrefs).toEqual([]);
+  });
+
   it('offers the zip only while its address stays short enough', () => {
     const short = downloadItemsUrl('/home/admin', ['a.prpt', 'b.prpt']);
     expect(short.length).toBeLessThan(MAX_DOWNLOAD_URL_LENGTH);

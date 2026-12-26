@@ -264,6 +264,7 @@ export const files: Omit<Catalog['files'], 'report' | 'upload' | 'trashPage'> = 
   downloadStarted: '正在下载“{name}.zip”',
   downloadTooLarge: '这些项目共 {size}；一次下载最多 {limit}。请少选一些项目。',
   downloadItemsFailed: '无法开始下载（{status}）',
+  downloadItemsGone: '其中某个项目已不存在，或您已无法打开它。请刷新文件夹后重试。',
   /** The file action menu (CWBA-370): row menu, More actions and the viewer's toolbar share these. */
   menu: {
     openInPipelines: '在 Pipelines 中打开',
