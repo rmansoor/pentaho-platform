@@ -12,3 +12,15 @@
 
 The full list of drivers that changed in 1.1, and what to do for each, is in
 [Upgrading to Helix 1.1: database drivers](helix-1.1-upgrade.md).
+
+### Pipelines
+
+- **The MongoDB Input and MongoDB Output steps are no longer included (CWBA-991).** They came from a plugin under a
+  proprietary licence, which Helix can't ship. Read MongoDB data through the MongoDB connector instead (`connector-mongodb`,
+  installed with the Plugin Manager): it shows MongoDB collections as tables.
+  - Uploading or publishing a transformation that still uses one of these steps is refused with "Could not import:
+    this file uses the MongoDB steps MongoDbInput, which Helix no longer includes. Read MongoDB data through the
+    MongoDB connector instead."
+  - A transformation already stored on the server that uses one of them doesn't run. Its log says "Can't run
+    transformation due to plugin missing". Replace it with **Connector input** or **Connector output** on a MongoDB
+    connector connection ([Connector connections in transformations and jobs](connector-connections-in-pipelines.md)).
