@@ -24,6 +24,7 @@ import mondrian.rolap.RolapConnection;
 import mondrian.rolap.RolapConnectionProperties;
 import mondrian.server.DynamicContentFinder;
 import mondrian.server.MondrianServerRegistry;
+import mondrian.server.RepositoryViews;
 import mondrian.spi.CatalogLocator;
 import mondrian.util.LockBox.Entry;
 import mondrian.xmla.XmlaHandler;
@@ -287,6 +288,9 @@ public class OlapServiceImpl implements IOlapService {
 
         // First clear the cache
         cache.clear();
+        // CWBA-1076: and Mondrian's view of the catalogs, which it renews only every few seconds: a catalog published
+        // since then would be unknown to it, fail to open below, and be left out of the list until its next reset
+        forgetMondrianView();
 
         final Callable<Void> call = new Callable<>() {
           public Void call() throws Exception {
@@ -927,6 +931,19 @@ public class OlapServiceImpl implements IOlapService {
     } catch ( SQLException e ) {
       throw new IOlapServiceException( e );
     }
+  }
+
+  /**
+   * Makes this service's Mondrian server, if it has made one, read its catalogs again on the next connection.
+   * Lock order (CWBA-1072): called with the cache lock held, it takes this object's monitor, then Mondrian's lock on
+   * its view, which holds no other lock.
+   */
+  void forgetMondrianView() {
+    MondrianServer made;
+    synchronized ( this ) {
+      made = server;
+    }
+    RepositoryViews.forget( made );
   }
 
   synchronized MondrianServer getServer() {
