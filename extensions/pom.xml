@@ -75,6 +75,14 @@
       <artifactId>jersey-test-framework-provider-grizzly2</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- The Jersey 3 test framework brings JUnit Jupiter 5.13.4, which makes Surefire use the JUnit Platform.
+         The vintage engine, at the same version, keeps the JUnit 4 tests running. -->
+    <dependency>
+      <groupId>org.junit.vintage</groupId>
+      <artifactId>junit-vintage-engine</artifactId>
+      <version>5.13.4</version>
+      <scope>test</scope>
+    </dependency>
     <!-- @Null, @Nullable annotations -->
     <dependency>
       <groupId>com.github.spotbugs</groupId>
