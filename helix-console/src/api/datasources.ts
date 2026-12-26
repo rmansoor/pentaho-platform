@@ -67,7 +67,7 @@ export interface DatabaseType {
 export interface ConnectorProperty {
   name: string;
   label: string;
-  type: 'string' | 'int' | 'bool' | 'enum' | 'file' | 'text';
+  type: 'string' | 'int' | 'bool' | 'enum' | 'file' | 'text' | 'vfs-connection';
   required: boolean;
   /** Stored encrypted and never sent back: the field shows only whether one is saved. */
   secret: boolean;

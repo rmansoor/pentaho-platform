@@ -7,6 +7,8 @@ import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
 import { createFixtureConnectorConnections } from '../../api/mock/connector-connections-fixture';
 import type { DataSourceSource } from '../../api/datasources';
+import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
+import { createFixtureDatasetSource } from '../../api/mock/dataset-fixture';
 
 /** The Data Sources page with the connector connections the test can watch (the API is a fake: nothing reaches a server). */
 async function open(permissions = {}, connectorConnections: DataSourceSource['connectorConnections'] | null = createFixtureConnectorConnections()) {
@@ -157,5 +159,33 @@ describe('Connector connections (CWBA-717)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Delete anyway' }));
     expect(await screen.findByText('Deleted connector connection "Shop"')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Shop' })).not.toBeInTheDocument());
+  });
+
+  it('picks a VFS connection for a vfs-connection setting, by its name, and sends its id (CWBA-652)', async () => {
+    const user = userEvent.setup();
+    const dataSources = createFixtureDataSourceSource();
+    const connectorConnections = createFixtureConnectorConnections();
+    dataSources.connectorConnections = connectorConnections;
+    const all = dataSources.connectors!.bind(dataSources);
+    dataSources.connectors = async (signal) =>
+      (await all(signal)).map((c) =>
+        c.id === 'shop'
+          ? { ...c, properties: [...c.properties, { name: 'storage', label: 'Storage', type: 'vfs-connection' as const, required: false, secret: false, default: null, values: null, group: 'basic' as const, showWhen: null, help: null }] }
+          : c,
+      );
+    const datasets = createFixtureDatasetSource();
+    const made = await datasets.createVfsConnection({ name: 'Sales bucket', type: 's3', container: 'sales', settings: { auth: 'iam' } });
+    await renderApp('/datasources', createFixtureRepoSource({ user: 'pat', administrator: false, permissions: {} }), createFixtureSchedulerSource(), dataSources, createFixtureAdminSource(), datasets);
+    await screen.findByRole('list', { name: 'Databases and models' });
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit "Shop"' });
+    const storage = within(dialog).getByLabelText('Storage');
+    await waitFor(() => expect(within(storage).getAllByRole('option').map((o) => o.textContent)).toEqual(['Not set', 'Sales bucket']));
+    await user.selectOptions(storage, made.id);
+    // the settings change, so the saved token is asked for again
+    await user.type(within(dialog).getByLabelText('API token'), 'typed-secret');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved connector connection "Shop"')).toBeInTheDocument();
+    expect(connectorConnections.sent.at(-1)!.settings).toMatchObject({ storage: made.id });
   });
 });
