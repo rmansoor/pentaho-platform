@@ -99,6 +99,9 @@ public final class ServerFolders {
       return out;
     }
     ServerFolderDenyList d = deny.get();
+    // asked on every VFS lookup: the operator hears about a left-out folder once per value of the property
+    boolean tell = !value.equals( warnedFor );
+    warnedFor = value;
     for ( String s : value.split( File.pathSeparator ) ) {
       if ( s.isBlank() ) {
         continue;
@@ -106,17 +109,25 @@ public final class ServerFolders {
       try {
         Path real = Path.of( s.strip() ).toRealPath();
         if ( !Files.isDirectory( real ) ) {
-          LOG.warn( LocalProvider.ROOTS_PROPERTY + ": " + s.strip() + " is not a folder; it is left out" );
+          warn( tell, s.strip() + " is not a folder; it is left out" );
         } else if ( d.overlap( real ) != null ) {
-          LOG.warn( LocalProvider.ROOTS_PROPERTY + ": " + s.strip() + " is or holds one of the server's own folders; it is left out" );
+          warn( tell, s.strip() + " is or holds one of the server's own folders; it is left out" );
         } else {
           out.add( real );
         }
       } catch ( IOException | RuntimeException e ) {
-        LOG.warn( LocalProvider.ROOTS_PROPERTY + ": " + s.strip() + " doesn't exist; it is left out" );
+        warn( tell, s.strip() + " doesn't exist; it is left out" );
       }
     }
     return out;
+  }
+
+  private volatile String warnedFor;
+
+  private static void warn( boolean tell, String what ) {
+    if ( tell ) {
+      LOG.warn( LocalProvider.ROOTS_PROPERTY + ": " + what );
+    }
   }
 
   /** The chosen folders that are still allowed (inside the ceiling, clear of the server's own, existing). */
