@@ -693,6 +693,12 @@
             <bean parent="accessRule" p:pattern="\A/content/common-ui/resources/web/cache/cache-service.js.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/cacheexpirationservice.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/js/theme.*\Z" p:access="Anonymous,Authenticated" />
+            <!-- [helix] CWBA-1062: the Helix console's built files (code, styles, fonts). They hold no data, only the console's
+                 own program, and carry a content hash in their names. Without a session they are still served, so a page the
+                 console hadn't loaded yet still opens when the session has ended, and the console asks to sign in again
+                 in place. Only GET, only one level under /console/assets/, a plain file name with one of these endings, no
+                 query, case as written. The console's pages, /console/ and its addresses, still need a sign-in. -->
+            <bean parent="accessRule" p:pattern="(?-i)\A/console/assets/[A-Za-z0-9_][A-Za-z0-9_.-]*\.(js|css|woff2)\Z" p:method="GET" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/content/common-ui/resources/themes/.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/content/common-ui/resources/web/dojo/djconfig.js.*\Z" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/content/pentaho-mobile/resources/.*\Z" p:access="Anonymous,Authenticated" />
