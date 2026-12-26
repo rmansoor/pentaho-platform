@@ -49,6 +49,7 @@ export const datasources = {
     loading: 'Loading the connector…',
     notInstalled: "This connection's connector isn't installed on the server. Install its plugin to test, change or use it.",
     driverNeededOption: '{name} (driver needed)',
+    driverNeededTwinOption: '{name} connector (driver needed)',
     driverNeededHint: 'Needs a driver that an administrator installs first: {names}.',
     driverNeededLink: 'Get {driver}',
     waitsForDriver: "{name} needs a driver that an administrator installs ({driver}). The connection's settings are kept; it works again once the driver is installed and the server restarted.",
@@ -102,6 +103,9 @@ export const datasources = {
     testing: 'Testing…',
     create: 'Create connection',
     chooseType: 'Choose a database type',
+    builtInDriverOption: '{name} (built-in driver)',
+    useBuiltInDriver: 'Use the server\'s built-in driver',
+    useBuiltInDriverHelp: 'The connector is recommended: it keeps its driver apart and is updated with its plugin. Use the built-in driver for a JNDI data source or a driver installed in the server\'s library folder.',
     problems: {
       name: 'Give the connection a name',
       type: 'Choose a database type',
