@@ -28,6 +28,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.glassfish.jersey.jettison.JettisonFeature;
+import org.glassfish.jersey.media.multipart.MultiPartFeature;
 import org.glassfish.jersey.server.ResourceConfig;
 import org.glassfish.jersey.server.ServerProperties;
 import org.glassfish.jersey.servlet.ServletContainer;
@@ -154,6 +155,8 @@ public class JAXRSPluginServlet extends ServletContainer implements ApplicationC
     config.property( ServerProperties.WADL_GENERATOR_CONFIG, PentahoWadlGeneratorConfig.class.getName() );
     // JSON for JAXB beans in the mapped notation of 10.1, written by JAXBContextResolver through Jettison
     config.register( JettisonFeature.class );
+    // multipart/form-data parts (@FormDataParam) of the import, publish and restore endpoints
+    config.register( MultiPartFeature.class );
     if ( logger.isDebugEnabled() ) {
       config.property( ServerProperties.TRACING, "ALL" );
       config.property( ServerProperties.TRACING_THRESHOLD, "VERBOSE" );

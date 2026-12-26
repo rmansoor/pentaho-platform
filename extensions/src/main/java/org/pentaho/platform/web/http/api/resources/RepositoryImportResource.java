@@ -48,8 +48,8 @@ import org.pentaho.platform.plugin.services.importexport.IRepositoryImportLogger
 import org.pentaho.platform.plugin.services.importexport.ImportSession;
 import org.pentaho.platform.web.http.api.resources.services.FileService;
 
-import com.sun.jersey.core.header.FormDataContentDisposition;
-import com.sun.jersey.multipart.FormDataParam;
+import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
+import org.glassfish.jersey.media.multipart.FormDataParam;
 import org.pentaho.platform.web.http.api.resources.utils.SystemUtils;
 
 @Path ( "/repo/files/import" )

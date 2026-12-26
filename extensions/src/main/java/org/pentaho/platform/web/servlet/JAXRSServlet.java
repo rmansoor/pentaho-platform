@@ -33,6 +33,7 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.glassfish.jersey.jettison.JettisonFeature;
+import org.glassfish.jersey.media.multipart.MultiPartFeature;
 import org.glassfish.jersey.server.ResourceConfig;
 import org.glassfish.jersey.server.ServerProperties;
 import org.glassfish.jersey.servlet.ServletContainer;
@@ -168,6 +169,8 @@ public class JAXRSServlet extends ServletContainer {
     config.register( new WebApplicationExceptionMapper() );
     // JSON for JAXB beans in the mapped notation of 10.1, written by JAXBContextResolver through Jettison
     config.register( JettisonFeature.class );
+    // multipart/form-data parts (@FormDataParam) of the import, publish and restore endpoints
+    config.register( MultiPartFeature.class );
     config.register( new AccessDeniedExceptionMapper() );
     config.register( new AuthenticationExceptionMapper() );
     if ( logger.isDebugEnabled() ) {
