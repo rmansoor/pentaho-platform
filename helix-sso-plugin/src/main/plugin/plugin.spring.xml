@@ -129,7 +129,8 @@
       <bean class="org.springframework.security.web.context.HttpSessionSecurityContextRepository"/>
     </property>
     <property name="authenticationSuccessHandler">
-      <bean class="org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler">
+      <!-- CWBA-836: a fresh sign-in (?reauth=1&return=...) goes back to its page; any other where it always went -->
+      <bean class="org.pentaho.platform.security.sso.FreshSignInRequests$SuccessHandler">
         <property name="defaultTargetUrl" value="#{@ssoSettings.postLoginUrl()}"/>
       </bean>
     </property>
@@ -165,9 +166,13 @@
           <constructor-arg ref="ssoSettings"/>
           <constructor-arg ref="clientRegistrationRepository"/>
         </bean>
-        <!-- /oauth2/authorization/{id}: redirect to the identity provider -->
+        <!-- /oauth2/authorization/{id}: redirect to the identity provider; with ?reauth=1, asking for a fresh sign-in -->
         <bean class="org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter">
-          <constructor-arg ref="clientRegistrationRepository"/>
+          <constructor-arg>
+            <bean class="org.pentaho.platform.security.sso.FreshSignInRequests$Resolver">
+              <constructor-arg ref="clientRegistrationRepository"/>
+            </bean>
+          </constructor-arg>
         </bean>
         <!-- /login/oauth2/code/{id}: the identity provider's answer -->
         <ref bean="oidcLoginFilter"/>
