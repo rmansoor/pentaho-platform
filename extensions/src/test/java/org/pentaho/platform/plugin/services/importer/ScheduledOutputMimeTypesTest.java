@@ -34,15 +34,23 @@ public class ScheduledOutputMimeTypesTest {
     "txt", "text/plain",
     "docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document" );
 
+  /** Output formats whose type hides imported files of that kind (see everyScheduledOutputFormatIsAKnownType). */
+  static final List<String> HIDDEN_ON_IMPORT = List.of( "html", "txt" );
+
   private static Map<String, Element> definitions() throws Exception {
     File f = new File( "../assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/"
       + "ImportHandlerMimeTypeDefinitions.xml" );
     assertTrue( f.getAbsolutePath(), f.isFile() );
     Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse( f );
     Map<String, Element> byExtension = new HashMap<>();
+    Map<String, Element> byType = new HashMap<>();
     NodeList defs = doc.getElementsByTagName( "MimeTypeDefinition" );
     for ( int i = 0; i < defs.getLength(); i++ ) {
       Element def = (Element) defs.item( i );
+      // CWBA-1093: the handlers keep one definition per mime type, so a second one silently replaces the first, and
+      // the first one's extensions are no longer imported (a second text/plain dropped .properties and .sql)
+      Element sameType = byType.put( def.getAttribute( "mimeType" ), def );
+      assertTrue( "a mime type is defined twice: " + def.getAttribute( "mimeType" ), sameType == null );
       NodeList exts = def.getElementsByTagName( "extension" );
       for ( int j = 0; j < exts.getLength(); j++ ) {
         Element was = byExtension.put( exts.item( j ).getTextContent().trim(), def );
@@ -59,8 +67,9 @@ public class ScheduledOutputMimeTypesTest {
       Element def = defs.get( o.getKey() );
       assertNotNull( "." + o.getKey() + " outputs would download empty (CWBA-1077)", def );
       assertEquals( o.getKey(), o.getValue(), def.getAttribute( "mimeType" ) );
-      // a hidden type hides imported files; html stays hidden as before, because plugins import their web pages
-      if ( !"html".equals( o.getKey() ) ) {
+      // a hidden type hides imported files, not outputs, which the scheduler writes itself. html stays hidden, because
+      // plugins import their web pages; txt shares text/plain with .properties and .sql, which must stay hidden
+      if ( !HIDDEN_ON_IMPORT.contains( o.getKey() ) ) {
         assertTrue( o.getKey() + " must not be hidden", !"true".equals( def.getAttribute( "hidden" ) ) );
       }
       // no converter named: the default stream converter, which hands the bytes over as they are
