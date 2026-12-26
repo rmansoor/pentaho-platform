@@ -349,6 +349,7 @@
         <module>repository-oak</module>
         <module>repository-oak-upgrade</module>
         <module>repository-oak-migration</module>
+        <module>mondrian-jakarta</module>
         <module>extensions</module>
         <module>tomcat-logs</module>
       </modules>

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 CrossWalk Data. All rights reserved. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>pentaho</groupId>
+    <artifactId>pentaho-platform-ce-parent</artifactId>
+    <version>10.1.0.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>pentaho-platform-mondrian-jakarta</artifactId>
+  <name>Mondrian 10.1 for Jakarta EE</name>
+  <description>
+    The Mondrian 10.1 jar (EPL-1.0), with javax.servlet and the other Java EE packages moved to their jakarta names
+    at build time by the Eclipse Transformer. No Mondrian source is copied or changed. Depend on this module in place
+    of pentaho:mondrian. It brings Mondrian's own dependencies, except the javax servlet and JSP APIs.
+  </description>
+
+  <properties>
+    <!-- The input jar. Its checksum is checked on every build, so a changed input fails the build. -->
+    <mondrian-jakarta.input.version>${mondrian.version}</mondrian-jakarta.input.version>
+    <mondrian-jakarta.input.sha256>3fe94ffe3d6cb67f1f06e9589fbfe3171e7e6494e0101685316bc19bd128fc78</mondrian-jakarta.input.sha256>
+    <!-- The tool. -->
+    <transformer-maven-plugin.version>1.0.0</transformer-maven-plugin.version>
+  </properties>
+
+  <dependencies>
+    <!-- type pom: Mondrian's dependencies, without the Mondrian jar itself -->
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>mondrian</artifactId>
+      <version>${mondrian-jakarta.input.version}</version>
+      <type>pom</type>
+      <exclusions>
+        <exclusion>
+          <groupId>javax.servlet</groupId>
+          <artifactId>servlet-api</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>javax.servlet</groupId>
+          <artifactId>jsp-api</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Copy the input jar to target/transformer-input so its checksum can be checked. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>copy-transformer-input</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>pentaho</groupId>
+                  <artifactId>mondrian</artifactId>
+                  <version>${mondrian-jakarta.input.version}</version>
+                  <type>jar</type>
+                  <destFileName>mondrian-input.jar</destFileName>
+                </artifactItem>
+              </artifactItems>
+              <outputDirectory>${project.build.directory}/transformer-input</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>check-transformer-input</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <requireFileChecksum>
+                  <file>${project.build.directory}/transformer-input/mondrian-input.jar</file>
+                  <checksum>${mondrian-jakarta.input.sha256}</checksum>
+                  <type>sha256</type>
+                  <message>The Mondrian input jar changed. Check its provenance, then update mondrian-jakarta.input.sha256.</message>
+                </requireFileChecksum>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- The module's own jar is the transformed Mondrian jar. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-jar</id>
+            <phase>none</phase>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.eclipse.transformer</groupId>
+        <artifactId>transformer-maven-plugin</artifactId>
+        <version>${transformer-maven-plugin.version}</version>
+        <extensions>true</extensions>
+        <configuration>
+          <rules>
+            <jakartaDefaults>true</jakartaDefaults>
+          </rules>
+        </configuration>
+        <executions>
+          <execution>
+            <id>mondrian-jakarta</id>
+            <phase>package</phase>
+            <goals>
+              <goal>jar</goal>
+            </goals>
+            <configuration>
+              <artifact>
+                <groupId>pentaho</groupId>
+                <artifactId>mondrian</artifactId>
+                <version>${mondrian-jakarta.input.version}</version>
+                <type>jar</type>
+              </artifact>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

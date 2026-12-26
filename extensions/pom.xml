@@ -1164,9 +1164,10 @@
       </exclusions>
     </dependency>
     <dependency>
+      <!-- Mondrian 10.1 with jakarta names, transformed at build time (module mondrian-jakarta) -->
       <groupId>pentaho</groupId>
-      <artifactId>mondrian</artifactId>
-      <version>${mondrian.version}</version>
+      <artifactId>pentaho-platform-mondrian-jakarta</artifactId>
+      <version>${project.version}</version>
       <scope>compile</scope>
       <exclusions>
         <exclusion>
