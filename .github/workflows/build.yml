@@ -5,7 +5,7 @@ name: build
 
 on:
   pull_request:
-    branches: [ helix-10.1 ]
+    branches: [ helix-10.1, 'helix-10.1-*' ]   # also pull requests stacked on another helix-10.1 branch
   push:
     branches: [ helix-10.1 ]
 
@@ -37,6 +37,15 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.jdk }}
           cache: maven
+      - name: Registry authentication
+        # One known artifact from the registry, so a wrong or expired token fails here, in seconds, with a clear message.
+        run: |
+          if ! mvn -B -q -s .github/ci/settings.xml org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get \
+               -Dartifact=org.pentaho:pentaho-encryption-support:10.1.0.0-SNAPSHOT -Dtransitive=false; then
+            echo "::error::Could not read the helix-10.1 dependency registry with HELIX_DEPS_TOKEN. Check that the token is a personal access token (classic) with read:packages and has not expired."
+            exit 1
+          fi
+          echo "registry authentication OK"
       - name: Build and test
         run: >
           mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true
