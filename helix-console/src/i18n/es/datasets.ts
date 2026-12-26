@@ -71,6 +71,7 @@ export const datasets: Catalog['datasets'] = {
   },
   publishedAs: 'Publicado como “{name}”',
   independent: 'Modelo independiente',
+  analysisNeedsPlugin: 'Modelo de análisis: necesita el plugin Analysis. Hasta que se instale, al publicar solo se crea el modelo de metadatos.',
   independentTitle: 'Se hizo independiente en Modelos: publicar ya no reemplaza {what}',
   independentWhat: { domain: 'el modelo para informes', catalog: 'el modelo para análisis', both: 'sus modelos' },
   shareNamed: 'Compartir {name}',

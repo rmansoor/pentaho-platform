@@ -39,6 +39,7 @@ export const datasources: Catalog['datasources'] = {
   deleteConnection: '使用此连接的报表、模型和计划将无法继续工作。',
   deleteModel: '基于它构建的报表和分析将无法继续工作。如果以后可能还需要它，请先将其导出。',
   deleted: '{kind, select, jdbc {已删除数据库连接“{name}”} analysis {已删除分析“{name}”} metadata {已删除元数据“{name}”} other {已删除数据源“{name}”}}',
+  analysisKept: '已保留 {count} 个分析模型。它们需要 Analysis 插件。',
   deleteFailed: '无法删除：{message}',
   connector: {
     group: '连接器插件',

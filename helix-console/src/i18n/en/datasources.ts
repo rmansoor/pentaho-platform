@@ -36,6 +36,7 @@ export const datasources = {
   deleteConnection: 'Reports, models and schedules that use this connection will stop working.',
   deleteModel: 'Reports and analyses built on it will stop working. Export it first if you may need it again.',
   deleted: '{kind, select, jdbc {Deleted database connection "{name}"} analysis {Deleted analysis "{name}"} metadata {Deleted metadata "{name}"} other {Deleted data source "{name}"}}',
+  analysisKept: '{count, plural, one {# analysis model is kept} other {# analysis models are kept}}. They need the Analysis plugin.',
   deleteFailed: "Couldn't delete: {message}",
   connector: {
     group: 'Connector plugins',
