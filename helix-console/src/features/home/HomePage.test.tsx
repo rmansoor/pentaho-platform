@@ -97,8 +97,8 @@ describe('pick lists', () => {
 
   it('keeps the 10 most recent, newest first, without duplicates', () => {
     let list = parsePickList(serializePickList([]));
-    for (let i = 0; i < 12; i++) list = recordRecent(list, `/r/${i}.prpt`, `R${i}`, i);
-    list = recordRecent(list, '/r/5.prpt', 'R5', 100);
+    for (let i = 0; i < 12; i++) list = recordRecent(list, `/r/${i}.prpt`, i);
+    list = recordRecent(list, '/r/5.prpt', 100);
     expect(list).toHaveLength(10);
     expect(list[0]?.fullPath).toBe('/r/5.prpt');
     expect(new Set(list.map((l) => l.fullPath)).size).toBe(10);

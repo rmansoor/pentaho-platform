@@ -181,17 +181,17 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
     recorded.current = path;
     // Acceptance (HOM-02): the file is at the top of Recents at once, before the save comes back.
     const shown = queryClient.getQueryData<PickItem[]>(pickListKey('recent'));
-    if (shown) queryClient.setQueryData(pickListKey('recent'), recordRecent(shown, path, title));
+    if (shown) queryClient.setQueryData(pickListKey('recent'), recordRecent(shown, path));
     void (async () => {
       try {
-        const next = recordRecent(parsePickList(await source.getUserSetting('recent')), path, title);
+        const next = recordRecent(parsePickList(await source.getUserSetting('recent')), path);
         await source.setUserSetting('recent', serializePickList(next));
         await queryClient.invalidateQueries({ queryKey: ['user-settings', 'recent'] });
       } catch {
         // Recents are a convenience; a failure here must not get in the way of the report.
       }
     })();
-  }, [url, path, title, source, queryClient]);
+  }, [url, path, source, queryClient]);
 
   return (
     <div className="-mx-4 -mb-6 flex h-[calc(100dvh-var(--hx-topbar-h)-var(--hx-tabs-h,0px))] flex-col md:-mx-8">
