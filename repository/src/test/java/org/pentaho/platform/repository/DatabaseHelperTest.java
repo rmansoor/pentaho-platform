@@ -172,9 +172,21 @@ public class DatabaseHelperTest {
     assertEquals( "CONNECTOR_GONE",
       databaseHelper.databaseConnectionToDataNode( c ).getProperty( "TYPE" ).getString() );
 
-    // other unknown types stay as they were
-    node.setProperty( "TYPE", "NOT_A_TYPE" );
-    Assert.assertNull( databaseHelper.dataNodeToDatabaseConnection( null, "name", node ).getDatabaseType() );
+  }
+
+  /**
+   * CWBA-999: a built-in type this server no longer offers (its driver isn't shipped since CWBA-631) is kept too, so the
+   * connections upgrade sees what the connection is, and saving it again doesn't lose its type.
+   */
+  @Test
+  public void aBuiltInTypeTheServerNoLongerOffersIsKept() {
+    DataNode node = createDataNode();
+    node.setProperty( "TYPE", "NOT_A_TYPE" ); // as SNOWFLAKEHV is on a server without its driver
+    IDatabaseConnection c = databaseHelper.dataNodeToDatabaseConnection( null, "name", node );
+    assertEquals( "NOT_A_TYPE", c.getDatabaseType().getShortName() );
+    c.setAccessType( DatabaseAccessType.NATIVE );
+    assertEquals( "NOT_A_TYPE",
+      databaseHelper.databaseConnectionToDataNode( c ).getProperty( "TYPE" ).getString() );
   }
 
   @Test
