@@ -19,6 +19,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -56,13 +57,53 @@ public class JAXBContextResolverJerseyTest extends JerseyTest {
     @GET
     @Path( "/bean" )
     @Produces( { MediaType.APPLICATION_XML, MediaType.APPLICATION_JSON } )
-    public JAXBContextResolverTest.Bean bean() {
+    public JAXBContextResolverTest.Bean getBean() {
+      return bean();
+    }
+
+    static JAXBContextResolverTest.Bean bean() {
       JAXBContextResolverTest.Bean b = new JAXBContextResolverTest.Bean();
       b.name = "n";
       b.count = 5;
       b.flag = true;
       b.items = Arrays.asList( new Setting( "a", "b" ) );
       return b;
+    }
+
+    @GET
+    @Path( "/list" )
+    @Produces( { MediaType.APPLICATION_JSON } )
+    public List<Setting> list() {
+      return Arrays.asList( new Setting( "a", "b" ) );
+    }
+
+    @GET
+    @Path( "/list2" )
+    @Produces( { MediaType.APPLICATION_JSON } )
+    public ArrayList<Setting> list2() {
+      return new ArrayList<Setting>( Arrays.asList( new Setting( "a", "b" ), new Setting( "c", null ) ) );
+    }
+
+    @GET
+    @Path( "/emptyList" )
+    @Produces( { MediaType.APPLICATION_JSON } )
+    public List<Setting> emptyList() {
+      return new ArrayList<Setting>();
+    }
+
+    @GET
+    @Path( "/beans" )
+    @Produces( { MediaType.APPLICATION_JSON } )
+    public List<JAXBContextResolverTest.Bean> beans() {
+      return Arrays.asList( bean() );
+    }
+
+    @POST
+    @Path( "/echoList" )
+    @Consumes( { MediaType.APPLICATION_JSON } )
+    @Produces( { MediaType.APPLICATION_JSON } )
+    public List<Setting> echoList( List<Setting> settings ) {
+      return settings;
     }
 
     @POST
@@ -116,6 +157,36 @@ public class JAXBContextResolverJerseyTest extends JerseyTest {
     String xml = get( "test/bean", MediaType.APPLICATION_XML );
     assertTrue( xml, xml.endsWith( "<bean><name>n</name><count>5</count><flag>true</flag><ratio>0.0</ratio>"
       + "<items><name>a</name><value>b</value></items></bean>" ) );
+  }
+
+  // collections, as the user console reads them (JsSetting.parseSettingsJson takes obj.setting)
+  @Test
+  public void collectionsOfJaxbElements() {
+    assertEquals( "{\"setting\":[{\"name\":\"a\",\"value\":\"b\"}]}", get( "test/list", MediaType.APPLICATION_JSON ) );
+    assertEquals( "{\"setting\":[{\"name\":\"a\",\"value\":\"b\"},{\"name\":\"c\"}]}",
+      get( "test/list2", MediaType.APPLICATION_JSON ) );
+    assertEquals( "null", get( "test/emptyList", MediaType.APPLICATION_JSON ) );
+    assertEquals( "{\"bean\":[{\"name\":\"n\",\"count\":\"5\",\"flag\":\"true\",\"ratio\":\"0.0\","
+      + "\"items\":[{\"name\":\"a\",\"value\":\"b\"}]}]}", get( "test/beans", MediaType.APPLICATION_JSON ) );
+  }
+
+  private String postList( String body ) {
+    Response response = target( "test/echoList" ).request( MediaType.APPLICATION_JSON )
+      .post( Entity.entity( body, MediaType.APPLICATION_JSON ) );
+    assertEquals( 200, response.getStatus() );
+    return response.readEntity( String.class );
+  }
+
+  @Test
+  public void readsCollections() {
+    assertEquals( "{\"setting\":[{\"name\":\"a\",\"value\":\"b\"},{\"name\":\"c\"}]}",
+      postList( "{\"setting\":[{\"name\":\"a\",\"value\":\"b\"},{\"name\":\"c\"}]}" ) );
+    assertEquals( "{\"setting\":[{\"name\":\"a\"}]}", postList( "{\"setting\":{\"name\":\"a\"}}" ) );
+    assertEquals( "null", postList( "{}" ) );
+    assertEquals( "null", postList( "{\"setting\":[]}" ) );
+    Response response = target( "test/echoList" ).request( MediaType.APPLICATION_JSON )
+      .post( Entity.entity( "[{\"name\":\"a\"}]", MediaType.APPLICATION_JSON ) );
+    assertEquals( 400, response.getStatus() );
   }
 
   @Test

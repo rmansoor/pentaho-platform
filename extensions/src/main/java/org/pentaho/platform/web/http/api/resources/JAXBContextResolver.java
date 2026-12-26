@@ -30,7 +30,13 @@ import org.w3c.dom.Node;
 import org.xml.sax.ContentHandler;
 import org.xml.sax.InputSource;
 
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.ext.ContextResolver;
+import jakarta.ws.rs.ext.MessageBodyReader;
+import jakarta.ws.rs.ext.MessageBodyWriter;
 import jakarta.ws.rs.ext.Provider;
 import jakarta.xml.bind.Binder;
 import jakarta.xml.bind.JAXBContext;
@@ -69,17 +75,22 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.net.URL;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -98,9 +109,14 @@ import java.util.Set;
  * </ul>
  * The JSON side plugs into Jersey's Jettison JSON providers through their public {@code JettisonMarshaller} and
  * {@code JettisonUnmarshaller} interfaces; the notation itself is written here.
+ * <p>
+ * The resolver also reads and writes JSON collections of JAXB root elements, as
+ * {@code {"elementName":[...]}}, or a JSON {@code null} for an empty one, as the platform API has always done. Being one
+ * class, wherever the resolver is registered the collection format comes with it.
  */
 @Provider
-public class JAXBContextResolver implements ContextResolver<JAXBContext> {
+public class JAXBContextResolver
+  implements ContextResolver<JAXBContext>, MessageBodyWriter<Collection<?>>, MessageBodyReader<Collection<?>> {
 
   private JAXBContext context;
   @SuppressWarnings( "rawtypes" )
@@ -148,6 +164,102 @@ public class JAXBContextResolver implements ContextResolver<JAXBContext> {
       }
       return null;
     }
+  }
+
+  // JSON collections and arrays of JAXB root elements
+
+  private static boolean isJson( MediaType mediaType ) {
+    return mediaType != null && ( MediaType.APPLICATION_JSON_TYPE.isCompatible( mediaType )
+      && !mediaType.isWildcardType() && !mediaType.isWildcardSubtype()
+      || mediaType.getSubtype().endsWith( "+json" ) );
+  }
+
+  /**
+   * The element type of a collection of JAXB root elements, or null when the type is something else.
+   */
+  static Class<?> elementClass( Class<?> type, Type genericType ) {
+    Type element = null;
+    if ( Collection.class.isAssignableFrom( type ) && genericType instanceof ParameterizedType ) {
+      Type[] arguments = ( (ParameterizedType) genericType ).getActualTypeArguments();
+      if ( arguments.length == 1 ) {
+        element = arguments[ 0 ];
+      }
+    }
+    if ( element instanceof Class && ( (Class<?>) element ).isAnnotationPresent( XmlRootElement.class ) ) {
+      return (Class<?>) element;
+    }
+    return null;
+  }
+
+  private static boolean isSupportedCollection( Class<?> type ) {
+    return type.isAssignableFrom( ArrayList.class ) || type.isAssignableFrom( LinkedHashSet.class );
+  }
+
+  @Override
+  public boolean isWriteable( Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType ) {
+    return isJson( mediaType ) && elementClass( type, genericType ) != null;
+  }
+
+  @Override
+  public long getSize( Collection<?> o, Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType ) {
+    return -1;
+  }
+
+  @Override
+  public void writeTo( Collection<?> items, Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType,
+                       MultivaluedMap<String, Object> httpHeaders, OutputStream entityStream ) throws IOException {
+    Class<?> elementClass = elementClass( type, genericType );
+    JAXBContext jaxbContext = getContext( elementClass );
+    if ( !( jaxbContext instanceof MappedJsonJaxbContext ) ) {
+      throw new WebApplicationException( "No JAXB context for " + elementClass );
+    }
+    Writer writer = new OutputStreamWriter( entityStream, charset( mediaType ) );
+    try {
+      ( (MappedJsonMarshaller) jaxbContext.createMarshaller() ).marshallCollectionToJSON( items, writer );
+    } catch ( JAXBException e ) {
+      throw new WebApplicationException( e );
+    }
+    writer.flush();
+  }
+
+  @Override
+  public boolean isReadable( Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType ) {
+    return isJson( mediaType ) && isSupportedCollection( type ) && elementClass( type, genericType ) != null;
+  }
+
+  @Override
+  public Collection<?> readFrom( Class<Collection<?>> type, Type genericType, Annotation[] annotations, MediaType mediaType,
+                          MultivaluedMap<String, String> httpHeaders, InputStream entityStream ) throws IOException {
+    Class<?> elementClass = elementClass( type, genericType );
+    JAXBContext jaxbContext = getContext( elementClass );
+    if ( !( jaxbContext instanceof MappedJsonJaxbContext ) ) {
+      throw new WebApplicationException( "No JAXB context for " + elementClass );
+    }
+    List<Object> items;
+    try {
+      items = ( (MappedJsonUnmarshaller) jaxbContext.createUnmarshaller() )
+        .unmarshalCollectionFromJSON( new InputStreamReader( entityStream, charset( mediaType ) ), elementClass );
+    } catch ( UnmarshalException e ) {
+      throw new BadRequestException( e );
+    } catch ( JAXBException e ) {
+      throw new WebApplicationException( e );
+    }
+    if ( type.isAssignableFrom( ArrayList.class ) ) {
+      return new ArrayList<Object>( items );
+    }
+    return new LinkedHashSet<Object>( items );
+  }
+
+  private static Charset charset( MediaType mediaType ) {
+    String name = mediaType == null ? null : mediaType.getParameters().get( MediaType.CHARSET_PARAMETER );
+    if ( name != null ) {
+      try {
+        return Charset.forName( name );
+      } catch ( IllegalArgumentException e ) {
+        // fall back to UTF-8, the JSON default
+      }
+    }
+    return StandardCharsets.UTF_8;
   }
 
   private static String lowerFirst( String name ) {
@@ -253,6 +365,28 @@ public class JAXBContextResolver implements ContextResolver<JAXBContext> {
       } catch ( IOException e ) {
         throw new MarshalException( e );
       }
+    }
+
+    /**
+     * Writes the items as the members of an unnamed root: {@code {"elementName":[...]}}, or {@code null} when there
+     * are none.
+     */
+    void marshallCollectionToJSON( Collection<?> items, Writer writer ) throws JAXBException, IOException {
+      TreeBuildingWriter tree = new TreeBuildingWriter();
+      tree.writeStartElement( "collection" );
+      for ( Object item : items ) {
+        if ( item != null ) {
+          delegate.marshal( item, tree );
+        }
+      }
+      tree.writeEndElement();
+      XmlNode root = tree.getRoot();
+      if ( root.children.isEmpty() ) {
+        writer.write( "null" );
+      } else {
+        new MappedJsonWriter( arrays, writer ).writeRoot( root );
+      }
+      writer.flush();
     }
 
     @Override
@@ -414,6 +548,33 @@ public class JAXBContextResolver implements ContextResolver<JAXBContext> {
       }
       Element root = toElement( json, expectedType );
       return delegate.unmarshal( root, expectedType );
+    }
+
+    /**
+     * Reads {@code {"elementName":[...]}} (or a single object for one item, or {@code {}} or {@code null} for none) into
+     * the list of items.
+     */
+    List<Object> unmarshalCollectionFromJSON( Reader reader, Class<?> elementType ) throws JAXBException {
+      Object json;
+      try {
+        json = new JsonParser( reader ).parseDocument();
+      } catch ( IOException e ) {
+        throw new UnmarshalException( e );
+      }
+      List<Object> items = new ArrayList<Object>();
+      if ( json == null ) {
+        return items;
+      }
+      if ( !( json instanceof Map ) ) {
+        throw new UnmarshalException( "Expected a JSON object holding the items" );
+      }
+      Element root = toElement( json, elementType );
+      for ( Node child = root.getFirstChild(); child != null; child = child.getNextSibling() ) {
+        if ( child instanceof Element ) {
+          items.add( delegate.unmarshal( child, elementType ).getValue() );
+        }
+      }
+      return items;
     }
 
     private static Element toElement( Object json, Class<?> expectedType ) throws JAXBException {
@@ -737,7 +898,6 @@ public class JAXBContextResolver implements ContextResolver<JAXBContext> {
 
     @Override
     public void writeEndDocument() {
-      open.clear();
     }
 
     @Override
