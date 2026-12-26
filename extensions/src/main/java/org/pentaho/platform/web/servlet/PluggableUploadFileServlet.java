@@ -20,11 +20,11 @@
 
 package org.pentaho.platform.web.servlet;
 
-import org.apache.commons.fileupload.FileItem;
-import org.apache.commons.fileupload.FileItemFactory;
-import org.apache.commons.fileupload.FileUploadException;
-import org.apache.commons.fileupload.disk.DiskFileItemFactory;
-import org.apache.commons.fileupload.servlet.ServletFileUpload;
+import org.apache.commons.fileupload2.core.DiskFileItem;
+import org.apache.commons.fileupload2.core.DiskFileItemFactory;
+import org.apache.commons.fileupload2.core.FileItem;
+import org.apache.commons.fileupload2.core.FileUploadException;
+import org.apache.commons.fileupload2.jakarta.servlet6.JakartaServletFileUpload;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang.StringUtils;
 import org.pentaho.platform.api.engine.IPluginManager;
@@ -44,7 +44,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Iterator;
 import java.util.List;
 
 public class PluggableUploadFileServlet extends HttpServlet implements Servlet {
@@ -61,7 +60,7 @@ public class PluggableUploadFileServlet extends HttpServlet implements Servlet {
       }
 
       response.setContentType( "text/plain" ); //$NON-NLS-1$
-      FileItem uploadItem = getFileItem( request, uploaderPlugin.getMaxFileSize() );
+      FileItem<?> uploadItem = getFileItem( request, uploaderPlugin.getMaxFileSize() );
       if ( uploadItem == null ) {
         response.getWriter().write(
             Messages.getInstance().getErrorString( "PluggableUploadFileServlet.ERROR_0001_NO_FILE_TO_UPLOAD" ) ); //$NON-NLS-1$
@@ -143,15 +142,13 @@ public class PluggableUploadFileServlet extends HttpServlet implements Servlet {
     return uploaderPlugin;
   }
 
-  @SuppressWarnings( "unchecked" )
-  private FileItem getFileItem( HttpServletRequest request, long maxFileSize ) throws FileUploadException {
-    FileItemFactory factory = new DiskFileItemFactory();
-    ServletFileUpload upload = new ServletFileUpload( factory );
-    upload.setFileSizeMax( maxFileSize );
-    List items = upload.parseRequest( request );
-    Iterator it = items.iterator();
-    while ( it.hasNext() ) {
-      FileItem item = (FileItem) it.next();
+  private FileItem<?> getFileItem( HttpServletRequest request, long maxFileSize ) throws FileUploadException,
+    IOException {
+    DiskFileItemFactory factory = DiskFileItemFactory.builder().get();
+    JakartaServletFileUpload<DiskFileItem, DiskFileItemFactory> upload = new JakartaServletFileUpload<>( factory );
+    upload.setMaxFileSize( maxFileSize );
+    List<DiskFileItem> items = upload.parseRequest( request );
+    for ( DiskFileItem item : items ) {
       if ( !item.isFormField() ) {
         return item;
       }

@@ -20,7 +20,7 @@ package org.pentaho.platform.web.servlet;
 import com.ice.tar.TarEntry;
 import com.ice.tar.TarInputStream;
 import edu.umd.cs.findbugs.annotations.NonNull;
-import org.apache.commons.fileupload.FileItem;
+import org.apache.commons.fileupload2.core.FileItem;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.pentaho.di.core.util.StringUtil;
@@ -659,11 +659,11 @@ public class UploadFileUtils {
     return this.writer;
   }
 
-  public void setUploadedFileItem( FileItem value ) {
+  public void setUploadedFileItem( FileItem<?> value ) {
     this.uploadedPart = value != null ? new FileItemPart( value ) : null;
   }
 
-  public FileItem getUploadedFileItem() {
+  public FileItem<?> getUploadedFileItem() {
     return this.uploadedPart instanceof FileItemPart ? ( (FileItemPart) uploadedPart ).getFileItem() : null;
   }
 
@@ -710,14 +710,14 @@ public class UploadFileUtils {
 
   private static class FileItemPart implements Part {
     @NonNull
-    private final FileItem fileItem;
+    private final FileItem<?> fileItem;
 
-    public FileItemPart( @NonNull FileItem fileItem ) {
+    public FileItemPart( @NonNull FileItem<?> fileItem ) {
       this.fileItem = fileItem;
     }
 
     @NonNull
-    public FileItem getFileItem() {
+    public FileItem<?> getFileItem() {
       return fileItem;
     }
 
