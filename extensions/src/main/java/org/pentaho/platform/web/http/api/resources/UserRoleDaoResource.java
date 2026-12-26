@@ -62,7 +62,7 @@ import org.pentaho.platform.security.policy.rolebased.actions.RepositoryReadActi
 import org.pentaho.platform.web.http.api.resources.services.UserRoleDaoService;
 import org.pentaho.platform.web.http.api.resources.services.UserRoleDaoService.ValidationFailedException;
 
-import com.sun.jersey.api.NotFoundException;
+import jakarta.ws.rs.NotFoundException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
@@ -907,7 +907,10 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
     if ( tenantId != null ) {
       tenant = tenantManager.getTenant( tenantId );
       if ( tenant == null ) {
-        throw new NotFoundException( "Tenant not found." );
+        // same 404 as before: a plain text body holding the message
+        final String message = "Tenant not found."; //$NON-NLS-1$
+        throw new NotFoundException( message,
+          Response.status( Response.Status.NOT_FOUND ).entity( message ).type( MediaType.TEXT_PLAIN ).build() );
       }
     } else {
       IPentahoSession session = getSession();
