@@ -662,7 +662,7 @@ jobs:
 
   # CWBA-999: an upgrade from the baseline (helix-rebrand d1897936d4) to this build: saved connections of built-in types
   # get their connector, with the report and audit lines; security options are never weakened; a second start changes
-  # nothing (.github/ci-connections-upgrade.sh). The baseline zip is built once and cached by its commit.
+  # nothing (.github/ci-connections-upgrade.sh). The baseline zip is that commit's own build, cached by its commit.
   connections-upgrade:
     needs: build
     name: Connections upgrade
@@ -671,7 +671,6 @@ jobs:
     env:
       BASELINE: d1897936d4a9a6fb66757d03869336aa519d2355
       GH_TOKEN: ${{ github.token }}
-      MAVEN_OPTS: -Xmx4g -XX:+UseG1GC
     steps:
       - uses: actions/checkout@v5
       # restore and save apart: the baseline is kept even when a later check fails
@@ -680,43 +679,29 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: upgrade/baseline
-          key: connections-upgrade-baseline-${{ env.BASELINE }}
-      - name: Free disk space
+          key: connections-upgrade-baseline-zip-${{ env.BASELINE }}
+      # The baseline is that commit's own server build (its pentaho-server-ce push run), not a new build of its sources:
+      # rebuilt today, its old sources get today's snapshot libraries (the scheduler plugin then needs classes its
+      # core doesn't have, and the server doesn't start). The artifact is kept 3 days; the cache keeps it after that.
+      - name: The baseline's own server build (only when it isn't cached)
         if: steps.baseline-cache.outputs.cache-hit != 'true'
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
-      - uses: actions/checkout@v5
-        if: steps.baseline-cache.outputs.cache-hit != 'true'
-        with:
-          ref: ${{ env.BASELINE }}
-          path: baseline-src
-          fetch-depth: 0
-      - uses: ./.github/actions/maven
-        if: steps.baseline-cache.outputs.cache-hit != 'true'
-        with:
-          java-version: '17'
-          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
-      - name: Build the baseline (only when it isn't cached)
-        if: steps.baseline-cache.outputs.cache-hit != 'true'
-        working-directory: baseline-src
-        env:
-          PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: |
           set -euo pipefail
-          # as the baseline's own build did: the newest green data-access build, when its script has it
-          if [ -f .github/ci-data-access-plugin.sh ]; then bash .github/ci-data-access-plugin.sh install; fi
-          .github/ci-mvn.sh -B -ntp -U -DskipTests -DnodeDownloadRoot=https://nodejs.org/dist/ \
-            -DnpmDownloadRoot=https://registry.npmjs.org/npm/-/ install
-          mkdir -p ../upgrade/baseline
-          cp assemblies/pentaho-server/target/pentaho-server-ce-*.zip ../upgrade/baseline/
-          ls -l ../upgrade/baseline
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow pentaho-server-ce.yml --commit "$BASELINE" --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId')
+          [ -n "$id" ] || { echo "::error title=No baseline::No green pentaho-server-ce run for $BASELINE"; exit 1; }
+          echo "Baseline: run $id of $BASELINE" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p upgrade/dl-baseline upgrade/baseline
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D upgrade/dl-baseline \
+            || { echo "::error title=No baseline::The server zip of run $id has expired and isn't cached"; exit 1; }
+          find upgrade/dl-baseline -name 'pentaho-server-ce-*.zip' -type f -exec mv {} upgrade/baseline/ \;
+          ls -l upgrade/baseline
       - name: Keep the baseline zip
         if: steps.baseline-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: upgrade/baseline
-          key: connections-upgrade-baseline-${{ env.BASELINE }}
+          key: connections-upgrade-baseline-zip-${{ env.BASELINE }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
