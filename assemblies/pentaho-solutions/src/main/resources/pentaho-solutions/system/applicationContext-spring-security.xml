@@ -231,8 +231,18 @@
   <!--
       ===================== HTTP REQUEST SECURITY ====================
   -->
+  <!--
+      Saved-request store shared by the exception translation filters and the login success handler.
+      Spring Security 6 appends a "continue" parameter to the saved URL and only restores the request when it is present;
+      a null matching parameter name keeps the earlier behaviour (redirect to the plain saved URL).
+  -->
+  <bean id="requestCache" class="org.springframework.security.web.savedrequest.HttpSessionRequestCache">
+    <property name="matchingRequestParameterName"><null /></property>
+  </bean>
+
   <bean id="exceptionTranslationFilter" class="org.springframework.security.web.access.ExceptionTranslationFilter">
     <constructor-arg ref="authenticationProcessingFilterEntryPoint"/>
+    <constructor-arg ref="requestCache"/>
     <property name="accessDeniedHandler">
       <bean class="org.springframework.security.web.access.AccessDeniedHandlerImpl" />
     </property>
@@ -240,6 +250,7 @@
 
   <bean id="exceptionTranslationFilterForWS" class="org.springframework.security.web.access.ExceptionTranslationFilter">
     <constructor-arg ref="basicProcessingFilterEntryPoint"/>
+    <constructor-arg ref="requestCache"/>
     <property name="accessDeniedHandler">
       <bean class="org.springframework.security.web.access.AccessDeniedHandlerImpl" />
     </property>
@@ -267,6 +278,7 @@
       <bean class="org.pentaho.platform.web.http.security.PreventBruteForceSavedRequestAwareAuthenticationSuccessHandler">
         <constructor-arg ref="loginAttemptService"/>
         <property name="defaultTargetUrl" value="/Home" />
+        <property name="requestCache" ref="requestCache" />
       </bean>
     </property>
     <property name="authenticationFailureHandler">
