@@ -64,6 +64,22 @@
       <MimeTypeDefinition mimeType="text/pdf" hidden="false">
         <extension>pdf</extension>
       </MimeTypeDefinition>
+      <!-- CWBA-1077: the other formats scheduled reports and analyses write, so they download, export and import -->
+      <MimeTypeDefinition mimeType="text/csv" hidden="false">
+        <extension>csv</extension>
+      </MimeTypeDefinition>
+      <MimeTypeDefinition mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden="false">
+        <extension>xlsx</extension>
+      </MimeTypeDefinition>
+      <MimeTypeDefinition mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden="false">
+        <extension>docx</extension>
+      </MimeTypeDefinition>
+      <MimeTypeDefinition mimeType="application/rtf" hidden="false">
+        <extension>rtf</extension>
+      </MimeTypeDefinition>
+      <MimeTypeDefinition mimeType="text/plain" hidden="false">
+        <extension>txt</extension>
+      </MimeTypeDefinition>
       <MimeTypeDefinition mimeType="text/xml">
         <extension>cda</extension>
         <extension>cdfde</extension>

@@ -68,6 +68,8 @@ public class FederatedUsersResourceTest {
   /** CWBA-836: removing an SSO user tells the account-change listeners, as a change made by the administrator. */
   @Test
   public void removingAUserTellsTheAccountChangeListeners() throws Exception {
+    org.pentaho.platform.engine.security.UserAccountChanges.useCountFile(
+      java.nio.file.Files.createTempDirectory( "account-changes" ).resolve( "count" ) );
     java.util.List<org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener.AccountChange> heard =
       new java.util.concurrent.CopyOnWriteArrayList<>();
     org.pentaho.platform.api.engine.IPentahoObjectRegistration reg =
@@ -90,6 +92,7 @@ public class FederatedUsersResourceTest {
       assertEquals( 1, heard.size() );
     } finally {
       reg.remove();
+      org.pentaho.platform.engine.security.UserAccountChanges.useCountFile( null );
       org.pentaho.platform.engine.core.system.PentahoSessionHolder.removeSession();
     }
   }
