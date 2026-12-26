@@ -21,6 +21,7 @@ import {
   type Sharing,
   type StagingState,
   type StagingMove,
+  type ApiConnectionMove,
   type StagedTable,
   type Stored,
   type JoinSuggestion,
@@ -299,6 +300,9 @@ export type FixtureDatasetSource = DatasetSource & {
   /** CWBA-413: the move of uploaded data running or last run, and the datasets moved whose old tables are kept. */
   move?: StagingMove;
   movedFrom: Map<string, { connection: string; table: string }>;
+  /** CWBA-1055: what a plan of moving API connections shows; the last check or move. */
+  apiMovePlan: ApiConnectionMove;
+  apiMoveRun?: ApiConnectionMove;
   /** Each dataset's loads, newest first. */
   history: Map<string, DatasetRefresh[]>;
   /** Profiles to answer with, by dataset id; others are worked out from the sample. */
@@ -566,8 +570,48 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       wizardModels: source.wizard.filter((w) => w.kind === 'CSV' && w.status !== 'UPGRADED').map((w) => w.name ?? w.domainId),
     };
   };
+  const apiPlan = (): ApiConnectionMove => ({
+    state: 'PLAN',
+    by: 'admin',
+    restInstalled: true,
+    calls: 6,
+    stoppedEarly: false,
+    pending: 0,
+    finishRemoves: [],
+    moved: 0,
+    connections: [
+      { name: 'Shop', moveTo: 'Shop', signIn: 'TOKEN', headers: ['Authorization'], canMove: true, readersBefore: 'anyone who may make datasets', readersAfter: [], datasets: 2, created: false },
+      { name: 'Rates', moveTo: 'Rates', signIn: 'API_KEY', headers: ['X-Api-Key'], canMove: true, readersBefore: 'anyone who may make datasets', readersAfter: [], datasets: 1, created: false },
+      {
+        name: 'Partners',
+        headers: ['X-Api-Key', 'X-Tenant'],
+        canMove: false,
+        reason: 'it sends 2 headers; the REST connector sends one sign-in header',
+        readersAfter: [],
+        datasets: 1,
+        created: false,
+      },
+    ],
+    datasets: [
+      { id: 'orders', name: 'Open orders', owner: 'ann', connection: 'Shop', path: '/orders', query: ['status'], resource: 'orders', result: 'NOT_CHECKED', moved: 'NO' },
+      { id: 'prices', name: 'Prices', owner: 'bob', connection: 'Shop', path: '/prices', query: [], resource: 'prices', result: 'NOT_CHECKED', moved: 'NO' },
+      { id: 'rates', name: 'Exchange rates', owner: 'bob', connection: 'Rates', path: '/rates', query: [], resource: 'rates', result: 'NOT_CHECKED', moved: 'NO' },
+      {
+        id: 'partners',
+        name: 'Partners',
+        owner: 'ann',
+        connection: 'Partners',
+        path: '/list',
+        query: [],
+        result: 'CANT_MAP',
+        detail: "its API connection can't move: it sends 2 headers; the REST connector sends one sign-in header",
+        moved: 'NO',
+      },
+    ],
+  });
   const source: FixtureDatasetSource = {
     calls: [],
+    apiMovePlan: apiPlan(),
     stored,
     loadSteps: 0,
     shares: new Map(),
@@ -1519,6 +1563,63 @@ export function createFixtureDatasetSource(initial: Definition[] = SAMPLE_DATASE
       source.move = undefined;
       staging = { connection: staging.defaults.connection, saved: {}, defaults: staging.defaults };
       return out;
+    },
+    async planApiConnectionMove() {
+      source.calls.push('api move plan');
+      return structuredClone(source.apiMovePlan);
+    },
+    async startApiConnectionMove(dryRun) {
+      source.calls.push(dryRun ? 'api move check' : 'api move');
+      const run = structuredClone(source.apiMovePlan);
+      run.state = dryRun ? 'CHECKING' : 'MOVING';
+      source.apiMoveRun = run;
+      return structuredClone(run);
+    },
+    async apiConnectionMove() {
+      const run = source.apiMoveRun;
+      if (run && run.state !== 'DONE') {
+        // the first look after the start finds it done
+        const moving = run.state === 'MOVING';
+        for (const d of run.datasets.filter((x) => x.result === 'NOT_CHECKED')) {
+          if (d.id === 'prices') {
+            d.result = 'DIFFERS';
+            d.detail = 'row 3 differs in column price';
+          } else {
+            d.result = 'SAME';
+            d.detail = '2 rows, 4 columns';
+            if (moving) d.moved = 'MOVED';
+          }
+        }
+        if (moving) {
+          const moved = run.datasets.filter((d) => d.moved === 'MOVED');
+          run.moved = moved.length;
+          for (const c of run.connections) {
+            const owners = [...new Set(moved.filter((d) => d.connection === c.name).map((d) => d.owner!))];
+            if (owners.length) Object.assign(c, { created: true, readersAfter: owners });
+          }
+          const plan = source.apiMovePlan;
+          plan.datasets = plan.datasets.filter((d) => !moved.some((m) => m.id === d.id));
+          plan.pending += moved.length;
+          plan.finishRemoves = plan.connections.map((c) => c.name).filter((n) => moved.some((m) => m.connection === n) && !plan.datasets.some((d) => d.connection === n));
+          plan.calls = 2 * plan.datasets.filter((d) => d.result !== 'CANT_MAP').length;
+        }
+        run.state = 'DONE';
+      }
+      return run && structuredClone(run);
+    },
+    async undoApiConnectionMove() {
+      source.calls.push('api move undo');
+      const n = source.apiMovePlan.pending;
+      source.apiMovePlan = apiPlan();
+      source.apiMoveRun = undefined;
+      return n;
+    },
+    async finishApiConnectionMove() {
+      source.calls.push(`api move finish ${source.apiMovePlan.finishRemoves.join(',')}`);
+      const n = source.apiMovePlan.pending;
+      source.apiMovePlan = { ...source.apiMovePlan, pending: 0, finishRemoves: [] };
+      source.apiMoveRun = undefined;
+      return n;
     },
     async finishStagingMove() {
       source.calls.push('finish move');
