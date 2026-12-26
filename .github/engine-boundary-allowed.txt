@@ -66,7 +66,6 @@ extensions/src/main/java/org/pentaho/platform/plugin/services/email/EmailService
 extensions/src/main/java/org/pentaho/platform/plugin/services/exporter/MetaStoreExportUtil.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/services/exporter/PentahoPlatformExporter.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/services/importer/MetaStoreImportHandler.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/services/importer/MondrianImportHandler.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/services/importer/PRPTImportHandler.java reporting
 extensions/src/main/java/org/pentaho/platform/plugin/services/importer/PentahoPlatformImporter.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/services/importer/mimeType/MimeTypeListFactory.java pipelines
