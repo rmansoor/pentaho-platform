@@ -9,7 +9,7 @@ import type { RepoItem } from '../../api/repo';
 import { useFileMenu, type FileActionHandlers, type PasteState } from './file-actions';
 import { useFileMutations } from './use-file-mutations';
 import { MoveDialog } from './MoveDialog';
-import { NewFolderDialog } from './NewFolderDialog';
+import { LazyNewFolderDialog as NewFolderDialog } from './LazyNewFolderDialog';
 import { RenameField } from './RenameField';
 import { FILE_COLUMNS } from './columns';
 import { filterItems } from './filter';
@@ -33,7 +33,7 @@ const LazyDetailsPanel = lazySheet(() =>
 const PropertiesSheet = lazySheet<{ target: RepoItem | null; item: RepoItem | null; initialTab?: PropertiesTab; onClose: () => void }>(() =>
   import('./PropertiesSheet').then(({ PropertiesSheet: Sheet }) => (p: { item: RepoItem | null; initialTab?: PropertiesTab; onClose: () => void }) => <Sheet {...p} />),
 );
-const UploadDialog = lazyDialog(() => import('./UploadDialog').then((m) => m.UploadDialog));
+const UploadDialog = lazyDialog(() => Promise.all([import('./UploadDialog'), loadTexts('files')]).then(([m]) => m.UploadDialog));
 import { loadTexts, t } from '../../i18n';
 
 export interface FilesPageProps {

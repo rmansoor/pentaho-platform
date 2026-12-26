@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
-import { describeRecurrence, parseJobsResponse } from '../../api/scheduler';
+import { describeRecurrence, parseJobsResponse } from '../../api/scheduler-http';
 import { applyLanguage } from '../../i18n';
 import { NOTES_SETTING, parseNotes } from './schedule-notes';
 
