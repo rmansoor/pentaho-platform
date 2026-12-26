@@ -342,6 +342,29 @@ test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
     }
   });
 
+  test('an open menu closes when you click in the Studio editor under it, or press Escape there (CWBA-1095)', async ({ userPage: page, userApi, folder }) => {
+    const path = `${folder}/e2e-a981 menus.xview`;
+    await put(userApi, path, analysis('E2E menus', 'Retail'));
+    await page.goto(`/pentaho/console/view?path=${encodeURIComponent(path)}`);
+    const editor = page.frameLocator('main iframe').first();
+    await expect(editor.getByRole('table').first()).toBeVisible({ timeout: 90_000 });
+    const tabs = page.getByRole('button', { name: /open documents?$/ });
+
+    // a click in the editor's frame
+    await tabs.click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await editor.locator('body').click({ position: { x: 5, y: 5 } });
+    await expect(page.getByRole('menu')).toBeHidden();
+    await expect(tabs).toHaveAttribute('aria-expanded', 'false');
+
+    // Escape with the focus in the editor's frame
+    await tabs.click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await editor.locator('body').focus();
+    await editor.locator('body').press('Escape');
+    await expect(page.getByRole('menu')).toBeHidden();
+  });
+
   test('a user who can only read the folder explores a saved analysis, and saving it there is refused', async ({ noRightsPage: page, admin }) => {
     const folder = '/public/e2e-a981-read-only';
     const path = `${folder}/e2e-a981 explore.xview`;
