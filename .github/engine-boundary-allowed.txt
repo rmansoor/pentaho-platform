@@ -50,6 +50,9 @@ extensions/src/main/java/org/pentaho/platform/plugin/action/olap/IOlapService.ja
 extensions/src/main/java/org/pentaho/platform/plugin/action/olap/Olap4jSystemListener.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/action/olap/PlatformXmlaExtra.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/action/olap/impl/OlapServiceImpl.java analysis
+# CWBA-1076: Mondrian's view of OlapServiceImpl's catalogs; it moves out with OlapServiceImpl when the Analysis
+# engine becomes its own plugin (CWBA-893)
+extensions/src/main/java/mondrian/server/RepositoryViews.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/services/connections/mondrian/MDXConnection.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/services/connections/mondrian/MDXMetaData.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/services/connections/mondrian/MDXOlap4jConnection.java analysis
