@@ -260,8 +260,15 @@ test.describe('A connector plugin, installed while the server runs', { tag: ['@C
   const work = HAS_SERVER && H2_JAR ? mkdtempSync(join(tmpdir(), 'e2e-a986-h2-')) : '';
   let h2: ChildProcess | undefined;
   let hpk = '';
+  let restoreProps: (() => void) | undefined;
 
   test.beforeAll(async () => {
+    // the test package is unsigned: this throwaway server allows unsigned packages while these tests run
+    mkdirSync(PM_DIR, { recursive: true });
+    const props = join(PM_DIR, 'plugin-manager.properties');
+    restoreProps = keep(props);
+    const old = existsSync(props) ? readFileSync(props, 'utf8').split('\n').filter((l) => l.trim() && !/^\s*allow-unsigned\s*=/.test(l)) : [];
+    writeFileSync(props, [...old, 'allow-unsigned=true', ''].join('\n'));
     h2 = spawn('java', ['-cp', H2_JAR!, 'org.h2.tools.Server', '-tcp', '-tcpPort', String(H2_PORT), '-ifNotExists'], { stdio: 'ignore' });
     await expect.poll(() => new Promise<boolean>((ok) => {
       const s = connect(H2_PORT, '127.0.0.1', () => { s.end(); ok(true); }).on('error', () => ok(false));
@@ -307,6 +314,7 @@ test.describe('A connector plugin, installed while the server runs', { tag: ['@C
       await admin.write('delete', `${DATASETS}/${encodeURIComponent(datasetId)}?confirm=true`, { headers: { Accept: 'application/json', 'If-Match': got.headers()['etag'] ?? '' } });
     }
     await admin.server.deleteConnection(connection);
+    restoreProps?.();
     h2?.kill();
     if (work) rmSync(work, { recursive: true, force: true });
   });
