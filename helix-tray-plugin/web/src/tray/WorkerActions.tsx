@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@helix/ui';
-import { useWorkerAction, type TrayWorker, type WorkerAction } from '../api/tray';
+import { useWorkerAction, useWorkerReachable, type TrayWorker, type WorkerAction } from '../api/tray';
 import { t } from '../i18n';
 import { formatClock } from '../ui/format';
 
@@ -18,20 +18,32 @@ function actionsFor(worker: TrayWorker): WorkerAction[] {
 }
 
 /** Resume undoes a drain and needs no second click; the others ask first, in place. */
-const ASKS: Record<WorkerAction, boolean> = { drain: true, resume: false, remove: true, approve: true, reject: true, clearRest: false };
+const ASKS: Record<WorkerAction, boolean> = { drain: true, resume: false, remove: true, approve: true, reject: true, clearRest: false, restart: true };
+
+/** States in which a restart from here can reach the worker; an OFFLINE one only when it still answers (CWDI-459). */
+const RESTARTABLE = new Set<TrayWorker['state']>(['ONLINE', 'STALE', 'DRAINING']);
+export const RESTART_CAPABILITY = 'worker-restart';
 
 const CONFIRM = {
   drain: 'tray.actions.drainConfirm',
   remove: 'tray.actions.removeConfirm',
   approve: 'tray.actions.approveConfirm',
   reject: 'tray.actions.rejectConfirm',
+  restart: 'tray.actions.restartConfirm',
 } as const;
-const DO = { drain: 'tray.actions.drainDo', remove: 'tray.actions.removeDo', approve: 'tray.actions.approveDo', reject: 'tray.actions.rejectDo' } as const;
-const DANGER = new Set<WorkerAction>(['remove', 'reject']);
+const DO = {
+  drain: 'tray.actions.drainDo',
+  remove: 'tray.actions.removeDo',
+  approve: 'tray.actions.approveDo',
+  reject: 'tray.actions.rejectDo',
+  restart: 'tray.actions.restartDo',
+} as const;
+const DANGER = new Set<WorkerAction>(['remove', 'reject', 'restart']);
 
 /**
  * What an admin can do with a worker: drain, resume or remove it (CWDI-177), and approve or reject a pending one
  * (CWDI-179). Drain stops new jobs (the worker finishes what it runs); remove and reject forget the worker in Tray.
+ * Restart (CWDI-459) stops its runs and starts it again in place, also when it is offline in Tray but still answers.
  */
 export function WorkerActions({ worker, onRemoved }: { worker: TrayWorker; onRemoved: () => void }) {
   const [confirming, setConfirming] = useState<Exclude<WorkerAction, 'resume' | 'clearRest'> | null>(null);
@@ -39,7 +51,15 @@ export function WorkerActions({ worker, onRemoved }: { worker: TrayWorker; onRem
   const run = useWorkerAction();
   const actions = actionsFor(worker);
   const resting = worker.resting && !worker.legacy ? worker.resting : null;
-  if ((actions.length === 0 && !worker.shuttingDown && !resting) || worker.legacy) return null;
+  // CWDI-459: restart in place, for a worker whose plugin can, and that Tray can reach
+  const canRestart = !worker.legacy && (worker.capabilities ?? []).includes(RESTART_CAPABILITY);
+  const offline = worker.state === 'OFFLINE';
+  const reachable = useWorkerReachable(worker.workerId, canRestart && offline && !worker.restart?.restarting);
+  const answersOffline = offline && reachable.data?.reachable === true;
+  const restarting = worker.restart?.restarting ? worker.restart : null;
+  const note = worker.restart?.note ?? null;
+  const offerRestart = !worker.legacy && !worker.shuttingDown && !restarting && (RESTARTABLE.has(worker.state) || (canRestart && answersOffline));
+  if ((actions.length === 0 && !worker.shuttingDown && !resting && !offerRestart && !restarting && !note) || worker.legacy) return null;
 
   const go = (action: WorkerAction) => {
     setError(null);
@@ -72,9 +92,24 @@ export function WorkerActions({ worker, onRemoved }: { worker: TrayWorker; onRem
           </div>
         </div>
       )}
-      {actions.length === 0 ? null : confirming ? (
+      {restarting && (
+        <p className="m-0 rounded-control bg-accent-soft px-3 py-2 text-[12.5px] text-accent">
+          {t('tray.actions.restarting', {
+            who: restarting.requestedBy ?? t('tray.actions.anAdmin'),
+            at: restarting.requestedAt ? formatClock(new Date(restarting.requestedAt)) : '',
+          })}
+        </p>
+      )}
+      {note && (
+        <div className="flex flex-col gap-1 rounded-control bg-danger-bg px-3 py-2 text-[12.5px] text-danger-fg">
+          <p className="m-0 font-semibold">{note}</p>
+          <p className="m-0">{t('tray.actions.restartNoteHint')}</p>
+        </div>
+      )}
+      {answersOffline && !confirming && <p className="m-0 text-[12.5px] text-fg-muted">{t('tray.actions.offlineAnswers')}</p>}
+      {actions.length === 0 && !offerRestart ? null : confirming ? (
         <div className="flex flex-col gap-2 rounded-card bg-bg p-3">
-          <p className="m-0 text-[13px]">{t(CONFIRM[confirming], { name: worker.name })}</p>
+          <p className="m-0 text-[13px]">{t(CONFIRM[confirming], { name: worker.name, count: worker.snapshot?.runningCount ?? 0 })}</p>
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -92,11 +127,21 @@ export function WorkerActions({ worker, onRemoved }: { worker: TrayWorker; onRem
       ) : (
         <div className="flex flex-wrap items-center gap-3">
           {actions.map((a) => (
-            <Button key={a} size="sm" disabled={run.isPending} onClick={() => (a === 'resume' || a === 'clearRest' || !ASKS[a] ? go(a) : setConfirming(a))}>
+            <Button key={a} size="sm" disabled={run.isPending} onClick={() => (a === 'resume' || a === 'clearRest' || !ASKS[a] ? go(a) : setConfirming(a as Exclude<WorkerAction, 'resume' | 'clearRest'>))}>
               {t(`tray.actions.${a}`)}
             </Button>
           ))}
-          <p className="m-0 text-[12.5px] text-fg-muted">{t(`tray.actions.${actions[0] as Exclude<WorkerAction, 'reject' | 'clearRest'>}Hint`)}</p>
+          {offerRestart && (
+            <Button size="sm" disabled={run.isPending || !canRestart} onClick={() => setConfirming('restart')}>
+              {t('tray.actions.restart')}
+            </Button>
+          )}
+          {actions.length > 0 && (
+            <p className="m-0 text-[12.5px] text-fg-muted">{t(`tray.actions.${actions[0] as Exclude<WorkerAction, 'reject' | 'clearRest' | 'restart'>}Hint`)}</p>
+          )}
+          {offerRestart && (
+            <p className="m-0 basis-full text-[12.5px] text-fg-muted">{t(canRestart ? 'tray.actions.restartHint' : 'tray.actions.restartUnsupported')}</p>
+          )}
         </div>
       )}
       {error && <p role="alert" className="m-0 text-[12.5px] text-danger-fg">{error}</p>}
