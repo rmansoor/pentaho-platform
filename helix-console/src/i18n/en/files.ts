@@ -263,6 +263,7 @@ export const files = {
   downloadItemsFailed: "Couldn't start the download ({status})",
   /** The file action menu (CWBA-370): row menu, More actions and the viewer's toolbar share these. */
   menu: {
+    openInPipelines: 'Open in Pipelines',
     actionsColumn: 'Actions',
     rowLabel: 'Actions for {name}',
     open: 'Open',

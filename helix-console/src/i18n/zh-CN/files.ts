@@ -266,6 +266,7 @@ export const files: Omit<Catalog['files'], 'report' | 'upload' | 'trashPage'> = 
   downloadItemsFailed: '无法开始下载（{status}）',
   /** The file action menu (CWBA-370): row menu, More actions and the viewer's toolbar share these. */
   menu: {
+    openInPipelines: '在 Pipelines 中打开',
     actionsColumn: '操作',
     rowLabel: '{name} 的操作',
     open: '打开',

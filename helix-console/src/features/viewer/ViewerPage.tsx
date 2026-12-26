@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Blockable } from '../../shell/Blockable';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { CalendarPlus, Download, Ellipsis, ExternalLink, Hourglass, LayoutPanelLeft, Share2, Star } from 'lucide-react';
+import { CalendarPlus, Download, Ellipsis, ExternalLink, Hourglass, LayoutPanelLeft, Share2, Shuffle, Star } from 'lucide-react';
 import { Button, IconButton, Menu, type MenuItem } from '@helix/ui';
 import { repoKeys, useEditors, useFolder, useOpeners, useRepoSource, useSchedulableExtensions, useSession } from '../../api/repo-context';
 import { useFileAccess, useFileMenu } from '../files/file-actions';
@@ -18,6 +18,7 @@ import { API_ROOT } from '../../api/http';
 import { displayFolder } from '../files/columns';
 import { PropertiesSheet } from '../files/PropertiesSheet';
 import { ContentFrame } from './ContentFrame';
+import { useOpenInPipelines } from './open-in-pipelines';
 import { ContentActions } from './ContentActions';
 import type { SaveAsTarget } from './SaveAsDialog';
 import { ReportViewer } from './ReportViewer';
@@ -137,6 +138,8 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   const isPipeline = (ext === 'ktr' || ext === 'kjb') && !!perspective && !inEditor;
   const runs = useQuery({ queryKey: ['pipeline-runs', 'status'], queryFn: ({ signal }) => pipelineRuns.status(signal), enabled: isPipeline, staleTime: 0 });
   const runPanel = isPipeline && (runs.data?.enabled === true || !!runId);
+  // CWBA-1022: the run page can only run the file; with Studio Pipelines installed, it opens there to change it.
+  const openInPipelines = useOpenInPipelines(runPanel ? path : undefined);
   // A Studio tool has its own Save, View/Edit and Refresh: no second set here (CWBA-780).
   const studioTool = isStudioPerspective(ext, inEditor && editPerspective ? editPerspective : (perspective ?? editPerspective));
 
@@ -254,6 +257,11 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
               print={!builtIn}
             />
           </div>
+        )}
+        {openInPipelines && (
+          <Button size="sm" icon={<Shuffle size={15} aria-hidden="true" />} onClick={openInPipelines}>
+            {t('files.menu.openInPipelines')}
+          </Button>
         )}
         <IconButton
           size="sm"

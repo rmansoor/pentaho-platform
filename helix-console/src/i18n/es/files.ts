@@ -266,6 +266,7 @@ export const files: Omit<Catalog['files'], 'report' | 'upload' | 'trashPage'> = 
   downloadItemsFailed: 'No se pudo iniciar la descarga ({status})',
   /** The file action menu (CWBA-370): row menu, More actions and the viewer's toolbar share these. */
   menu: {
+    openInPipelines: 'Abrir en Pipelines',
     actionsColumn: 'Acciones',
     rowLabel: 'Acciones para {name}',
     open: 'Abrir',

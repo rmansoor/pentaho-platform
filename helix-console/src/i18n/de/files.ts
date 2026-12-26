@@ -264,6 +264,7 @@ export const files: Omit<Catalog['files'], 'report' | 'upload' | 'trashPage'> = 
   },
   /** Das Aktionsmenü für Dateien (CWBA-370): Zeilenmenü, Weitere Aktionen und die Werkzeugleiste der Ansicht. */
   menu: {
+    openInPipelines: 'In Pipelines öffnen',
     actionsColumn: 'Aktionen',
     rowLabel: 'Aktionen für {name}',
     open: 'Öffnen',
