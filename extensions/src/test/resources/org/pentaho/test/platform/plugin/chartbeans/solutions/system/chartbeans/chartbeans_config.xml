@@ -8,7 +8,7 @@
     specify an engine to use.
    -->
   <!-- <default-chart-engine>JFreeChart</default-chart-engine> -->
-  <default-chart-engine>OpenFlashChart</default-chart-engine>
+  <default-chart-engine>JFreeChart</default-chart-engine>
   <max-data-points-per-chart>100</max-data-points-per-chart>
 
   <!-- 
@@ -18,7 +18,6 @@
     plugin. 
    -->
 	<beanConfig>   
-		<bean id="FlashEngine" class="org.pentaho.chart.plugin.openflashchart.OpenFlashChartPlugin"/>  
 		<bean id="JFreeEngine" class="org.pentaho.chart.plugin.jfreechart.JFreeChartPlugin"/>
 	</beanConfig> 
 

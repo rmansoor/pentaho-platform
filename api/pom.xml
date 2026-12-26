@@ -21,7 +21,6 @@
     <pentaho-actionsequence-dom.version>10.1.0.0-SNAPSHOT</pentaho-actionsequence-dom.version>
     <commons-xul.version>10.1.0.0-SNAPSHOT</commons-xul.version>
     <commons-database.version>10.1.0.0-SNAPSHOT</commons-database.version>
-    <pentaho-osgi-bundles.version>10.1.0.0-SNAPSHOT</pentaho-osgi-bundles.version>
   </properties>
   <dependencies>
     <dependency>
@@ -115,18 +114,6 @@
       <groupId>org.pentaho</groupId>
       <artifactId>commons-database-model</artifactId>
       <version>${commons-database.version}</version>
-      <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>*</artifactId>
-          <groupId>*</groupId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>pentaho</groupId>
-      <artifactId>pentaho-service-coordinator</artifactId>
-      <version>${pentaho-osgi-bundles.version}</version>
       <scope>compile</scope>
       <exclusions>
         <exclusion>
