@@ -16,6 +16,7 @@ package org.pentaho.platform.engine.security;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -188,6 +189,50 @@ public class SecurityHelperTest {
     assertEquals( "true", seen[ 1 ] );
     assertSame( before, PentahoSessionHolder.getSession() );
     assertFalse( SystemSessions.isSystem( before ) );
+  }
+
+  /**
+   * CWBA-836 follow-up: a thread can still hold a session that was destroyed (the default content import at start-up
+   * runs after the system session it started in ended). runAsSystem starts from it as before: no caller kept, no error.
+   */
+  @Test
+  public void runAsSystemStartsFromADestroyedSession() throws Exception {
+    PentahoSystemBoot boot = new PentahoSystemBoot();
+    boot.setFilePath( "test-src/solution" );
+    IPentahoObjectFactory pentahoObjectFactory = mock( IPentahoObjectFactory.class, PENTAHO_OBJECT_FACTORY_MOCK_NAME );
+    when( pentahoObjectFactory.objectDefined( eq( SINGLE_TENANT_ADMIN_USER_NAME ) ) ).thenReturn( true );
+    when( pentahoObjectFactory.get( eq( String.class ), eq( SINGLE_TENANT_ADMIN_USER_NAME ),
+      nullable( IPentahoSession.class ) ) ).thenReturn( ADMIN_USER_NAME );
+    when( pentahoObjectFactory.getName() ).thenReturn( PENTAHO_OBJECT_FACTORY_MOCK_NAME );
+    boot.setFactory( pentahoObjectFactory );
+    doReturn( getUserRoleListServiceMock( ADMIN_USER_NAME, ADMIN_ROLES_ARRAY ) ).when( emptySecurityHelper )
+      .getUserRoleListService();
+
+    IPentahoSession original = PentahoSessionHolder.getSession();
+    try {
+      for ( boolean wasSystem : new boolean[] { true, false } ) {
+        org.pentaho.platform.engine.core.system.StandaloneSession dead =
+          new org.pentaho.platform.engine.core.system.StandaloneSession( "someone" );
+        if ( wasSystem ) {
+          SystemSessions.markFor( dead, new org.pentaho.platform.engine.core.system.StandaloneSession( "ana" ) );
+        }
+        dead.destroy();
+        PentahoSessionHolder.setSession( dead );
+        String[] inside = new String[ 2 ];
+        boolean marked = emptySecurityHelper.runAsSystem( () -> {
+          inside[ 0 ] = SystemSessions.callerOf( PentahoSessionHolder.getSession() );
+          inside[ 1 ] = SystemSessions.actor( PentahoSessionHolder.getSession() );
+          return SystemSessions.isSystem( PentahoSessionHolder.getSession() );
+        } );
+        assertTrue( marked );
+        assertNull( "no caller from a destroyed session", inside[ 0 ] );
+        assertNull( inside[ 1 ] );
+        assertSame( dead, PentahoSessionHolder.getSession() );
+        assertNull( SystemSessions.actor( dead ) );
+      }
+    } finally {
+      PentahoSessionHolder.setSession( original );
+    }
   }
 
   /** CWBA-789: a run as the administrator (a schedule's owner) is that user, not the system. */
