@@ -20,8 +20,6 @@
 
 package org.pentaho.platform.engine.core.system.objfac.spring;
 
-import java.io.File;
-
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.objfac.StandaloneSpringPentahoObjectFactory;
 import org.springframework.beans.BeansException;
@@ -42,8 +40,6 @@ import org.springframework.core.PriorityOrdered;
 public class ApplicationContextPentahoSystemRegisterer implements ApplicationContextAware, BeanFactoryPostProcessor,
   PriorityOrdered {
 
-  private static boolean barrierBeanFileProcessed;
-  
   @Override
   public void setApplicationContext( ApplicationContext applicationContext ) throws BeansException {
     safeAddBeanScopePostProcessors( applicationContext );
@@ -57,15 +53,7 @@ public class ApplicationContextPentahoSystemRegisterer implements ApplicationCon
   @Override
   public void postProcessBeanFactory( ConfigurableListableBeanFactory configurableListableBeanFactory )
     throws BeansException {
-    configurableListableBeanFactory.addBeanPostProcessor( BarrierBeanPostProcessor.getInstance() );
-    // Make sure barrierbean.xml is processed before any spring processing.
-    if ( !barrierBeanFileProcessed ) {
-      // Put ServiceBarrier holds in place
-      String barrierBeanFilePath =
-          System.getProperty( "PentahoSystemPath" ) + File.separator + "barrierbean.properties";
-      BarrierBeanProcessor.getInstance().registerBarrierBeans( barrierBeanFilePath );
-      barrierBeanFileProcessed = true;
-    }
+    // Nothing to do: this class only needs to run first (getOrder) so the object factory is registered early.
   }
 
   @Override
