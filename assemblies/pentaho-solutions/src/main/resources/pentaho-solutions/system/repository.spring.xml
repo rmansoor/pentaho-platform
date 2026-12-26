@@ -599,12 +599,30 @@
     <constructor-arg ref="adminJcrTemplate"/>
     <constructor-arg ref="pathConversionHelper"/>
     <property name="marker" value="reportAuthorCreateAdded"/>
+    <property name="reason" value="CWBA-961"/>
     <property name="role" value="Report Author"/>
     <property name="permission" value="org.pentaho.repository.create"/>
     <property name="whenRoleHas">
       <util:list>
         <value>org.pentaho.security.publish</value>
         <value>org.pentaho.scheduler.manage</value>
+      </util:list>
+    </property>
+  </bean>
+
+  <!-- CWBA-1043: the same for Business Analyst, which was shipped with Publish Content only. -->
+  <bean id="businessAnalystCreateUpgrade" class="org.pentaho.platform.repository2.unified.lifecycle.RolePermissionUpgradeRepositoryLifecycleManager">
+    <constructor-arg ref="roleAuthorizationPolicyRoleBindingDaoTxn" />
+    <constructor-arg ref="jcrTransactionTemplate"/>
+    <constructor-arg ref="adminJcrTemplate"/>
+    <constructor-arg ref="pathConversionHelper"/>
+    <property name="marker" value="businessAnalystCreateAdded"/>
+    <property name="reason" value="CWBA-1043"/>
+    <property name="role" value="Business Analyst"/>
+    <property name="permission" value="org.pentaho.repository.create"/>
+    <property name="whenRoleHas">
+      <util:list>
+        <value>org.pentaho.security.publish</value>
       </util:list>
     </property>
   </bean>
@@ -619,6 +637,7 @@
         <ref bean="mondrianBackingRepositoryLifecycleManager"/>
         <ref bean="executePermissionRepositoryLifecycleManager"/>
         <ref bean="reportAuthorCreateUpgrade"/>
+        <ref bean="businessAnalystCreateUpgrade"/>
       </list>
     </constructor-arg>
   </bean>
