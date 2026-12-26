@@ -25,8 +25,6 @@ import org.springframework.context.support.AbstractApplicationContext;
 import org.springframework.core.Ordered;
 import org.springframework.core.PriorityOrdered;
 
-import java.io.File;
-
 /**
  * When added as a bean to a Spring context this class will register the ApplicationContext as a
  * StandaloneSpringPentahoObjectFactory with the PentahoSystem.
@@ -36,8 +34,6 @@ import java.io.File;
 public class ApplicationContextPentahoSystemRegisterer implements ApplicationContextAware, BeanFactoryPostProcessor,
   PriorityOrdered {
 
-  private static boolean barrierBeanFileProcessed;
-  
   @Override
   public void setApplicationContext( ApplicationContext applicationContext ) throws BeansException {
     safeAddBeanScopePostProcessors( applicationContext );
@@ -51,15 +47,7 @@ public class ApplicationContextPentahoSystemRegisterer implements ApplicationCon
   @Override
   public void postProcessBeanFactory( ConfigurableListableBeanFactory configurableListableBeanFactory )
     throws BeansException {
-    configurableListableBeanFactory.addBeanPostProcessor( BarrierBeanPostProcessor.getInstance() );
-    // Make sure barrierbean.xml is processed before any spring processing.
-    if ( !barrierBeanFileProcessed ) {
-      // Put ServiceBarrier holds in place
-      String barrierBeanFilePath =
-          System.getProperty( "PentahoSystemPath" ) + File.separator + "barrierbean.properties";
-      BarrierBeanProcessor.getInstance().registerBarrierBeans( barrierBeanFilePath );
-      barrierBeanFileProcessed = true;
-    }
+    // Nothing to do: the OSGi service barriers that used to be set up here are gone (no OSGi in Helix).
   }
 
   @Override

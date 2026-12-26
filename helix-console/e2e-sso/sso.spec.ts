@@ -51,6 +51,28 @@ async function sessionUser(page: Page) {
 }
 
 /** Headers for an unsafe request: the CSRF token when the Helix Security Web plugin asks for one. */
+/**
+ * Single sign-on > Save: one click sends one PUT of the settings, and its toast shows. The toast of an earlier save in
+ * the same test may still be on screen, so the newest one is checked.
+ */
+async function saveSettings(page: Page) {
+  const puts: string[] = [];
+  const count = (r: { url(): string; method(): string }) => {
+    if (r.method() === 'PUT' && new URL(r.url()).pathname.endsWith('/plugin/helix-sso/api/settings')) puts.push(r.url());
+  };
+  page.on('request', count);
+  try {
+    const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && new URL(r.url()).pathname.endsWith('/plugin/helix-sso/api/settings'));
+    await page.getByRole('button', { name: 'Save' }).click();
+    const response = await saved;
+    expect(response.ok(), `PUT settings: ${response.status()}`).toBe(true);
+    await expect(page.getByText(/Single sign-on settings saved/).last()).toBeVisible();
+    expect(puts, 'one Save, one PUT of the settings').toHaveLength(1);
+  } finally {
+    page.off('request', count);
+  }
+}
+
 async function csrf(page: Page, url: string): Promise<Record<string, string>> {
   const absolute = new URL(url, page.url()).toString();
   const response = await page.request.get(`/pentaho/api/csrf/token?url=${encodeURIComponent(absolute)}`);
@@ -287,8 +309,7 @@ test('an administrator adds a provider by its type, tests it, and people sign in
   await d.getByRole('radio', { name: 'Read it from an environment variable on the server' }).check();
   await d.getByLabel('Environment variable name', { exact: true }).fill(PRESET_SECRET_ENV);
   await d.getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText(/Single sign-on settings saved/)).toBeVisible();
+  await saveSettings(page);
 
   // the file follows the preset: no issuer URL copied in
   const settings = await (await admin.get('/pentaho/plugin/helix-sso/api/settings')).json();
@@ -310,8 +331,7 @@ test('an administrator adds a provider by its type, tests it, and people sign in
     // put things back: the provider (from the screen) and carol's SSO record (released for the next run)
     await page.getByRole('button', { name: 'Remove Keycloak preset' }).click();
     await page.getByRole('dialog', { name: 'Remove kc-preset?' }).getByRole('button', { name: 'Remove' }).click();
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText(/Single sign-on settings saved/)).toBeVisible();
+    await saveSettings(page);
     await admin.delete('/pentaho/plugin/helix-sso/api/users/carol', { headers: await csrf(page, '/pentaho/plugin/helix-sso/api/users/carol') });
   }
 });

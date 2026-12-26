@@ -188,6 +188,7 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
     processContentGenerators( plugin, doc, session, folder, hasLib );
     processOverlays( plugin, doc, session );
     processLifecycleListeners( plugin, doc );
+    processRequiredPlugins( plugin, doc );
     processBeans( plugin, doc );
     processWebservices( plugin, doc );
     processExternalResources( plugin, doc );
@@ -258,6 +259,19 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
       for ( Node node : nodes ) {
         String classname = ( (Element) node ).attributeValue( CLASS_PROPERRTY );
         plugin.addLifecycleListenerClassname( classname );
+      }
+    }
+  }
+
+  /**
+   * Reads the plugins this plugin needs: {@code <requires-plugin id="reporting"/>}, one element per required plugin,
+   * directly under {@code <plugin>}.
+   */
+  protected void processRequiredPlugins( PlatformPlugin plugin, Document doc ) {
+    List<Node> nodes = doc.selectNodes( "/plugin/requires-plugin" ); //$NON-NLS-1$
+    if ( nodes != null ) {
+      for ( Node node : nodes ) {
+        plugin.addRequiredPluginId( ( (Element) node ).attributeValue( "id" ) ); //$NON-NLS-1$
       }
     }
   }

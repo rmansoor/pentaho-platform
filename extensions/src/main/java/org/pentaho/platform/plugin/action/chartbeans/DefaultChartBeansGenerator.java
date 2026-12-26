@@ -28,7 +28,6 @@ import org.pentaho.chart.model.ChartModel;
 import org.pentaho.chart.model.util.ChartSerializer;
 import org.pentaho.chart.model.util.ChartSerializer.ChartSerializationFormat;
 import org.pentaho.chart.plugin.jfreechart.JFreeChartPlugin;
-import org.pentaho.chart.plugin.openflashchart.OpenFlashChartPlugin;
 import org.pentaho.platform.api.engine.ILogger;
 import org.pentaho.platform.api.engine.IOutputHandler;
 import org.pentaho.platform.api.engine.IParameterProvider;
@@ -76,26 +75,6 @@ public class DefaultChartBeansGenerator implements IChartBeansGenerator {
           + "width=\"{chartWidth}\" height=\"{chartHeight}\" src=\"{contextPath}getImage?image={imageFile}\" "
           + "{useMap}/></body></html>";
   //$NON-NLS-1$
-
-  private static String DEFAULT_flashScriptFragment =
-      "<input type=\"hidden\"/><script defer='defer' type=\"text/javascript\">function {dataFunction}() { return "
-          + "/*JSON*/\"{chartJson}\"/*END_JSON*/;}</script>";
-  //$NON-NLS-1$
-
-  private static String DEFAULT_flashObjectFragment = "<object classid=\"clsid:D27CDB6E-AE6D-11cf-96B8-444553540000\" " //$NON-NLS-1$
-      + "codebase=\"http://fpdownload.macromedia.com/pub/shockwave/cabs/flash/swflash.cab#version=8,0,0,0\" "
-      //$NON-NLS-1$
-      + "width=\"{chart-width}\" height=\"{chart-height}\"  id=\"ofco{chartId}\" align=\"middle\"> " //$NON-NLS-1$
-      + "<param name=\"allowScriptAccess\" value=\"sameDomain\" /> " //$NON-NLS-1$
-      + "<param name=\"wmode\" value=\"opaque\">" //$NON-NLS-1$
-      + "<param name=\"movie\" value=\"{ofc-url}?get-data={dataFunction}\" /> " //$NON-NLS-1$
-      + "<param name=\"quality\" value=\"high\" /> " //$NON-NLS-1$
-      + "<embed src=\"{ofc-url}?get-data={dataFunction}\" wmode=\"opaque\" quality=\"high\" bgcolor=\"#FFFFFF\" "
-      //$NON-NLS-1$
-      + "width=\"{chart-width}\" height=\"{chart-height}\"  id=\"ofce{chartId}\" align=\"middle\" "
-      + "allowScriptAccess=\"sameDomain\" type=\"application/x-shockwave-flash\" "
-      //$NON-NLS-1$
-      + "pluginspage=\"http://www.macromedia.com/go/getflashplayer\" /></object>"; //$NON-NLS-1$
 
   public DefaultChartBeansGenerator() {
 
@@ -366,51 +345,6 @@ public class DefaultChartBeansGenerator implements IChartBeansGenerator {
     return actionSequenceDocument;
   }
 
-  public String buildEmptyOpenFlashChartHtmlFragment( String msg ) {
-    // populate the flash html template
-    Properties props = new Properties();
-    props.setProperty( "dataFunction", "getChartData" + Integer.toString( random.nextInt( 100000 ) ) ); // + chartId); //$NON-NLS-1$ //$NON-NLS-2$
-    props.setProperty( "chartJson", "{}" ); //$NON-NLS-1$ //$NON-NLS-2$
-
-    String flashHtml =
-        MessageFormat.format( getHtmlTemplate(), new String[] {
-          TemplateUtil.applyTemplate( getFlashScriptFragment(), props, null ), msg } );
-
-    return flashHtml;
-  }
-
-  /**
-   * Does this method belong in ChartBeansGeneratorUtil? ChartBeansGeneratorUtil may be more of a convenience for
-   * executing the default ActionSequence, if this is to hold true, this method probably needs a new home more central
-   * to the ChartBeans code. Returns a complete HTML document that references an Open Flash Chart SWF resource that
-   * resides on the server along with the data that should be displayed in the chart (via a JavaScript function that
-   * returns a JSON string).
-   * <p>
-   * Only exposed for debugging (i.e. hosted mode) purposes.
-   * </p>
-   */
-  public String buildOpenFlashChartHtmlFragment( String openFlashChartJson, String swfUrl, String chartWidth,
-      String chartHeight ) {
-    // generate a unique name for the function
-    String chartId = UUIDUtil.getUUIDAsString().replaceAll( "[^\\w]", "" ); //$NON-NLS-1$ //$NON-NLS-2$
-
-    // populate the flash html template
-    Properties props = new Properties();
-    props.setProperty( "chartId", chartId ); //$NON-NLS-1$
-    props.setProperty( "dataFunction", "getChartData" + Integer.toString( random.nextInt( 100000 ) ) ); // + chartId); //$NON-NLS-1$ //$NON-NLS-2$
-    props.setProperty( "chart-width", chartWidth ); //$NON-NLS-1$
-    props.setProperty( "chart-height", chartHeight ); //$NON-NLS-1$
-    props.setProperty( "ofc-url", swfUrl ); //$NON-NLS-1$
-    props.setProperty( "chartJson", openFlashChartJson ); //$NON-NLS-1$
-
-    String flashHtml =
-        MessageFormat.format( getHtmlTemplate(), new String[] {
-          TemplateUtil.applyTemplate( getFlashScriptFragment(), props, null ),
-          TemplateUtil.applyTemplate( getFlashObjectFragment(), props, null ) } );
-
-    return flashHtml;
-  }
-
   public String buildJFreeChartHtmlFragment( File imageFile, String imageMap, String imageMapName, int chartWidth,
       int chartHeight, String contextPath ) {
 
@@ -433,22 +367,18 @@ public class DefaultChartBeansGenerator implements IChartBeansGenerator {
 
     String html = null;
 
-    if ( chartModel.getChartEngineId() == null ) {
-      // Load default value from system setting or take hard coded
-      // Hard coded final fall back is Open Flash Chart
-      String defaultChartEngine =
-          PentahoSystem.getSystemSetting( "chartbeans/chartbeans_config.xml", "default-chart-engine",
-              OpenFlashChartPlugin.PLUGIN_ID ); //$NON-NLS-1$ //$NON-NLS-2$
-      if ( defaultChartEngine == null ) {
-        defaultChartEngine = OpenFlashChartPlugin.PLUGIN_ID;
-      }
-      chartModel.setChartEngineId( defaultChartEngine );
+    // JFreeChart is the only engine; a saved model, the system setting or a "renderEngine" override that names
+    // another engine is drawn with JFreeChart
+    String engine = chartModel.getChartEngineId();
+    if ( engine == null ) {
+      engine = PentahoSystem.getSystemSetting( "chartbeans/chartbeans_config.xml", "default-chart-engine",
+          JFreeChartPlugin.PLUGIN_ID ); //$NON-NLS-1$ //$NON-NLS-2$
     }
-    // Check for render engine override
     String override = (String) parameterMap.get( "renderEngine" );
     if ( override != null ) {
-      chartModel.setChartEngineId( override );
+      engine = override;
     }
+    chartModel.setChartEngineId( ChartEngines.supported( engine ) );
 
     serializedChartModel = ChartSerializer.serialize( chartModel, ChartSerializationFormat.JSON );
 
@@ -476,27 +406,18 @@ public class DefaultChartBeansGenerator implements IChartBeansGenerator {
 
     String html = null;
 
-    if ( chartModel.getChartEngineId() == null ) {
-      // Load default value from system setting or take hard coded
-
-      // Hard coded final fall back is Open Flash Chart
-      String defaultChartEngine =
-          PentahoSystem.getSystemSetting( "chartbeans/chartbeans_config.xml", "default-chart-engine",
-              OpenFlashChartPlugin.PLUGIN_ID ); //$NON-NLS-1$ //$NON-NLS-2$
-
-      if ( defaultChartEngine == null ) {
-        defaultChartEngine = OpenFlashChartPlugin.PLUGIN_ID;
-      }
-
-      chartModel.setChartEngineId( defaultChartEngine );
-
+    // JFreeChart is the only engine; a saved model, the system setting or a "renderEngine" override that names
+    // another engine is drawn with JFreeChart
+    String engine = chartModel.getChartEngineId();
+    if ( engine == null ) {
+      engine = PentahoSystem.getSystemSetting( "chartbeans/chartbeans_config.xml", "default-chart-engine",
+          JFreeChartPlugin.PLUGIN_ID ); //$NON-NLS-1$ //$NON-NLS-2$
     }
-
-    // Check for render engine override
     String override = (String) parameterMap.get( "renderEngine" );
     if ( override != null ) {
-      chartModel.setChartEngineId( override );
+      engine = override;
     }
+    chartModel.setChartEngineId( ChartEngines.supported( engine ) );
 
     serializedChartModel = ChartSerializer.serialize( chartModel, ChartSerializationFormat.JSON );
 
@@ -525,28 +446,12 @@ public class DefaultChartBeansGenerator implements IChartBeansGenerator {
           MessageFormat.format( IMAGE_URL_TEMPLATE, new String[] { url, chartFileOnServer.getName() } );
       html = this.mergeStaticImageHtmlTemplate( imageUrl );
 
-    } else if ( OpenFlashChartPlugin.PLUGIN_ID.equals( chartModel.getChartEngineId() ) ) {
-
-      ByteArrayOutputStream tmpOut = new ByteArrayOutputStream();
-      this.internalCreateChart( userSession, parameterMap, serializedChartDataDefinition, serializedChartModel,
-          chartWidth, chartHeight, null, tmpOut );
-      final String ENCODING = "UTF-8"; //$NON-NLS-1$
-      ByteArrayInputStream in = new ByteArrayInputStream( tmpOut.toByteArray() );
-      IOUtils.closeQuietly( tmpOut );
-      html = IOUtils.toString( in, ENCODING );
-      IOUtils.closeQuietly( in );
-
     } else {
       throw new IllegalArgumentException( "unrecognized chart engine" ); //$NON-NLS-1$
     }
 
     return html;
   }
-
-  public String mergeOpenFlashChartHtmlTemplate( String openFlashChartJson, String swfUrl ) {
-    return buildOpenFlashChartHtmlFragment( openFlashChartJson, swfUrl, "100%", "100%" ); //$NON-NLS-1$ //$NON-NLS-2$
-  }
-
   public String mergeJFreeChartHtmlTemplate( File imageFile, String imageMap, String imageMapName, int chartWidth,
       int chartHeight, String contextPath ) {
     return buildJFreeChartHtmlFragment( imageFile, imageMap, imageMapName, chartWidth, chartHeight, contextPath );
@@ -561,13 +466,4 @@ public class DefaultChartBeansGenerator implements IChartBeansGenerator {
   public String getHtmlTemplate() {
     return DEFAULT_HTML_TEMPLATE;
   }
-
-  public String getFlashScriptFragment() {
-    return DEFAULT_flashScriptFragment;
-  }
-
-  public String getFlashObjectFragment() {
-    return DEFAULT_flashObjectFragment;
-  }
-
 }
