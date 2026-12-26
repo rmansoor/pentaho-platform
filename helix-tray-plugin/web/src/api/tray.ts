@@ -123,8 +123,29 @@ export const workerSchema = z.object({
     .nullish(),
   /** Runs of the Pentaho Server on this worker; absent from older Trays. */
   serverRuns: serverRunsSchema.nullish(),
+  /**
+   * A restart an admin asked for here (CWDI-459): under way, or done with a note from the worker, such as runs that
+   * didn't stop. Absent otherwise, and from older Trays.
+   */
+  restart: z
+    .object({
+      restarting: z.boolean(),
+      requestedBy: z.string().nullish(),
+      requestedAt: instant.nullish(),
+      note: z.string().nullish(),
+      noteAt: instant.nullish(),
+    })
+    .nullish(),
 });
 export type TrayWorker = z.infer<typeof workerSchema>;
+
+/** What Tray answers when the worker took a restart (CWDI-459): the runs it stops. */
+export const restartStartedSchema = z.object({ workerId: z.string(), stopping: z.number() });
+export type RestartStarted = z.infer<typeof restartStartedSchema>;
+
+/** Whether the worker answers on its address now (CWDI-459). */
+export const reachableSchema = z.object({ reachable: z.boolean(), restarting: z.boolean().nullish(), why: z.string().nullish() });
+export type WorkerReachable = z.infer<typeof reachableSchema>;
 
 export const workerEventSchema = z.object({
   at: instant,
@@ -459,6 +480,10 @@ export interface TraySource {
   approveWorker(id: string): Promise<TrayWorker>;
   /** Ends a worker's rest after failed runs (CWDI-335). */
   clearWorkerRest(id: string): Promise<TrayWorker>;
+  /** Restarts the worker in place (CWDI-459). */
+  restartWorker(id: string): Promise<RestartStarted>;
+  /** Whether the worker answers on its address, for an offline one (CWDI-459). */
+  workerReachable(id: string, signal?: AbortSignal): Promise<WorkerReachable>;
   /** Approves runs of the Pentaho Server on a worker, for the keys whose fingerprint the administrator compared. */
   approveServerRuns(id: string, fingerprint: string): Promise<TrayWorker>;
   /** Ends that approval; the answer lists the worker's server runs still going (CWDI-384). */
@@ -511,6 +536,8 @@ export const httpTraySource: TraySource = {
   removeWorker: (id) => deleteApi(`${TRAY_API}/workers/${encodeURIComponent(id)}`),
   approveWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/approve`, workerSchema),
   clearWorkerRest: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/clear-rest`, workerSchema),
+  restartWorker: (id) => postApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/restart`, restartStartedSchema),
+  workerReachable: (id, signal) => getApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}/reachable`, reachableSchema, signal),
   approveServerRuns: (id, fingerprint) =>
     sendApiJson('PUT', `${TRAY_API}/workers/${encodeURIComponent(id)}/server-runs`, workerSchema, { fingerprint }),
   endServerRuns: (id) => sendApiJson('DELETE', `${TRAY_API}/workers/${encodeURIComponent(id)}/server-runs`, workerSchema),
@@ -534,6 +561,7 @@ export const trayKeys = {
   environment: ['tray', 'environment'] as const,
   workers: ['tray', 'workers'] as const,
   worker: (id: string) => ['tray', 'worker', id] as const,
+  reachable: (id: string) => ['tray', 'worker', id, 'reachable'] as const,
   queue: ['tray', 'queue'] as const,
   metrics: (id: string, range: MetricRange) => ['tray', 'metrics', id, range] as const,
   runs: (filter: RunFilter) => ['tray', 'runs', filter.state ?? '', filter.workerId ?? '', filter.last24h ?? false] as const,
@@ -705,7 +733,7 @@ export function useRememberRun() {
   return (run: TrayRun) => queryClient.setQueryData(trayKeys.run(run.workerId, run.carteId), run);
 }
 
-export type WorkerAction = 'drain' | 'resume' | 'remove' | 'approve' | 'reject' | 'clearRest';
+export type WorkerAction = 'drain' | 'resume' | 'remove' | 'approve' | 'reject' | 'clearRest' | 'restart';
 
 /** Drain, resume, remove, approve or reject a worker (CWDI-177, CWDI-179), or end its rest (CWDI-335), then refresh the workers, the summary and the open worker. */
 export function useWorkerAction() {
@@ -717,6 +745,7 @@ export function useWorkerAction() {
       else if (action === 'resume') await s.resumeWorker(id);
       else if (action === 'approve') await s.approveWorker(id);
       else if (action === 'clearRest') await s.clearWorkerRest(id);
+      else if (action === 'restart') await s.restartWorker(id);
       else await s.removeWorker(id); // remove, or reject a pending worker
     },
     onSettled: (_data, _error, { id }) => {
@@ -816,5 +845,20 @@ export function useSetRunsInServer() {
   return useMutation({
     mutationFn: (allowed: boolean) => s.setRunsInServer(allowed),
     onSuccess: (now) => queryClient.setQueryData(trayKeys.runsInServer, now),
+  });
+}
+
+/**
+ * Whether an offline worker still answers on its address (CWDI-459), so the page can offer to restart it. Asked when
+ * the sheet opens and every 10 s while it is open; never for a worker that can't be restarted from here.
+ */
+export function useWorkerReachable(id: string, enabled: boolean) {
+  const s = useTraySource();
+  return useQuery({
+    queryKey: trayKeys.reachable(id),
+    queryFn: ({ signal }) => s.workerReachable(id, signal),
+    enabled,
+    refetchInterval: enabled ? POLL_MS : false,
+    retry: false,
   });
 }

@@ -283,6 +283,16 @@ export const en = {
       restingLast: 'Last: {failure}',
       clearRest: 'Clear',
       clearRestHint: 'End the rest now, for instance after fixing the worker.',
+      restart: 'Restart',
+      restartHint: 'Stops its runs and starts it again in place, without its machine.',
+      restartConfirm:
+        'Restart {name}? {count, plural, =0 {No runs are going.} one {Its # running run stops; it is lost, and runs again only if its job allows another try (maxAttempts).} other {Its # running runs stop; they are lost, and run again only if their job allows another try (maxAttempts).}}',
+      restartDo: 'Restart worker',
+      restartUnsupported: 'Update the Tray plugin on this worker to restart it from here.',
+      restarting: 'Restarting, asked by {who} at {at}. The worker registers again in a moment.',
+      anAdmin: 'an admin',
+      restartNoteHint: 'A restart from here keeps the same process. Restart the worker on its machine to end those runs.',
+      offlineAnswers: 'Offline in Tray, but it answers on its address: restarting it may bring it back.',
       restingBadge: 'Resting',
     },
     givenUp: {

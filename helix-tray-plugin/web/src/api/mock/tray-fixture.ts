@@ -269,6 +269,20 @@ export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now 
     approveWorker: async (id) => setState(id, 'ONLINE', ['PENDING', 'ONLINE', 'DRAINING', 'STALE']),
     drainWorker: async (id) => setState(id, 'DRAINING', ['ONLINE', 'DRAINING', 'STALE']),
     resumeWorker: async (id) => setState(id, 'ONLINE', ['ONLINE', 'DRAINING', 'STALE']),
+    // CWDI-459: a restart takes a moment, and the worker comes back as it was
+    restartWorker: async (id) => {
+      if (failing) return fail();
+      await wait();
+      const w = workerList.find((x) => x.workerId === id);
+      if (!w) throw new ApiError(404, `/tray/workers/${id}`, `No worker ${id}; register again.`, 'unknown_worker');
+      return { workerId: id, stopping: w.snapshot?.runningCount ?? 0 };
+    },
+    workerReachable: async (id) => {
+      if (failing) return fail();
+      await wait();
+      const w = workerList.find((x) => x.workerId === id);
+      return w && w.state !== 'DEREGISTERED' ? { reachable: true, restarting: false } : { reachable: false, why: 'Tray couldn’t reach the worker' };
+    },
     clearWorkerRest: async (id) => {
       if (failing) return fail();
       await wait();
