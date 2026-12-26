@@ -35,6 +35,13 @@ import json
 import subprocess
 import sys
 
+# The scan's own files contain the licence name they search for. Exactly these paths are skipped by the
+# bsl-text check; any other file, in .github or elsewhere, is still checked.
+BSL_TEXT_SELF = frozenset({
+    '.github/provenance/scan.py',
+    '.github/provenance/test_scan.py',
+    '.github/workflows/provenance.yml',
+})
 
 def git(*args, text=True, stdin=None):
     r = subprocess.run(['git', *args], capture_output=True, text=text, input=stdin)
@@ -114,9 +121,10 @@ def scan(a):
         else:
             res['content-only'].append(path)
 
-    res['bsl-text'] = [l.split(':', 1)[1] for l in
+    res['bsl-text'] = [f for f in (l.split(':', 1)[1] for l in
                        subprocess.run(['git', 'grep', '-l', '-I', 'Business Source License', a.branch],
-                                      capture_output=True, text=True).stdout.splitlines()]
+                                      capture_output=True, text=True).stdout.splitlines())
+                       if f not in BSL_TEXT_SELF]
 
     branch_only = [c for c in git('rev-list', '--no-merges', a.branch).split() if c not in openset]
     post_only = [c for c in tainted if c not in openset]

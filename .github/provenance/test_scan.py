@@ -114,6 +114,19 @@ class ScanTest(unittest.TestCase):
         res = scan.scan(scan_args(self))
         self.assertEqual(['src/New.java'], res['bsl-text'])
 
+    def test_bsl_text_only_own_files_skipped(self):
+        # the scan's own three files are skipped; the same text anywhere else in .github still fails
+        for f in sorted(scan.BSL_TEXT_SELF):
+            write(self.root, f, BSL)
+        write(self.root, '.github/provenance/other.py', BSL)
+        write(self.root, '.github/workflows/other.yml', BSL)
+        write(self.root, '.github/scan.py', BSL)
+        commit(self.root, 'licence text in .github')
+        res = scan.scan(scan_args(self))
+        self.assertEqual(['.github/provenance/other.py', '.github/scan.py', '.github/workflows/other.yml'],
+                         sorted(res['bsl-text']))
+        self.assertEqual(1, self.scan())
+
     def test_post_switch_commit_patch_fails(self):
         # the licence-switch commit itself, cherry-picked without -x: its patch-id equals an upstream commit after
         # the switch
