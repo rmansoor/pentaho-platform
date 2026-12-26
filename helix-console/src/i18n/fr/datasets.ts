@@ -451,6 +451,7 @@ export const datasets: Catalog['datasets'] = {
       apiPathHint: 'Le chemin et la requête sous l’adresse de la connexion, par exemple /v1/orders?status=open.',
       ktrPath: 'Transformation',
       ktrPathHint: 'Son chemin dans le référentiel, par exemple /public/etl/orders.ktr. Elle s’exécute sur ce serveur à chaque chargement du jeu de données.',
+      ktrNeedsPipelines: 'Ses données restent celles du dernier chargement ; il ne peut pas être rechargé d’ici là.',
       ktrStep: 'Étape',
       ktrStepHint: 'L’étape dont les lignes de sortie deviennent les lignes du jeu de données.',
       chooseStep: 'Choisir une étape',

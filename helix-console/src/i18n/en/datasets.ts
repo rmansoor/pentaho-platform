@@ -439,6 +439,7 @@ export const datasets = {
       apiPathHint: 'The path and query under the connection’s address, such as /v1/orders?status=open.',
       ktrPath: 'Transformation',
       ktrPathHint: 'Its path in the repository, such as /public/etl/orders.ktr. It runs on this server each time the dataset is loaded.',
+      ktrNeedsPipelines: 'Its data stays as last loaded; it can\'t be loaded again until then.',
       ktrStep: 'Step',
       ktrStepHint: 'The step whose output rows become the dataset’s rows.',
       chooseStep: 'Choose a step',

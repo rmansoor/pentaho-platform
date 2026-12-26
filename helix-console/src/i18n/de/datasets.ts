@@ -442,6 +442,7 @@ export const datasets: Catalog['datasets'] = {
       apiPathHint: 'Pfad und Abfrage unter der Adresse der Verbindung, z. B. /v1/orders?status=open.',
       ktrPath: 'Transformation',
       ktrPathHint: 'Ihr Pfad im Repository, z. B. /public/etl/orders.ktr. Sie läuft bei jedem Laden des Datensatzes auf diesem Server.',
+      ktrNeedsPipelines: 'Seine Daten bleiben wie zuletzt geladen; bis dahin kann er nicht erneut geladen werden.',
       ktrStep: 'Schritt',
       ktrStepHint: 'Der Schritt, dessen Ausgabezeilen die Zeilen des Datensatzes werden.',
       chooseStep: 'Schritt wählen',

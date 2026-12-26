@@ -48,6 +48,8 @@ export interface PageContext {
   drivers: boolean;
   /** Users can be added here (a local user store), so Sample users… is offered. */
   usersEditable: boolean;
+  /** CWBA-1034: the Pipelines engine is installed; without it there is no PDI status and no Transformations card. */
+  pipelines?: boolean;
 }
 
 export const GROUPS: GroupId[] = ['people', 'data', 'server', 'plugins'];
@@ -76,10 +78,10 @@ export function adminPages(c: PageContext): AdminPageEntry[] {
       : []),
     { id: 'tokens', group: 'people', label: t('admin.pages.tokens'), cards: [] },
     { id: 'audit', group: 'people', label: t('admin.pages.audit'), cards: [t('admin.audit.retentionTitle')] },
-    { id: 'pdi', group: 'data', label: t('admin.tabs.pdi'), cards: [] },
+    ...(c.pipelines === false ? [] : [{ id: 'pdi' as const, group: 'data' as const, label: t('admin.tabs.pdi'), cards: [] }]),
     ...c.panels.filter(isDataPanel).map(panel),
     { id: 'connections', group: 'data', label: t('admin.pages.connections'), cards: [t('datasets.vfs.title'), t('datasets.apiConnections.title'), t('datasets.fileAccess.title')] },
-    { id: 'storage', group: 'data', label: t('admin.pages.storage'), cards: [t('datasets.staging.title'), t('datasets.ktrSettings.title')] },
+    { id: 'storage', group: 'data', label: t('admin.pages.storage'), cards: [t('datasets.staging.title'), ...(c.pipelines === false ? [] : [t('datasets.ktrSettings.title')])] },
     { id: 'ai-providers', group: 'data', label: t('admin.pages.aiProviders'), cards: [t('admin.ai.title'), t('datasets.assistantSettings.title')] },
     ...(c.drivers ? [{ id: 'drivers' as const, group: 'data' as const, label: t('admin.pages.drivers'), cards: [] }] : []),
     { id: 'mail', group: 'server', label: t('admin.tabs.mail'), cards: [] },
