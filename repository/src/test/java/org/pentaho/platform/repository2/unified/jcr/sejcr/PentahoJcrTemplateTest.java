@@ -20,84 +20,133 @@
 
 package org.pentaho.platform.repository2.unified.jcr.sejcr;
 
-import org.springframework.extensions.jcr.JcrCallback;
-import org.springframework.extensions.jcr.SessionFactory;
+import com.google.common.base.Ticker;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.springframework.dao.DataAccessException;
+import org.springframework.extensions.jcr.SessionHolder;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import javax.jcr.Credentials;
+import javax.jcr.Repository;
 import javax.jcr.RepositoryException;
 import javax.jcr.Session;
+import javax.jcr.SimpleCredentials;
+import java.util.concurrent.atomic.AtomicReference;
 
-import java.io.IOException;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.hamcrest.CoreMatchers.equalTo;
-import static org.junit.Assert.assertThat;
-import static org.mockito.Mockito.times;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.pentaho.platform.repository2.unified.jcr.sejcr.GuavaCachePoolPentahoJcrSessionFactory.USAGE_COUNT;
 
-@RunWith( MockitoJUnitRunner.class )
 public class PentahoJcrTemplateTest {
 
-  private PentahoJcrTemplate jcrTemplate = new PentahoJcrTemplate();
-
-  private AtomicInteger usedUsageCount = new AtomicInteger( 0 );
-  private AtomicInteger releasedUsageCount = new AtomicInteger( 0 );
-
-  @Mock private SessionFactory sessionFactory;
-  @Mock private Session session;
-  @Mock private JcrCallback action;
-  @Mock private JcrCallback nestedAction;
+  private SessionFakes fakes;
+  private GuavaCachePoolPentahoJcrSessionFactory pool;
+  private CredentialsStrategySessionFactory sessionFactory;
+  private PentahoJcrTemplate template;
 
   @Before public void before() throws RepositoryException {
-    when( sessionFactory.getSession() ).thenReturn( session );
-    // using two AtomicIntegers to independently check the "use" vs. "release" counts.
-    when( session.getAttribute( USAGE_COUNT ) )
-      .thenReturn( usedUsageCount, releasedUsageCount );
-    jcrTemplate.setSessionFactory( sessionFactory );
-    jcrTemplate.setAllowCreate( true );
+    fakes = new SessionFakes();
+    pool = new GuavaCachePoolPentahoJcrSessionFactory( fakes.repository, null, null, Ticker.systemTicker(),
+      name -> null );
+    CredentialsStrategy strategy = mock( CredentialsStrategy.class );
+    when( strategy.getCredentials() ).thenReturn( new SimpleCredentials( "joe", new char[ 0 ] ) );
+    sessionFactory = new CredentialsStrategySessionFactory( fakes.repository, strategy );
+    sessionFactory.setSessionFactory( pool );
+    template = new PentahoJcrTemplate();
+    template.setSessionFactory( sessionFactory );
+    template.setAllowCreate( true );
   }
 
-  @Test
-  public void executeUpdatesUsageCount() throws IOException, RepositoryException {
-    jcrTemplate.setSessionFactory( sessionFactory );
-
-    jcrTemplate.execute( action, true );
-
-    verify( action ).doInJcr( session );
-    verify( session, times( 2 ) ).getAttribute( USAGE_COUNT );
-
-    assertThat( "first usage increments", usedUsageCount.get(), equalTo( 1 ) );
-    assertThat( "second usage decrements", releasedUsageCount.get(), equalTo( -1 ) );
+  @After public void after() {
+    pool.clear();
   }
 
-  @Test
-  public void executeUpdatesUsageCountNestedExec() throws IOException, RepositoryException {
-    jcrTemplate.setSessionFactory( sessionFactory );
+  private static int loans( Session session ) {
+    return PooledSessionLoan.of( session ).getPooled().getLoanCount();
+  }
 
-    // the session will be used 2 times,
-    // then released two times.
-    when( session.getAttribute( USAGE_COUNT ) )
-      .thenReturn( usedUsageCount, usedUsageCount, releasedUsageCount, releasedUsageCount );
+  @Test public void givesTheSessionBackAfterTheCallback() {
+    AtomicReference<Session> seen = new AtomicReference<>();
+    Object result = template.execute( session -> {
+      seen.set( session );
+      assertEquals( 1, loans( session ) );
+      return "done";
+    }, true );
 
-    when( action.doInJcr( session ) )
-      .thenAnswer( s -> {
-        jcrTemplate.execute( nestedAction, true );
+    assertEquals( "done", result );
+    assertEquals( 0, loans( seen.get() ) );
+  }
+
+  @Test public void givesTheSessionBackWhenTheCallbackThrows() {
+    AtomicReference<Session> seen = new AtomicReference<>();
+    assertThrows( DataAccessException.class, () -> template.execute( session -> {
+      seen.set( session );
+      throw new RepositoryException( "boom" );
+    }, true ) );
+    assertEquals( 0, loans( seen.get() ) );
+
+    assertThrows( IllegalStateException.class, () -> template.execute( session -> {
+      seen.set( session );
+      throw new IllegalStateException( "boom" );
+    }, true ) );
+    assertEquals( 0, loans( seen.get() ) );
+  }
+
+  @Test public void aNestedCallGivesBackOnlyItsOwnLoan() {
+    template.execute( outer -> {
+      assertEquals( 1, loans( outer ) );
+      template.execute( inner -> {
+        assertEquals( 2, loans( inner ) );
         return null;
-      } );
-
-    jcrTemplate.execute( action, true );
-
-    verify( action ).doInJcr( session );
-    verify( nestedAction ).doInJcr( session );
-    verify( session, times( 4 ) ).getAttribute( USAGE_COUNT );
-    assertThat( "first usage increments", usedUsageCount.get(), equalTo( 2 ) );
-    assertThat( "second usage decrements", releasedUsageCount.get(), equalTo( -2 ) );
+      }, true );
+      assertEquals( 1, loans( outer ) );
+      assertEquals( true, outer.isLive() );
+      return null;
+    }, true );
   }
 
+  @Test public void leavesATransactionsSessionToTheTransaction() throws Exception {
+    Session txSession = sessionFactory.getSession();
+    TransactionSynchronizationManager.bindResource( sessionFactory, new SessionHolder( txSession ) );
+    try {
+      template.execute( session -> {
+        assertSame( txSession, session );
+        return null;
+      }, true );
+      assertEquals( 1, loans( txSession ) );
+    } finally {
+      TransactionSynchronizationManager.unbindResource( sessionFactory );
+    }
+    txSession.logout();
+    assertEquals( 0, loans( txSession ) );
+  }
+
+  @Test public void leavesSessionsFromAnotherFactoryAlone() throws Exception {
+    SessionFakes otherFakes = new SessionFakes();
+    GuavaCachePoolPentahoJcrSessionFactory otherPool = new GuavaCachePoolPentahoJcrSessionFactory(
+      otherFakes.repository, null, null, Ticker.systemTicker(), name -> null );
+    Credentials creds = new SimpleCredentials( "joe", new char[ 0 ] );
+    Session foreign = otherPool.getSession( creds );
+    // this template's factory hands out a loan taken from another pool
+    sessionFactory.setSessionFactory( c -> foreign );
+
+    template.execute( session -> null, true );
+    assertEquals( 1, loans( foreign ) );
+
+    // a session that is not a loan at all
+    Session plain = mock( Session.class );
+    sessionFactory.setSessionFactory( c -> plain );
+    assertNotNull( template.execute( session -> session, true ) );
+    verify( plain, never() ).logout();
+    foreign.logout();
+    otherPool.clear();
+  }
 }

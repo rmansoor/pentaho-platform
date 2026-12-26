@@ -22,7 +22,7 @@ package org.pentaho.platform.repository2.unified.jcr;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.apache.jackrabbit.api.security.user.Group;
+import org.apache.jackrabbit.api.security.principal.GroupPrincipal;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAce;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
@@ -384,7 +384,7 @@ public class JcrRepositoryFileAclUtils {
     throws RepositoryException {
     Principal principal = acEntry.getPrincipal();
     RepositoryFileSid sid = null;
-    if ( principal instanceof Group ) {
+    if ( principal instanceof GroupPrincipal ) {
       sid = new RepositoryFileSid( principal.getName(), RepositoryFileSid.Type.ROLE );
     } else {
       sid = new RepositoryFileSid( principal.getName(), RepositoryFileSid.Type.USER );

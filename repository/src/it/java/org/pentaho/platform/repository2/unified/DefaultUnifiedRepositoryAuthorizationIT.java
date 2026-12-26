@@ -68,6 +68,8 @@ import org.pentaho.platform.security.policy.rolebased.actions.PublishAction;
 import org.pentaho.platform.security.policy.rolebased.actions.RepositoryCreateAction;
 import org.pentaho.platform.security.policy.rolebased.actions.RepositoryReadAction;
 import org.pentaho.platform.security.policy.rolebased.actions.SchedulerAction;
+import org.pentaho.platform.security.policy.rolebased.actions.ManagePluginsAction;
+import org.pentaho.platform.security.policy.rolebased.actions.SchedulerExecuteAction;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 
@@ -1020,14 +1022,15 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
     assertTrue( allowedActions.contains( RepositoryCreateAction.NAME ) );
     // test with scheduler
     allowedActions = authorizationPolicy.getAllowedActions( NAMESPACE_SCHEDULER );
-    assertEquals( 1, allowedActions.size() );
+    assertEquals( 2, allowedActions.size() );  // scheduler.manage and scheduler.execute (#484)
     assertTrue( allowedActions.contains( SchedulerAction.NAME ) );
+    assertTrue( allowedActions.contains( SchedulerExecuteAction.NAME ) );
     allowedActions = authorizationPolicy.getAllowedActions( NAMESPACE_SECURITY );
     assertEquals( 2, allowedActions.size() );
     assertTrue( allowedActions.contains( AdministerSecurityAction.NAME ) );
 
     allowedActions = authorizationPolicy.getAllowedActions( NAMESPACE_PENTAHO );
-    assertEquals( 5, allowedActions.size() );
+    assertEquals( 7, allowedActions.size() ); // + scheduler.execute (#484), Manage Plugins (CWBA-561)
   }
 
   @Test
@@ -1050,7 +1053,8 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
       login( USERNAME_ADMIN, tenantAcme, new String[] { tenantAdminRoleName, tenantAuthenticatedRoleName } );
       userRoleDao.createUser( tenantAcme, USERNAME_SUZY, PASSWORD, "", null );
       userRoleDao.createUser( tenantDuff, USERNAME_PAT, PASSWORD, "", null );
-      assertEquals( 5, authorizationPolicy.getAllowedActions( null ).size() );
+      // 10.1's five, plus scheduler.execute (#484) and Manage Plugins (CWBA-561)
+      assertEquals( 7, authorizationPolicy.getAllowedActions( null ).size() );
 
       login( USERNAME_SUZY, tenantAcme, new String[] { tenantAuthenticatedRoleName } );
       assertEquals( 3, authorizationPolicy.getAllowedActions( null ).size() );
@@ -1060,7 +1064,7 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
       roleBindingDao
           .setRoleBindings( tenantAuthenticatedRoleName, Arrays.asList( RepositoryReadAction.NAME,
               RepositoryCreateAction.NAME, SchedulerAction.NAME, AdministerSecurityAction.NAME ) );
-      assertEquals( 5, authorizationPolicy.getAllowedActions( null ).size() );
+      assertEquals( 7, authorizationPolicy.getAllowedActions( null ).size() );
 
       // login with pat (in tenant duff)
       login( USERNAME_PAT, tenantDuff, new String[] { tenantAuthenticatedRoleName } );
@@ -1162,10 +1166,12 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
     assertNotNull( struct.bindingMap );
     assertEquals( 3, struct.bindingMap.size() );
     assertEquals( Arrays.asList( new String[] { RepositoryReadAction.NAME, RepositoryCreateAction.NAME,
-      SchedulerAction.NAME, AdministerSecurityAction.NAME, PublishAction.NAME } ), struct.bindingMap
+      SchedulerExecuteAction.NAME, SchedulerAction.NAME, AdministerSecurityAction.NAME, PublishAction.NAME,
+      ManagePluginsAction.NAME } ), struct.bindingMap
         .get( superAdminRoleName ) );
     assertEquals( Arrays.asList( new String[] { RepositoryReadAction.NAME, RepositoryCreateAction.NAME,
-      SchedulerAction.NAME, AdministerSecurityAction.NAME, PublishAction.NAME } ), struct.bindingMap
+      SchedulerExecuteAction.NAME, SchedulerAction.NAME, AdministerSecurityAction.NAME, PublishAction.NAME,
+      ManagePluginsAction.NAME } ), struct.bindingMap
         .get( tenantAdminRoleName ) );
     assertEquals( Arrays.asList( new String[] { RepositoryReadAction.NAME, RepositoryCreateAction.NAME,
       SchedulerAction.NAME } ), struct.bindingMap.get( tenantAuthenticatedRoleName ) );
@@ -1176,7 +1182,7 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
     assertEquals( Arrays.asList( new String[] { "org.pentaho.p1.reader" } ), struct.bindingMap.get( "whatever" ) );
 
     assertNotNull( struct.logicalRoleNameMap );
-    assertEquals( 5, struct.logicalRoleNameMap.size() );
+    assertEquals( 7, struct.logicalRoleNameMap.size() ); // + scheduler.execute (#484), Manage Plugins (CWBA-561)
     assertEquals( "Create Content", struct.logicalRoleNameMap.get( RepositoryCreateAction.NAME ) );
 
     assertNotNull( struct.immutableRoles );

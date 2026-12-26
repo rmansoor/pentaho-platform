@@ -616,6 +616,8 @@
         <ref bean="SchedulerAction"/>
         <ref bean="AdministerSecurityAction"/>
         <ref bean="PublishAction"/>
+        <!-- [helix] administrators always have Manage Plugins (CWBA-561) -->
+        <ref bean="ManagePluginsAction"/>
     </util:list>
 
   <util:map id="immutableRoleBindingMap">
