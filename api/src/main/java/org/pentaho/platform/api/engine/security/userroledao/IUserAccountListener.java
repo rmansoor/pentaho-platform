@@ -46,14 +46,30 @@ public interface IUserAccountListener {
     private final String user;
     private final Change change;
     private final String actor;
+    private final long number;
 
     public AccountChange( String user, Change change, String actor ) {
+      this( user, change, actor, 0 );
+    }
+
+    /** @param number this change's place in the platform's count of account changes; 0 when not counted */
+    public AccountChange( String user, Change change, String actor, long number ) {
       if ( user == null || change == null ) {
         throw new IllegalArgumentException( "user and change are needed" );
       }
       this.user = user;
       this.change = change;
       this.actor = actor;
+      this.number = number;
+    }
+
+    /**
+     * This change's number in the platform's count of account changes (it is already saved when you hear about it), or
+     * 0 when it wasn't counted. Keep the highest number you have heard, to tell later whether you missed changes: see
+     * {@code UserAccountChanges.count()} in the platform core.
+     */
+    public long getNumber() {
+      return number;
     }
 
     public String getUser() {
