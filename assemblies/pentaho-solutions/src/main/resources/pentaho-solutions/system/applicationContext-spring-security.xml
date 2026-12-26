@@ -275,6 +275,8 @@
 
   <!-- Automatically receives AuthenticationEvent messages -->
   <bean id="loggerListener" class="org.pentaho.platform.engine.security.event.PentahoLoggerListener" />
+  <!-- CWBA-1020: sign-ins and refused sign-ins in the audit trail (Administration > Audit) -->
+  <bean id="auditSignInListener" class="org.pentaho.platform.web.http.security.AuditSignInListener" />
   <bean id="basicProcessingFilter" class="org.pentaho.platform.web.http.security.PentahoBasicProcessingFilter">
     <constructor-arg ref="authenticationManager" />
     <constructor-arg ref="basicProcessingFilterEntryPoint" />

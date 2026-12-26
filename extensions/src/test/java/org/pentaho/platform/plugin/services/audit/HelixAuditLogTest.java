@@ -18,6 +18,7 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 
 /** CWBA-1020: the background writer, the full queue, and the retention. */
 public class HelixAuditLogTest {
@@ -66,7 +67,34 @@ public class HelixAuditLogTest {
       log.record( event( "/" + i, i ) );
     }
     log.flush();
-    assertEquals( List.of( "/5", "/4", "/3" ), targets() );
+    // the two dropped show in the trail itself, as one entry written after the rest
+    assertEquals( List.of( "audit trail", "/5", "/4", "/3" ), targets() );
+    AuditEvent gap = store.find( new AuditStore.Query(), 0, 1, 10 ).events.get( 0 );
+    assertEquals( AuditEvent.SECURITY, gap.getType() );
+    assertEquals( AuditEvent.Outcome.FAILED, gap.getOutcome() );
+    assertEquals( "2 audit events dropped; they are in the server's helix.audit log", gap.getDetail() );
+    log.flush();
+    assertEquals( "noted once", 4, targets().size() );
+    log.shutdown();
+  }
+
+  @Test
+  public void eventsLostWhileTheDatabaseIsDownAreNotedOnceItIsBack() throws Exception {
+    // down for two drains (each tries the batch, then the gap entry), then back
+    AuditStore flaky = spy( store );
+    SQLException down = new SQLException( "database down" );
+    doThrow( down ).doThrow( down ).doThrow( down ).doThrow( down ).doCallRealMethod().when( flaky ).insert( anyList() );
+    HelixAuditLog log = new HelixAuditLog( () -> flaky, 10 );
+    log.record( event( "/a", 1 ) );
+    log.record( event( "/b", 2 ) );
+    log.flush();
+    log.record( event( "/c", 3 ) );
+    log.flush();
+    log.record( event( "/d", 4 ) );
+    log.flush();
+    assertEquals( List.of( "audit trail", "/d" ), targets() );
+    assertEquals( "3 audit events dropped; they are in the server's helix.audit log",
+      store.find( new AuditStore.Query(), 0, 1, 10 ).events.get( 0 ).getDetail() );
     log.shutdown();
   }
 

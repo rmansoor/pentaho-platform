@@ -14,6 +14,8 @@
 
 package org.pentaho.platform.web.http.api.resources.services;
 
+import org.pentaho.platform.api.audit.AuditEvent;
+import org.pentaho.platform.engine.core.audit.AuditTrail;
 import com.google.common.annotations.VisibleForTesting;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
@@ -112,6 +114,7 @@ public class UserRoleDaoService {
       }
 
       getRoleDao().setUserRoles( tenant, userName, assignedRoles.toArray( new String[assignedRoles.size()] ) );
+      auditSecurity( userName, "roles added: " + roleNames.replace( '\t', ',' ) );
     } else {
       throw new SecurityException();
     }
@@ -131,6 +134,7 @@ public class UserRoleDaoService {
         assignedRoles.remove( tokenizer.nextToken() );
       }
       getRoleDao().setUserRoles( tenant, userName, assignedRoles.toArray( new String[assignedRoles.size()] ) );
+      auditSecurity( userName, "roles removed: " + roleNames.replace( '\t', ',' ) );
     } else {
       throw new SecurityException();
     }
@@ -142,6 +146,7 @@ public class UserRoleDaoService {
         IUserRoleDao roleDao =
             PentahoSystem.get( IUserRoleDao.class, "userRoleDaoProxy", PentahoSessionHolder.getSession() );
         roleDao.createRole( null, roleName, "", new String[0] );
+        auditSecurity( "role " + roleName, "role created" );
       } else {
         throw new ValidationFailedException();
       }
@@ -203,6 +208,7 @@ public class UserRoleDaoService {
         IUserRoleDao roleDao =
             PentahoSystem.get( IUserRoleDao.class, "userRoleDaoProxy", PentahoSessionHolder.getSession() );
         roleDao.createUser( null, userName, password, "", new String[0] );
+        auditSecurity( userName, "user created" );
       } else {
         throw new ValidationFailedException();
       }
@@ -298,6 +304,9 @@ public class UserRoleDaoService {
               return null;
             }
           } );
+          // recorded here, not inside: there the actor would be the system
+          AuditTrail.record( AuditEvent.of( AuditEvent.SECURITY ).actor( pentahoSession.getName() ).target( userName )
+            .detail( userName.equals( pentahoSession.getName() ) ? "own password changed" : "password changed" ) );
         } else {
           throw new SecurityException( Messages.getInstance().getString( PASS_VALIDATION_ERROR_WRONG_PASS ) );
         }
@@ -317,6 +326,7 @@ public class UserRoleDaoService {
         IPentahoUser user = getRoleDao().getUser( null, tokenizer.nextToken() );
         if ( user != null ) {
           getRoleDao().deleteUser( user );
+          auditSecurity( user.getUsername(), "user deleted" );
         }
       }
     } else {
@@ -331,6 +341,7 @@ public class UserRoleDaoService {
         IPentahoRole role = getRoleDao().getRole( null, tokenizer.nextToken() );
         if ( role != null ) {
           getRoleDao().deleteRole( role );
+          auditSecurity( "role " + role.getName(), "role deleted" );
         }
       }
     } else {
@@ -388,6 +399,9 @@ public class UserRoleDaoService {
     if ( canAdminister() ) {
       for ( LogicalRoleAssignment roleAssignment : roleAssignments.getAssignments() ) {
         getRoleBindingDao().setRoleBindings( roleAssignment.getRoleName(), roleAssignment.getLogicalRoles() );
+        auditSecurity( "role " + roleAssignment.getRoleName(), "system permissions set: "
+          + ( roleAssignment.getLogicalRoles() == null || roleAssignment.getLogicalRoles().isEmpty() ? "none"
+            : String.join( ", ", roleAssignment.getLogicalRoles() ) ) );
       }
     } else {
       throw new SecurityException();
@@ -432,6 +446,7 @@ public class UserRoleDaoService {
       IPentahoUser puser = roleDao.getUser( null, userName );
       if ( puser != null ) {
         roleDao.setPassword( null, userName, password );
+        auditSecurity( userName, "password reset by an administrator" );
       } else {
         throw new SecurityException( "User not found" );
       }
@@ -485,4 +500,9 @@ public class UserRoleDaoService {
     }
   }
 
+
+  /** CWBA-1020: a change to users, roles or permissions in the audit trail (never a password). */
+  public static void auditSecurity( String target, String detail ) {
+    AuditTrail.record( AuditEvent.of( AuditEvent.SECURITY ).target( target ).detail( detail ) );
+  }
 }

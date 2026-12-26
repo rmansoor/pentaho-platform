@@ -43,6 +43,12 @@ public class PentahoLogoutHandler implements LogoutHandler {
           .debug( Messages.getInstance().getString( "PentahoLogoutHandler.DEBUG_HANDLE_LOGOUT" ) ); //$NON-NLS-1$
     }
     IPentahoSession userSession = PentahoSessionHolder.getSession();
+    // CWBA-1020: a sign-out by the user (sessions that time out are not recorded)
+    String user = authentication != null ? authentication.getName() : userSession != null ? userSession.getName() : null;
+    if ( user != null ) {
+      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
+        .of( org.pentaho.platform.api.audit.AuditEvent.SIGN_OUT ).actor( user ).clientIp( request.getRemoteAddr() ) );
+    }
     PentahoSystem.invokeLogoutListeners( userSession );
     // removeSession call here is analogous to clearContext call in SecurityContextLogoutHandler
     PentahoSessionHolder.removeSession();

@@ -110,6 +110,8 @@ import java.text.Collator;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.ArrayDeque;
+import org.pentaho.platform.api.audit.AuditEvent;
+import org.pentaho.platform.engine.core.audit.AuditTrail;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.Arrays;
@@ -462,12 +464,16 @@ public class FileService {
       }
 
       String idToPath = idToPath( pathId );
+      boolean existed = existsForAudit( idToPath );
       RepositoryFileOutputStream rfos = getRepositoryFileOutputStream( idToPath );
       rfos.setCharsetName( charsetName );
       rfos.setAutoCreateDirStructure( true );
       copy( fileContents, rfos );
       rfos.close();
       fileContents.close();
+      // CWBA-1020: a file saved through the REST API
+      AuditTrail.record( AuditEvent.of( AuditEvent.PUBLISH ).target( idToPath )
+        .detail( existed ? "saved over the earlier version" : "saved (new)" ) );
     } catch ( Exception e ) {
       logger.error( Messages.getInstance().getString( "SystemResource.GENERAL_ERROR" ), e );
       throw e;
@@ -543,6 +549,47 @@ public class FileService {
    *                      will just replace existing or MODE_NO_OVERWRITE (3) will not copy if file exist.
    */
   public boolean doRestoreFilesInHomeDir( String params, int overwriteMode ) {
+    // CWBA-1020: recorded once as a restore; the copy and the deletes it is made of are not recorded on their own
+    List<String> restored = new ArrayList<String>();
+    if ( params != null && !AuditTrail.isQuiet() ) {
+      for ( String id : params.split( "," ) ) {
+        if ( !id.isBlank() ) {
+          restored.add( trashedNameForAudit( id.trim() ) );
+        }
+      }
+    }
+    final int mode = overwriteMode;
+    boolean done = AuditTrail.quietly( () -> restoreFilesInHomeDir( params, mode ) );
+    if ( done ) {
+      for ( String name : restored ) {
+        AuditTrail.record( AuditEvent.of( AuditEvent.DELETE ).target( name ).detail( "restored to the home folder" ) );
+      }
+    }
+    return done;
+  }
+
+  private boolean existsForAudit( String path ) {
+    try {
+      return getRepository().getFile( path ) != null;
+    } catch ( RuntimeException e ) {
+      return false;
+    }
+  }
+
+  private String trashedNameForAudit( String id ) {
+    try {
+      RepositoryFile file = getRepository().getFileById( id );
+      if ( file == null ) {
+        return "id " + id;
+      }
+      String parent = file.getOriginalParentFolderPath();
+      return parent != null ? parent + ( parent.endsWith( "/" ) ? "" : "/" ) + file.getName() : file.getPath();
+    } catch ( RuntimeException e ) {
+      return "id " + id;
+    }
+  }
+
+  private boolean restoreFilesInHomeDir( String params, int overwriteMode ) {
     if ( overwriteMode < 1 || overwriteMode > 3 ) {
       overwriteMode = MODE_RENAME;
     }
