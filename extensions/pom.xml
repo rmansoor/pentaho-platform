@@ -1352,18 +1352,6 @@
       <scope>provided</scope>
     </dependency>
     <dependency>
-      <groupId>infobright</groupId>
-      <artifactId>infobright-core</artifactId>
-      <version>${infobright-core.version}</version>
-      <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>*</artifactId>
-          <groupId>*</groupId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
       <groupId>net.sf.jt400</groupId>
       <artifactId>jt400</artifactId>
       <version>${jt400.version}</version>
@@ -2376,6 +2364,18 @@
          CI can read. Local builds and the war are unchanged. -->
       <dependencies>
       <dependency>
+        <groupId>infobright</groupId>
+        <artifactId>infobright-core</artifactId>
+        <version>${infobright-core.version}</version>
+        <scope>compile</scope>
+        <exclusions>
+          <exclusion>
+            <artifactId>*</artifactId>
+            <groupId>*</groupId>
+          </exclusion>
+        </exclusions>
+      </dependency>
+      <dependency>
         <groupId>ascsapjco3wrp</groupId>
         <artifactId>ascsapjco3wrp</artifactId>
         <version>${ascsapjco3wrp.version}</version>
@@ -2650,6 +2650,17 @@
       </activation>
       <!-- helix-10.1: in CI builds, leave out libraries these dependencies bring that compile and unit tests do not need -->
       <dependencies>
+        <dependency>
+          <groupId>pentaho</groupId>
+          <artifactId>pentaho-platform-mondrian-jakarta</artifactId>
+          <version>${project.version}</version>
+          <exclusions>
+            <exclusion>
+              <groupId>javacup</groupId>
+              <artifactId>javacup</artifactId>
+            </exclusion>
+          </exclusions>
+        </dependency>
         <dependency>
           <groupId>org.pentaho</groupId>
           <artifactId>pentaho-metadata</artifactId>
