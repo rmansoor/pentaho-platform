@@ -305,7 +305,7 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
     final String tiffanyFolderPath = homeFolderPath + "/" + USERNAME_TIFFANY;
     JcrRepositoryDumpToFile dumpToFile =
         new JcrRepositoryDumpToFile( testJcrTemplate, jcrTransactionTemplate, repositoryAdminUsername,
-            "c:/build/testrepo_7", JcrRepositoryDumpToFile.Mode.CUSTOM );
+            new java.io.File( System.getProperty( "java.io.tmpdir" ), "testrepo_7" ).getPath(), JcrRepositoryDumpToFile.Mode.CUSTOM );
     // dumpToFile.execute();
     // read access for suzy on home
     assertNotNull( repo.getFile( homeFolderPath ) );
@@ -912,7 +912,7 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
     // newFile = repo.getFile(newFile.getPath());
     JcrRepositoryDumpToFile dumpToFile =
         new JcrRepositoryDumpToFile( testJcrTemplate, jcrTransactionTemplate, repositoryAdminUsername,
-            "dumpTestAdminCreate", JcrRepositoryDumpToFile.Mode.CUSTOM );
+            new java.io.File( System.getProperty( "java.io.tmpdir" ), "dumpTestAdminCreate" ).getPath(), JcrRepositoryDumpToFile.Mode.CUSTOM );
 
     login( USERNAME_SUZY, tenantAcme, new String[] { tenantAuthenticatedRoleName } );
 
