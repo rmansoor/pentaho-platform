@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Eye } from 'lucide-react';
 import { t } from '../../i18n';
+import { useEngines } from '../../api/engines';
 import { StagingSettingsCard } from '../datasets/StagingSettingsCard';
 import { AssistantSettingsCard } from '../datasets/AssistantSettingsCard';
 import { AiProvidersCard } from './AiProvidersCard';
@@ -37,10 +38,12 @@ export function ConnectionsPage() {
 
 /** Data storage: where uploaded files are loaded, and how transformations behind datasets run. */
 export function StoragePage() {
+  // CWBA-1034: transformation datasets need the Pipelines engine
+  const pipelines = useEngines().state('pipelines').runtime;
   return (
     <div className="flex max-w-[720px] flex-col gap-5">
       <StagingSettingsCard />
-      <TransformationSettingsCard />
+      {pipelines && <TransformationSettingsCard />}
     </div>
   );
 }

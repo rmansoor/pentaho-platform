@@ -37,6 +37,8 @@ import { AiProvidersPage, ConnectionsPage, StoragePage } from './DataSettingsPag
 import { askToLeaveAdminPanel } from '../../compat/plugin-state';
 import { MaintenancePage } from './MaintenancePage';
 import { SsoTab } from './SsoTab';
+import { useEngines } from '../../api/engines';
+import { EngineMissing } from '../files/EngineMissing';
 import { t } from '../../i18n';
 
 // CWBA-1020: the audit trail's page is loaded only when it is opened
@@ -88,9 +90,11 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
   const source = useAdminSource();
   const { editable: usersEditable } = useUsersEditable();
   const danger = useClusterDanger();
+  // CWBA-1034: PDI status and the Transformations card need the Pipelines engine
+  const pipelines = useEngines().state('pipelines').runtime;
   const pages = useMemo(
-    () => adminPages({ panels, sso: showSso, drivers: !!source.connectorDrivers, usersEditable }),
-    [panels, showSso, source.connectorDrivers, usersEditable],
+    () => adminPages({ panels, sso: showSso, drivers: !!source.connectorDrivers, usersEditable, pipelines }),
+    [panels, showSso, source.connectorDrivers, usersEditable, pipelines],
   );
   // CWBA-169: PDI status points to Tray's own page for runs on Tray workers
   const trayPanel = panels.find((p) => /helix-tray/.test(p.id) || /\/helix-tray\//.test(p.url));
@@ -145,6 +149,8 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
             >
               <AuditPage />
             </Suspense>
+          ) : page === 'pdi' && !pipelines ? (
+            <EngineMissing engine="pipelines" isAdministrator />
           ) : page === 'pdi' ? (
             <div className="flex flex-col gap-5">
               <ClusterWarnings />

@@ -80,6 +80,8 @@ import {
   isYearMonth,
 } from './dataset-form';
 import { t, type MessageKey } from '../../i18n';
+import { useEngines } from '../../api/engines';
+import { EngineMissing } from '../files/EngineMissing';
 import { clearPendingDatasetFile, pendingDatasetFile } from './pending-file';
 
 const inputClass = 'h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-fg';
@@ -147,7 +149,10 @@ function Editor({ initial, onDone }: { initial?: Stored; onDone: () => void }) {
     enabled: !!connectorApi,
     retry: false,
   });
-  const origins: Array<DatasetForm['origin']> = connectorApi && ((readable.data?.length ?? 0) > 0 || form.origin === 'CONNECTOR') ? [...ORIGINS, 'CONNECTOR'] : ORIGINS;
+  // CWBA-1034: without the Pipelines engine a new dataset can't come from a transformation; an existing one keeps its origin
+  const pipelines = useEngines().state('pipelines');
+  const offered = pipelines.runtime || form.origin === 'KTR' ? ORIGINS : ORIGINS.filter((o) => o !== 'KTR');
+  const origins: Array<DatasetForm['origin']> = connectorApi && ((readable.data?.length ?? 0) > 0 || form.origin === 'CONNECTOR') ? [...offered, 'CONNECTOR'] : offered;
   const [load, setLoad] = useState<LoadJob | null>(null);
   const formId = useId();
   const connections = useConnectionNames(form.sourceType !== 'FILE');
@@ -1017,10 +1022,14 @@ function ConnectorOutputFields({ value, onChange }: { value: ConnectorOutput | n
 function TransformationFields({ form, update, problems }: { form: DatasetForm; update: (patch: Partial<DatasetForm>) => void; problems: FormProblems }) {
   const api = useDatasetSource();
   const path = form.ktrPath.trim();
+  // CWBA-1034: without the Pipelines engine the transformation can't be read or run: the dataset keeps what it last
+  // loaded, and says what it needs
+  const engines = useEngines();
+  const missing = !engines.state('pipelines').runtime;
   const described = useQuery({
     queryKey: datasetKeys.transformation(path),
     queryFn: ({ signal }) => api.describeTransformation(path, signal),
-    enabled: /^\/.+\.ktr$/i.test(path),
+    enabled: !missing && /^\/.+\.ktr$/i.test(path),
     retry: false,
   });
   const params = Object.entries(described.data?.parameters ?? {});
@@ -1028,6 +1037,11 @@ function TransformationFields({ form, update, problems }: { form: DatasetForm; u
   const connections = useConnectionNames(live);
   return (
     <div className="flex flex-col gap-4">
+      {missing && (
+        <EngineMissing compact engine="pipelines" isAdministrator={engines.isAdministrator}>
+          <span className="text-fg-muted">{t('datasets.editor.remote.ktrNeedsPipelines')}</span>
+        </EngineMissing>
+      )}
       <Field label={t('datasets.editor.remote.ktrPath')} hint={t('datasets.editor.remote.ktrPathHint')} problem={problems.ktrPath}>
         {(props) => <input {...props} value={form.ktrPath} placeholder="/public/etl/orders.ktr" onChange={(e) => update({ ktrPath: e.target.value })} className={cn(inputClass, 'font-mono text-[13px]')} />}
       </Field>

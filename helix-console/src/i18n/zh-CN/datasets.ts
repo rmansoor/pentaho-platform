@@ -451,6 +451,7 @@ export const datasets: Catalog['datasets'] = {
       apiPathHint: '连接地址下的路径和查询，例如 /v1/orders?status=open。',
       ktrPath: '转换',
       ktrPathHint: '它在资源库中的路径，例如 /public/etl/orders.ktr。每次加载数据集时，它都会在此服务器上运行。',
+      ktrNeedsPipelines: '其数据保持上次加载的状态；在此之前无法重新加载。',
       ktrStep: '步骤',
       ktrStepHint: '其输出行将成为数据集行的步骤。',
       chooseStep: '选择步骤',

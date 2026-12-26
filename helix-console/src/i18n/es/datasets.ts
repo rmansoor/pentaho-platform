@@ -451,6 +451,7 @@ export const datasets: Catalog['datasets'] = {
       apiPathHint: 'La ruta y la consulta bajo la dirección de la conexión, como /v1/orders?status=open.',
       ktrPath: 'Transformación',
       ktrPathHint: 'Su ruta en el repositorio, como /public/etl/orders.ktr. Se ejecuta en este servidor cada vez que se carga el conjunto de datos.',
+      ktrNeedsPipelines: 'Sus datos quedan como se cargaron por última vez; hasta entonces no se puede volver a cargar.',
       ktrStep: 'Paso',
       ktrStepHint: 'El paso cuyas filas de salida pasan a ser las filas del conjunto de datos.',
       chooseStep: 'Elija un paso',

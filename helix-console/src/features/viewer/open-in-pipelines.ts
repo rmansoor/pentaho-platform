@@ -1,3 +1,4 @@
+import { useEngines } from '../../api/engines';
 import { useNavigate } from '@tanstack/react-router';
 import { usePluginNewItems } from '../../api/plugin-menu';
 import { useSession } from '../../api/repo-context';
@@ -20,8 +21,10 @@ export function useOpenInPipelines(path: string | undefined): (() => void) | nul
   const navigate = useNavigate();
   const items = usePluginNewItems().data;
   const permissions = useSession().data?.permissions;
+  // CWBA-1034: Studio Pipelines is the Pipelines designer: without it (or the engine) there's nothing to open in
+  const designer = useEngines().state('pipelines').designer;
   const url = path ? pipelinesUrl(items ?? [], path, (req) => !!permissions && hasRequired(permissions, req)) : null;
-  if (!url || !path) return null;
+  if (!url || !path || !designer) return null;
   const title = path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
   return () => void navigate({ to: '/content', search: { url, title } } as never);
 }
