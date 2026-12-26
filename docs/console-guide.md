@@ -53,7 +53,7 @@ administrator's.
 | Message | What it means | What to do |
 | --- | --- | --- |
 | "That user name and password do not match. Check them and try again." | The user name or password is wrong. | Check Caps Lock and try again. |
-| "Too many failed sign-ins. This account is locked for a while: try again later, or ask your administrator." | After 10 failed sign-ins in a row the account is locked. | Wait, or ask your administrator. |
+| "Too many failed sign-ins. This account is locked for a while: try again later, or ask your administrator." | After 5 failed sign-ins for one account, or 20 from one address within 15 minutes, sign-ins are refused for a while (see below). | Wait a few minutes, or sign in with single sign-on if your server has it. |
 | "You have signed out." | You chose **Sign out**. | Sign in again when you need to. |
 | "Sign-in through &lt;provider&gt; is not available right now…" | Single sign-on can't reach your organisation's sign-in service. | Try again in a few minutes. |
 
@@ -66,6 +66,19 @@ changing are kept.
 - Enter your user name and password and choose **Sign in**, or choose **Sign in with &lt;provider&gt;**.
 - **Not now** closes the window. The console stays as it is, but nothing can be loaded or saved until you sign in.
 - **Use the full sign-in page instead** leaves the console for the normal sign-in page. Unsaved changes are lost.
+
+### Failed sign-ins
+
+Failed password sign-ins are counted for each account and for each address they come from.
+
+- **An account** is locked for 1 minute after 5 failed sign-ins. The next failure after a lock locks it again for twice as long: 2, 4, 8, then 15 minutes at most. A successful sign-in clears the account's count.
+- **An address** is locked for 5 minutes after 20 failed sign-ins (for any accounts) within 15 minutes, then 10, 20, 40, and 60 minutes at most. The limit is higher because many people can share one office or proxy address. A successful sign-in does not clear an address.
+- While a lock lasts, sign-ins are refused without checking the password, and trying again does not make the lock longer.
+- Counts start again after a day without failures. Restarting the server clears every lock.
+- A name that does not exist is counted like a real one, so a lock says nothing about which accounts exist.
+- **Single sign-on is not affected.** Someone who keeps failing a person's password can lock that account's password sign-in for up to 15 minutes at a time, but the person can still sign in through single sign-on.
+
+**Behind a proxy or load balancer:** the address counted is the one Tomcat sees, never a header that the browser sends. Behind a proxy, every user then shares the proxy's address. To count each person's own address, set up Tomcat's `RemoteIpValve` in `tomcat/conf/server.xml` with the proxy's exact addresses, for example `internalProxies="10\.0\.4\.21|10\.0\.4\.22"`. Tomcat then takes the client's address from `X-Forwarded-For`, but only on requests from those proxies. Don't rely on the valve's default `internalProxies`: it trusts whole private networks, so any computer on them could choose its own address.
 
 ### Sign out
 
@@ -774,7 +787,7 @@ The Plugin Manager's guide describes it in full.
 
 | Setting | File | Default |
 | --- | --- | --- |
-| Failed sign-ins before an account is locked | `loginAttemptService` (`maxAttempt`, `cacheMinutes`) in `pentaho-solutions/system/applicationContext-spring-security.xml` | 10 attempts, remembered for 1,440 minutes |
+| Failed sign-ins before a lock, and lock lengths | `loginAttemptService` (`SignInGuard`) in `pentaho-solutions/system/applicationContext-spring-security.xml` | Account: 5, then 1 to 15 minutes. Address: 20 within 15 minutes, then 5 to 60 minutes. Counts start again after 1,440 quiet minutes. |
 | Roles that may download | `download-roles` in `pentaho-solutions/system/pentaho.xml` | `Administrator,Authenticated` |
 | Background runs per person | `scheduler.per-person-background-runs` in `pentaho.xml` | 2 |
 | Scheduler cluster | `pentaho-solutions/system/scheduler-plugin/quartz/quartz.properties` | off |

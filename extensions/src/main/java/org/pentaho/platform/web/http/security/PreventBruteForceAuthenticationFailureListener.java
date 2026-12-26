@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.web.http.security;
 
+import org.pentaho.platform.engine.security.SignInGuard;
 import org.pentaho.platform.api.security.ILoginAttemptService;
 import org.springframework.context.ApplicationListener;
 import org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent;
@@ -31,8 +32,14 @@ public class PreventBruteForceAuthenticationFailureListener implements
 
 
   public void onApplicationEvent( AuthenticationFailureBadCredentialsEvent e ) {
-    WebAuthenticationDetails auth = (WebAuthenticationDetails) e.getAuthentication().getDetails();
-    loginAttemptService.loginFailed( auth.getRemoteAddress() );
+    // CWBA-956: count the account as typed and the address the server saw (WebAuthenticationDetails takes it from
+    // getRemoteAddr(), not from a header)
+    loginAttemptService.loginFailed( SignInGuard.accountKey( e.getAuthentication().getName() ) );
+    Object details = e.getAuthentication().getDetails();
+    if ( details instanceof WebAuthenticationDetails ) {
+      loginAttemptService.loginFailed( SignInGuard.addressKey( ( (WebAuthenticationDetails) details )
+        .getRemoteAddress() ) );
+    }
   }
 
 }
