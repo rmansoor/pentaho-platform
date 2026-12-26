@@ -6,7 +6,7 @@ import { cn } from '@helix/ui';
 import { usePickList } from '../api/pick-lists';
 import { useRepoSource, useSession } from '../api/repo-context';
 import { datasetKeys, useDatasetSource } from '../api/datasets';
-import { displayFolder } from '../features/files/columns';
+import { rootLabel } from '../features/files/paths';
 import { useLayoutStore } from './layout-store';
 import { visibleNavItems } from './nav-items';
 import { useCacheRefresh } from '../features/admin/cache-refresh';
@@ -26,6 +26,12 @@ interface Command {
   icon: ReactNode;
   keywords?: string;
   run: () => void;
+}
+
+/** Where a found file is, as the Files columns show it: the first part by its display name ("Public", "Home"). */
+function folderOf(path: string): string {
+  const parts = path.split('/').filter(Boolean).slice(0, -1);
+  return parts.map((p, i) => (i === 0 ? (rootLabel(`/${p}`) ?? p) : p)).join(' / ') || '/';
 }
 
 /** How long typing pauses before names are searched, and how many files and datasets are shown (CWBA-1021). */
@@ -213,7 +219,7 @@ export function CommandPalette() {
       .map((f) => ({
         id: `found:${f.path}`,
         label: f.name.replace(/\.[^.]+$/, ''),
-        detail: displayFolder(f.path.slice(0, f.path.lastIndexOf('/')) || '/'),
+        detail: folderOf(f.path),
         group: t('shell.palette.files'),
         keywords: f.path,
         icon: <FileText size={16} aria-hidden="true" />,

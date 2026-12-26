@@ -14,6 +14,8 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import org.glassfish.jersey.media.multipart.FormDataParam;
@@ -115,6 +117,7 @@ import java.security.GeneralSecurityException;
 import java.security.InvalidParameterException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -1969,6 +1972,61 @@ public class FileResource extends AbstractJaxRSResource {
                                                     @QueryParam( "showHidden" ) Boolean showHidden,
                                                     @DefaultValue( "false" ) @QueryParam( "includeAcls" ) Boolean includeAcls ) {
     return new RepositoryFileDtoWrapper( fileService.doGetChildren( FileUtils.PATH_SEPARATOR, filter, showHidden, includeAcls ) );
+  }
+
+  private static final ObjectMapper NAME_SEARCH_JSON = new ObjectMapper();
+
+  /**
+   * Files anywhere in the repository whose title or name holds the search text, ignoring case and accents (CWBA-1021,
+   * the console's Go to). Only what the caller may read, without hidden files or system folders, as the folder tree;
+   * the server stops walking folders once the limit is reached.
+   *
+   * <p><b>Example Request:</b><br />
+   * GET pentaho/api/repo/files/search?q=sales&amp;limit=20
+   * </p>
+   *
+   * @param query the text; at least 3 characters
+   * @param limit most files to return, 1 to 50; 20 when left out
+   * @return {"files": [file, ...], "more": true when there were more than the limit}
+   */
+  @GET
+  @Path( "/search" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @StatusCodes( {
+      @ResponseCode( code = 200, condition = "The files found." ),
+      @ResponseCode( code = 400, condition = "The text is shorter than 3 characters, or the limit is out of range." ),
+      @ResponseCode( code = 401, condition = "Not signed in." )} )
+  public Response doSearchFileNames( @QueryParam( "q" ) String query, @QueryParam( "limit" ) Integer limit ) {
+    FileService.NameSearchResult<RepositoryFileDto> found;
+    try {
+      found = fileService.searchFileNames( query, limit );
+    } catch ( IllegalArgumentException e ) {
+      return Response.status( Response.Status.BAD_REQUEST ).type( MediaType.TEXT_PLAIN ).entity( e.getMessage() ).build();
+    }
+    List<Map<String, Object>> files = new ArrayList<>();
+    for ( RepositoryFileDto file : found.getFiles() ) {
+      Map<String, Object> json = new LinkedHashMap<>();
+      json.put( "id", file.getId() );
+      json.put( "name", file.getName() );
+      json.put( "path", file.getPath() );
+      json.put( "title", file.getTitle() );
+      json.put( "description", file.getDescription() );
+      json.put( "folder", file.isFolder() );
+      json.put( "hidden", file.isHidden() );
+      json.put( "fileSize", file.getFileSize() );
+      json.put( "createdDate", file.getCreatedDate() );
+      json.put( "lastModifiedDate", file.getLastModifiedDate() );
+      json.put( "owner", file.getOwner() );
+      files.add( json );
+    }
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put( "files", files );
+    body.put( "more", found.isMore() );
+    try {
+      return Response.ok( NAME_SEARCH_JSON.writeValueAsString( body ), MediaType.APPLICATION_JSON ).build();
+    } catch ( JsonProcessingException e ) {
+      throw new WebApplicationException( e, Response.Status.INTERNAL_SERVER_ERROR );
+    }
   }
 
   /**

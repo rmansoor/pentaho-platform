@@ -186,14 +186,15 @@ export function parseFolderResponse(json: unknown): RepoFolder {
 }
 
 /** Repository path ("/public/Steel Wheels") to the REST path id (":public:Steel Wheels"), URL-encoded. */
-/** CWBA-1021: the tree filter for a name search; * and | mean something to it, so they are left out of the text. */
-export function namePattern(text: string): string {
-  const plain = text.replace(/[*|]/g, ' ').trim();
-  const forms = new Set([plain, plain.toLowerCase(), plain.charAt(0).toUpperCase() + plain.slice(1).toLowerCase(), plain.toUpperCase()]);
-  return [...forms].map((f) => `*${f}*`).join('|');
+/** GET /repo/files/search: {files: dto[], more} (CWBA-1021). */
+const nameSearchSchema = z.object({ files: z.array(fileDtoSchema), more: z.optional(z.boolean()) });
+
+export function parseNameSearch(json: unknown): { items: RepoItem[]; more: boolean } {
+  const found = nameSearchSchema.parse(json);
+  return { items: found.files.filter((f) => !f.folder).map(toItem), more: found.more === true };
 }
 
-/** The files whose name holds `text` whatever the case, by name, and whether more than `limit` were found. */
+/** The fixture's search: the files whose name holds `text` whatever the case, by name, and whether more than `limit` were found. */
 export function pickMatches(items: RepoItem[], text: string, limit: number): { items: RepoItem[]; more: boolean } {
   const want = text.replace(/[*|]/g, ' ').trim().toLowerCase();
   const hits = items.filter((i) => i.name.toLowerCase().includes(want)).sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
@@ -674,13 +675,9 @@ export const httpRepoSource: RepoSource = {
     return [...new Set(types.filter((t) => t.canSchedule).map((t) => t.extension.toLowerCase()))];
   },
   async searchNames(text, limit, signal) {
-    // The folder tree with a name filter walks every folder the user may read and returns the matching files (and
-    // the folders on their way). Its glob is case-sensitive, so the text is asked as typed, Capitalised and in CAPITALS.
-    const json = await getJson(`/repo/files/${toPathId('/')}/tree?depth=-1&showHidden=false&filter=${encodeURIComponent(namePattern(text))}`, z.unknown(), signal);
-    const found: RepoItem[] = [];
-    const walk = (node: TreeDto) => node.children.forEach((c) => (c.file.folder || found.push(toItem(c.file)), walk(c)));
-    walk(treeDtoSchema.parse(json));
-    return pickMatches(found, text, limit);
+    // One capped search on the server (CWBA-1021): it walks only what the user may read and stops at the limit
+    const query = `q=${encodeURIComponent(text)}&limit=${limit}`;
+    return parseNameSearch(await getJson(`/repo/files/search?${query}`, z.unknown(), signal));
   },
   async upload(folder, files, options) {
     const form = new FormData();

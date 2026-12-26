@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { namePattern, pickMatches, type RepoItem } from './repo';
+import { parseNameSearch, pickMatches, type RepoItem } from './repo';
 
 const file = (path: string) => ({ path, name: path.slice(path.lastIndexOf('/') + 1), folder: false }) as RepoItem;
 
 /** CWBA-1021: the name search behind Go to. */
 describe('name search', () => {
-  it('asks the case-sensitive tree filter for the text as typed, lower case, Capitalised and in CAPITALS', () => {
-    expect(namePattern('sales')).toBe('*sales*|*Sales*|*SALES*');
-    expect(namePattern('Q3 Review')).toBe('*Q3 Review*|*q3 review*|*Q3 review*|*Q3 REVIEW*');
-  });
-
-  it("leaves out * and |, which mean something to the filter", () => {
-    expect(namePattern('a*b|c')).toBe('*a b c*|*A b c*|*A B C*');
+  it('reads the server search answer, files only, and whether there are more', () => {
+    const dto = (path: string, folder = false) => ({ id: path, name: path.slice(path.lastIndexOf('/') + 1), path, folder, hidden: false });
+    expect(parseNameSearch({ files: [dto('/public/Sales.prpt'), dto('/public/x', true)], more: true })).toMatchObject({
+      items: [{ path: '/public/Sales.prpt', name: 'Sales.prpt', folder: false }],
+      more: true,
+    });
+    expect(parseNameSearch({ files: [] }).more).toBe(false);
   });
 
   it('keeps names holding the text whatever the case, by name, and caps them', () => {
