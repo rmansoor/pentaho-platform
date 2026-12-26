@@ -145,6 +145,7 @@ export const shell: Catalog['shell'] = {
     searching: 'Datei- und Datensatznamen werden durchsucht…',
     more: 'Die ersten {count} Dateien werden angezeigt. Geben Sie mehr ein, um einzugrenzen.',
     searchFailed: 'Die Dateien konnten nicht durchsucht werden.',
+    stoppedEarly: 'Die Suche wurde vorzeitig beendet. Geben Sie mehr vom Namen ein.',
     goTo: 'Zu {area}',
     goToTrash: 'Zum Papierkorb',
     favorites: 'Favoriten',

@@ -146,6 +146,7 @@ export const shell: Catalog['shell'] = {
     searching: 'Buscando nombres de archivos y conjuntos de datos…',
     more: 'Se muestran los primeros {count} archivos. Escriba más para acotar.',
     searchFailed: 'No se pudo buscar en los archivos.',
+    stoppedEarly: 'La búsqueda se detuvo antes de tiempo. Escriba más del nombre.',
     goTo: 'Ir a {area}',
     goToTrash: 'Ir a la Papelera',
     favorites: 'Favoritos',

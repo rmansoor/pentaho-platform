@@ -2,6 +2,7 @@
 
 package org.pentaho.platform.web.http.api.resources.services;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
@@ -11,6 +12,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFileTree;
 import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
 
 import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +24,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -64,6 +67,67 @@ public class FileServiceNameSearchTest {
     folders.computeIfAbsent( parent, p -> new ArrayList<>() ).add( child );
   }
 
+  @After
+  public void clearSettings() {
+    System.clearProperty( FileService.NAME_SEARCH_MAX_FOLDERS );
+    System.clearProperty( FileService.NAME_SEARCH_MAX_MILLIS );
+  }
+
+  /** "/" holds {@code count} folders with nothing in them that matches. */
+  private void manyFoldersWithoutMatches( int count ) {
+    for ( int f = 0; f < count; f++ ) {
+      put( "/", folder( "/f" + f ) );
+      put( "/f" + f, file( "/f" + f + "/Other.prpt" ) );
+    }
+  }
+
+  @Test
+  public void aSearchWithoutMatchesStopsAfter2000FoldersByDefault() {
+    manyFoldersWithoutMatches( 3000 );
+
+    FileService.NameSearchResult<RepositoryFile> found = fileService.findFileNames( "sales", null );
+
+    assertTrue( found.isPartial() );
+    assertTrue( found.isMore() );
+    assertTrue( found.getFiles().isEmpty() );
+    verify( repository, times( 2000 ) ).getTree( any( RepositoryRequest.class ) );
+  }
+
+  @Test
+  public void theFolderCapIsAServerSetting() {
+    manyFoldersWithoutMatches( 100 );
+    System.setProperty( FileService.NAME_SEARCH_MAX_FOLDERS, "5" );
+
+    assertTrue( fileService.findFileNames( "sales", null ).isPartial() );
+    verify( repository, times( 5 ) ).getTree( any( RepositoryRequest.class ) );
+  }
+
+  @Test
+  public void aSearchStopsAfter2SecondsByDefaultAndTheTimeCapIsAServerSetting() {
+    manyFoldersWithoutMatches( 100 );
+    AtomicLong clock = new AtomicLong();
+    doAnswer( call -> clock.getAndAdd( 600 ) ).when( fileService ).nowMillis();
+
+    // deadline 2,000 ms; the clock reads 600, 1,200, 1,800 (3 folders read), then 2,400
+    assertTrue( fileService.findFileNames( "sales", null ).isPartial() );
+    verify( repository, times( 3 ) ).getTree( any( RepositoryRequest.class ) );
+
+    clock.set( 0 );
+    System.setProperty( FileService.NAME_SEARCH_MAX_MILLIS, "6000" );
+    assertTrue( fileService.findFileNames( "sales", null ).isPartial() );
+    verify( repository, times( 3 + 9 ) ).getTree( any( RepositoryRequest.class ) );
+  }
+
+  @Test
+  public void aSettingThatIsNotAPositiveNumberKeepsTheDefault() {
+    System.setProperty( FileService.NAME_SEARCH_MAX_FOLDERS, "lots" );
+    assertEquals( 2000, FileService.setting( FileService.NAME_SEARCH_MAX_FOLDERS, 2000 ) );
+    System.setProperty( FileService.NAME_SEARCH_MAX_FOLDERS, "-1" );
+    assertEquals( 2000, FileService.setting( FileService.NAME_SEARCH_MAX_FOLDERS, 2000 ) );
+    System.setProperty( FileService.NAME_SEARCH_MAX_FOLDERS, " 500 " );
+    assertEquals( 500, FileService.setting( FileService.NAME_SEARCH_MAX_FOLDERS, 2000 ) );
+  }
+
   @Test
   public void stopsWalkingOnceTheLimitIsReached() {
     for ( int f = 0; f < 50; f++ ) {
@@ -79,6 +143,7 @@ public class FileServiceNameSearchTest {
 
     assertEquals( 20, found.getFiles().size() );
     assertTrue( found.isMore() );
+    assertFalse( found.isPartial() );
     // "/", "/public" and the first team folder: 10,000 matching files, but 3 folders read
     verify( repository, times( 3 ) ).getTree( any( RepositoryRequest.class ) );
   }
@@ -110,6 +175,7 @@ public class FileServiceNameSearchTest {
     FileService.NameSearchResult<RepositoryFile> found = fileService.findFileNames( "sales", null );
     assertEquals( 20, found.getFiles().size() );
     assertFalse( found.isMore() );
+    assertFalse( found.isPartial() );
   }
 
   @Test

@@ -52,6 +52,23 @@ public class FileResourceNameSearchTest {
   }
 
   @Test
+  public void saysWhenTheSearchStoppedEarly() throws Exception {
+    when( fileResource.fileService.searchFileNames( "sales", null ) )
+      .thenReturn( new FileService.NameSearchResult<>( List.of(), false, true ) );
+    JsonNode body = new ObjectMapper().readTree( (String) fileResource.doSearchFileNames( "sales", null ).getEntity() );
+    assertTrue( body.get( "partial" ).asBoolean() );
+    assertTrue( body.get( "more" ).asBoolean() );
+  }
+
+  @Test
+  public void aCompleteAnswerHasNoPartialFlag() throws Exception {
+    when( fileResource.fileService.searchFileNames( "sales", null ) )
+      .thenReturn( new FileService.NameSearchResult<>( List.of(), false ) );
+    JsonNode body = new ObjectMapper().readTree( (String) fileResource.doSearchFileNames( "sales", null ).getEntity() );
+    assertEquals( null, body.get( "partial" ) );
+  }
+
+  @Test
   public void refusesAShortTextWith400() {
     when( fileResource.fileService.searchFileNames( "ab", null ) )
       .thenThrow( new IllegalArgumentException( "q needs at least 3 characters" ) );

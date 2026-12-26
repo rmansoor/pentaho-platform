@@ -146,6 +146,7 @@ export const shell: Catalog['shell'] = {
     searching: '正在搜索文件和数据集名称…',
     more: '仅显示前 {count} 个文件。请输入更多内容以缩小范围。',
     searchFailed: '无法搜索文件。',
+    stoppedEarly: '搜索已提前停止。请输入更多名称内容。',
     goTo: '转到{area}',
     goToTrash: '转到回收站',
     favorites: '收藏夹',

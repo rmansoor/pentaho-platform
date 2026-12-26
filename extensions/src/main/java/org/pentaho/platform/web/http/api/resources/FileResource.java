@@ -1987,7 +1987,8 @@ public class FileResource extends AbstractJaxRSResource {
    *
    * @param query the text; at least 3 characters
    * @param limit most files to return, 1 to 50; 20 when left out
-   * @return {"files": [file, ...], "more": true when there were more than the limit}
+   * @return {"files": [file, ...], "more": true when there were more than the limit, "partial": true when the walk
+   *         stopped at the folder or time cap (helix.search.max-folders, helix.search.max-millis) before the end}
    */
   @GET
   @Path( "/search" )
@@ -2022,6 +2023,9 @@ public class FileResource extends AbstractJaxRSResource {
     Map<String, Object> body = new LinkedHashMap<>();
     body.put( "files", files );
     body.put( "more", found.isMore() );
+    if ( found.isPartial() ) {
+      body.put( "partial", true );
+    }
     try {
       return Response.ok( NAME_SEARCH_JSON.writeValueAsString( body ), MediaType.APPLICATION_JSON ).build();
     } catch ( JsonProcessingException e ) {

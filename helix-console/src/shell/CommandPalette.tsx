@@ -321,7 +321,12 @@ export function CommandPalette() {
                 {t('shell.palette.searching')}
               </li>
             )}
-            {searching && !stillSearching && files.data?.more && (
+            {searching && !stillSearching && files.data?.partial && (
+              <li role="presentation" className="px-3 py-2 text-[13px] text-fg-muted">
+                {t('shell.palette.stoppedEarly')}
+              </li>
+            )}
+            {searching && !stillSearching && files.data?.more && !files.data.partial && (
               <li role="presentation" className="px-3 py-2 text-[13px] text-fg-muted">
                 {t('shell.palette.more', { count: FILE_LIMIT })}
               </li>

@@ -187,11 +187,12 @@ export function parseFolderResponse(json: unknown): RepoFolder {
 
 /** Repository path ("/public/Steel Wheels") to the REST path id (":public:Steel Wheels"), URL-encoded. */
 /** GET /repo/files/search: {files: dto[], more} (CWBA-1021). */
-const nameSearchSchema = z.object({ files: z.array(fileDtoSchema), more: z.optional(z.boolean()) });
+const nameSearchSchema = z.object({ files: z.array(fileDtoSchema), more: z.optional(z.boolean()), partial: z.optional(z.boolean()) });
 
-export function parseNameSearch(json: unknown): { items: RepoItem[]; more: boolean } {
+export function parseNameSearch(json: unknown): { items: RepoItem[]; more: boolean; partial: boolean } {
   const found = nameSearchSchema.parse(json);
-  return { items: found.files.filter((f) => !f.folder).map(toItem), more: found.more === true };
+  // partial: the server stopped at its folder or time cap before reading every folder
+  return { items: found.files.filter((f) => !f.folder).map(toItem), more: found.more === true, partial: found.partial === true };
 }
 
 /** The fixture's search: the files whose name holds `text` whatever the case, by name, and whether more than `limit` were found. */
@@ -386,7 +387,7 @@ export interface RepoSource {
   /** Extensions the scheduler can run (GET /repos/executableTypes, canSchedule). */
   getSchedulableExtensions(signal?: AbortSignal): Promise<string[]>;
   /** Files (not folders) whose name holds `text`, across folders, that the user may read (CWBA-1021): the first `limit`. */
-  searchNames(text: string, limit: number, signal?: AbortSignal): Promise<{ items: RepoItem[]; more: boolean }>;
+  searchNames(text: string, limit: number, signal?: AbortSignal): Promise<{ items: RepoItem[]; more: boolean; partial?: boolean }>;
   /** Creates a folder; ApiError 409 when the name is taken. */
   createFolder(path: string): Promise<void>;
   /** What the signed-in user may do with this file or folder. */

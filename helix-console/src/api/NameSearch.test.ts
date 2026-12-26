@@ -12,6 +12,8 @@ describe('name search', () => {
       more: true,
     });
     expect(parseNameSearch({ files: [] }).more).toBe(false);
+    expect(parseNameSearch({ files: [], more: true, partial: true })).toMatchObject({ more: true, partial: true });
+    expect(parseNameSearch({ files: [] }).partial).toBe(false);
   });
 
   it('keeps names holding the text whatever the case, by name, and caps them', () => {

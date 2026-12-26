@@ -108,6 +108,18 @@ describe('Command palette', () => {
     expect((router.state.location.search as { path?: string }).path).toMatch(/Income Statement\.prpt$/);
   });
 
+  it('says when the server stopped the search early (CWBA-1021)', async () => {
+    const user = userEvent.setup();
+    const repo = createFixtureRepoSource();
+    await renderApp('/home', { ...repo, searchNames: async () => ({ items: [], more: true, partial: true }) });
+    await user.keyboard('{Control>}k{/Control}');
+    const palette = await screen.findByRole('dialog', { name: 'Command palette' });
+    await user.type(within(palette).getByRole('combobox'), 'zzzzz');
+
+    expect(await within(palette).findByText('Search stopped early. Type more of the name.')).toBeInTheDocument();
+    expect(within(palette).queryByText(/Showing the first/)).not.toBeInTheDocument();
+  });
+
   it('finds datasets by name for people who may use them (CWBA-1021)', async () => {
     const user = userEvent.setup();
     const { router } = await renderApp('/home');

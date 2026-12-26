@@ -143,6 +143,7 @@ export const shell = {
     searching: 'Searching file and dataset names…',
     more: 'Showing the first {count} files. Type more to narrow it.',
     searchFailed: 'Couldn\'t search the files.',
+    stoppedEarly: 'Search stopped early. Type more of the name.',
     goTo: 'Go to {area}',
     goToTrash: 'Go to Trash',
     favorites: 'Favorites',
