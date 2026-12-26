@@ -47,6 +47,8 @@ import org.pentaho.platform.plugin.services.messages.Messages;
 import org.pentaho.platform.repository.RepositoryFilenameUtils;
 import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
 import org.pentaho.platform.util.RepositoryPathEncoder;
+import org.pentaho.platform.web.http.security.csrf.client.CsrfTokenClientFilter;
+import org.pentaho.platform.web.http.security.csrf.client.SessionCookieClientFilter;
 
 import jakarta.ws.rs.core.MediaType;
 import java.io.File;
@@ -179,6 +181,9 @@ public class CommandLineProcessor {
   }
 
   private static Client client = null;
+
+  /** The server URL given to the REST client, or {@code null} when the client was not started from the command line. */
+  private String serverUrl;
 
   static {
     // create the Options
@@ -381,6 +386,7 @@ public class CommandLineProcessor {
    */
   private void initRestService( String contextURL ) throws ParseException, KettleException, URISyntaxException {
     ClientBuilder builder = ClientBuilder.newBuilder();
+    serverUrl = contextURL;
     configureClient( builder );
     client = builder.build();
   }
@@ -395,6 +401,11 @@ public class CommandLineProcessor {
     builder.register( HttpAuthenticationFeature.basic( getUsername(), getPassword() ) );
     builder.register( MultiPartFeature.class );
     // CSRF layer: cookie and token filters are registered here (EXT-09)
+    SessionCookieClientFilter cookieFilter = new SessionCookieClientFilter();
+    builder.register( cookieFilter );
+    if ( serverUrl != null ) {
+      builder.register( new CsrfTokenClientFilter( serverUrl, cookieFilter ) );
+    }
   }
 
   /**
