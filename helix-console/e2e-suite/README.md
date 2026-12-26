@@ -88,8 +88,11 @@ Okta, Microsoft Entra and Google need real accounts: they are manual tests (see 
 | `specs/vfs.spec.ts` | CWBA-979 | VFS connections on MinIO: add and test, a dataset from a cloud folder, delete warnings, scheduled output and who may use it |
 | `specs/schedules.spec.ts` | CWBA-977 | editing a schedule, its history, a failed run, who may schedule, e-mailed output (mail catcher) |
 | `specs/analysis.spec.ts` | CWBA-981 | Studio Analysis: building from a model, pivot, keep only, a chart, save and open again; roles in a model (table and Show details); a scheduled CSV with the schedule's own filter values; a read-only folder |
+| `specs/models.spec.ts` | CWBA-983 | Studio Models: a model built from a table, saved, renamed and saved again (history), used by an analysis; roles with a hidden member and the totals warning; a metadata model used by a Quick report; no Publish permission |
 
 **Studio Pipelines gets no nightly coverage until its repository is public.** The plugin is built from a private repository, so the GitHub run can't install it and `pipelines.spec.ts` skips there, with that reason. Run it locally: build the plugin from main (`dist/studio-pipelines.zip`), put it in the plugins folder you give `harness/server.sh up`, and run the spec through `heavy`. The assistant test starts its own mock OpenAI-compatible endpoint on 127.0.0.1 (`E2E_MOCK_AI_PORT`, default 8971). It sets the shared AI provider and puts it back afterwards. It skips if a provider is already set.
+
+**Studio Models, the same:** its repository is private, so `models.spec.ts` skips on GitHub. Locally, download the `snapshot` release of rmansoor/pentaho-studio-models (`studio-models-0.1.0-SNAPSHOT.zip`), put it in the plugins folder, and run the spec through `heavy`.
 
 ### PostgreSQL for the data source tests
 
