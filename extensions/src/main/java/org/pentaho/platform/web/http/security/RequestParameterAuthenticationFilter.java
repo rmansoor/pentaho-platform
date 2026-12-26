@@ -37,7 +37,7 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.util.Assert;
 
-import com.hitachivantara.security.web.impl.service.util.MultiReadHttpServletRequestWrapper;
+import org.pentaho.platform.web.http.request.MultiReadHttpServletRequestWrapper;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;

@@ -140,11 +140,14 @@
   -->
 
   <!-- Publish the CORS configuration of the CSRF token service -->
-  <bean class="com.hitachivantara.security.web.impl.model.cors.CorsRequestSetConfigurationPojo">
+  <bean class="org.pentaho.platform.web.http.security.cors.CorsRequestSetConfigurationBean">
     <pen:publish as-type="INTERFACES" />
     <property name="requestMatcher">
       <!-- /api/csrf/token -->
-      <swm:regex-request-matcher pattern="^/api/csrf/token\b.*" />
+      <bean class="org.pentaho.platform.web.http.security.matcher.RegexRequestMatcher">
+        <constructor-arg index="0" value="^/api/csrf/token\b.*" />
+        <constructor-arg index="1" type="java.lang.String" value="" />
+      </bean>
     </property>
     <property name="allowedMethods" value="GET" />
     <property name="exposedHeaders" value="X-CSRF-HEADER, X-CSRF-PARAM, X-CSRF-TOKEN" />
