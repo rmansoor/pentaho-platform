@@ -377,9 +377,36 @@ function VfsConnectionSetting({ id, property: p, value, error, onChange }: { id:
   );
 }
 
+/**
+ * CWBA-1061: one of the names an administrator lists in a server setting (for example the DuckDB S3 endpoints). The
+ * server sends the names only, never what they stand for; a saved name no longer listed stays shown, so it isn't lost.
+ */
+function ServerChoiceSetting({ id, property: p, value, error, onChange }: { id: string; property: ConnectorProperty; value: string; error?: string; onChange: (v: string) => void }) {
+  const list = p.values ?? [];
+  const hint = list.length === 0 ? t('datasources.connector.noServerChoices') : (p.help ?? undefined);
+  return (
+    <Labelled id={id} label={p.label} hint={hint} error={error} required={p.required}>
+      {(props) => (
+        <select {...props} value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+          {(!p.required || list.length === 0) && <option value="">{t('datasources.connector.notSet')}</option>}
+          {value && !list.includes(value) && <option value={value}>{value}</option>}
+          {list.map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
+        </select>
+      )}
+    </Labelled>
+  );
+}
+
 function Setting({ id, property: p, value, error, onChange }: { id: string; property: ConnectorProperty; value: string; error?: string; onChange: (v: string) => void }) {
   if (p.type === 'vfs-connection') {
     return <VfsConnectionSetting id={id} property={p} value={value} error={error} onChange={onChange} />;
+  }
+  if (p.type === 'server-choice') {
+    return <ServerChoiceSetting id={id} property={p} value={value} error={error} onChange={onChange} />;
   }
   if (p.type === 'bool') {
     return (

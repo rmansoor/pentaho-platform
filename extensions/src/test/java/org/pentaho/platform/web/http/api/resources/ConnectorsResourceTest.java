@@ -132,6 +132,65 @@ public class ConnectorsResourceTest {
     assertEquals( "[\"read\",\"write\",\"test\"]", h2.get( "capabilities" ).toString() );
   }
 
+  /** CWBA-1061: a server-choice lists the names in its server setting only, never what they stand for. */
+  @Test
+  public void aServerChoiceListsTheNamesInItsServerSettingOnly() throws Exception {
+    Path system = tmp.newFolder( "choices" ).toPath();
+    Path folder = Files.createDirectories( system.resolve( "connector-lake/connectors/lake" ) );
+    Files.writeString( folder.resolve( "connector.json" ), """
+      {"descriptorVersion":1,"id":"lake","name":"Lake","category":"files","kind":"jdbc",
+       "jdbc":{"driverClass":"org.h2.Driver","urlTemplate":"jdbc:h2:mem:{database}","urlPrefixes":["jdbc:h2:mem:"]},
+       "properties":[{"name":"database","label":"Database","type":"string","required":true},
+                     {"name":"endpoint","label":"Endpoint","type":"server-choice","choicesFrom":"helix.lake.endpoints",
+                      "default":"aws","group":"advanced"}],
+       "capabilities":["read"]}
+      """ );
+    Files.createDirectories( folder.resolve( "lib" ) );
+    Files.copy( Path.of( org.h2.Driver.class.getProtectionDomain().getCodeSource().getLocation().toURI() ),
+      folder.resolve( "lib/h2.jar" ) );
+    String before = System.getProperty( "helix.lake.endpoints" );
+    try ( ConnectorRegistry lake = ConnectorRegistry.load( system, ConnectorRegistry.Options.defaults() ) ) {
+      ConnectorsResource r = new ConnectorsResource( () -> Optional.of( lake ), granted::contains );
+      System.clearProperty( "helix.lake.endpoints" );
+      JsonNode endpoint = endpoint( r );
+      assertEquals( "server-choice", endpoint.get( "type" ).asText() );
+      assertEquals( "[\"aws\"]", endpoint.get( "values" ).toString() );
+      System.setProperty( "helix.lake.endpoints", "aws,minio=http://localhost:9000,r2=https://acct.r2.example.com" );
+      endpoint = endpoint( r );
+      assertEquals( "[\"aws\",\"minio\",\"r2\"]", endpoint.get( "values" ).toString() );
+      String all = new ObjectMapper().writeValueAsString( new ObjectMapper().readTree( (String) r.installed().getEntity() ) );
+      assertFalse( all.contains( "localhost:9000" ) );
+      assertFalse( all.contains( "r2.example.com" ) );
+      assertFalse( all.contains( "choicesFrom" ) );
+    } finally {
+      if ( before == null ) {
+        System.clearProperty( "helix.lake.endpoints" );
+      } else {
+        System.setProperty( "helix.lake.endpoints", before );
+      }
+    }
+  }
+
+  @Test
+  public void aServerChoiceNeverReadsTheServersOwnSettings() {
+    System.setProperty( "helix.sso.endpoints", "a=1" );
+    System.setProperty( "helix.lake2.endpoints", "b=2" );
+    try {
+      assertNull( ConnectorsResource.connectorSetting( "helix.sso.endpoints" ) );
+      assertNull( ConnectorsResource.connectorSetting( "java.home" ) );
+      assertNull( ConnectorsResource.connectorSetting( "helix.lake2" ) );
+      assertEquals( "b=2", ConnectorsResource.connectorSetting( "helix.lake2.endpoints" ) );
+    } finally {
+      System.clearProperty( "helix.sso.endpoints" );
+      System.clearProperty( "helix.lake2.endpoints" );
+    }
+  }
+
+  private static JsonNode endpoint( ConnectorsResource r ) throws Exception {
+    JsonNode lake = new ObjectMapper().readTree( (String) r.installed().getEntity() ).get( "connectors" ).get( 0 );
+    return lake.get( "properties" ).get( 1 );
+  }
+
   @Test
   public void noConnectorsIsAnEmptyList() throws Exception {
     Response r = new ConnectorsResource( Optional::empty, granted::contains ).installed();

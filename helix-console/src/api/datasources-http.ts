@@ -98,7 +98,7 @@ export const httpDataSourceSource: Omit<DataSourceSource, 'connectorConnections'
     const property = z.object({
       name: z.string(),
       label: z.string(),
-      type: or(z.enum(['string', 'int', 'bool', 'enum', 'file', 'text', 'vfs-connection']), 'string'),
+      type: or(z.enum(['string', 'int', 'bool', 'enum', 'file', 'text', 'vfs-connection', 'server-choice']), 'string'),
       required: or(z.boolean(), false),
       secret: or(z.boolean(), false),
       default: nullable(z.union([z.string(), z.number(), z.boolean()])),

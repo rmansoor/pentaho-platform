@@ -57,12 +57,28 @@
       <MimeTypeDefinition mimeType="text/javascript" hidden="true">
         <extension>js</extension>
       </MimeTypeDefinition>
+      <!-- one definition per mime type: a second one replaces the first (CWBA-1093). txt (CWBA-1077) is here too, so an
+           imported .txt is hidden like a .properties; scheduled .txt outputs are written directly, not imported -->
       <MimeTypeDefinition mimeType="text/plain" hidden="true">
         <extension>properties</extension>
         <extension>sql</extension>
+        <extension>txt</extension>
       </MimeTypeDefinition>
       <MimeTypeDefinition mimeType="text/pdf" hidden="false">
         <extension>pdf</extension>
+      </MimeTypeDefinition>
+      <!-- CWBA-1077: the other formats scheduled reports and analyses write, so they download, export and import -->
+      <MimeTypeDefinition mimeType="text/csv" hidden="false">
+        <extension>csv</extension>
+      </MimeTypeDefinition>
+      <MimeTypeDefinition mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden="false">
+        <extension>xlsx</extension>
+      </MimeTypeDefinition>
+      <MimeTypeDefinition mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden="false">
+        <extension>docx</extension>
+      </MimeTypeDefinition>
+      <MimeTypeDefinition mimeType="application/rtf" hidden="false">
+        <extension>rtf</extension>
       </MimeTypeDefinition>
       <MimeTypeDefinition mimeType="text/xml">
         <extension>cda</extension>
