@@ -81,6 +81,8 @@ public class PlatformPlugin implements IPlatformPlugin, IPentahoInitializer {
 
   private ClassLoaderType loaderType;
 
+  private List<String> requiredPluginIds = new ArrayList<>();
+
   private Map<String, List<String>> externalResources = new HashMap<String, List<String>>();
 
   /**
@@ -388,6 +390,27 @@ public class PlatformPlugin implements IPlatformPlugin, IPentahoInitializer {
 
   public void setLoadertype( ClassLoaderType loaderType ) {
     this.loaderType = loaderType;
+  }
+
+  /**
+   * Declares that this plugin needs another plugin: the platform loads the required plugin first and makes its class
+   * loader the parent of this plugin's class loader, so this plugin sees the required plugin's classes (the required
+   * plugin does not see this plugin's).
+   *
+   * @param pluginId
+   *          the id of the required plugin
+   */
+  public void addRequiredPluginId( String pluginId ) {
+    if ( pluginId != null && !pluginId.trim().isEmpty() && !requiredPluginIds.contains( pluginId.trim() ) ) {
+      requiredPluginIds.add( pluginId.trim() );
+    }
+  }
+
+  /**
+   * @return the ids of the plugins this plugin requires, in the order they were declared; never null
+   */
+  public List<String> getRequiredPluginIds() {
+    return requiredPluginIds;
   }
 
   public void addExternalResource( String context, String resource ) {

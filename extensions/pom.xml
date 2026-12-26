@@ -2502,6 +2502,13 @@
       <artifactId>pentaho-chartbeans</artifactId>
       <version>${pentaho-chartbeans.version}</version>
       <scope>compile</scope>
+      <!-- CWBA-1104: Open Flash Chart is gone (it needed a Flash player); JFreeChart does not use ofc4j -->
+      <exclusions>
+        <exclusion>
+          <groupId>ofc4j</groupId>
+          <artifactId>pentaho-ofc4j</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.pentaho</groupId>
