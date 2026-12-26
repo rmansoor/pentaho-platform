@@ -49,6 +49,12 @@ step() { echo; echo "== $*"; }
 
 rm -rf "$WORK" && mkdir -p "$WORK/baseline" "$WORK/new" || fail "cannot create $WORK"
 WORK=$(cd "$WORK" && pwd)
+# helix-plugins.sh runs in the server folder: every path it gets must be absolute
+absolute() { [ -z "$1" ] && return 0; ( cd "$(dirname "$1")" && printf '%s/%s' "$(pwd)" "$(basename "$1")" ); }
+BASELINE_ZIP=$(absolute "$BASELINE_ZIP") || fail "no baseline zip"
+NEW_ZIP=$(absolute "$NEW_ZIP") || fail "no zip of this build"
+PACKAGES=$(cd "$PACKAGES" && pwd) || fail "no packages folder $PACKAGES"
+[ -z "$PLUGINS" ] || PLUGINS=$(cd "$PLUGINS" && pwd) || fail "no plugins folder"
 
 # --- the test PostgreSQL, with TLS ----------------------------------------------------------------------------------
 step "the test PostgreSQL on port $PG_PORT, with TLS"
