@@ -235,6 +235,8 @@ jobs:
           HELIX_PASSWORD: password
           HELIX_ADMIN_USER: admin
           HELIX_ADMIN_PASSWORD: password
+          # specs/plugins.spec.ts (CWBA-986) sets a test catalog key and mirror in the server's own folder
+          HELIX_SERVER_DIR: ${{ env.WORK }}/run/pentaho-server
         run: |
           if [ "${{ matrix.variant }}" = sso ]; then npm run e2e:sso
           elif [ "$SUITE" = smoke ]; then npm run e2e:smoke
