@@ -221,6 +221,30 @@ public class TrayResource {
     return forward( "GET", "/environment", null, List.of() );
   }
 
+  // CWDI-366: the plugins Tray keeps workers in step with. Read only: packages and wanted sets change through Tray's
+  // command line (java -jar tray-server.jar plugins ...), which needs Tray's admin token.
+
+  @GET
+  @Path( "/plugins/packages" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getPluginPackages() {
+    return forward( "GET", "/plugins/packages", null, List.of() );
+  }
+
+  @GET
+  @Path( "/plugins/wanted" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getWantedPlugins() {
+    return forward( "GET", "/plugins/wanted", null, List.of() );
+  }
+
+  @GET
+  @Path( "/plugins/status" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getPluginStatus() {
+    return forward( "GET", "/plugins/status", null, List.of() );
+  }
+
   @GET
   @Path( "/workers" )
   @Produces( MediaType.APPLICATION_JSON )

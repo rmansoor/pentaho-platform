@@ -14,6 +14,7 @@ import { goTo, usePlace } from './place';
 import { t } from '../i18n';
 import { PipelineReaders } from './PipelineReaders';
 import { RunsInServer } from './RunsInServer';
+import { PluginsSection } from './PluginsSection';
 
 const PROPERTIES_SNIPPET = `tray.enabled=true
 tray.url=https://tray.internal:8443
@@ -192,6 +193,7 @@ function TrayStatus() {
         }}
         headingRef={runsHeading}
       />
+      <PluginsSection now={now} />
       <WorkerSheet workerId={place.workerId} worker={list.find((w) => w.workerId === place.workerId)} now={now} onClose={() => goTo({})} />
       {/* After the worker's sheet: a run opened from it lies on top. */}
       <RunSheet run={place.run} from={place.workerId} workers={list} now={now} />
