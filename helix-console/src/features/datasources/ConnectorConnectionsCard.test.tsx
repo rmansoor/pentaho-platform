@@ -188,4 +188,48 @@ describe('Connector connections (CWBA-717)', () => {
     expect(await screen.findByText('Saved connector connection "Shop"')).toBeInTheDocument();
     expect(connectorConnections.sent.at(-1)!.settings).toMatchObject({ storage: made.id });
   });
+
+  it('picks a server-choice from the names the server lists, and sends the name (CWBA-1061)', async () => {
+    const user = userEvent.setup();
+    const dataSources = createFixtureDataSourceSource();
+    const connectorConnections = createFixtureConnectorConnections();
+    dataSources.connectorConnections = connectorConnections;
+    const all = dataSources.connectors!.bind(dataSources);
+    dataSources.connectors = async (signal) =>
+      (await all(signal)).map((c) =>
+        c.id === 'shop'
+          ? { ...c, properties: [...c.properties, { name: 'endpoint', label: 'S3 endpoint', type: 'server-choice' as const, required: false, secret: false, default: 'aws', values: ['aws', 'minio'], group: 'basic' as const, showWhen: null, help: 'A name the administrator lists.' }] }
+          : c,
+      );
+    await renderApp('/datasources', createFixtureRepoSource({ user: 'pat', administrator: false, permissions: {} }), createFixtureSchedulerSource(), dataSources, createFixtureAdminSource(), createFixtureDatasetSource());
+    await screen.findByRole('list', { name: 'Databases and models' });
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit "Shop"' });
+    const endpoint = within(dialog).getByLabelText('S3 endpoint');
+    expect(endpoint.tagName).toBe('SELECT');
+    expect(within(endpoint).getAllByRole('option').map((o) => o.textContent)).toEqual(['Not set', 'aws', 'minio']);
+    await user.selectOptions(endpoint, 'minio');
+    await user.type(within(dialog).getByLabelText('API token'), 'typed-secret');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved connector connection "Shop"')).toBeInTheDocument();
+    expect(connectorConnections.sent.at(-1)!.settings).toMatchObject({ endpoint: 'minio' });
+  });
+
+  it('says an administrator lists the choices when the server lists none (CWBA-1061)', async () => {
+    const user = userEvent.setup();
+    const dataSources = createFixtureDataSourceSource();
+    const all = dataSources.connectors!.bind(dataSources);
+    dataSources.connectors = async (signal) =>
+      (await all(signal)).map((c) =>
+        c.id === 'shop'
+          ? { ...c, properties: [...c.properties, { name: 'endpoint', label: 'S3 endpoint', type: 'server-choice' as const, required: true, secret: false, default: null, values: [], group: 'basic' as const, showWhen: null, help: null }] }
+          : c,
+      );
+    await renderApp('/datasources', createFixtureRepoSource({ user: 'pat', administrator: false, permissions: {} }), createFixtureSchedulerSource(), dataSources, createFixtureAdminSource(), createFixtureDatasetSource());
+    await screen.findByRole('list', { name: 'Databases and models' });
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit "Shop"' });
+    expect(within(dialog).getByText('None listed on this server yet: an administrator sets them.')).toBeInTheDocument();
+    expect(within(within(dialog).getByLabelText(/^S3 endpoint/)).getAllByRole('option').map((o) => o.textContent)).toEqual(['Not set']);
+  });
 });

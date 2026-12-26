@@ -69,7 +69,9 @@ public class UserAccountChangePathsTest {
   private UserRoleDaoService rest;
 
   @Before
-  public void setUp() {
+  public void setUp() throws java.io.IOException {
+    org.pentaho.platform.engine.security.UserAccountChanges.useCountFile(
+      java.nio.file.Files.createTempDirectory( "account-changes" ).resolve( "count" ) );
     PentahoSystem.init();
     // runs the work the way the real runAsSystem does for sessions: in a marked system session that keeps the caller
     ISecurityHelper helper = mock( ISecurityHelper.class );
@@ -113,6 +115,7 @@ public class UserAccountChangePathsTest {
 
   @After
   public void tearDown() {
+    org.pentaho.platform.engine.security.UserAccountChanges.useCountFile( null );
     PentahoSessionHolder.removeSession();
     PentahoSystem.clearObjectFactory();
     PentahoSystem.shutdown();

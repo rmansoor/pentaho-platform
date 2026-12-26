@@ -11,7 +11,15 @@ import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.SystemSessions;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.OptionalLong;
 
 /**
  * Tells the published {@link IUserAccountListener}s about a change to a user's account (CWBA-836). Called after the
@@ -24,12 +32,104 @@ public final class UserAccountChanges {
   private UserAccountChanges() {
   }
 
+  /** The file, in the solution's system folder, that holds the count of account changes. */
+  public static final String COUNT_FILE = ".helix-account-changes";
+
+  private static final Object COUNT_LOCK = new Object();
+  /** The highest number handed out by this server; the file is never set lower. */
+  private static long last;
+  /** Where the count is kept; null means the solution's system folder. For tests. */
+  private static volatile Path countFile;
+
   /** A change to {@code user}'s account, made by whoever is acting on this thread now. */
   public static void changed( String user, Change change ) {
     if ( user == null || user.isEmpty() ) {
       return;
     }
-    fire( new AccountChange( user, change, SystemSessions.actor( PentahoSessionHolder.getSession() ) ) );
+    // counted and saved first, so a number a listener keeps is never higher than the saved count
+    long number = next();
+    fire( new AccountChange( user, change, SystemSessions.actor( PentahoSessionHolder.getSession() ), number ) );
+  }
+
+  /**
+   * How many account changes this server has counted (CWBA-836), for a plugin to tell on start whether it missed some
+   * while it wasn't running: compare with the highest {@link AccountChange#getNumber()} it heard. Empty when the server
+   * has never counted one. Throws when the count can't be read: treat that as "may have missed changes".
+   */
+  public static OptionalLong count() throws IOException {
+    synchronized ( COUNT_LOCK ) {
+      Path f = countPath();
+      if ( !Files.exists( f ) ) {
+        return last > 0 ? OptionalLong.of( last ) : OptionalLong.empty();
+      }
+      return OptionalLong.of( Math.max( last, read( f ) ) );
+    }
+  }
+
+  /** The next number, saved before it is used; 0 when it can't be saved (the change is still passed on). */
+  static long next() {
+    synchronized ( COUNT_LOCK ) {
+      try {
+        Path f = countPath();
+        long onFile = Files.exists( f ) ? read( f ) : 0;
+        long n = Math.max( last, onFile ) + 1;
+        write( f, n );
+        last = n;
+        return n;
+      } catch ( IOException | RuntimeException e ) {
+        // a plugin that later can't read a sensible count re-checks what it holds, so this fails safe
+        LOG.warn( "The count of account changes couldn't be saved: " + e.getClass().getSimpleName() );
+        return 0;
+      }
+    }
+  }
+
+  private static long read( Path f ) throws IOException {
+    String text = Files.readString( f, StandardCharsets.US_ASCII ).trim();
+    try {
+      long n = Long.parseLong( text );
+      if ( n < 0 ) {
+        throw new IOException( COUNT_FILE + " holds a negative count" );
+      }
+      return n;
+    } catch ( NumberFormatException e ) {
+      throw new IOException( COUNT_FILE + " doesn't hold a count", e );
+    }
+  }
+
+  /** Whole or not at all: a temporary file renamed over the old one. */
+  private static void write( Path f, long n ) throws IOException {
+    Files.createDirectories( f.getParent() );
+    Path tmp = Files.createTempFile( f.getParent(), COUNT_FILE, ".tmp" );
+    try {
+      Files.writeString( tmp, Long.toString( n ) + "\n", StandardCharsets.US_ASCII );
+      try {
+        Files.move( tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE );
+      } catch ( AtomicMoveNotSupportedException e ) {
+        Files.move( tmp, f, StandardCopyOption.REPLACE_EXISTING );
+      }
+    } finally {
+      Files.deleteIfExists( tmp );
+    }
+  }
+
+  private static Path countPath() {
+    Path f = countFile;
+    if ( f != null ) {
+      return f;
+    }
+    return Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) ).resolve( COUNT_FILE );
+  }
+
+  /**
+   * For tests only: keep the count in {@code f} (null: the solution's system folder again), starting from what is
+   * there, so a test never writes into a real solution.
+   */
+  public static void useCountFile( Path f ) {
+    synchronized ( COUNT_LOCK ) {
+      countFile = f;
+      last = 0;
+    }
   }
 
   /** Calls every published listener; one that fails is logged and the rest still hear about it. */
