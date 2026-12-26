@@ -23,7 +23,7 @@ describe('Moving API connections to the REST connector (CWBA-1055)', () => {
   it('plans without calling anything, says how many endpoints a check calls, and asks first', async () => {
     const datasets = createFixtureDatasetSource();
     const { user, panel } = await openPanel(datasets);
-    expect(await within(panel).findByText('A check calls 6 external endpoints.')).toBeInTheDocument();
+    expect(await within(panel).findByText('A check calls 9 external endpoints.')).toBeInTheDocument();
     expect(datasets.calls).toContain('api move plan');
     expect(datasets.calls).not.toContain('api move check');
 
@@ -37,7 +37,7 @@ describe('Moving API connections to the REST connector (CWBA-1055)', () => {
 
     await user.click(within(panel).getByRole('button', { name: 'Check' }));
     const ask = await screen.findByRole('dialog', { name: 'Check the datasets?' });
-    expect(ask).toHaveTextContent('This will call 6 external endpoints');
+    expect(ask).toHaveTextContent('This will call 9 external endpoints');
     expect(ask).toHaveTextContent('Nothing changes.');
     await user.click(within(ask).getByRole('button', { name: 'Check' }));
     await waitFor(() => expect(datasets.calls).toContain('api move check'));
@@ -71,6 +71,31 @@ describe('Moving API connections to the REST connector (CWBA-1055)', () => {
     await waitFor(() => expect(within(panel).queryByText(/were moved/)).not.toBeInTheDocument());
   });
 
+  it('asks the server what Finish removes when Finish is clicked, not what an earlier plan said (CWBA-1066)', async () => {
+    const datasets = createFixtureDatasetSource();
+    const { user, panel } = await openPanel(datasets);
+    await user.click(await within(panel).findByRole('button', { name: 'Check' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Check the datasets?' })).getByRole('button', { name: 'Check' }));
+    await user.click(await within(panel).findByRole('button', { name: 'Move 2 datasets' }, { timeout: 4000 }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Move the datasets?' })).getByRole('button', { name: 'Move' }));
+    const finishButton = await within(panel).findByRole('button', { name: 'Finish' }, { timeout: 4000 });
+
+    // the server's answer changes after the panel loaded its plan (another move, another administrator)
+    datasets.apiMovePlan.finishRemoves = ['Rates', 'Shop'];
+    const plansBefore = datasets.calls.filter((c) => c === 'api move plan').length;
+    await user.click(finishButton);
+    const finish = await screen.findByRole('dialog', { name: 'Finish the move?' });
+    expect(datasets.calls.filter((c) => c === 'api move plan').length).toBe(plansBefore + 1);
+    expect(finish).toHaveTextContent('These API connections will be removed: Rates, Shop.');
+    expect(datasets.calls.some((c) => c.startsWith('api move finish'))).toBe(false);
+
+    // and the other way round: nothing to remove any more
+    await user.click(within(finish).getByRole('button', { name: 'Cancel' }));
+    datasets.apiMovePlan.finishRemoves = [];
+    await user.click(within(panel).getByRole('button', { name: 'Finish' }));
+    expect(await screen.findByRole('dialog', { name: 'Finish the move?' })).toHaveTextContent('No API connection will be removed');
+  });
+
   it('undoes a move', async () => {
     const datasets = createFixtureDatasetSource();
     const { user, panel } = await openPanel(datasets);
@@ -87,7 +112,7 @@ describe('Moving API connections to the REST connector (CWBA-1055)', () => {
   it('never shows a saved header value', async () => {
     const datasets = createFixtureDatasetSource();
     const { panel } = await openPanel(datasets);
-    await within(panel).findByText('A check calls 6 external endpoints.');
+    await within(panel).findByText('A check calls 9 external endpoints.');
     expect(document.body).not.toHaveTextContent('s3cr3t');
   });
 });
