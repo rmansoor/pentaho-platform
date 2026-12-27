@@ -10,6 +10,12 @@ export const schedules: Catalog['schedules'] = {
     pausedCount: '{count} 个计划已暂停，直到安装 {engine} 插件。安装后会自动恢复。',
     missedRuns: '暂停期间错过了 {count} 次运行',
   },
+  /** CWBA-1130: schedules the scheduler paused because their owner lost a plugin permission they need to run. */
+  permission: {
+    paused: '已暂停：需要 {permission} 权限',
+    needs: '所有者需要 {permission} 权限才能运行',
+    pausedCount: '{count} 个计划已暂停，因为所有者没有 {permission} 权限。重新授予后会自动恢复。',
+  },
   done: {
     pause: '已暂停“{name}”',
     resume: '已恢复“{name}”',

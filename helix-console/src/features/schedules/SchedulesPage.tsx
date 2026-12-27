@@ -73,6 +73,16 @@ export function SchedulesPage() {
     return [...counts];
   }, [jobs.data]);
 
+  // CWBA-1130: schedules the scheduler paused because the owner lacks a plugin permission, by permission
+  const permissionPaused = useMemo(() => {
+    const counts = new Map<string, { name: string; count: number }>();
+    for (const job of jobs.data ?? []) {
+      const p = job.state === 'paused' ? job.pausedForPermission : null;
+      if (p) counts.set(p.id, { name: p.name, count: (counts.get(p.id)?.count ?? 0) + 1 });
+    }
+    return [...counts];
+  }, [jobs.data]);
+
   const refresh = () => queryClient.invalidateQueries({ queryKey: schedulerKeys.all });
   const act = useMutation({
     mutationFn: async ({ job, action }: { job: ScheduledJob; action: 'pause' | 'resume' | 'run' | 'delete' }) => {
@@ -159,6 +169,12 @@ export function SchedulesPage() {
           isAdministrator={admin}
           message={t('schedules.engine.pausedCount', { count, engine: t(`common.engines.names.${engine}`) })}
         />
+      ))}
+
+      {permissionPaused.map(([id, { name, count }]) => (
+        <div key={id} role="status" className="rounded-card bg-warning-bg px-[18px] py-3 text-[13px] text-warning-fg">
+          {t('schedules.permission.pausedCount', { count, permission: name })}
+        </div>
       ))}
 
       <Card className="overflow-hidden">
@@ -299,9 +315,14 @@ export function SchedulesPage() {
                 {visible.map((job) => {
                   // CWBA-1032: paused for a missing engine: it resumes by itself; Resume and Run now say why they can't
                   const enginePause = job.state === 'paused' ? job.pausedFor : null;
+                  // CWBA-1130: paused because the owner lacks a plugin permission: also resumes by itself
+                  const permissionPause = job.state === 'paused' && !enginePause ? job.pausedForPermission : null;
                   const enginePauseReason = enginePause
                     ? t('common.engines.needs', { engine: t(`common.engines.names.${enginePause}`) })
-                    : undefined;
+                    : permissionPause
+                      ? t('schedules.permission.needs', { permission: permissionPause.name })
+                      : undefined;
+                  const autoPaused = !!enginePause || !!permissionPause;
                   return (
                   <tr key={job.id} className="border-t border-divider align-middle hover:bg-bg">
                     {(
@@ -364,7 +385,11 @@ export function SchedulesPage() {
                     <td className="px-3 py-2.5 text-fg-soft">{job.owner}</td>
                     <td className="px-3 py-2.5">
                       <span className={cn('inline-flex min-h-6 items-center rounded-full px-2.5 text-[12px] font-bold', STATE_TONE[job.state])}>
-                        {enginePause ? t('schedules.engine.paused', { engine: t(`common.engines.names.${enginePause}`) }) : stateLabel(job.state)}
+                        {enginePause
+                          ? t('schedules.engine.paused', { engine: t(`common.engines.names.${enginePause}`) })
+                          : permissionPause
+                            ? t('schedules.permission.paused', { permission: permissionPause.name })
+                            : stateLabel(job.state)}
                       </span>
                     </td>
                     <td className="px-[18px] py-2.5">
@@ -374,8 +399,8 @@ export function SchedulesPage() {
                           variant="ghost"
                           aria-label={t('schedules.runNamed', { name: job.name })}
                           title={enginePauseReason ?? t('schedules.runNow')}
-                          aria-disabled={busy === job.id || !!enginePause}
-                          onClick={() => busy !== job.id && !enginePause && act.mutate({ job, action: 'run' })}
+                          aria-disabled={busy === job.id || autoPaused}
+                          onClick={() => busy !== job.id && !autoPaused && act.mutate({ job, action: 'run' })}
                         >
                           <Zap size={16} aria-hidden="true" />
                         </IconButton>
@@ -385,8 +410,8 @@ export function SchedulesPage() {
                             variant="ghost"
                             aria-label={t('schedules.resumeNamed', { name: job.name })}
                             title={enginePauseReason ?? t('schedules.resume')}
-                            aria-disabled={busy === job.id || !!enginePause}
-                            onClick={() => busy !== job.id && !enginePause && act.mutate({ job, action: 'resume' })}
+                            aria-disabled={busy === job.id || autoPaused}
+                            onClick={() => busy !== job.id && !autoPaused && act.mutate({ job, action: 'resume' })}
                           >
                             <Play size={16} aria-hidden="true" />
                           </IconButton>

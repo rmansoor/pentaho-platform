@@ -9,6 +9,12 @@
   upgrading, review the Permissions page:** when a plugin that was already installed gains a permission (and on the
   first start of this version, for every installed plugin's permissions), each role that had Read Content or Execute
   Schedules gets it, so nobody loses access. Each permission given this way is in the audit log as "upgrade-seed".
+- **The server enforces plugin permissions (CWBA-1130).** A plugin's guarded file types are left out of Files and
+  search for users without the permission, and its guarded addresses answer 403 "permission-required" with the
+  permission's name. Schedules whose owner lacks the permission to run their file are paused ("Paused: needs the …
+  permission"), audited, and resume by themselves when it is given back. The CWBA-1032 answer for a missing engine
+  (404 "engine-not-installed") is unchanged; it now comes from the same filter, PluginAccessFilter, which replaces
+  EngineNotInstalledFilter in `web.xml`.
 
 ### Database drivers
 

@@ -175,11 +175,13 @@
     <filter-class>org.pentaho.platform.web.http.filters.ScheduleOutputFolderFilter</filter-class>
   </filter>
 
-  <!-- [helix] A missing engine (Reporting, Pipelines, Analysis) answers 404 "engine-not-installed" to a signed-in user,
-       never an error (CWBA-1032). After the Spring Security chain, which signs the user in. -->
+  <!-- [helix] Plugin items, for a signed-in user (CWBA-1032, CWBA-1130): a missing engine (Reporting, Pipelines,
+       Analysis) answers 404 "engine-not-installed", never an error; a guarded plugin address or file type the user
+       lacks the permission for answers 403 "permission-required". After the Spring Security chain, which signs the
+       user in. -->
   <filter>
-    <filter-name>Engine Not Installed Filter</filter-name>
-    <filter-class>org.pentaho.platform.web.http.filters.EngineNotInstalledFilter</filter-class>
+    <filter-name>Plugin Access Filter</filter-name>
+    <filter-class>com.crosswalkdata.platform.pluginmgr.access.PluginAccessFilter</filter-class>
   </filter>
 
   <!-- insert additional filters -->
@@ -267,7 +269,7 @@
     <dispatcher>ASYNC</dispatcher>
   </filter-mapping>
   <filter-mapping>
-    <filter-name>Engine Not Installed Filter</filter-name>
+    <filter-name>Plugin Access Filter</filter-name>
     <url-pattern>/plugin/*</url-pattern>
     <url-pattern>/api/*</url-pattern>
     <url-pattern>/kettle/*</url-pattern>

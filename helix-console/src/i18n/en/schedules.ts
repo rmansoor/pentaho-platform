@@ -7,6 +7,12 @@ export const schedules = {
     pausedCount: '{count, plural, one {# schedule is paused} other {# schedules are paused}} until the {engine} plugin is installed. They resume by themselves.',
     missedRuns: '{count, plural, one {# run was} other {# runs were}} missed while paused',
   },
+  /** CWBA-1130: schedules the scheduler paused because their owner lost a plugin permission they need to run. */
+  permission: {
+    paused: 'Paused: needs the {permission} permission',
+    needs: 'The owner needs the {permission} permission to run it',
+    pausedCount: '{count, plural, one {# schedule is paused} other {# schedules are paused}} because the owner lacks the {permission} permission. They resume by themselves when it is given back.',
+  },
   done: {
     pause: 'Paused "{name}"',
     resume: 'Resumed "{name}"',

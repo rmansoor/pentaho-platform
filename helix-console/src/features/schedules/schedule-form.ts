@@ -47,8 +47,14 @@ export const ACTION_USER = 'ActionAdapterQuartzJob-ActionUser';
  * Job parameters the console sets itself or the server adds; never sent as report parameters and
  * never fed back into the report prompt.
  */
-/** CWBA-1032: the scheduler's marks an edit sends back unchanged (EnginePause in the scheduler plugin). */
-const KEPT_MARKS = ['helix.pausedFor', 'helix.pausedAt', 'helix.skipBefore'];
+/** CWBA-1032, CWBA-1130: the scheduler's marks an edit sends back unchanged (EnginePause, PermissionPause). */
+const KEPT_MARKS = [
+  'helix.pausedFor',
+  'helix.pausedAt',
+  'helix.skipBefore',
+  'helix.pausedForPermission',
+  'helix.pausedForPermissionName',
+];
 
 export function isSystemParameter(name: string): boolean {
   return (
