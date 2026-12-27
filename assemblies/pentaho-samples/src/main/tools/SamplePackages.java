@@ -287,9 +287,18 @@ public final class SamplePackages {
         String zip = g + ".zip";
         byte[] manifestBytes = manifestOf(manifest, own, extra);
         files.put("exportManifest.xml", manifestBytes);
+        // a directory entry for each folder of the group, as the platform's own exports (and samples.zip) have: without
+        // one the importer makes the folder on the way, without the title and description of its manifest entry
+        for (Element e : own) {
+          if ("true".equals(metaData(e).getAttribute("isFolder"))) {
+            files.put(e.getAttribute("path") + "/", new byte[0]);
+          }
+        }
         writeZip(dir.resolve(zip), files);
         groupRows.add(new String[] {g, zip, GROUPS.get(g)});
-        report.add(k.id() + "/" + zip + ": " + (files.size() - 1) + " files, " + (own.size() + extra.size()) + " manifest entries");
+        long folders = files.keySet().stream().filter(n -> n.endsWith("/")).count();
+        report.add(k.id() + "/" + zip + ": " + (files.size() - 1 - folders) + " files, " + folders + " folders, "
+            + (own.size() + extra.size()) + " manifest entries");
       }
       Files.writeString(dir.resolve("samples.json"), samplesJson(k, groupRows, pieces, earlierHere), StandardCharsets.UTF_8);
       // a bare plugin.xml, as the connector-only packages have: the server registers the plugin (with nothing in it),
@@ -496,7 +505,8 @@ public final class SamplePackages {
     ByteArrayOutputStream buf = new ByteArrayOutputStream();
     try (ZipOutputStream z = new ZipOutputStream(buf, StandardCharsets.UTF_8)) {
       z.setLevel(Deflater.BEST_COMPRESSION);
-      // exportManifest.xml first, as the platform's own exports have it; then the files by name
+      // exportManifest.xml first, as the platform's own exports have it; then the folders and files by name (a folder's
+      // entry, ending with /, sorts before what is in it)
       List<String> names = new ArrayList<>(files.keySet());
       names.remove("exportManifest.xml");
       names.add(0, "exportManifest.xml");

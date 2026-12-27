@@ -75,6 +75,10 @@ def check_package(pid, read, names, manifest_json, samples):
             if p != folder and not p.startswith(folder + "/"):
                 fail(f"{pid}/{gid}: manifest entry {p} is outside {folder}")
             md = e.find(".//EntityMetaData")
+            if md is not None and md.get("isFolder") == "true":
+                listed.add(p + "/")
+                if p + "/" not in zn:
+                    fail(f"{pid}/{gid}: folder {p} has no directory entry in the zip (its title wouldn't be applied)")
             if md is not None and md.get("isFolder") == "false":
                 listed.add(p)
                 if p not in zn:
@@ -114,14 +118,14 @@ def check_package(pid, read, names, manifest_json, samples):
             fail(f"{pid}: {name} in {piece['group']}.zip doesn't have the SHA-256 samples.json gives")
     for gid, z in zips.items():
         for n in z.namelist():
-            if n != "exportManifest.xml" and (gid, n) not in seen:
+            if n != "exportManifest.xml" and not n.endswith("/") and (gid, n) not in seen:
                 fail(f"{pid}/{gid}: {n} is in the zip but not a piece of samples.json")
     if samples is not None:
         on_disk = {str(p.relative_to(samples)): p.read_bytes() for p in (samples / folder).rglob("*") if p.is_file()}
         packed = {}
         for gid, z in zips.items():
             for n in z.namelist():
-                if n.startswith(folder + "/"):
+                if n.startswith(folder + "/") and not n.endswith("/"):
                     packed[n] = z.read(n)
         if set(on_disk) != set(packed):
             fail(f"{pid}: the package's files and the samples of {folder} differ: "
