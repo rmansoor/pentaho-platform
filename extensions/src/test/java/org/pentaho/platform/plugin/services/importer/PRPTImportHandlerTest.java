@@ -15,7 +15,9 @@
 package org.pentaho.platform.plugin.services.importer;
 
 import static org.mockito.Mockito.any;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.isNull;
 import static org.mockito.Mockito.never;
@@ -36,6 +38,7 @@ import java.io.InputStream;
 import java.util.Collections;
 import java.util.List;
 
+import com.crosswalkdata.helix.reporting.pending.PendingReportInfo;
 import org.apache.commons.logging.Log;
 import org.junit.*;
 import org.junit.runner.RunWith;
@@ -45,6 +48,7 @@ import org.pentaho.platform.api.mimetype.IMimeType;
 import org.pentaho.platform.api.mimetype.IPlatformMimeResolver;
 import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
+import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.importexport.ImportSession;
 import org.pentaho.helix.engines.reporting.ReportInfo;
@@ -264,6 +268,52 @@ public class PRPTImportHandlerTest {
     } finally {
       serviceIs( null );
     }
+  }
+
+  private static final String STORED_ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
+
+  /** CWBA-877: a report stored without the Reporting service is noted, so its title is read when the plugin is there. */
+  private PendingReportInfo storedReportIsKnown() {
+    IPlatformImporter importer = mock( IPlatformImporter.class );
+    pentahoSystemMock.when( () -> PentahoSystem.get( IPlatformImporter.class ) ).thenReturn( importer );
+    PendingReportInfo pending = mock( PendingReportInfo.class );
+    doReturn( pending ).when( handler ).pendingReportInfo();
+    // the import path ends with a separator ("/home/user/"): the stored file is "/home/user/name", not ".../user//name"
+    when( bundle.getPath() ).thenReturn( SAMPLE_USER_PATH );
+    when( handler.getRepository().getFile( any() ) ).thenAnswer( i ->
+      "/home/user/name".equals( i.getArgument( 0 ) ) ? new RepositoryFile.Builder( STORED_ID, "name" ).build() : null );
+    return pending;
+  }
+
+  @Test
+  public void testImportFile_withoutTheReportingServiceNotesTheReportForLater() throws Exception {
+    PendingReportInfo pending = storedReportIsKnown();
+    serviceIs( null );
+
+    handler.importFile( bundle );
+
+    verify( pending ).record( STORED_ID );
+  }
+
+  @Test
+  public void testImportFile_withTheReportingServiceNotesNothing() throws Exception {
+    PendingReportInfo pending = storedReportIsKnown();
+    doReturn( info( "Title", "Description" ) ).when( handler ).extractMetaData( any( byte[].class ) );
+
+    handler.importFile( bundle );
+
+    verify( pending, never() ).record( any() );
+  }
+
+  @Test
+  public void testImportFile_aFailureNotingTheReportNeverFailsTheImport() throws Exception {
+    PendingReportInfo pending = storedReportIsKnown();
+    serviceIs( null );
+    doThrow( new IllegalStateException( "The repository is not available yet" ) ).when( pending ).record( any() );
+
+    handler.importFile( bundle );
+
+    verify( logger ).warn( startsWith( "The title of name will not be read when the Reporting plugin is installed" ) );
   }
 
 }

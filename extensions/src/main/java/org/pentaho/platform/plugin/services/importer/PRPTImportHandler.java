@@ -19,7 +19,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 
+import com.crosswalkdata.helix.reporting.pending.PendingReportInfo;
+import com.crosswalkdata.helix.reporting.pending.PendingReportInfoSystemListener;
 import org.apache.commons.io.IOUtils;
+import org.pentaho.platform.repository.RepositoryFilenameUtils;
 import org.pentaho.helix.engines.reporting.ReportInfo;
 import org.pentaho.helix.engines.reporting.ReportingException;
 import org.pentaho.helix.engines.reporting.ReportingService;
@@ -75,9 +78,34 @@ public class PRPTImportHandler extends RepositoryFileImportFileHandler implement
 
       super.importFile( importBundle );
       localeFilesProcessor.processLocaleFiles( importer );
+      if ( reportInfo == null ) {
+        noteForLater( filePath, fileName );
+      }
     } catch ( Exception ex ) {
       throw new PlatformImportException( ex.getMessage(), ex );
     }
+  }
+
+  /**
+   * The report was stored without the Reporting plugin, under its file name. Notes its file id, so that its title and
+   * description are read at a later start with the plugin (CWBA-877). Whatever goes wrong here, the import has worked.
+   */
+  private void noteForLater( String folder, String fileName ) {
+    try {
+      // the path the stored file has, joined the way the parent class joins it
+      RepositoryFile stored = getRepository().getFile( RepositoryFilenameUtils.concat( folder, fileName ) );
+      if ( stored != null && stored.getId() != null ) {
+        pendingReportInfo().record( stored.getId().toString() );
+      }
+    } catch ( Exception e ) {
+      getLogger().warn( "The title of " + fileName + " will not be read when the Reporting plugin is installed: "
+        + e.getMessage() );
+    }
+  }
+
+  /** The reports that wait for the Reporting plugin; protected for the test. */
+  protected PendingReportInfo pendingReportInfo() {
+    return PendingReportInfoSystemListener.pending();
   }
 
   private void fillLocaleEntry( LocaleFilesProcessor localeFilesProcessor, ReportInfo reportInfo, String filePath,

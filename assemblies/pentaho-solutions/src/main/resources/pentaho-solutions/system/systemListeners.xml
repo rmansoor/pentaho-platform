@@ -29,6 +29,9 @@
         <bean id="pluginSystemListener" class="org.pentaho.platform.plugin.services.pluginmgr.PluginAdapter" />
         <bean class="org.pentaho.platform.plugin.services.security.userrole.SecuritySystemListener"/>
         <bean id="backingRepositoryLifecycleManagerSystemListener" class="org.pentaho.platform.repository2.unified.BackingRepositoryLifecycleManagerSystemListener"/>
+        <!-- CWBA-877: reads the title and description of the reports that were imported without the Reporting plugin,
+             when the plugin is there (after the plugins above are loaded; up to 1,000 per start, one try each) -->
+        <bean id="pendingReportInfoSystemListener" class="com.crosswalkdata.helix.reporting.pending.PendingReportInfoSystemListener"/>
 
         <bean id="mondrianSystemListener" class="org.pentaho.platform.plugin.action.mondrian.MondrianSystemListener" />
         <!--<bean id="pooledDataSourceSystemListener" class="org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledDatasourceSystemListener" />-->
