@@ -138,7 +138,7 @@ export interface RolePermissions {
    * Permission id ("org.pentaho.scheduler.manage"), its localized name ("Schedule Content"), and what it allows in the
    * request's language when the server has a text for it (CWBA-852).
    */
-  permissions: { id: string; label: string; description?: string }[];
+  permissions: { id: string; label: string; description?: string; plugin?: { id: string; name: string } }[];
   /**
    * system: a role the server binds for itself (SysAdmin, its own system account's role) that isn't among the
    * roles people get, so Roles doesn't list it.
@@ -159,7 +159,17 @@ export function parseRolePermissions(json: unknown, allRoles: string[] = []): Ro
   });
   const permissions = asList(o.localizedRoleNames as Record<string, unknown> | Record<string, unknown>[]).map((p) => {
     const description = typeof p.description === 'string' ? p.description.trim() : '';
-    return { id: String(p.roleName), label: String(p.localizedName ?? p.roleName), ...(description ? { description } : {}) };
+    // CWBA-1114: a permission a plugin declares comes with its plugin, for its own column group
+    const g = (p.group ?? null) as { pluginId?: unknown; pluginName?: unknown } | null;
+    const plugin = g && typeof g.pluginId === 'string' && g.pluginId
+      ? { id: g.pluginId, name: typeof g.pluginName === 'string' && g.pluginName ? g.pluginName : g.pluginId }
+      : undefined;
+    return {
+      id: String(p.roleName),
+      label: String(p.localizedName ?? p.roleName),
+      ...(description ? { description } : {}),
+      ...(plugin ? { plugin } : {}),
+    };
   });
   const known = new Set(assignments.map((a) => a.name));
   const missing = allRoles.filter((r) => !known.has(r)).map((name) => ({ name, granted: [] as string[], immutable: false }));

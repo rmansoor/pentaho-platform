@@ -165,4 +165,42 @@ describe('groupPermissions', () => {
     });
     expect(groups.map((g) => g.group)).toEqual(['content', 'other']);
   });
+
+  it("puts a plugin's permissions in a group of their own, named after the plugin, before Other (CWBA-1114)", () => {
+    const pipelines = { id: 'studio-pipelines', name: 'Studio Pipelines' };
+    const groups = groupPermissions([
+      { id: 'org.pentaho.repository.read', label: 'Read Content' },
+      { id: 'pipelines.design', label: 'Design pipelines', description: 'Create and change pipelines.', plugin: pipelines },
+      { id: 'org.example.none', label: 'No text' },
+      { id: 'pipelines.use', label: 'Use pipelines', plugin: pipelines },
+      { id: 'analysis.use', label: 'Use analyses', plugin: { id: 'analytics-studio', name: 'Analytics Studio' } },
+    ]);
+    expect(groups.map((g) => [g.group, g.label, g.permissions.map((p) => p.id)])).toEqual([
+      ['content', 'Content', ['org.pentaho.repository.read']],
+      ['plugin:analytics-studio', 'Analytics Studio', ['analysis.use']],
+      ['plugin:studio-pipelines', 'Studio Pipelines', ['pipelines.design', 'pipelines.use']],
+      ['other', 'Other', ['org.example.none']],
+    ]);
+    expect(groups[2]!.permissions[0]!.help).toBe('Create and change pipelines.');
+  });
+});
+
+describe('parseRolePermissions', () => {
+  it("reads a plugin permission's group, and keeps an id the screen doesn't show in the role's list (CWBA-1114)", () => {
+    const parsed = parseRolePermissions({
+      assignments: [{ roleName: 'Analyst', logicalRoles: ['org.pentaho.repository.read', 'gone.plugin.use'], immutable: false }],
+      localizedRoleNames: [
+        { roleName: 'org.pentaho.repository.read', localizedName: 'Read Content' },
+        { roleName: 'pipelines.use', localizedName: 'Use pipelines', group: { pluginId: 'studio-pipelines', pluginName: 'Studio Pipelines' } },
+        { roleName: 'odd.use', localizedName: 'Odd', group: { pluginId: 'odd' } },
+      ],
+    });
+    expect(parsed.permissions).toEqual([
+      { id: 'org.pentaho.repository.read', label: 'Read Content' },
+      { id: 'pipelines.use', label: 'Use pipelines', plugin: { id: 'studio-pipelines', name: 'Studio Pipelines' } },
+      { id: 'odd.use', label: 'Odd', plugin: { id: 'odd', name: 'odd' } },
+    ]);
+    // a removed plugin's id stays in the role, so saving the role doesn't drop it
+    expect(parsed.roles[0]!.granted).toEqual(['org.pentaho.repository.read', 'gone.plugin.use']);
+  });
 });
