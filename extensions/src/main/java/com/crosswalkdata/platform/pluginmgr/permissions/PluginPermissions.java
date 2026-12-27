@@ -142,6 +142,15 @@ public final class PluginPermissions {
   }
 
   /** True when the plugin's folder is in system/, with its plugin.xml, and not turned off. */
+  /**
+   * A plugin that ships with the server (CWBA-1115): its manifest is in its own folder, and the Plugin Manager didn't
+   * install it. Its folder was there before its manifest named any permission, so it seeds like an upgrade.
+   */
+  public static boolean builtIn( Path system, String id ) {
+    return !Files.isDirectory( new PluginManagerFolders( system ).root().resolve( "installed" ).resolve( id ) )
+      && Files.isRegularFile( system.resolve( id ).resolve( "helix-plugin.json" ) );
+  }
+
   public static boolean turnedOn( Path system, String id ) {
     Path dir = system.resolve( id );
     return Files.isRegularFile( dir.resolve( "plugin.xml" ) )

@@ -151,6 +151,34 @@ public class PermissionSeederTest {
   }
 
   @Test
+  public void aBuiltInPluginTheRecordDoesntKnowSeedsTheRolesThatCouldUseContent() throws Exception {
+    // CWBA-1115: Studio Pipelines ships in the server, without a manifest until it declared permissions, so the record
+    // never saw it; a first-install seed would leave only its default roles (often missing) able to use it
+    knownServer( "base" );
+    sys.builtIn( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) );
+    PermissionSeeder.Result r = start( "pipes" );
+
+    assertEquals( List.of( "pipes.use -> Analyst", "pipes.use -> Scheduler" ), r.given() );
+    assertEquals( List.of(), bindings.bound.get( "Data Engineer" ) );
+    assertEquals( List.of(), bindings.bound.get( "Nobody" ) );
+    assertEquals( PermissionRecord.UPGRADE_SEED, sys.record().permissions().get( "pipes.use" ).reason() );
+    // and once only
+    bindings.set( "Analyst", List.of( READ ) );
+    assertEquals( List.of(), start( "pipes" ).given() );
+    assertEquals( List.of( READ ), bindings.bound.get( "Analyst" ) );
+  }
+
+  @Test
+  public void aPluginInstalledThroughThePluginManagerStillSeedsItsDefaultRolesOnFirstInstall() throws Exception {
+    knownServer( "base" );
+    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) );
+    // a copy in its folder doesn't make it built in: the Plugin Manager installed it
+    Files.writeString( sys.system.resolve( "pipes" ).resolve( "helix-plugin.json" ),
+      manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) );
+    assertEquals( List.of( "pipes.use -> Data Engineer" ), start( "pipes" ).given() );
+  }
+
+  @Test
   public void theFirstStartThatKeepsTheRecordTreatsEveryPluginAsAlreadyHere() throws Exception {
     sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) );
     PermissionSeeder.Result r = start( "pipes" );
