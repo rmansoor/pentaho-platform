@@ -293,8 +293,20 @@ public class PluginStager {
    * the server's Kettle plugins (so two plugins can't claim one Kettle plugin folder).
    */
   private Resolver.Target target( String id ) throws IOException, PackageRefusedException {
-    List<Manifest> others = PluginParts.installed( folders.system(), clock ).stream()
-      .filter( o -> !o.id().equals( id ) ).toList();
+    List<Manifest> others = new ArrayList<>( PluginParts.installed( folders.system(), clock ).stream()
+      .filter( o -> !o.id().equals( id ) ).toList() );
+    // plugins that ship with the server and carry their manifest in their own folder count too (CWBA-1116): a plugin
+    // may require one (studio-reporting requires the reporting runtime and uses its permissions)
+    java.util.Set<String> have = new java.util.HashSet<>();
+    others.forEach( o -> have.add( o.id() ) );
+    for ( Manifest m : com.crosswalkdata.platform.pluginmgr.permissions.PluginPermissions.manifests( folders.system() )
+      .values() ) {
+      if ( !m.id().equals( id ) && !have.contains( m.id() )
+        && com.crosswalkdata.platform.pluginmgr.permissions.PluginPermissions.builtIn( folders.system(), m.id() )
+        && com.crosswalkdata.platform.pluginmgr.permissions.PluginPermissions.turnedOn( folders.system(), m.id() ) ) {
+        others.add( m );
+      }
+    }
     if ( !Files.isRegularFile( folders.provides() ) ) {
       // a server built before the Plugin Manager (CWBA-554): nothing to check the plugin against
       throw refused( Reason.HELIX_VERSION, "This server has no " + PluginManagerFolders.ROOT

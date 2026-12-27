@@ -257,6 +257,72 @@ public class PluginAccessFilterTest {
     }
   }
 
+  /** CWBA-1116: the runtime declares reporting.use; the designer requires it and guards its API with it. */
+  static Manifest reportingRuntime() throws Exception {
+    return read( "{\"manifestVersion\":1,\"id\":\"reporting\",\"name\":\"Reporting\",\"version\":\"1.0.0\","
+      + "\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"},"
+      + "\"provides\":{\"contentTypes\":[{\"id\":\"prpt\",\"guards\":{\"view\":\"reporting.use\"}}]},"
+      + "\"permissions\":[{\"id\":\"reporting.use\",\"name\":\"Use reports\",\"defaultRoles\":[],"
+      + "\"labels\":{\"de\":\"Berichte verwenden\"}}]}" );
+  }
+
+  static Manifest reportingDesigner() throws Exception {
+    return read( "{\"manifestVersion\":1,\"id\":\"studio-reporting\",\"name\":\"Studio Reporting\",\"version\":\"1.0.0\","
+      + "\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\","
+      + "\"plugins\":[{\"id\":\"reporting\",\"permissions\":[\"reporting.use\"]}]},"
+      + "\"provides\":{\"restPaths\":[{\"path\":\"/plugin/studio-reporting/api\",\"guards\":{\"view\":\"reporting.use\"}}]}}" );
+  }
+
+  static Manifest read( String json ) throws Exception {
+    return ManifestReader.read( new ByteArrayInputStream( json.getBytes( StandardCharsets.UTF_8 ) ) );
+  }
+
+  /** A request by a user holding {@code held}, with these plugins loaded. */
+  private static MockHttpServletResponse with( List<Manifest> loaded, Predicate<String> held, String uri,
+                                               MockFilterChain chain ) throws Exception {
+    signIn();
+    MockHttpServletRequest req = new MockHttpServletRequest( "GET", "/pentaho" + uri );
+    req.setContextPath( "/pentaho" );
+    req.addPreferredLocale( Locale.GERMAN );
+    MockHttpServletResponse resp = new MockHttpServletResponse();
+    new PluginAccessFilter( () -> ALL_ENGINES, () -> new PluginAccess( () -> loaded ), () -> held )
+      .doFilter( req, resp, chain );
+    return resp;
+  }
+
+  @Test
+  public void aGuardUsingARequiredPluginsPermissionFollowsThatPermission() throws Exception {
+    List<Manifest> both = List.of( reportingRuntime(), reportingDesigner() );
+    MockFilterChain passed = new MockFilterChain();
+    with( both, Set.of( "reporting.use" )::contains, "/plugin/studio-reporting/api/report", passed );
+    assertNotNull( passed.getRequest() );
+
+    MockFilterChain refused = new MockFilterChain();
+    MockHttpServletResponse resp = with( both, p -> false, "/plugin/studio-reporting/api/report", refused );
+    assertEquals( 403, resp.getStatus() );
+    assertNull( refused.getRequest() );
+    JsonNode body = JSON.readTree( resp.getContentAsString() );
+    assertEquals( "studio-reporting", body.get( "plugin" ).asText() );
+    assertEquals( "reporting.use", body.get( "permission" ).asText() );
+    assertEquals( "the label comes from the plugin that declares it", "Berichte verwenden", body.get( "label" ).asText() );
+  }
+
+  @Test
+  public void withTheDeclaringPluginMissingTheGuardRefusesEveryoneAdministratorsToo() throws Exception {
+    // the runtime is removed or turned off: its permission isn't registered, so no role holds it. An administrator
+    // holds every registered permission, which here is none of the designer's
+    List<Manifest> designerOnly = List.of( reportingDesigner() );
+    Set<String> registered = new java.util.HashSet<>();
+    designerOnly.forEach( m -> m.permissions().forEach( p -> registered.add( p.id() ) ) );
+    MockFilterChain chain = new MockFilterChain();
+    MockHttpServletResponse resp = with( designerOnly, registered::contains, "/plugin/studio-reporting/api/report", chain );
+    assertEquals( 403, resp.getStatus() );
+    assertNull( chain.getRequest() );
+    JsonNode body = JSON.readTree( resp.getContentAsString() );
+    assertEquals( "reporting.use", body.get( "permission" ).asText() );
+    assertEquals( "an undeclared permission shows its id", "reporting.use", body.get( "label" ).asText() );
+  }
+
   @Test
   public void aPluginThatIsntLoadedGuardsNothing() throws Exception {
     signIn();
