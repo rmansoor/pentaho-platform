@@ -103,6 +103,11 @@
           and the Plugin Manager's later changing calls (roll back, disable, enable, remove)
         -->
         <hsw:regex-request-matcher pattern="^/api/plugin-manager/v1/.*" methods="POST PUT DELETE" />
+        <!--
+          POST   /api/license/request | activation  (CWBA-575: install and renew Helix's license)
+          DELETE /api/license/pending               (forget the request)
+        -->
+        <hsw:regex-request-matcher pattern="^/api/license/.*" methods="POST DELETE" />
 
         <!-- GWT-RPC ws/gwt/* -->
 

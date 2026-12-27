@@ -118,6 +118,31 @@ public class SystemCsrfConfigurationTest {
     assertEquals( 403, status( apiRequest( "DELETE", "/plugin-manager/v1/plugins/sales" ) ) );
   }
 
+  /** CWBA-575: installing and renewing the license, and forgetting a request, need the token. */
+  @Test
+  public void licenseChangesWithoutATokenAreRefused() throws Exception {
+    assertEquals( 403, status( apiRequest( "POST", "/license/request" ) ) );
+    assertEquals( 403, status( apiRequest( "POST", "/license/activation" ) ) );
+    assertEquals( 403, status( apiRequest( "DELETE", "/license/pending" ) ) );
+  }
+
+  @Test
+  public void theLicenseCanBeReadWithoutAToken() throws Exception {
+    assertEquals( 200, status( apiRequest( "GET", "/license" ) ) );
+    assertEquals( 200, status( apiRequest( "GET", "/license/pending" ) ) );
+  }
+
+  @Test
+  public void licenseChangesWithTheTokenPass() throws Exception {
+    MockHttpServletRequest tokenReq = apiRequest( "GET", "/license/pending" );
+    CsrfToken token = repo.generateToken( tokenReq );
+    repo.saveToken( token, tokenReq, new MockHttpServletResponse() );
+    MockHttpServletRequest req = apiRequest( "POST", "/license/activation" );
+    req.setSession( tokenReq.getSession() );
+    req.addHeader( token.getHeaderName(), token.getToken() );
+    assertEquals( 200, status( req ) );
+  }
+
   @Test
   public void pluginManagerListAndOlderPathsNeedNoToken() throws Exception {
     assertEquals( 200, status( apiRequest( "GET", "/plugin-manager/v1/installed" ) ) );
