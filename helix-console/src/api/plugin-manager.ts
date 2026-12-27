@@ -342,6 +342,23 @@ export class PluginRefusedError extends Error {
   }
 }
 
+/**
+ * The server refused with 403 (CWBA-1190), and why, so the page can say what to do:
+ * - `permission`: the Plugin Manager's own answer, without a body: the caller lacks Manage Plugins;
+ * - `token`: the page's security token was refused even after a fresh one was fetched;
+ * - `server`: another check before the Plugin Manager refused it and said why (`message`).
+ */
+export class PluginForbiddenError extends ApiError {
+  constructor(
+    url: string,
+    readonly why: 'permission' | 'token' | 'server',
+    readonly serverMessage?: string,
+  ) {
+    super(403, url, serverMessage ?? '403 Forbidden');
+    this.name = 'PluginForbiddenError';
+  }
+}
+
 async function ok(response: Response, path: string): Promise<Response> {
   if (response.status === 422) {
     const body = refusedSchema.safeParse(await response.json().catch(() => null));
@@ -351,6 +368,13 @@ async function ok(response: Response, path: string): Promise<Response> {
     // in use (CWBA-632: a connector plugin whose connectors saved connections use); other conflicts stay ApiErrors
     const body = refusedSchema.safeParse(await response.clone().json().catch(() => null));
     if (body.success) throw new PluginRefusedError(body.data.refusals);
+  }
+  if (response.status === 403) {
+    // PluginAccessFilter says {"message": ...}; the portal calls {"error": ...}
+    const json = await response.clone().json().catch(() => null);
+    const said = z.object({ message: z.string() }).or(z.object({ error: z.string() })).safeParse(json);
+    if (said.success) throw new PluginForbiddenError(response.url || path, 'server', 'message' in said.data ? said.data.message : said.data.error);
+    throw new PluginForbiddenError(response.url || path, response.headers.get('X-CSRF-REJECTED') === 'true' ? 'token' : 'permission');
   }
   if (!response.ok) {
     // the portal calls answer {"error": "..."}: the reason is worth showing (CWBA-588)
