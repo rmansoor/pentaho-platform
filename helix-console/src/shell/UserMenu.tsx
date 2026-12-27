@@ -1,11 +1,11 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { resetPluginModal } from '../compat/plugin-modal';
 import { useMutation } from '@tanstack/react-query';
-import { KeyRound, KeySquare, LogOut, Palette } from 'lucide-react';
+import { DatabaseZap, KeyRound, KeySquare, LogOut, Palette } from 'lucide-react';
 import { Button, cn, Dialog, Menu, toast } from '@helix/ui';
 import { useSession } from '../api/repo-context';
 import { useAdminSource, useMyTokens } from '../api/admin';
-import { useSsoInstalled } from '../api/plugin-extensions';
+import { usePluginUserLinks, useSsoInstalled } from '../api/plugin-extensions';
 import { lazyDialog } from './lazy-sheet';
 
 const AccessTokensDialog = lazyDialog(() => import('./AccessTokensDialog').then((m) => m.AccessTokensDialog));
@@ -34,6 +34,8 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
   const help = useHelpCommands();
   // The menu item shows only where the SSO plugin offers access tokens; without the plugin nothing is asked (CWBA-844).
   const tokens = useMyTokens(useSsoInstalled());
+  // Links plugins add for users they allow (CWDI-515), e.g. Helix Data Services' connect page; each opens in a new tab.
+  const links = usePluginUserLinks();
   const name = session.data?.userName ?? '';
 
   return (
@@ -50,6 +52,11 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
           ...(tokens.data
             ? [{ label: t('shell.account.accessTokens'), icon: <KeySquare size={15} aria-hidden="true" />, onSelect: () => setTokensOpen(true), disabled: !name }]
             : []),
+          ...(links.data ?? []).map((l) => ({
+            label: l.label,
+            icon: <DatabaseZap size={15} aria-hidden="true" />,
+            onSelect: () => window.open(l.url, '_blank', 'noopener'),
+          })),
           ...pick(help, ['help:docs', 'help:about']).map(toMenuItem),
           {
             label: t('shell.account.signOut'),

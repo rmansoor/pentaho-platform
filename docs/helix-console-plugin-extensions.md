@@ -13,6 +13,7 @@ address is left out.
 | Tools › Refresh cache | `startup.*` | `<menubar id="refreshmenu"><menuitem …/>` | CWBA-362 |
 | Command palette | `startup.*` | other `<menubar>` items and `<toolbarbutton>`s that open a URL | CWBA-41 |
 | A console screen, model editor | `helix.console.<plugin id>` | see below | CWBA-590 |
+| Account menu link | `helix.console.<plugin id>` | `<user-link label url access/>`, see below | CWDI-515 |
 
 ## `helix.console.<plugin id>`
 
@@ -50,6 +51,23 @@ The rest of the id names the declaring plugin. That id is what the console asks 
     `false`.
   - In `analysis` and `metadata`, `{id}` is replaced by the model's name or domain id, URL-encoded.
   - When several plugins declare one, the first is used.
+
+```xml
+<overlays>
+  <overlay id="helix.console.helix-data-services" resourcebundle="content/helix-data-services/resources/messages">
+    <user-link label="${console.connect}" url="plugin/helix-data-services/api/v1/connect"
+               access="plugin/helix-data-services/api/v1/connection"/>
+  </overlay>
+</overlays>
+```
+
+- `<user-link>` adds an entry to the account menu (the user's name at the foot of the rail). It opens `url` in a
+  new tab. All three attributes are required. `label` may be `${key}` from the overlay's resource bundle, in the
+  user's language.
+  - The entry shows only when a GET of `access` answers 2xx for the signed-in user. The plugin decides who sees it
+    with its own permission check: Helix Data Services answers 403 without "Query data services". A server without
+    the plugin shows nothing and asks nothing.
+  - Links with the same `url` show once.
 
 ## Locked plugins
 
