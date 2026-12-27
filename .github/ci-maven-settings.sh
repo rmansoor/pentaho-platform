@@ -1,7 +1,8 @@
 #!/bin/bash
 # Writes ~/.m2/settings.xml for CI, the same way pentaho-server-ce.yml does: Maven Central, plus Pentaho's 11.1
 # artifacts (parent POMs, kettle, reporting, metadata, ...) from rmansoor's GitHub Packages Maven registry, plus the
-# three artifacts the registry refuses, from .mvn/ci-repository. Needs the PACKAGES_READ_TOKEN repository secret (a
+# three artifacts the registry refuses, from .mvn/ci-repository, plus crosswalk-license (Helix's license reader, CWBA-574)
+# from crosswalk-data's registry. Needs the PACKAGES_READ_TOKEN repository secret (a
 # classic personal access token with read:packages) in the environment; settings.xml only refers to it.
 set -euo pipefail
 if [ -z "${PACKAGES_READ_TOKEN:-}" ]; then
@@ -17,11 +18,16 @@ cat > ~/.m2/settings.xml <<'XML'
       <username>${env.GITHUB_ACTOR}</username>
       <password>${env.PACKAGES_READ_TOKEN}</password>
     </server>
+    <server>
+      <id>crosswalk-packages</id>
+      <username>${env.GITHUB_ACTOR}</username>
+      <password>${env.PACKAGES_READ_TOKEN}</password>
+    </server>
   </servers>
   <mirrors>
     <mirror>
       <id>github-packages</id>
-      <mirrorOf>*,!central,!ci-repository,!github-packages</mirrorOf>
+      <mirrorOf>*,!central,!ci-repository,!github-packages,!crosswalk-packages</mirrorOf>
       <url>https://maven.pkg.github.com/rmansoor/pentaho-platform</url>
     </mirror>
   </mirrors>
@@ -32,6 +38,11 @@ cat > ~/.m2/settings.xml <<'XML'
         <repository>
           <id>github-packages</id>
           <url>https://maven.pkg.github.com/rmansoor/pentaho-platform</url>
+          <snapshots><enabled>true</enabled></snapshots>
+        </repository>
+        <repository>
+          <id>crosswalk-packages</id>
+          <url>https://maven.pkg.github.com/crosswalk-data/crosswalk-license-reader</url>
           <snapshots><enabled>true</enabled></snapshots>
         </repository>
         <repository>

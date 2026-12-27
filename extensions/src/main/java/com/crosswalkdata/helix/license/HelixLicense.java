@@ -10,6 +10,7 @@ import com.crosswalkdata.license.LicenseStatus;
 import com.crosswalkdata.license.LicenseStore;
 import com.crosswalkdata.license.LicenseValidationResult;
 import com.crosswalkdata.license.LicenseVerifier;
+import com.crosswalkdata.license.ProductTexts;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -85,6 +86,9 @@ public final class HelixLicense {
    */
   public static void configure( Path systemFolder ) {
     LicenseEnforcement.setServerSafe( true );
+    // the library's messages send a person to Helix's own places, not to PDI's Spoon and license.sh
+    ProductTexts.set( "Helix", "helix-license.sh", null, "Administration > License in the console",
+      "it is no longer licensed" );
     Path folder = systemFolder.resolve( FOLDER );
     if ( !LicenseStore.isFileConfigured() ) {
       System.setProperty( LicenseStore.FILE_PROPERTY, folder.resolve( FILE_NAME ).toAbsolutePath().toString() );

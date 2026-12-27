@@ -113,6 +113,16 @@ public class HelixLicenseTest {
   }
 
   @Test
+  public void configureMakesTheLibrarysMessagesNameHelix() {
+    HelixLicense.configure( system );
+    // nothing is installed here, so the result is "not installed"
+    String advice = LicenseEnforcement.advice( HelixLicense.get().reload().getResult().orElseThrow() );
+    assertEquals( "Activate Helix: use Administration > License in the console, or run 'helix-license.sh activate'.",
+      advice );
+    assertFalse( advice, advice.contains( "PDI" ) || advice.contains( "Spoon" ) || advice.contains( "./license.sh" ) );
+  }
+
+  @Test
   public void configureKeepsWhatIsSetAlready() throws Exception {
     String file = temp.getRoot().toPath().resolve( "elsewhere.lic" ).toString();
     String key = temp.newFile( "other.der" ).getAbsolutePath();
