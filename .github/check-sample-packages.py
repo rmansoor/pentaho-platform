@@ -6,6 +6,7 @@
   check-sample-packages.py <package .hpk>... --hpk                  the same checks on built packages, without the samples
 
 For each package (server/<id>/samples and manifests/<id>/helix-plugin.json in a layout; the .hpk itself with --hpk):
+  - plugin.xml is a bare <plugin name="<id>"/>, so the Plugin Manager's health check sees the package load;
   - helix-plugin.json names the package's id, and samples.json too;
   - every group zip has an exportManifest.xml, every file entry in it is in the zip, and every file of the zip (but the
     manifest) has an entry or is a model or schema of the manifest;
@@ -32,6 +33,16 @@ def fail(msg):
 
 def sha(b):
     return hashlib.sha256(b).hexdigest()
+
+
+def check_plugin_xml(pid, data):
+    """A bare <plugin name="<id>" .../> (CWBA-1118): the server registers it, so the Plugin Manager sees it load."""
+    if data is None:
+        fail(f"{pid}: no plugin.xml (the Plugin Manager's health check would report the package did not load)")
+        return
+    root = ET.fromstring(data)
+    if root.tag != "plugin" or root.get("name") != pid or len(root):
+        fail(f"{pid}: plugin.xml must be a bare <plugin name=\"{pid}\" .../>")
 
 
 def check_package(pid, read, names, manifest_json, samples):
@@ -64,6 +75,10 @@ def check_package(pid, read, names, manifest_json, samples):
             if p != folder and not p.startswith(folder + "/"):
                 fail(f"{pid}/{gid}: manifest entry {p} is outside {folder}")
             md = e.find(".//EntityMetaData")
+            if md is not None and md.get("isFolder") == "true":
+                listed.add(p + "/")
+                if p + "/" not in zn:
+                    fail(f"{pid}/{gid}: folder {p} has no directory entry in the zip (its title wouldn't be applied)")
             if md is not None and md.get("isFolder") == "false":
                 listed.add(p)
                 if p not in zn:
@@ -103,14 +118,14 @@ def check_package(pid, read, names, manifest_json, samples):
             fail(f"{pid}: {name} in {piece['group']}.zip doesn't have the SHA-256 samples.json gives")
     for gid, z in zips.items():
         for n in z.namelist():
-            if n != "exportManifest.xml" and (gid, n) not in seen:
+            if n != "exportManifest.xml" and not n.endswith("/") and (gid, n) not in seen:
                 fail(f"{pid}/{gid}: {n} is in the zip but not a piece of samples.json")
     if samples is not None:
         on_disk = {str(p.relative_to(samples)): p.read_bytes() for p in (samples / folder).rglob("*") if p.is_file()}
         packed = {}
         for gid, z in zips.items():
             for n in z.namelist():
-                if n.startswith(folder + "/"):
+                if n.startswith(folder + "/") and not n.endswith("/"):
                     packed[n] = z.read(n)
         if set(on_disk) != set(packed):
             fail(f"{pid}: the package's files and the samples of {folder} differ: "
@@ -137,6 +152,7 @@ def from_layout(layout, samples):
         for pid in ids:
             base = f"server/{pid}/samples/"
             names = [n[len(base):] for n in z.namelist() if n.startswith(base) and not n.endswith("/")]
+            check_plugin_xml(pid, z.read(f"server/{pid}/plugin.xml") if f"server/{pid}/plugin.xml" in z.namelist() else None)
             n = check_package(pid, lambda r, b=base: z.read(b + r), names, z.read(f"manifests/{pid}/helix-plugin.json"), samples)
             print(f"{pid}: {n} pieces")
         return ids
@@ -144,6 +160,8 @@ def from_layout(layout, samples):
     for pid in ids:
         base = layout / "server" / pid / "samples"
         names = [p.name for p in base.iterdir()]
+        px = layout / "server" / pid / "plugin.xml"
+        check_plugin_xml(pid, px.read_bytes() if px.is_file() else None)
         n = check_package(pid, lambda r, b=base: (b / r).read_bytes(), names,
                           (layout / "manifests" / pid / "helix-plugin.json").read_bytes(), samples)
         print(f"{pid}: {n} pieces")
@@ -156,6 +174,7 @@ def from_hpk(hpk):
     pid = manifest["id"]
     base = "server/samples/"
     names = [n[len(base):] for n in z.namelist() if n.startswith(base) and not n.endswith("/")]
+    check_plugin_xml(pid, z.read("server/plugin.xml") if "server/plugin.xml" in z.namelist() else None)
     n = check_package(pid, lambda r: z.read(base + r), names, z.read("helix-plugin.json"), None)
     print(f"{hpk}: {pid}, {n} pieces")
 

@@ -42,7 +42,10 @@ import org.w3c.dom.Node;
  *   java SamplePackages.java &lt;samples dir&gt; &lt;packages dir&gt; &lt;out dir&gt;
  * </pre>
  *
- * <p>For each package of {@code packages.properties} it writes {@code <out>/server/<id>/samples/}: one repository export
+ * <p>For each package of {@code packages.properties} it writes {@code <out>/server/<id>/plugin.xml}, a bare
+ * {@code <plugin name="<id>" title="..."/>} as the connector-only packages have, so that the server registers the plugin
+ * and the Plugin Manager sees it load (its health check), lists it and can turn it off; and
+ * {@code <out>/server/<id>/samples/}: one repository export
  * zip per group ({@code shared}, {@code reports}, {@code analyses}, {@code dashboards}, {@code pipelines}), each with an
  * {@code exportManifest.xml} that holds only that group's entries, copied from the module's, and {@code samples.json},
  * the index the samples importer reads (groups, the content type each needs, every piece with its SHA-256, and the
@@ -284,11 +287,23 @@ public final class SamplePackages {
         String zip = g + ".zip";
         byte[] manifestBytes = manifestOf(manifest, own, extra);
         files.put("exportManifest.xml", manifestBytes);
+        // a directory entry for each folder of the group, as the platform's own exports (and samples.zip) have: without
+        // one the importer makes the folder on the way, without the title and description of its manifest entry
+        for (Element e : own) {
+          if ("true".equals(metaData(e).getAttribute("isFolder"))) {
+            files.put(e.getAttribute("path") + "/", new byte[0]);
+          }
+        }
         writeZip(dir.resolve(zip), files);
         groupRows.add(new String[] {g, zip, GROUPS.get(g)});
-        report.add(k.id() + "/" + zip + ": " + (files.size() - 1) + " files, " + (own.size() + extra.size()) + " manifest entries");
+        long folders = files.keySet().stream().filter(n -> n.endsWith("/")).count();
+        report.add(k.id() + "/" + zip + ": " + (files.size() - 1 - folders) + " files, " + folders + " folders, "
+            + (own.size() + extra.size()) + " manifest entries");
       }
       Files.writeString(dir.resolve("samples.json"), samplesJson(k, groupRows, pieces, earlierHere), StandardCharsets.UTF_8);
+      // a bare plugin.xml, as the connector-only packages have: the server registers the plugin (with nothing in it),
+      // so the Plugin Manager's health check sees it load, lists it, and can turn it off and on
+      Files.writeString(out.resolve("server").resolve(k.id()).resolve("plugin.xml"), barePluginXml(k), StandardCharsets.UTF_8);
       Path m = out.resolve("manifests").resolve(k.id());
       Files.createDirectories(m);
       Files.copy(packagesDir.resolve(k.id()).resolve("helix-plugin.json"), m.resolve("helix-plugin.json"),
@@ -490,7 +505,8 @@ public final class SamplePackages {
     ByteArrayOutputStream buf = new ByteArrayOutputStream();
     try (ZipOutputStream z = new ZipOutputStream(buf, StandardCharsets.UTF_8)) {
       z.setLevel(Deflater.BEST_COMPRESSION);
-      // exportManifest.xml first, as the platform's own exports have it; then the files by name
+      // exportManifest.xml first, as the platform's own exports have it; then the folders and files by name (a folder's
+      // entry, ending with /, sorts before what is in it)
       List<String> names = new ArrayList<>(files.keySet());
       names.remove("exportManifest.xml");
       names.add(0, "exportManifest.xml");
@@ -505,6 +521,14 @@ public final class SamplePackages {
     try (OutputStream o = Files.newOutputStream(zip)) {
       buf.writeTo(o);
     }
+  }
+
+  static String barePluginXml(Pkg k) {
+    return "<plugin name=\"" + xmlAttr(k.id()) + "\" title=\"" + xmlAttr("Samples: " + k.business()) + "\"/>\n";
+  }
+
+  static String xmlAttr(String s) {
+    return s.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
   }
 
   static String sha256(byte[] b) {
