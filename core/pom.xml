@@ -518,7 +518,7 @@
     <dependency>
       <groupId>pentaho-kettle</groupId>
       <artifactId>kettle-engine</artifactId>
-      <version>${pdi.version}</version>
+      <version>${helix.pdi.version}</version>
       <scope>test</scope>
       <exclusions>
         <exclusion>
@@ -530,7 +530,7 @@
     <dependency>
       <groupId>pentaho-kettle</groupId>
       <artifactId>kettle-core</artifactId>
-      <version>${pdi.version}</version>
+      <version>${helix.pdi.version}</version>
     </dependency>
     <dependency>
       <groupId>pentaho</groupId>

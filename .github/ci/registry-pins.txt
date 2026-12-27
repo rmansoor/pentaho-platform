@@ -3,7 +3,7 @@
 # differs, or that the build no longer resolves, fails the job. A published version never changes, so a new build of a
 # source is a new version: change the version property in the poms and the line here together, after checking the
 # source's manifest in the registry. The Mondrian input has its own rule in mondrian-jakarta.
-# Format: <groupId>:<artifactId>:<version>  <sha256 of the jar>
+# Format: <groupId>:<artifactId>:<version>[:<classifier>]  <sha256 of the jar>
 org.pentaho:commons-xul-core:10.1.0.0-helix1  c242a55ec5b22a70f6d5ab9a85329efb1bc86796cd69ebc5b7bb23aab6dd54f7
 org.pentaho:commons-xul-html:10.1.0.0-helix1  99df9b57c070dd06549a547cdfef6d0cf50abe234bdafe42d2d05334c3c73d7f
 org.pentaho:commons-database-model:10.1.0.0-helix1  99f3de7db9e09f3c40d23992089ddcf8b2548c0efd583f778dce2787b1352a9f
@@ -12,3 +12,7 @@ pentaho:pentaho-connections:10.1.0.0-helix1  75e667f3e21ad695da296a3316eaa009749
 org.pentaho:actionsequence-dom:10.1.0.0-helix1  264da66281a4c8948f10f1b5f44eba49d0d4ee1f534ddff75fdeaa23f77b8d26
 pentaho:metastore:10.1.0.0-helix1  3494c1d30b92d07ddecc5cb1c50430d3bbc40359dfddcb7fccc02799cc407505
 org.pentaho:pentaho-encryption-support:10.1.0.0-helix1  e72296badf989a5688741f4ce2f72e7a5ab0496adda40ca8927428a59b45c15f
+pentaho-kettle:kettle-core:10.1.0.0-helix2  f55ca41a7b0fa2a1cb8738c83da819262269ebef3e7158e3f0a4bc355485a465
+pentaho-kettle:kettle-core:10.1.0.0-helix2:tests  b4a3573b7c89a6997a54820770aef60057b7538ea6f3e2c13ad54e7a7f0684c6
+pentaho-kettle:kettle-engine:10.1.0.0-helix2  96dc04b4e81617eabd276cb5dc2870ff9fbedac2f2a1ca04c62cc464fd4a3d58
+org.pentaho.di.plugins:pentaho-metastore-locator-api:10.1.0.0-helix2  48bbfb9f170dc9b39887fa434895a894345ef1f5738b4069b1241d9de9df9577
