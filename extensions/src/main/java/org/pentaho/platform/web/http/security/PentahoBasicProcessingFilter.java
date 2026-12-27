@@ -18,12 +18,17 @@ import com.google.common.annotations.VisibleForTesting;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.ApplicationEventPublisherAware;
+import org.pentaho.platform.api.security.ILoginAttemptService;
+import org.pentaho.platform.engine.security.SignInGuard;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.authentication.www.BasicAuthenticationConverter;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 
 import jakarta.servlet.FilterChain;
@@ -33,7 +38,10 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Arrays;
+import java.util.Optional;
 
 /**
  * This class's sole purpose is to defeat the persistence of Basic-Auth credentials in the browser.
@@ -60,6 +68,12 @@ public class PentahoBasicProcessingFilter extends BasicAuthenticationFilter impl
 
   private ApplicationEventPublisher applicationEventPublisher;
 
+  private ILoginAttemptService loginAttemptService;
+
+  private final BasicAuthenticationConverter basicConverter = new BasicAuthenticationConverter();
+
+  private Clock clock = Clock.systemUTC();
+
   public PentahoBasicProcessingFilter( AuthenticationManager authenticationManager,
                                        AuthenticationEntryPoint authenticationEntryPoint ) {
     super( authenticationManager, authenticationEntryPoint );
@@ -67,6 +81,15 @@ public class PentahoBasicProcessingFilter extends BasicAuthenticationFilter impl
 
   public void setApplicationEventPublisher( ApplicationEventPublisher applicationEventPublisher ) {
     this.applicationEventPublisher = applicationEventPublisher;
+  }
+
+  /** CWBA-948: the sign-in guard shared with the sign-in form. Without one, nothing is refused. */
+  public void setLoginAttemptService( ILoginAttemptService loginAttemptService ) {
+    this.loginAttemptService = loginAttemptService;
+  }
+
+  void setClock( Clock clock ) {
+    this.clock = clock;
   }
 
   @Override
@@ -116,7 +139,40 @@ public class PentahoBasicProcessingFilter extends BasicAuthenticationFilter impl
       }
     }
 
+    if ( refusedWhileLocked( request, response ) ) {
+      return;
+    }
     doFilterInternalSuper( request, response, chain );
+  }
+
+  /**
+   * CWBA-948: a password in the Authorization header goes through the same sign-in guard as the sign-in form. While
+   * the account or the address is locked, the password is not checked and the caller gets {@code 429} with
+   * {@code Retry-After}. A request whose session is already signed in as that user is let through, as Spring would
+   * not check its password again either.
+   */
+  boolean refusedWhileLocked( HttpServletRequest request, HttpServletResponse response ) throws IOException {
+    if ( loginAttemptService == null || !isBasicAuthRequest( request ) ) {
+      return false;
+    }
+    String name;
+    try {
+      UsernamePasswordAuthenticationToken token = basicConverter.convert( request );
+      name = token == null ? null : token.getName();
+    } catch ( AuthenticationException e ) {
+      return false; // a malformed header: Spring answers it as before
+    }
+    if ( name == null || !authenticationIsRequired( name ) ) {
+      return false;
+    }
+    Optional<Instant> until = SignInLocks.lockedUntil( loginAttemptService, name, request.getRemoteAddr(), clock );
+    if ( until.isEmpty() ) {
+      return false;
+    }
+    SignInLocks.recordRefusal( name );
+    SecurityContextHolder.clearContext();
+    SignInLocks.refuse( response, until.get(), clock );
+    return true;
   }
 
   @VisibleForTesting
@@ -130,6 +186,10 @@ public class PentahoBasicProcessingFilter extends BasicAuthenticationFilter impl
                                              Authentication authResult ) throws IOException {
     super.onSuccessfulAuthentication( request, response, authResult );
     request.getSession().setAttribute( "BasicAuth", "true" );
+    if ( loginAttemptService != null ) {
+      // CWBA-948: as on the sign-in form, a success clears its own account's count, never the address's
+      loginAttemptService.loginSucceeded( SignInGuard.accountKey( authResult.getName() ) );
+    }
     if ( applicationEventPublisher != null ) {
       applicationEventPublisher.publishEvent( new AuthenticationSuccessEvent( authResult ) );
     }

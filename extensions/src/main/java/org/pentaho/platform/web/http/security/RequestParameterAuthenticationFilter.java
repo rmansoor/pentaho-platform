@@ -14,6 +14,11 @@
 
 package org.pentaho.platform.web.http.security;
 
+import org.pentaho.platform.api.security.ILoginAttemptService;
+import org.pentaho.platform.engine.security.SignInGuard;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Optional;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.di.core.encryption.Encr;
@@ -92,6 +97,10 @@ public class RequestParameterAuthenticationFilter implements Filter, Initializin
   private boolean isRequestParameterAuthenticationEnabled;
   private boolean isRequestAuthenticationParameterLoaded = false;
 
+  private ILoginAttemptService loginAttemptService;
+
+  private Clock clock = Clock.systemUTC();
+
   // ~ Methods ================================================================
 
   public void afterPropertiesSet() throws Exception {
@@ -151,6 +160,20 @@ public class RequestParameterAuthenticationFilter implements Filter, Initializin
 
         if ( ( existingAuth == null ) || !existingAuth.getName().equals( username )
           || !existingAuth.isAuthenticated() ) {
+          // CWBA-948: the same sign-in guard as the sign-in form. While a lock lasts the password is not checked.
+          Optional<Instant> until =
+            SignInLocks.lockedUntil( loginAttemptService, username, wrapper.getRemoteAddr(), clock );
+          if ( until.isPresent() ) {
+            SignInLocks.recordRefusal( username );
+            SecurityContextHolder.getContext().setAuthentication( null );
+            if ( ignoreFailure ) {
+              chain.doFilter( wrapper, response );
+            } else {
+              SignInLocks.refuse( (HttpServletResponse) response, until.get(), clock );
+            }
+            return;
+          }
+
           UsernamePasswordAuthenticationToken authRequest =
             new UsernamePasswordAuthenticationToken( username, password );
           authRequest.setDetails( new WebAuthenticationDetails( wrapper ) );
@@ -184,6 +207,10 @@ public class RequestParameterAuthenticationFilter implements Filter, Initializin
           }
 
           SecurityContextHolder.getContext().setAuthentication( authResult );
+          if ( loginAttemptService != null ) {
+            // CWBA-948: a success clears its own account's count, never the address's
+            loginAttemptService.loginSucceeded( SignInGuard.accountKey( authResult.getName() ) );
+          }
         }
       }
       chain.doFilter( wrapper, response );
@@ -234,6 +261,15 @@ public class RequestParameterAuthenticationFilter implements Filter, Initializin
 
   public void setPasswordParameter( final String value ) {
     passwordParameter = value;
+  }
+
+  /** CWBA-948: the sign-in guard shared with the sign-in form. Without one, nothing is refused. */
+  public void setLoginAttemptService( ILoginAttemptService loginAttemptService ) {
+    this.loginAttemptService = loginAttemptService;
+  }
+
+  void setClock( Clock clock ) {
+    this.clock = clock;
   }
 
   public ISystemConfig getSystemConfig() {

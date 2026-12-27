@@ -76,6 +76,10 @@ Failed password sign-ins are counted for each account and for each address they 
 - While a lock lasts, sign-ins are refused without checking the password, and trying again does not make the lock longer.
 - Counts start again after a day without failures. Restarting the server clears every lock.
 - A name that does not exist is counted like a real one, so a lock says nothing about which accounts exist.
+- **Every password sign-in counts and is refused the same way:** the sign-in form, a password in the `Authorization` header (scripts and the API), and a password in the address (`userid` and `password` parameters).
+  - On the sign-in form, the page says when the lock ends, for example "Too many failed sign-ins. Try again after 14:32 (in about 4 min)". It does not say whether the account or the address is locked.
+  - A script or API call gets `429 Too Many Requests` with a `Retry-After` header in seconds. A script whose session is already signed in as that user keeps working.
+- Each new lock writes one `WARN` line to the `helix.audit.security` log, with how long it lasts and when it ends. The line names the account only if it exists, and never holds a password. Each refused sign-in is also recorded in the audit log as "blocked after repeated failures".
 - **Single sign-on is not affected.** Someone who keeps failing a person's password can lock that account's password sign-in for up to 15 minutes at a time, but the person can still sign in through single sign-on.
 
 **Behind a proxy or load balancer:** the address counted is the one Tomcat sees, never a header that the browser sends. Behind a proxy, every user then shares the proxy's address. To count each person's own address, set up Tomcat's `RemoteIpValve` in `tomcat/conf/server.xml` with the proxy's exact addresses, for example `internalProxies="10\.0\.4\.21|10\.0\.4\.22"`. Tomcat then takes the client's address from `X-Forwarded-For`, but only on requests from those proxies. Don't rely on the valve's default `internalProxies`: it trusts whole private networks, so any computer on them could choose its own address.

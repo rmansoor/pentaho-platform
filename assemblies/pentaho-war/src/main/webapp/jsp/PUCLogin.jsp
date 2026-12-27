@@ -20,6 +20,10 @@
     page language="java"
     import="org.springframework.security.web.savedrequest.SavedRequest,
             org.pentaho.platform.web.http.security.PreventBruteForceException,
+            org.pentaho.platform.web.http.security.SignInLocks,
+            java.time.Clock,
+            java.time.Instant,
+            java.time.ZoneId,
             org.pentaho.platform.engine.core.system.PentahoSystem,
             org.pentaho.platform.util.messages.LocaleHelper,
             org.pentaho.platform.api.engine.IPentahoSession,
@@ -196,13 +200,25 @@
   // [helix] Sign-in page states, all decided here so the page works without JavaScript.
   boolean loginError = request.getParameter("login_error") != null;
   boolean blocked = loginError && isUserBlocked(session);
+  // CWBA-948: when the lock ends comes from the refusal the server kept in this session, never from the link
+  Instant lockedUntil = blocked
+    ? SignInLocks.lockShownOnPage(session.getAttribute(SPRING_SECURITY_LAST_EXCEPTION_KEY), Clock.systemUTC()).orElse(null)
+    : null;
   boolean ssoOn = !ssoMethods.isEmpty();
   // With SSO the password form folds behind "Use a password instead"; it is open for ?local=1 and on errors.
   boolean formOpen = !ssoOn || localForm || loginError || ssoError != null;
   Messages msg = Messages.getInstance();
   String errorText = null;
   boolean errorIsWarning = false;
-  if (blocked) {
+  if (lockedUntil != null) {
+    String at = "<time id=\"locked-until\" datetime=\"" + Encode.forHtmlAttribute(lockedUntil.toString()) + "\">"
+      + Encode.forHtml(SignInLocks.timeText(lockedUntil, request.getLocale(), ZoneId.systemDefault())) + "</time>";
+    errorText = msg.getString("UI.PUC.LOGIN.HELIX.LOCKED_UNTIL", at,
+      String.valueOf(SignInLocks.minutesLeft(lockedUntil, Clock.systemUTC())));
+    if (ssoOn) {
+      errorText += " " + msg.getString("UI.PUC.LOGIN.HELIX.LOCKED_SSO");
+    }
+  } else if (blocked) {
     errorText = msg.getString("UI.PUC.LOGIN.HELIX.LOCKED");
   } else if (loginError) {
     errorText = msg.getString("UI.PUC.LOGIN.HELIX.BAD");
@@ -349,6 +365,15 @@
   // Trim the user name before it is sent, as the old page did. Everything else works without script.
   // CWBA-784: after a wrong password the page comes back empty, so the user name is kept in this tab's
   // sessionStorage (never the password) and put back; the cursor goes to the password, the only field to retype.
+  // CWBA-948: the lock's end in the browser's own time zone (the server wrote it in its own)
+  (function () {
+    var t = document.getElementById('locked-until');
+    if (!t || !t.dateTime) return;
+    try {
+      var lang = document.documentElement.lang;
+      t.textContent = new Date(t.dateTime).toLocaleTimeString(lang ? [lang] : [], { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { /* keep the server's text */ }
+  })();
   (function () {
     var KEY = 'helix.login.user';
     var form = document.getElementById('login');
