@@ -68,6 +68,14 @@ public class PreventBruteForceUsernamePasswordAuthenticationFilter extends Usern
         shown = new PreventBruteForceException( "Authentication blocked to prevent brute force login", until.get() );
       }
     }
+    // the sign-in page reads when the lock ends from here: a plain Instant, kept by the server, never from the link
+    Instant until = shown instanceof PreventBruteForceException
+      ? ( (PreventBruteForceException) shown ).getLockedUntil() : null;
+    if ( until != null ) {
+      request.getSession( true ).setAttribute( SignInLocks.LOCKED_UNTIL_ATTRIBUTE, until );
+    } else if ( request.getSession( false ) != null ) {
+      request.getSession( false ).removeAttribute( SignInLocks.LOCKED_UNTIL_ATTRIBUTE );
+    }
     super.unsuccessfulAuthentication( request, response, shown );
   }
 

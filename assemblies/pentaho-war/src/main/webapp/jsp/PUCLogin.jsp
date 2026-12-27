@@ -20,10 +20,10 @@
     page language="java"
     import="org.springframework.security.web.savedrequest.SavedRequest,
             org.pentaho.platform.web.http.security.PreventBruteForceException,
-            org.pentaho.platform.web.http.security.SignInLocks,
-            java.time.Clock,
             java.time.Instant,
             java.time.ZoneId,
+            java.time.format.DateTimeFormatter,
+            java.time.format.FormatStyle,
             org.pentaho.platform.engine.core.system.PentahoSystem,
             org.pentaho.platform.util.messages.LocaleHelper,
             org.pentaho.platform.api.engine.IPentahoSession,
@@ -201,9 +201,9 @@
   boolean loginError = request.getParameter("login_error") != null;
   boolean blocked = loginError && isUserBlocked(session);
   // CWBA-948: when the lock ends comes from the refusal the server kept in this session, never from the link
-  Instant lockedUntil = blocked
-    ? SignInLocks.lockShownOnPage(session.getAttribute(SPRING_SECURITY_LAST_EXCEPTION_KEY), Clock.systemUTC()).orElse(null)
-    : null;
+  // (a plain Instant in the session, set with the refusal; only JDK types here, so the page compiles against any jar)
+  Object lockAttr = blocked ? session.getAttribute("helix.signIn.lockedUntil") : null;
+  Instant lockedUntil = lockAttr instanceof Instant && ((Instant) lockAttr).isAfter(Instant.now()) ? (Instant) lockAttr : null;
   boolean ssoOn = !ssoMethods.isEmpty();
   // With SSO the password form folds behind "Use a password instead"; it is open for ?local=1 and on errors.
   boolean formOpen = !ssoOn || localForm || loginError || ssoError != null;
@@ -212,9 +212,10 @@
   boolean errorIsWarning = false;
   if (lockedUntil != null) {
     String at = "<time id=\"locked-until\" datetime=\"" + Encode.forHtmlAttribute(lockedUntil.toString()) + "\">"
-      + Encode.forHtml(SignInLocks.timeText(lockedUntil, request.getLocale(), ZoneId.systemDefault())) + "</time>";
-    errorText = msg.getString("UI.PUC.LOGIN.HELIX.LOCKED_UNTIL", at,
-      String.valueOf(SignInLocks.minutesLeft(lockedUntil, Clock.systemUTC())));
+      + Encode.forHtml(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(request.getLocale())
+        .withZone(ZoneId.systemDefault()).format(lockedUntil)) + "</time>";
+    long secondsLeft = Math.max(1, (lockedUntil.toEpochMilli() - System.currentTimeMillis() + 999) / 1000);
+    errorText = msg.getString("UI.PUC.LOGIN.HELIX.LOCKED_UNTIL", at, String.valueOf((secondsLeft + 59) / 60));
     if (ssoOn) {
       errorText += " " + msg.getString("UI.PUC.LOGIN.HELIX.LOCKED_SSO");
     }

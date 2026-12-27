@@ -14,10 +14,6 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -29,6 +25,12 @@ public final class SignInLocks {
 
   /** Security audit lines (CWBA-948): one WARN line per new lock. */
   static Log AUDIT = LogFactory.getLog( "helix.audit.security" ); // not final: tests swap it
+
+  /**
+   * The session attribute holding when the lock ends ({@link Instant}), for the sign-in page. A plain JDK type: the
+   * page must not depend on platform classes newer than the jars it runs with.
+   */
+  public static final String LOCKED_UNTIL_ATTRIBUTE = "helix.signIn.lockedUntil";
 
   static final String REFUSED_DETAIL = "blocked after repeated failures";
 
@@ -96,29 +98,5 @@ public final class SignInLocks {
       : "address " + key.substring( SignInGuard.ADDRESS.length() );
     AUDIT.warn( "sign-in lock: " + what + " locked for " + minutes + " min, until " + until
       + " (after repeated failed sign-ins)" );
-  }
-
-  /**
-   * The end of the lock to show on the sign-in page: from the exception the server kept in this session when it
-   * refused the sign-in, so nothing in a link can set it. Empty when the session holds no such exception, it carries
-   * no end, or the lock has already ended.
-   */
-  public static Optional<Instant> lockShownOnPage( Object lastException, Clock clock ) {
-    if ( !( lastException instanceof PreventBruteForceException ) ) {
-      return Optional.empty();
-    }
-    Instant until = ( (PreventBruteForceException) lastException ).getLockedUntil();
-    return until != null && until.isAfter( clock.instant() ) ? Optional.of( until ) : Optional.empty();
-  }
-
-  /** Whole minutes left, rounded up, at least 1. */
-  public static long minutesLeft( Instant until, Clock clock ) {
-    return Math.max( 1, ( retryAfterSeconds( until, clock.instant() ) + 59 ) / 60 );
-  }
-
-  /** The lock's end as a short local time ("14:32", "2:32 PM") in the server's time zone. */
-  public static String timeText( Instant until, Locale locale, ZoneId zone ) {
-    return DateTimeFormatter.ofLocalizedTime( FormatStyle.SHORT ).withLocale( locale ).withZone( zone )
-      .format( until );
   }
 }

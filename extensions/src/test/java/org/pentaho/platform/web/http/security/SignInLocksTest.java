@@ -29,10 +29,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Base64;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Properties;
 
@@ -262,7 +260,10 @@ public class SignInLocksTest {
     AuthenticationFailureHandler handler = mock( AuthenticationFailureHandler.class );
     f.setAuthenticationFailureHandler( handler );
     fail( SignInGuard.accountKey( "kim" ), 5 ); // the listener has counted the failure by the time Spring calls back
-    f.unsuccessfulAuthentication( form( "kim" ), new MockHttpServletResponse(), new BadCredentialsException( "no" ) );
+    MockHttpServletRequest req = form( "kim" );
+    f.unsuccessfulAuthentication( req, new MockHttpServletResponse(), new BadCredentialsException( "no" ) );
+    assertEquals( "the page reads the end from the session", guard.lockedUntil( "kim", ADDRESS ).get(),
+      req.getSession().getAttribute( SignInLocks.LOCKED_UNTIL_ATTRIBUTE ) );
     verify( handler ).onAuthenticationFailure( any(), any(),
       argThat( e -> e instanceof PreventBruteForceException
         && ( (PreventBruteForceException) e ).getLockedUntil() != null ) );
@@ -275,7 +276,11 @@ public class SignInLocksTest {
     AuthenticationFailureHandler handler = mock( AuthenticationFailureHandler.class );
     f.setAuthenticationFailureHandler( handler );
     AuthenticationException bad = new BadCredentialsException( "no" );
-    f.unsuccessfulAuthentication( form( "kim" ), new MockHttpServletResponse(), bad );
+    MockHttpServletRequest req = form( "kim" );
+    req.getSession().setAttribute( SignInLocks.LOCKED_UNTIL_ATTRIBUTE, NOW );
+    f.unsuccessfulAuthentication( req, new MockHttpServletResponse(), bad );
+    assertNull( "an earlier lock's end is not shown again", req.getSession().getAttribute(
+      SignInLocks.LOCKED_UNTIL_ATTRIBUTE ) );
     verify( handler ).onAuthenticationFailure( any(), any(), argThat( e -> e == bad ) );
   }
 
@@ -310,30 +315,6 @@ public class SignInLocksTest {
     assertEquals( 1, SignInLocks.retryAfterSeconds( NOW, NOW ) );
     assertEquals( 1, SignInLocks.retryAfterSeconds( NOW.plusMillis( 1 ), NOW ) );
     assertEquals( 61, SignInLocks.retryAfterSeconds( NOW.plusMillis( 60_001 ), NOW ) );
-  }
-
-  @Test
-  public void thePageShowsOnlyALockTheServerRecordedAndOnlyWhileItLasts() {
-    Clock clock = Clock.fixed( NOW, ZoneOffset.UTC );
-    Instant until = NOW.plus( Duration.ofMinutes( 4 ) );
-    assertEquals( Optional.of( until ),
-      SignInLocks.lockShownOnPage( new PreventBruteForceException( "x", until ), clock ) );
-    assertEquals( Optional.empty(),
-      SignInLocks.lockShownOnPage( new PreventBruteForceException( "x", NOW.minusSeconds( 1 ) ), clock ) );
-    assertEquals( Optional.empty(), SignInLocks.lockShownOnPage( new PreventBruteForceException( "x" ), clock ) );
-    assertEquals( Optional.empty(), SignInLocks.lockShownOnPage( new BadCredentialsException( "x" ), clock ) );
-    assertEquals( Optional.empty(), SignInLocks.lockShownOnPage( "2099-01-01T00:00:00Z", clock ) );
-    assertEquals( Optional.empty(), SignInLocks.lockShownOnPage( null, clock ) );
-  }
-
-  @Test
-  public void minutesAndTimeForThePage() {
-    Clock clock = Clock.fixed( NOW, ZoneOffset.UTC );
-    assertEquals( 1, SignInLocks.minutesLeft( NOW.plusSeconds( 5 ), clock ) );
-    assertEquals( 4, SignInLocks.minutesLeft( NOW.plusSeconds( 3 * 60 + 1 ), clock ) );
-    assertEquals( "14:32", SignInLocks.timeText( NOW.plusSeconds( 32 * 60 ), Locale.GERMANY, ZoneId.of( "UTC" ) ) );
-    assertTrue( SignInLocks.timeText( NOW.plusSeconds( 32 * 60 ), Locale.US, ZoneId.of( "UTC" ) )
-      .matches( "2:32[\\s\\u202f]?PM" ) );
   }
 
   @Test
