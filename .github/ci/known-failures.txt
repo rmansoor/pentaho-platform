@@ -1,0 +1,3 @@
+# Tests that fail today, each for a known reason with its own story. CI fails on any other failing test, and asks for
+# an entry to be removed when its test passes again. Format: <class>#<method or *>  <reason>
+org.pentaho.platform.plugin.condition.scriptable.ScriptableConditionTest#*  no JavaScript script engine on JDK 15+

@@ -273,7 +273,7 @@
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>simple-jndi</artifactId>
-      <version>1.0.14</version>
+      <version>${simple-jndi.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>

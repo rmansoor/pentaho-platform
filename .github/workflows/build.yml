@@ -1,0 +1,61 @@
+# Builds the helix-10.1 modules that build today and runs their unit tests, on JDK 17 and 21. Dependencies come from
+# Maven Central and our dependency registry only (.github/ci/settings.xml). Runtime connectors that compile and unit
+# tests don't need are left out with -Dhelix.ci. A module with tests that runs none fails (failIfNoTests).
+name: build
+
+on:
+  pull_request:
+    branches: [ helix-10.1, 'helix-10.1-*' ]   # also pull requests stacked on another helix-10.1 branch
+  push:
+    branches: [ helix-10.1 ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        jdk: [ '17', '21' ]
+    name: JDK ${{ matrix.jdk }}
+    env:
+      HELIX_DEPS_TOKEN: ${{ secrets.HELIX_DEPS_TOKEN }}
+      MODULES: api,core,repository,repository-jackrabbit2,repository-oak,repository-oak-upgrade,repository-oak-migration,mondrian-jakarta,extensions
+    steps:
+      - name: Registry token present
+        run: |
+          if [ -z "$HELIX_DEPS_TOKEN" ]; then
+            echo "::error::Secret HELIX_DEPS_TOKEN is not set. It must be a personal access token (classic) with read:packages, so this job can read the helix-10.1 dependency registry (crosswalk-helix/helix-10.1-deps). Ask a maintainer to add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.jdk }}
+          cache: maven
+      - name: Registry authentication
+        # One known artifact from the registry, so a wrong or expired token fails here, in seconds, with a clear message.
+        run: |
+          if ! mvn -B -q -s .github/ci/settings.xml org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get \
+               -Dartifact=org.pentaho:pentaho-encryption-support:10.1.0.0-SNAPSHOT -Dtransitive=false; then
+            echo "::error::Could not read the helix-10.1 dependency registry with HELIX_DEPS_TOKEN. Check that the token is a personal access token (classic) with read:packages and has not expired."
+            exit 1
+          fi
+          echo "registry authentication OK"
+      - name: Build and test
+        run: >
+          mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true
+          -Dmaven.test.failure.ignore=true
+          -pl "$MODULES" install
+      - name: Known failures only
+        run: python3 .github/ci/check-known-failures.py .github/ci/known-failures.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: surefire-reports-jdk${{ matrix.jdk }}
+          path: '**/target/surefire-reports/*.txt'
+          retention-days: 30

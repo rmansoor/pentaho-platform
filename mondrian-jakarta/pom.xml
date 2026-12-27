@@ -18,7 +18,13 @@
   </description>
 
   <properties>
-    <!-- The input jar. Its checksum is checked on every build, so a changed input fails the build. -->
+    <!-- The input jar. Its checksum is checked on every build, so a changed input fails the build.
+         Two inputs are accepted, one per kind of build:
+         - default (local builds and the war): the 10.1.0.0-SNAPSHOT Mondrian jar used so far, sha256 3fe94ffe...;
+         - CI (-Dhelix.ci, profile helix-ci below): the helix-10.1 dependency registry's Mondrian, built from public
+           pentaho/mondrian 10.1 at the pinned commit 4ca46123 (EPL-1.0), sha256 cf5c215f... Both have the same
+           2161 classes; only the bytes differ (build timestamps).
+         The default moves to the registry build once local builds and the war resolve Mondrian from the registry. -->
     <mondrian-jakarta.input.version>${mondrian.version}</mondrian-jakarta.input.version>
     <mondrian-jakarta.input.sha256>3fe94ffe3d6cb67f1f06e9589fbfe3171e7e6494e0101685316bc19bd128fc78</mondrian-jakarta.input.sha256>
     <!-- The tool. -->
@@ -142,4 +148,19 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>helix-ci</id>
+      <activation>
+        <property>
+          <name>helix.ci</name>
+        </property>
+      </activation>
+      <properties>
+        <!-- the registry's Mondrian 10.1, built from public source (see the input properties above) -->
+        <mondrian-jakarta.input.sha256>cf5c215fae9e45fba4a58d539fb6a1bbd1e5b5c49395363985ce4dc66ef60681</mondrian-jakarta.input.sha256>
+      </properties>
+    </profile>
+  </profiles>
 </project>
