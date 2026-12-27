@@ -1,6 +1,7 @@
 #!/bin/bash
 # Downloads the green server-jars push build of each helix/11.1 head into ./jars and checks that every jar and zip the
-# patched-libraries workflow publishes is there. Used by its publish and dry-run jobs; needs GH_TOKEN and PLUGIN_ZIPS.
+# patched-libraries workflow publishes is there. Used by its publish and dry-run jobs; needs GH_TOKEN, PLUGIN_ZIPS and
+# OWN_PLUGIN_ZIPS.
 set -euo pipefail
 for repo in pentaho-reporting pentaho-metadata mondrian pentaho-kettle pentaho-scheduler-plugin pentaho-platform-plugin-reporting; do
   head=$(gh api "repos/rmansoor/$repo/commits/helix%2F11.1" --jq .sha)
@@ -17,6 +18,17 @@ for a in classic-core classic-extensions-olap4j classic-extensions-xpath classic
 done
 for z in $PLUGIN_ZIPS; do
   [ -s "jars/$z.zip" ] && [ -s "jars/$z.pom" ] || { echo "::error::$z is missing from the builds"; exit 1; }
+done
+# CWBA-1133: our own plugin zips, whose pom carries their group and version (checked here, so a bad pom fails before
+# anything is published)
+for z in ${OWN_PLUGIN_ZIPS:-}; do
+  [ -s "jars/$z.zip" ] && [ -s "jars/$z.pom" ] || { echo "::error::$z is missing from the builds"; exit 1; }
+  g=$(bash "$(dirname "$0")/pom-coordinates.sh" "jars/$z.pom" groupId)
+  v=$(bash "$(dirname "$0")/pom-coordinates.sh" "jars/$z.pom" version)
+  a=$(bash "$(dirname "$0")/pom-coordinates.sh" "jars/$z.pom" artifactId)
+  [ "$a" = "$z" ] || { echo "::error::jars/$z.pom names artifact '$a'"; exit 1; }
+  [ -n "$g" ] && [ -n "$v" ] || { echo "::error::jars/$z.pom has no groupId or version"; exit 1; }
+  echo "- $z: $g:$z:$v" >> "$GITHUB_STEP_SUMMARY"
 done
 # CWBA-749: the reporting plugin's web package (system/reporting), from pentaho-platform-plugin-reporting's build
 [ -s jars/classic-core-platform-plugin-package.zip ] && [ -s jars/classic-core-platform-plugin-package.pom ] || {

@@ -52,9 +52,12 @@ permissions:
 env:
   # CWBA-689: the server's PDI plugin zips, from pentaho-kettle's server-jars build. A space-separated list; the
   # streaming JMS and MQTT zips join it once that build makes them.
-  # CWBA-758: pdi-helix-vfs-plugin, the vfsc:// plugin, from the same build (a new package; no stock upload).
-  # CWDI-330: pentaho-tray-plugin, the Tray worker plugin for the worker that comes with the server (a new package too).
-  PLUGIN_ZIPS: pdi-core-plugins pdi-helix-vfs-plugin pentaho-tray-plugin
+  # CWDI-330: pentaho-tray-plugin, the Tray worker plugin for the worker that comes with the server (a new package).
+  PLUGIN_ZIPS: pdi-core-plugins pentaho-tray-plugin
+  # CWBA-1133: our own PDI plugins from the same build, with their own group and semantic version, both read from the pom
+  # the build publishes with the zip (helix-vfs-plugin: com.crosswalkdata.helix, plugins/helix-vfs/VERSION). It was
+  # pdi-helix-vfs-plugin above, at the PDI version (CWBA-758).
+  OWN_PLUGIN_ZIPS: helix-vfs-plugin
 
 concurrency:
   # One group for the publish on helix-rebrand, one per other branch for dry runs: GitHub keeps only the newest pending
@@ -157,6 +160,16 @@ jobs:
             fi
             published="$published $z"
           done
+          # CWBA-1133: our own plugin zips, at the group and version of their pom
+          for z in $OWN_PLUGIN_ZIPS; do
+            if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
+                -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/$z.zip" -DpomFile="$PWD/jars/$z.pom" \
+                -Dpackaging=zip; then
+              echo "::error::deploy of $z failed; already published this run:${published:- (none)}"
+              exit 1
+            fi
+            published="$published $z:$(bash "$GITHUB_WORKSPACE/.github/pom-coordinates.sh" "jars/$z.pom" version)"
+          done
           # CWBA-749: the reporting plugin's web package. Same coordinates as the stock upload, whose package already
           # belongs to this repository.
           if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
@@ -203,6 +216,18 @@ jobs:
             served=$(find "$RUNNER_TEMP/check" -name "$z-$VERSION.zip" -path "*/$z/*")
             if cmp "$served" "jars/$z.zip"; then
               echo "- org.pentaho.di.plugins:$z:$VERSION:zip \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::The registry serves another $z than the one published"; fail=1
+            fi
+          done
+          for z in $OWN_PLUGIN_ZIPS; do
+            g=$(bash "$GITHUB_WORKSPACE/.github/pom-coordinates.sh" "jars/$z.pom" groupId)
+            v=$(bash "$GITHUB_WORKSPACE/.github/pom-coordinates.sh" "jars/$z.pom" version)
+            "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+              -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="$g:$z:$v:zip" -Dtransitive=false
+            served=$(find "$RUNNER_TEMP/check" -name "$z-$v*.zip" -path "*/$z/*" | head -1)
+            if cmp "$served" "jars/$z.zip"; then
+              echo "- $g:$z:$v:zip \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
             else
               echo "::error::The registry serves another $z than the one published"; fail=1
             fi
@@ -289,6 +314,18 @@ jobs:
             served=$(find "$RUNNER_TEMP/check" -name "$z-$VERSION.zip" -path "*/$z/*")
             echo "- $z built \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\` served \`$(sha256sum < "$served" | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
             echo "$z Guava: built $(unzip -Z1 "jars/$z.zip" | grep -E '/guava-[^/]*\.jar$' || echo none), served $(unzip -Z1 "$served" | grep -E '/guava-[^/]*\.jar$' || echo none)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          # CWBA-1133: our own plugin zips, at their pom's group and version; the first publish has nothing to compare with
+          for z in $OWN_PLUGIN_ZIPS; do
+            g=$(bash "$GITHUB_WORKSPACE/.github/pom-coordinates.sh" "jars/$z.pom" groupId)
+            v=$(bash "$GITHUB_WORKSPACE/.github/pom-coordinates.sh" "jars/$z.pom" version)
+            if "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -q -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+                -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="$g:$z:$v:zip" -Dtransitive=false; then
+              served=$(find "$RUNNER_TEMP/check" -name "$z-$v*.zip" -path "*/$z/*" | head -1)
+              echo "- $g:$z:$v built \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\` served \`$(sha256sum < "$served" | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- $g:$z:$v built \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\`, not published yet" >> "$GITHUB_STEP_SUMMARY"
+            fi
           done
           z=classic-core-platform-plugin-package
           "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
