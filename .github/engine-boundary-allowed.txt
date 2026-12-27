@@ -5,36 +5,6 @@
 # Imports in main sources
 extensions/src/main/java/org/pentaho/platform/admin/GatherStatsAction.java pipelines
 extensions/src/main/java/org/pentaho/platform/admin/StatsDatabaseCheck.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/ClassicReportingService.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/JFreeReportComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/JFreeReportSystemListener.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/ReportWizardSpecComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/TableModelWrapper.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/components/JFreeReportConfigParameterComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/components/JFreeReportDataComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/components/JFreeReportLoadComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/components/JFreeReportParametersComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/helper/PentahoDataFactory.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/helper/PentahoReportConfiguration.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/helper/PentahoResourceBundleFactory.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/helper/PentahoTableDataFactory.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/helper/PentahoTableDataFactoryModule.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/helper/PentahoTableModel.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/helper/PentahoURLRewriter.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/AbstractGenerateContentComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/AbstractGenerateStreamContentComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportAllContentComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportCSVComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportDirectoryHtmlComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportExcelComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportHtmlComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportPdfComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportPreviewSwingComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportPrintComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportRTFComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportStreamHtmlComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportXmlComponent.java reporting
-extensions/src/main/java/org/pentaho/platform/plugin/action/jfreereport/outputs/JFreeReportZipHtmlComponent.java reporting
 extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/Custom1.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/DIServerConfig.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/KettleComponent.java pipelines
@@ -68,21 +38,6 @@ extensions/src/main/java/org/pentaho/platform/web/servlet/PentahoXmlaServlet.jav
 repository/src/main/java/com/pentaho/pdi/ws/RepositorySyncWebService.java pipelines
 
 # Dependencies in module poms (compile, runtime or provided scope)
-extensions/pom.xml org.pentaho.reporting.engine:classic-core reporting
-extensions/pom.xml org.pentaho.reporting.engine:classic-extensions reporting
-extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-cda reporting
-extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-drill-down reporting
-extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-kettle reporting
-extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-mondrian reporting
-extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-olap4j reporting
-extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-pmd reporting
-extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-reportdesigner-parser reporting
-extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-scripting reporting
-extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-toc reporting
-extensions/pom.xml org.pentaho.reporting.engine:classic-extensions-xpath reporting
-extensions/pom.xml org.pentaho.reporting.engine:legacy-charts reporting
-extensions/pom.xml org.pentaho.reporting.engine:legacy-functions reporting
-extensions/pom.xml org.pentaho.reporting.engine:wizard-core reporting
 extensions/pom.xml pentaho-kettle:kettle-engine pipelines
 extensions/pom.xml pentaho-kettle:kettle-ui-swt pipelines
 extensions/pom.xml pentaho:mondrian analysis

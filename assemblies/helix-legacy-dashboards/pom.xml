@@ -178,6 +178,23 @@
                 <jar destfile="${cgg.core.jar}" update="true">
                   <fileset dir="${project.build.directory}/cgg-dom" />
                 </jar>
+                <!-- CWBA-877: CDA uses classes of the Reporting engine (cda-core, cda-pentaho), which is the reporting
+                     plugin's and not in the web application. CDA loads after that plugin and gets its class loader as
+                     parent (requires-plugin, CWBA-988); without the Reporting plugin it is not loaded. The prebuilt CDA
+                     zip has no such element, so it is added while packaging (one that is already there is left as it is).
+                     The build fails if it isn't there afterwards. CDF, CDE and CGG use no engine class. -->
+                <replaceregexp match="(&lt;plugin\b[^&gt;]*name=&quot;cda&quot;[^&gt;]*&gt;)(?!\s*&lt;requires-plugin)"
+                               replace="\1&#10;  &lt;requires-plugin id=&quot;reporting&quot;/&gt;" flags="s" encoding="UTF-8">
+                  <fileset file="${legacy.server.directory}/cda/plugin.xml" />
+                </replaceregexp>
+                <fail message="CWBA-877: cda/plugin.xml has no requires-plugin for the reporting plugin">
+                  <condition>
+                    <not>
+                      <resourcecontains substring="&lt;requires-plugin id=&quot;reporting&quot;/&gt;"
+                                        resource="${legacy.server.directory}/cda/plugin.xml" />
+                    </not>
+                  </condition>
+                </fail>
                 <!-- each plugin's samples, with the folder's own title and icon, as its default content -->
                 <zip destfile="${legacy.server.directory}/pentaho-cdf/default-content/pentaho-cdf-samples.zip">
                   <zipfileset dir="${basedir}/src/main/samples-root" prefix="public/plugin-samples" />

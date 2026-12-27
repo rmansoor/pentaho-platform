@@ -127,6 +127,10 @@ EMBEDDED_GUAVA = {
 PLUGIN_JAR = {
     'pentaho-scheduler-core': '*/pentaho-solutions/system/scheduler-plugin/lib/pentaho-scheduler-core-[0-9]*.jar',
     'pdi-pur-plugin-core': '*/pentaho-solutions/system/pdi-pur-plugin/pdi-pur-plugin-core-[0-9]*.jar',
+    # CWBA-877: the Reporting engine is the reporting plugin's, in system/reporting/lib; none is in WEB-INF/lib
+    **{name: f'*/pentaho-solutions/system/reporting/lib/{name}-[0-9]*.jar' for name in (
+        'classic-core', 'classic-extensions-olap4j', 'classic-extensions-xpath', 'classic-extensions-kettle',
+        'legacy-charts', 'libdocbundle', 'classic-core-platform-plugin')},
 }
 REQUIRED = [PLUGIN_JAR.get(name, f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar') for name in FIXES]
 

@@ -236,12 +236,10 @@ not directly from the PentahoObjectFactory. -->
   <!-- actual bean defined in applicationContext-spring-security.xml; aliased here -->
   <alias name="authenticationManager" alias="AuthenticationManager"/>
 
-    <!-- The Reporting engine's service interface (CWBA-876): callers outside the engine use it and name no engine class.
-         This is the engine as part of the server; the Reporting runtime plugin (CWBA-877) provides the bean instead. -->
-    <bean id="ReportingService" class="org.pentaho.platform.plugin.action.jfreereport.ClassicReportingService"
-        scope="singleton">
-      <pen:publish as-type="org.pentaho.helix.engines.reporting.ReportingService"/>
-    </bean>
+    <!-- The Reporting engine's service (ReportingService), and the engine's ReportCache, PentahoNameGenerator and
+         MondrianConnectionProvider, are beans of the reporting plugin (system/reporting/plugin.spring.xml, CWBA-877): the
+         engine is not in WEB-INF/lib, and the server starts without it. Callers get the service with
+         PentahoSystem.get( ReportingService.class ) and handle its absence (CWBA-876). -->
 
     <bean id="IMondrianCatalogService" class="org.pentaho.platform.plugin.action.mondrian.catalog.MondrianCatalogHelper"
         scope="singleton"/>
@@ -309,12 +307,6 @@ not directly from the PentahoObjectFactory. -->
     <property name="sessionProperty" value="MondrianUserRoles" />
   </bean>
   -->
-  <bean id="ReportCache" class="org.pentaho.reporting.platform.plugin.cache.NullReportCache" scope="singleton"/>
-  <bean id="PentahoNameGenerator" class="org.pentaho.reporting.platform.plugin.repository.TempDirectoryNameGenerator"
-        scope="prototype"/>
-  <bean id="MondrianConnectionProvider"
-        class="org.pentaho.reporting.platform.plugin.connection.PentahoMondrianConnectionProvider" scope="singleton"/>
-
   <bean id="metadataqueryexec-SQL"
         class="org.pentaho.platform.plugin.services.connections.metadata.sql.SqlMetadataQueryExec" scope="prototype"/>
   <bean id="sqlGenerator" class="org.pentaho.metadata.query.impl.sql.SqlGenerator" scope="prototype"/>
