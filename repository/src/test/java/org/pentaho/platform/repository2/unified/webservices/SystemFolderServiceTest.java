@@ -50,8 +50,12 @@ public class SystemFolderServiceTest {
     Object call() throws Exception;
   }
 
+  /** CWBA-1155: the plugin access the server always publishes, guarding nothing here. */
+  private org.pentaho.platform.api.engine.IPentahoObjectRegistration nothingGuarded;
+
   @Before
   public void setUp() throws Exception {
+    nothingGuarded = com.crosswalkdata.platform.repository.NothingGuarded.register();
     ISecurityHelper security = mock( ISecurityHelper.class );
     when( security.runAsSystem( any() ) ).thenAnswer( call -> ( (Callable<?>) call.getArgument( 0 ) ).call() );
     SecurityHelper.setMockInstance( security );
@@ -70,6 +74,7 @@ public class SystemFolderServiceTest {
 
   @After
   public void tearDown() {
+    nothingGuarded.remove();
     SecurityHelper.setMockInstance( null );
     PentahoSystem.clearObjectFactory();
   }

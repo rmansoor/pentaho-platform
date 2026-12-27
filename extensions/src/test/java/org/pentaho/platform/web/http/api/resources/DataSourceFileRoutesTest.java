@@ -111,6 +111,9 @@ public class DataSourceFileRoutesTest {
     MimeType xml = new MimeType( "text/xml", "xml" );
     types.addMimeType( xml );
     PentahoSystem.registerObject( types, IPlatformMimeResolver.class );
+    // CWBA-1155: the server always publishes its plugin access; here, one with nothing guarded
+    PentahoSystem.registerObject( (com.crosswalkdata.platform.api.permissions.IPluginAccess) ( u, f ) -> java.util.Optional.empty(),
+      org.pentaho.platform.api.engine.IPentahoRegistrableObjectFactory.Types.INTERFACES );
     PentahoPlatformImporter importer =
       new PentahoPlatformImporter( List.of(), mock( IRepositoryContentConverterHandler.class ) );
     RepositoryFileImportFileHandler files = new RepositoryFileImportFileHandler( List.of( xml ) );
