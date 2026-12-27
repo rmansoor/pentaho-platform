@@ -14,7 +14,9 @@ This module builds them in two forms:
 ## The samples packages
 
 Design: Confluence page 7799913 ("Design: Samples as installable packages (CWBA-1111)"). A package is a Helix plugin
-package with no code. Its `server/samples/` folder holds:
+package with no code. Its `server/plugin.xml` is a bare `<plugin name="<id>" title="..."/>`, as the connector-only
+packages have: the server registers the plugin with nothing in it, so the Plugin Manager's health check sees it load
+after an install or upgrade, lists it, and can turn it off. Its `server/samples/` folder holds:
 
 - `samples.json`: the index the samples importer reads (CWBA-1119): the groups and the content type each needs, every
   piece (file, metadata model, Mondrian catalog, data source) with its SHA-256, and the SHA-256 of every earlier version
