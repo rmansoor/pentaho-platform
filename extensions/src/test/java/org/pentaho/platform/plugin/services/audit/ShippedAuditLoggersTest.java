@@ -71,6 +71,14 @@ public class ShippedAuditLoggersTest {
     }
   }
 
+  /** CWBA-574: the license line at start-up and its warnings are INFO and WARN; root ERROR dropped them on a live server. */
+  @Test
+  public void theLicenseLinesAreKept() {
+    assertTrue( "the start-up listener's lines are written at INFO",
+      keepsInfo( "com.crosswalkdata.helix.license.HelixLicenseSystemListener" ) );
+    assertTrue( "HelixLicense is written at INFO", keepsInfo( "com.crosswalkdata.helix.license.HelixLicense" ) );
+  }
+
   @Test
   public void helixAuditGoesWhereThePlatformsAuditLinesGo() {
     Element helix = LOGGERS.get( "helix.audit" );
