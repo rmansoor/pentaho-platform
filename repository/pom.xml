@@ -680,7 +680,7 @@
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-connections</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.connections.version}</version>
     </dependency>
     <dependency>
       <groupId>org.pentaho</groupId>

@@ -38,11 +38,16 @@ jobs:
           java-version: ${{ matrix.jdk }}
           cache: maven
       - name: Registry authentication
-        # One known artifact from the registry, so a wrong or expired token fails here, in seconds, with a clear message.
+        # One fixed-version artifact from the registry, fetched from outside the project (no pom of ours is read), so a
+        # wrong or expired token fails here in seconds, and a failure of Maven Central or the network is not mistaken
+        # for one.
+        working-directory: ${{ runner.temp }}
         run: |
-          if ! mvn -B -q -s .github/ci/settings.xml org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get \
-               -Dartifact=org.pentaho:pentaho-encryption-support:10.1.0.0-SNAPSHOT -Dtransitive=false; then
-            echo "::error::Could not read the helix-10.1 dependency registry with HELIX_DEPS_TOKEN. Check that the token is a personal access token (classic) with read:packages and has not expired."
+          if ! mvn -B -q -s "$GITHUB_WORKSPACE/.github/ci/settings.xml" \
+               org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get \
+               -Dartifact=org.pentaho:pentaho-encryption-support:10.1.0.0-helix1 -Dtransitive=false > auth.log 2>&1; then
+            tail -n 25 auth.log
+            echo "::error::Could not read the helix-10.1 dependency registry. If the log above shows 401 or 403, check that HELIX_DEPS_TOKEN is a personal access token (classic) with read:packages and has not expired; otherwise Maven Central or the network failed, and a rerun may pass."
             exit 1
           fi
           echo "registry authentication OK"
@@ -51,6 +56,8 @@ jobs:
           mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true
           -Dmaven.test.failure.ignore=true
           -pl "$MODULES" install
+      - name: Registry jars match their pins
+        run: python3 .github/ci/check-registry-pins.py .github/ci/registry-pins.txt
       - name: Known failures only
         run: python3 .github/ci/check-known-failures.py .github/ci/known-failures.txt
       - uses: actions/upload-artifact@v4

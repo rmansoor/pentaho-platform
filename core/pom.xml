@@ -18,9 +18,9 @@
     <jcommon.version>1.0.14</jcommon.version>
     <license.header.definition.file>${basedir}/../license/styles/javadoc_style_license_header.xml</license.header.definition.file>
     <license.header.file>${basedir}/../license/templates/GPL-2.0.txt</license.header.file>
-    <commons-xul.version>10.1.0.0-SNAPSHOT</commons-xul.version>
-    <pentaho-connections.version>10.1.0.0-SNAPSHOT</pentaho-connections.version>
-    <pentaho-actionsequence-dom.version>10.1.0.0-SNAPSHOT</pentaho-actionsequence-dom.version>
+    <commons-xul.version>10.1.0.0-helix1</commons-xul.version>
+    <pentaho-connections.version>10.1.0.0-helix1</pentaho-connections.version>
+    <pentaho-actionsequence-dom.version>10.1.0.0-helix1</pentaho-actionsequence-dom.version>
     <pentaho-metadata.version>10.1.0.0-SNAPSHOT</pentaho-metadata.version>
     <pdi.version>10.1.0.0-SNAPSHOT</pdi.version>
   </properties>
