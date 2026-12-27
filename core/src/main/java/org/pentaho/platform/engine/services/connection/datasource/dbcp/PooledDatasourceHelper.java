@@ -341,8 +341,10 @@ public class PooledDatasourceHelper {
     java.util.Map<String, String> attributes = databaseConnection.getAttributes();
     String status = attributes == null ? null : attributes.get( UPGRADE_STATUS );
     if ( status != null && !status.isBlank() && ( type == null || !type.startsWith( CONNECTOR_TYPE ) ) ) {
-      throw new DBDatasourceServiceException( Messages.getInstance().getErrorString(
-        "PooledDatasourceHelper.ERROR_0014_NOT_UPGRADED", databaseConnection.getName(), status ) );
+      String message = Messages.getInstance().getErrorString( "PooledDatasourceHelper.ERROR_0014_NOT_UPGRADED",
+        databaseConnection.getName(), status );
+      // a driver problem to those who look for one (data-access's datasets, CWBA-1054), not "no connection named"
+      throw new DBDatasourceServiceException( message, new DriverNotInitializedException( message ) );
     }
   }
 
