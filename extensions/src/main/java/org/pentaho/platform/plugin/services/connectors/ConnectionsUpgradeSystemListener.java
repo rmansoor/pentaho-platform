@@ -56,7 +56,14 @@ public class ConnectionsUpgradeSystemListener implements IPentahoSystemListener 
       return true;
     }
     try {
-      Report r = SecurityHelper.getInstance().runAsSystem( () -> run( service, registry.get()::connector ) );
+      org.pentaho.platform.api.data.IDBDatasourceService datasources =
+        PentahoSystem.get( org.pentaho.platform.api.data.IDBDatasourceService.class );
+      Report r = SecurityHelper.getInstance().runAsSystem( () -> run( service, registry.get()::connector,
+        name -> {
+          if ( datasources != null ) {
+            datasources.clearDataSource( name );
+          }
+        } ) );
       last = r;
       write( r );
     } catch ( Exception e ) {
@@ -65,9 +72,21 @@ public class ConnectionsUpgradeSystemListener implements IPentahoSystemListener 
     return true;
   }
 
-  /** Moves what can be moved, marks what can't, and says what it did. */
+  /** Moves what can be moved, marks what can't, and says what it did (no cache to clear: tests). */
   static Report run( IDatasourceMgmtService service,
                      Function<String, Optional<ConnectorRegistry.Connector>> connectors ) throws Exception {
+    return run( service, connectors, name -> { } );
+  }
+
+  /**
+   * Moves what can be moved, marks what can't, and says what it did. {@code forget} drops a changed connection's data
+   * source from the server's cache: the start-up listeners before this one made one for every connection, with the
+   * old type (a PostgreSQL connection through the platform's own driver in tomcat/lib), which would otherwise go on
+   * being used.
+   */
+  static Report run( IDatasourceMgmtService service,
+                     Function<String, Optional<ConnectorRegistry.Connector>> connectors,
+                     java.util.function.Consumer<String> forget ) throws Exception {
     List<ConnectionUpgrade.Outcome> outcomes = new ArrayList<>();
     for ( IDatabaseConnection c : service.getDatasources() ) {
       ConnectionUpgrade.Outcome o = ConnectionUpgrade.plan( c, connectors );
@@ -77,6 +96,7 @@ public class ConnectionsUpgradeSystemListener implements IPentahoSystemListener 
       try {
         if ( ConnectionUpgrade.apply( c, o, connectors ) ) {
           service.updateDatasourceByName( c.getName(), c );
+          forget.accept( c.getName() );
           audit.info( "action=connection-upgrade connection={} from={} connector={} result={}", clean( c.getName() ),
             o.type(), o.connectorId() == null ? "-" : o.connectorId(), o.kind().name().toLowerCase( java.util.Locale.ROOT ) );
         }
