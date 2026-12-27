@@ -26,7 +26,6 @@
     <commons-xul.version>10.1.0.0-SNAPSHOT</commons-xul.version>
     <pdi.version>10.1.0.0-SNAPSHOT</pdi.version>
     <pentaho-reporting.version>10.1.0.0-SNAPSHOT</pentaho-reporting.version>
-    <pdi-dataservice-client-plugin.version>10.1.0.0-SNAPSHOT</pdi-dataservice-client-plugin.version>
     <pentaho-connections.version>10.1.0.0-SNAPSHOT</pentaho-connections.version>
     <pentaho-report-wizard-core.version>10.1.0.0-SNAPSHOT</pentaho-report-wizard-core.version>
     <pentaho-actionsequence-dom.version>10.1.0.0-SNAPSHOT</pentaho-actionsequence-dom.version>
@@ -1578,18 +1577,6 @@
           <groupId>*</groupId>
         </exclusion>
       </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>pentaho</groupId>
-      <artifactId>pdi-dataservice-client-plugin</artifactId>
-      <version>${pdi-dataservice-client-plugin.version}</version>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>pentaho</groupId>
-      <artifactId>pdi-dataservice-client-plugin-api</artifactId>
-      <version>${pdi-dataservice-client-plugin.version}</version>
-      <scope>compile</scope>
     </dependency>
     <dependency>
       <groupId>net.sf.kosmosfs</groupId>
