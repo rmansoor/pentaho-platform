@@ -190,6 +190,8 @@
   <bean class="org.pentaho.platform.web.http.api.resources.AuditResource" scope="request"/>
   <!-- CWBA-1105: locked password sign-ins and Unlock, for administrators -->
   <bean class="org.pentaho.platform.web.http.api.resources.SignInLocksResource" scope="request"/>
+  <!-- [helix] Install and renew the license (CWBA-575); 503 until the server has the license library -->
+  <bean class="org.pentaho.platform.web.http.api.resources.LicenseInstallResource" scope="request"/>
   <!-- CWBA-525: the old samples' clean-up on updated servers (preview, then removal), for administrators -->
   <bean class="org.pentaho.platform.web.legacysamples.LegacySamplesResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemPermissionsResource" scope="request"/>

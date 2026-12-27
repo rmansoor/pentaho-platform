@@ -781,6 +781,27 @@ until you choose **Remove**. The rules:
 
 Each removal writes a line to the audit log (`org.pentaho.helix.audit.legacy-samples`).
 
+### License: install or renew
+
+**Administration > License** shows the license the server has read. Below it, **Install or renew** installs one
+(Administer Security). The server uses it at once: no restart.
+
+1. Paste the license key you received from CrossWalk Data and choose **Continue**. The page shows this server's
+   request code: **Copy** it and send it to CrossWalk Data. It names this server's machine.
+2. When the activation code comes back, paste it and choose **Install**. The request code stays on the page until then,
+   also after you leave it; **Start over** forgets it, to use another key.
+
+To renew, paste the new activation code where the key goes: it is installed at once, without step 1. If something is
+refused, the page says why: the wrong kind of code, an activation for another machine, a license that has ended.
+
+On the server, `helix-license.sh` (`helix-license.bat` on Windows) does the same from the command line, on the same
+file: `request <key>`, `install <activation code>`, `status`, or `activate` for both steps with questions. Run it as the
+user the server runs as. The license is kept in `pentaho-solutions/system/helix-license` unless `HELIX_LICENSE_FILE`
+names another file; set it for the script too.
+
+Each request, install and refusal writes a line to the audit log (security), with the license id but never a key or
+code.
+
 ### Installed plugins
 
 Lists the server's plugins with their version, where they come from, and their status (Running, Failed, Turned off,
