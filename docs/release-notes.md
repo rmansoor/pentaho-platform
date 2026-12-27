@@ -19,6 +19,9 @@
 
 ### Database drivers
 
+- CWBA-1155: the repository web services (SOAP and GWT `unifiedRepository`, which the PDI client's repository
+  connection uses) follow plugin permissions on file types too: files of a type the user may not view are left out
+  and refused, and changing one needs its edit permission. Administrators and unguarded types are unaffected.
 - **MonetDB's driver is no longer shipped (CWBA-631).** Helix 1.0 had `monetdb-jdbc-2.8.jar` in `WEB-INF/lib`; 1.1
   doesn't. MonetDB's driver is now customer-installed, like the MySQL, MariaDB, Firebird and IBM i drivers. Saved
   MonetDB connections are kept with all their settings. There is no MonetDB connector yet, so they can't connect after

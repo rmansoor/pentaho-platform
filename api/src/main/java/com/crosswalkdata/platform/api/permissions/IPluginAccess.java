@@ -3,6 +3,7 @@
 package com.crosswalkdata.platform.api.permissions;
 
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * What plugin permissions allow (CWBA-1130), for code outside the server's web layer: the scheduler asks it whether the
@@ -21,4 +22,25 @@ public interface IPluginAccess {
    * guess). Works for a user who isn't signed in.
    */
   Optional<Missing> missingToRun( String userName, String filePath );
+
+  /** CWBA-1155: the file types a plugin guards (lower case, no dot), for anyone: a cheap way to skip the checks. */
+  default Set<String> guardedTypes() {
+    return Set.of();
+  }
+
+  /**
+   * CWBA-1155: the file types (lower case, no dot) the signed-in user may not view, because a plugin guards them with a
+   * permission the user lacks. Listings leave their files out.
+   */
+  default Set<String> hiddenTypesForCurrentUser() {
+    return Set.of();
+  }
+
+  /**
+   * CWBA-1155: the permission the signed-in user lacks to {@code action} ({@code view}, {@code run} or {@code edit})
+   * a file of this name or path, by its type; empty when they hold it or nothing guards the type.
+   */
+  default Optional<Missing> missingForCurrentUser( String filePath, String action ) {
+    return Optional.empty();
+  }
 }
