@@ -150,7 +150,7 @@ export const SAMPLE_SSO_SETTINGS: SsoSettings = {
 export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
   restartNeeded: true,
   plugins: [
-    { id: 'monitoring-eventbus-plugin', name: 'Monitoring event bus', version: '11.1.0.0-SNAPSHOT', builtIn: true, status: 'running', origin: 'helix' },
+    { id: 'helix-prompt-libs', name: 'Report prompt libraries', version: '11.1.0.0-SNAPSHOT', builtIn: true, status: 'running', origin: 'helix' },
     // the platform's own parts: hidden unless asked for (CWBA-761)
     {
       id: 'common-ui', name: 'Common UI', version: '11.1.0.0-SNAPSHOT', builtIn: true, status: 'running',

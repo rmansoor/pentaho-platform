@@ -251,7 +251,7 @@ public class PluginInventoryTest {
     plugin( "data-access", "<plugin name=\"data-access\"/>" );
     plugin( "cda", "<plugin name=\"cda\" title=\"Community Data Access\"/>" );
     plugin( "pentaho-cdf-dd", "<plugin name=\"pentaho-cdf-dd\"/>" );
-    plugin( "monitoring-eventbus-plugin", "<plugin name=\"monitoring-eventbus-plugin\"/>" );
+    plugin( "helix-prompt-libs", "<plugin name=\"helix-prompt-libs\"/>" );
     plugin( "studio-reporting", "<plugin name=\"studio-reporting\"/>" );
     Map<String, InstalledPlugin> all = list();
     assertTrue( all.get( "data-access" ).part() );
@@ -263,7 +263,7 @@ public class PluginInventoryTest {
       assertEquals( id, InstalledPlugin.FROM_ADDED, all.get( id ).origin() );
       assertNull( id, all.get( id ).neededBy() );
     }
-    assertEquals( InstalledPlugin.FROM_HELIX, all.get( "monitoring-eventbus-plugin" ).origin() );
+    assertEquals( InstalledPlugin.FROM_HELIX, all.get( "helix-prompt-libs" ).origin() );
   }
 
   @Test

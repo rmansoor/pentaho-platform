@@ -43,7 +43,7 @@ describe('Plugins tab', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(1 + SAMPLE_INSTALLED_PLUGINS.plugins.filter((p) => !p.part).length);
     expect(within(table).queryByRole('rowheader', { name: /Common UI/ })).not.toBeInTheDocument();
 
-    const bus = rowOf(table, 'Monitoring event bus');
+    const bus = rowOf(table, 'Report prompt libraries');
     expect(bus).toHaveTextContent('11.1.0.0-SNAPSHOT');
     expect(bus).toHaveTextContent('Comes with Helix');
     expect(within(bus).getByText('Running')).toBeInTheDocument();
@@ -197,7 +197,7 @@ describe('Plugins tab', () => {
   it('offers changes only for Plugin Manager plugins that have none waiting', async () => {
     await openPluginsTab();
     const table = await screen.findByRole('table', { name: 'Installed plugins' });
-    expect(within(rowOf(table, 'Monitoring event bus')).queryAllByRole('button')).toHaveLength(0);
+    expect(within(rowOf(table, 'Report prompt libraries')).queryAllByRole('button')).toHaveLength(0);
     expect(within(rowOf(table, 'Studio Pipelines')).queryAllByRole('button')).toHaveLength(0);
     // one menu with text (CWBA-785, AD1)
     expect(within(rowOf(table, 'Studio Reporting')).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['More actions for Studio Reporting']);
@@ -415,8 +415,8 @@ describe('Plugins tab', () => {
     await applyLanguage('de_DE');
     await openPluginsTab(createFixtureAdminSource(), 'Installierte Plugins', 'Verwaltungsseiten');
     const table = await screen.findByRole('table', { name: 'Installierte Plugins' });
-    expect(within(rowOf(table, 'Monitoring event bus')).getByText('Läuft')).toBeInTheDocument();
-    expect(rowOf(table, 'Monitoring event bus')).toHaveTextContent('Gehört zu Helix');
+    expect(within(rowOf(table, 'Report prompt libraries')).getByText('Läuft')).toBeInTheDocument();
+    expect(rowOf(table, 'Report prompt libraries')).toHaveTextContent('Gehört zu Helix');
     expect(within(rowOf(table, 'Studio Pipelines')).getByText('Neustart nötig')).toBeInTheDocument();
   });
 
