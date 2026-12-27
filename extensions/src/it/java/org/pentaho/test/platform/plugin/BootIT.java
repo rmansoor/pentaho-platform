@@ -41,8 +41,6 @@ public class BootIT extends TestCase {
     PentahoBoot boot = new PentahoBoot();
     boot.setFilePath( TestResourceLocation.TEST_RESOURCES + "/solution" );
 
-    boot.enableReporting();
-
     // create a user session
     IPentahoSession session = new StandaloneSession( "test" );
     PentahoSessionHolder.setSession( session );

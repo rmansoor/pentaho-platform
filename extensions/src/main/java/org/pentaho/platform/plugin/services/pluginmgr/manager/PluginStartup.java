@@ -69,10 +69,14 @@ public final class PluginStartup {
       if ( !applier.hasWork() ) {
         return List.of();
       }
+      java.util.Set<String> withData = layout.kind() == Layout.Kind.SERVER ? removalsWithData( layout ) : java.util.Set.of();
       List<Applier.Result> results = applier.applyAll();
       for ( Applier.Result r : results ) {
         if ( r.outcome() == Applier.Outcome.APPLIED ) {
           PluginAudit.line( "apply-" + r.action().json(), r.id(), r.version(), START_UP, "applied at start-up" + where );
+          if ( r.action() == Action.REMOVE && withData.contains( r.id() ) ) {
+            forgetPermissions( layout, r.id() );
+          }
         } else {
           PluginAudit.line( "apply-failed", r.id(), r.version(), START_UP, r.message() );
           // so the Plugins page can say so (CWBA-839): the plugin is otherwise just not there
@@ -91,6 +95,47 @@ public final class PluginStartup {
         e );
     }
     return List.of();
+  }
+
+  /** The plugins staged for removal with their data (CWBA-1114), read before the apply deletes their change. */
+  static java.util.Set<String> removalsWithData( Layout layout ) {
+    java.util.Set<String> out = new java.util.HashSet<>();
+    if ( !Files.isDirectory( layout.pending() ) ) {
+      return out;
+    }
+    try ( java.util.stream.Stream<Path> files = Files.list( layout.pending() ) ) {
+      for ( Path f : (Iterable<Path>) files::iterator ) {
+        String name = f.getFileName().toString();
+        if ( !name.endsWith( ".json" ) || name.startsWith( "." ) ) {
+          continue;
+        }
+        try {
+          com.fasterxml.jackson.databind.JsonNode a = new com.fasterxml.jackson.databind.ObjectMapper().readTree( f.toFile() );
+          if ( "remove".equals( a.path( "action" ).asText() ) && a.path( "removeData" ).asBoolean( false ) ) {
+            out.add( name.substring( 0, name.length() - ".json".length() ) );
+          }
+        } catch ( IOException e ) {
+          log.warn( "Plugin Manager: the staged change {} can't be read: {}", f, e.getMessage() );
+        }
+      }
+    } catch ( IOException e ) {
+      log.warn( "Plugin Manager: {} can't be listed: {}", layout.pending(), e.getMessage() );
+    }
+    return out;
+  }
+
+  /** Marks the permissions of a plugin removed with its data, for the seeder to take out of every role. */
+  private static void forgetPermissions( Layout layout, String id ) {
+    try {
+      int n = new com.crosswalkdata.platform.pluginmgr.permissions.PermissionRecord( layout.root() )
+        .markForget( id );
+      if ( n > 0 ) {
+        PluginAudit.line( "permissions-forget", id, null, START_UP, n + " permission(s) to be taken out of every role" );
+      }
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: the permissions of {}, removed with its data, can't be marked to be forgotten; their "
+        + "role assignments stay", id, e );
+    }
   }
 
   /**

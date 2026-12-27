@@ -182,6 +182,14 @@ public class ConnectionUpgradeTest {
     assertEquals( ConnectionUpgrade.Kind.UNCHANGED, ConnectionUpgrade.plan( done, installed ).kind() );
   }
 
+  /** The table is helix-plugin-core's one copy: the upgrade and the Kettle bridge can't disagree. */
+  @Test
+  public void theTableIsTheSharedCopy() {
+    assertTrue( ConnectionUpgrade.CONNECTOR_OF_TYPE == org.pentaho.helix.plugins.connector.BuiltInTypes.CONNECTOR_OF_TYPE );
+    assertTrue( ConnectionUpgrade.PLATFORM_TYPES == org.pentaho.helix.plugins.connector.BuiltInTypes.PLATFORM_TYPES );
+    assertEquals( 15, ConnectionUpgrade.CONNECTOR_OF_TYPE.size() );
+  }
+
   @Test
   public void theMappingIsExplicit() {
     assertEquals( "postgresql", ConnectionUpgrade.CONNECTOR_OF_TYPE.get( "POSTGRESQL" ) );

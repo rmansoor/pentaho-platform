@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.pentaho.database.model.IDatabaseConnection;
+import org.pentaho.helix.plugins.connector.BuiltInTypes;
 import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 
@@ -41,28 +42,13 @@ public final class ConnectionUpgrade {
     org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledDatasourceHelper.UPGRADE_STATUS;
 
   /**
-   * The built-in types that a connector replaces (an explicit table: several connectors share a Kettle type, such as
-   * POSTGRESQL for postgresql, alloydb and cockroachdb).
+   * The built-in types that a connector replaces, and the platform's own that never move: the one copy in
+   * helix-plugin-core ({@link BuiltInTypes}), which helix-connectors-kettle reads too (CWBA-998).
    */
-  public static final Map<String, String> CONNECTOR_OF_TYPE = Map.ofEntries(
-    Map.entry( "POSTGRESQL", "postgresql" ),
-    Map.entry( "GREENPLUM", "greenplum" ),
-    Map.entry( "REDSHIFT", "redshift" ),
-    Map.entry( "MSSQLNATIVE", "sqlserver" ),
-    Map.entry( "MSSQL", "sqlserver" ),
-    Map.entry( "AZURESQLDB", "azuresql" ),
-    Map.entry( "MYSQL", "mysql" ),
-    Map.entry( "MARIADB", "mariadb" ),
-    Map.entry( "SNOWFLAKEHV", "snowflake" ),
-    Map.entry( "GOOGLEBIGQUERY", "bigquery-jdbc" ),
-    Map.entry( "DATABRICKS", "databricks" ),
-    Map.entry( "SQLITE", "sqlite" ),
-    Map.entry( "EXASOL4", "exasol" ),
-    Map.entry( "VERTICA", "vertica" ),
-    Map.entry( "VERTICA5", "vertica" ) );
+  public static final Map<String, String> CONNECTOR_OF_TYPE = BuiltInTypes.CONNECTOR_OF_TYPE;
 
   /** The platform's own databases and the sample data: never moved. */
-  public static final Set<String> PLATFORM_TYPES = Set.of( "HYPERSONIC", "H2" );
+  public static final Set<String> PLATFORM_TYPES = BuiltInTypes.PLATFORM_TYPES;
 
   /** Option names that touch security: they move only exactly, or the connection waits for an administrator. */
   static final Pattern SECURITY = Pattern.compile( "(?i).*(ssl|tls|encrypt|trust|cert|keystore|kerberos|krb|gss|sspi|"

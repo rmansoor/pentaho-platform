@@ -331,6 +331,16 @@ public class PluginInventory {
     return found;
   }
 
+  /**
+   * The id the platform loads the plugin in {@code dir} under: plugin.xml's name, else its title
+   * (SystemPathXmlPluginProvider), else the folder name (CWBA-687).
+   */
+  public static String platformId( Path dir ) {
+    String[] idAndTitle = pluginXml( dir );
+    return idAndTitle[ 0 ] != null ? idAndTitle[ 0 ] : idAndTitle[ 1 ] != null ? idAndTitle[ 1 ]
+      : dir.getFileName().toString();
+  }
+
   /** The id (name attribute) and title from plugin.xml; nulls when absent or unreadable. */
   static String[] pluginXml( Path dir ) {
     try ( InputStream in = Files.newInputStream( dir.resolve( "plugin.xml" ) ) ) {

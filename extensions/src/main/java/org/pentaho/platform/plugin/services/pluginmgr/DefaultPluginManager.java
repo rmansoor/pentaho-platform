@@ -68,8 +68,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Hashtable;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -251,19 +249,19 @@ public class DefaultPluginManager implements IPluginManager {
    */
   private static void bootStrapPlugin( IPlatformPlugin plugin, ClassLoader loader )
     throws PlatformPluginRegistrationException {
-    Object listener = null;
-    try {
-      if ( plugin.getLifecycleListenerClassnames() != null ) {
-        for ( String pluginLifeCycleListener : plugin.getLifecycleListenerClassnames() )
-        listener = loader.loadClass( pluginLifeCycleListener ).getDeclaredConstructor().newInstance();
-      }
-    } catch ( Throwable t ) {
-      throw new PlatformPluginRegistrationException( Messages.getInstance().getErrorString(
-        "PluginManager.ERROR_0017_COULD_NOT_LOAD_PLUGIN_LIFECYCLE_LISTENER", plugin.getId(), plugin //$NON-NLS-1$
-        .getLifecycleListenerClassnames() ), t );
+    if ( plugin.getLifecycleListenerClassnames() == null ) {
+      return;
     }
-
-    if ( listener != null ) {
+    // every listener the plugin declares is registered, not only the last one
+    for ( String pluginLifeCycleListener : plugin.getLifecycleListenerClassnames() ) {
+      Object listener;
+      try {
+        listener = loader.loadClass( pluginLifeCycleListener ).getDeclaredConstructor().newInstance();
+      } catch ( Throwable t ) {
+        throw new PlatformPluginRegistrationException( Messages.getInstance().getErrorString(
+          "PluginManager.ERROR_0017_COULD_NOT_LOAD_PLUGIN_LIFECYCLE_LISTENER", plugin.getId(), plugin //$NON-NLS-1$
+          .getLifecycleListenerClassnames() ), t );
+      }
       if ( !IPluginLifecycleListener.class.isAssignableFrom( listener.getClass() ) ) {
         throw new PlatformPluginRegistrationException(
           Messages
@@ -591,85 +589,18 @@ public class DefaultPluginManager implements IPluginManager {
     return loader;
   }
 
-  private static List<String> requiredPluginIds( IPlatformPlugin plugin ) {
-    return plugin instanceof PlatformPlugin ? ( (PlatformPlugin) plugin ).getRequiredPluginIds()
-      : Collections.<String>emptyList();
-  }
-
   /**
-   * Puts the plugins in load order: a plugin comes after every plugin it requires (see
-   * {@link PlatformPlugin#getRequiredPluginIds()}); otherwise the order is kept. A plugin is left out, with an error
-   * logged, when a required plugin is not installed, when it is part of a cycle of requirements, or when a plugin it
-   * requires is itself left out.
+   * Puts the plugins in load order (see {@link PluginRequirements#order}); refused plugins are logged.
    *
    * Package-private for tests.
    */
   List<IPlatformPlugin> orderByRequirements( List<IPlatformPlugin> plugins ) {
-    Map<String, IPlatformPlugin> byId = new LinkedHashMap<>();
-    for ( IPlatformPlugin plugin : plugins ) {
-      if ( plugin.getId() != null ) {
-        byId.putIfAbsent( plugin.getId(), plugin );
+    Set<String> logged = new HashSet<>();
+    return PluginRequirements.order( plugins, ( id, msg ) -> {
+      if ( logged.add( msg ) ) {
+        logRequirementError( msg );
       }
-    }
-    List<IPlatformPlugin> ordered = new ArrayList<>();
-    Set<String> visited = new HashSet<>();
-    Set<String> refused = new HashSet<>();
-    Set<String> path = new LinkedHashSet<>();
-    for ( IPlatformPlugin plugin : plugins ) {
-      if ( plugin.getId() == null ) {
-        ordered.add( plugin ); // registration reports the missing id
-      } else if ( byId.get( plugin.getId() ) != plugin ) {
-        // a second plugin with the same id: keep it unless the first was refused, so registration reports the clash
-        if ( !refused.contains( plugin.getId() ) ) {
-          ordered.add( plugin );
-        }
-      } else {
-        visitForOrder( plugin, byId, visited, refused, path, ordered );
-      }
-    }
-    return ordered;
-  }
-
-  private boolean visitForOrder( IPlatformPlugin plugin, Map<String, IPlatformPlugin> byId, Set<String> visited,
-                                 Set<String> refused, Set<String> path, List<IPlatformPlugin> ordered ) {
-    String id = plugin.getId();
-    if ( path.contains( id ) ) {
-      // a cycle: every plugin on the path from the first visit of id, and id itself, is refused
-      List<String> cycle = new ArrayList<>( path );
-      cycle = new ArrayList<>( cycle.subList( cycle.indexOf( id ), cycle.size() ) );
-      refused.addAll( cycle );
-      cycle.add( id );
-      logRequirementError( Messages.getInstance().getErrorString( "PluginManager.ERROR_0032_REQUIRED_PLUGIN_CYCLE", //$NON-NLS-1$
-        String.join( " -> ", cycle ) ) ); //$NON-NLS-1$
-      return false;
-    }
-    if ( visited.contains( id ) ) {
-      return !refused.contains( id );
-    }
-    path.add( id );
-    boolean loadable = true;
-    for ( String requiredId : requiredPluginIds( plugin ) ) {
-      IPlatformPlugin required = byId.get( requiredId );
-      if ( required == null ) {
-        logRequirementError( Messages.getInstance().getErrorString( "PluginManager.ERROR_0031_REQUIRED_PLUGIN_MISSING", //$NON-NLS-1$
-          id, requiredId ) );
-        loadable = false;
-      } else if ( !visitForOrder( required, byId, visited, refused, path, ordered ) ) {
-        if ( !refused.contains( id ) ) {
-          logRequirementError( Messages.getInstance().getErrorString( "PluginManager.ERROR_0031_REQUIRED_PLUGIN_MISSING", //$NON-NLS-1$
-            id, requiredId ) );
-        }
-        loadable = false;
-      }
-    }
-    path.remove( id );
-    visited.add( id );
-    if ( loadable && !refused.contains( id ) ) {
-      ordered.add( plugin );
-      return true;
-    }
-    refused.add( id );
-    return false;
+    } );
   }
 
   private void logRequirementError( String msg ) {
@@ -680,37 +611,16 @@ public class DefaultPluginManager implements IPluginManager {
   /** Refuses a plugin when a plugin it requires failed to load. */
   private void assertRequiredPluginsLoaded( IPlatformPlugin plugin, Set<String> failedPluginIds )
     throws PlatformPluginRegistrationException {
-    for ( String requiredId : requiredPluginIds( plugin ) ) {
-      if ( failedPluginIds.contains( requiredId ) ) {
-        throw new PlatformPluginRegistrationException( Messages.getInstance().getErrorString(
-          "PluginManager.ERROR_0031_REQUIRED_PLUGIN_MISSING", plugin.getId(), requiredId ) ); //$NON-NLS-1$
-      }
-    }
+    PluginRequirements.assertRequiredPluginsLoaded( plugin, failedPluginIds );
   }
 
   /**
-   * The parent of a plugin's class loader: the web application's class loader, or, when the plugin requires other
-   * plugins, the loader of the required plugin (the loaders of the required plugins, tried in the order declared, when
-   * there are several). The required plugins' loaders exist already because plugins load after the ones they require.
+   * The parent of a plugin's class loader (see {@link PluginRequirements#parentLoader}).
    *
    * Package-private for tests.
    */
   ClassLoader getParentLoaderFor( IPlatformPlugin plugin ) throws PlatformPluginRegistrationException {
-    ClassLoader webApplicationLoader = this.getClass().getClassLoader();
-    List<String> requiredIds = requiredPluginIds( plugin );
-    if ( requiredIds.isEmpty() ) {
-      return webApplicationLoader;
-    }
-    List<ClassLoader> required = new ArrayList<>();
-    for ( String requiredId : requiredIds ) {
-      ClassLoader loader = classLoaderMap.get( requiredId );
-      if ( loader == null ) {
-        throw new PlatformPluginRegistrationException( Messages.getInstance().getErrorString(
-          "PluginManager.ERROR_0031_REQUIRED_PLUGIN_MISSING", plugin.getId(), requiredId ) ); //$NON-NLS-1$
-      }
-      required.add( loader );
-    }
-    return required.size() == 1 ? required.get( 0 ) : new RequiredPluginsClassLoader( webApplicationLoader, required );
+    return PluginRequirements.parentLoader( plugin, this.getClass().getClassLoader(), classLoaderMap::get );
   }
 
   public ClassLoader getClassLoader( IPlatformPlugin plugin ) {

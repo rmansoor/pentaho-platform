@@ -999,7 +999,13 @@
                class came from depended on the order Tomcat listed WEB-INF/lib, and a runtime class from one copy calling
                a core class from the other stopped start-up (NoSuchMethodError XmlFactory.createTransformerFactory).
                Only Metro's copy ships. -->
-          <packagingExcludes>WEB-INF/default-object.xml,WEB-INF/jboss-app.xml,**/datasources/**,WEB-INF/lib/jaxb-runtime-4.*.jar,WEB-INF/lib/jaxb-core-4.*.jar,WEB-INF/lib/txw2-4.*.jar,WEB-INF/lib/jakarta.xml.bind-api-4.*.jar</packagingExcludes>
+          <!-- CWBA-877: the Reporting engine is not in the web application. Its 25 jars (classic-core, the 11
+               classic-extensions*, classic-core-platform-plugin, legacy-charts, legacy-functions, pentaho-report-wizard-core,
+               wizard-core, libdocbundle, librepository, libformat, libserializer, libswing, libsparkline, barcode4j, bsh)
+               are the reporting plugin's lib/ folder instead (pentaho-solutions assembly, execution
+               reporting-runtime-lib), and the server starts without them. The libraries that other parts of the server
+               use too (libbase, libloader, libformula, libfonts, libxml, libcss, libpixie, POI, Batik, JFree...) stay. -->
+          <packagingExcludes>WEB-INF/default-object.xml,WEB-INF/jboss-app.xml,**/datasources/**,WEB-INF/lib/jaxb-runtime-4.*.jar,WEB-INF/lib/jaxb-core-4.*.jar,WEB-INF/lib/txw2-4.*.jar,WEB-INF/lib/jakarta.xml.bind-api-4.*.jar,WEB-INF/lib/classic-*.jar,WEB-INF/lib/legacy-charts-*.jar,WEB-INF/lib/legacy-functions-*.jar,WEB-INF/lib/pentaho-report-wizard-core-*.jar,WEB-INF/lib/wizard-core-*.jar,WEB-INF/lib/libdocbundle-*.jar,WEB-INF/lib/librepository-*.jar,WEB-INF/lib/libformat-*.jar,WEB-INF/lib/libserializer-*.jar,WEB-INF/lib/libswing-*.jar,WEB-INF/lib/libsparkline-*.jar,WEB-INF/lib/barcode4j-*.jar,WEB-INF/lib/bsh-*.jar</packagingExcludes>
         </configuration>
       </plugin>
       <plugin>
