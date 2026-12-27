@@ -13,7 +13,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.plugin.services.license.HelixLicense;
+import com.crosswalkdata.helix.license.HelixLicense;
 
 /**
  * Helix's license for administrators (CWBA-574): {@code GET /api/license}, the state, the customer, the term and the

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
 
-package org.pentaho.platform.plugin.services.license;
+package com.crosswalkdata.helix.license;
 
 import com.crosswalkdata.license.EntitlementGrant;
 import com.crosswalkdata.license.LicenseEnforcement;

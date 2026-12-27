@@ -12,7 +12,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.pentaho.platform.plugin.services.license.HelixLicense;
+import com.crosswalkdata.helix.license.HelixLicense;
 
 import java.io.File;
 
