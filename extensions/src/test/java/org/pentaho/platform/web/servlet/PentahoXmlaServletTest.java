@@ -151,6 +151,27 @@ public class PentahoXmlaServletTest {
   }
 
   @Test
+  public void discoveryWithNoCatalogOnXmlaSaysSo() throws Exception {
+    // CWBA-1189: every catalog XMLA off (as the samples ship): a fault that says why, not "datasource not found"
+    ISecurityHelper securityHelper = mock( ISecurityHelper.class );
+    SecurityHelper.setMockInstance( securityHelper );
+    when( securityHelper.runAsSystem( any( ( Callable.class ) ) ) ).thenReturn(
+      DATASOURCE_XML.replace( "EnableXmla=true", "EnableXmla=false" ).replace( "EnableXmla=True", "EnableXmla=False" ) );
+    PentahoXmlaServlet servlet = new PentahoXmlaServlet();
+    ServletConfig config = mock( ServletConfig.class );
+    assertFalse( servlet.anyXmlaCatalog( config ) );
+
+    XmlaHandler.ConnectionFactory factory = servlet.createConnectionFactory( config );
+    try {
+      factory.getConnection( "Pentaho", null, null, new Properties() );
+      fail( "discovery with no catalog on XMLA should fail" );
+    } catch ( XmlaException e ) {
+      assertEquals( PentahoXmlaServlet.NO_XMLA_CATALOG, e.getFaultString() );
+      assertTrue( e.getCause().getMessage(), e.getCause().getMessage().endsWith( PentahoXmlaServlet.NO_XMLA_CATALOG ) );
+    }
+  }
+
+  @Test
   public void xmlaIsOnOnlyWhenEnableXmlaIsTrue() {
     assertTrue( PentahoXmlaServlet.xmlaEnabled( "DataSource=a;EnableXmla=true;Provider=mondrian" ) );
     assertTrue( PentahoXmlaServlet.xmlaEnabled( "EnableXmla=\"TRUE\"" ) );
