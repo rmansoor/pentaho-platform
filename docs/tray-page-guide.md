@@ -392,7 +392,7 @@ All runs from one Helix server reach Tray under that server's name, so Tray coun
 
 ### Allowed folders
 
-Tray can limit which files and repository folders each caller may run (`tray.sources.allowed.*`, off by default). Runs from a Helix server are never limited by them: they come from the server's repository, which checks its own permissions. The limits apply to other callers, such as scripts that send `.ktr` files to Tray. A refused request gets "Not allowed: …". See the Tray administrator guide.
+Tray can limit which files and repository folders each caller may run (`tray.sources.allowed.*`). With none set, Tray runs repository objects and no local files; `tray.sources.allowed.default=any` allows everything. Runs from a Helix server are never limited by them: they come from the server's repository, which checks its own permissions. The limits apply to other callers, such as scripts that send `.ktr` files to Tray. A refused request gets "Not allowed: …". See the Tray administrator guide.
 
 ## Runs
 
