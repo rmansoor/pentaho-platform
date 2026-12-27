@@ -45,17 +45,41 @@ const GROUPS: Group[] = ['content', 'data', 'administration', 'other'];
 
 type Permission = RolePermissions['permissions'][number];
 
-/** The columns in their groups, in the server's order within a group; empty groups are left out. */
-export function groupPermissions(permissions: Permission[]): { group: Group; permissions: (Permission & { help?: string })[] }[] {
-  return GROUPS.map((group) => ({
+export interface PermissionGroup {
+  /** content, data, administration, other, or plugin:<id> */
+  group: string;
+  /** The heading: translated for the server's groups, the plugin's name (a product name) for a plugin's. */
+  label: string;
+  permissions: (Permission & { help?: string })[];
+}
+
+/**
+ * The columns in their groups, in the server's order within a group; empty groups are left out. A permission a plugin
+ * declares (CWBA-1114) goes in its plugin's group, headed by the plugin's name; those groups come after the server's
+ * own, by name, and before Other. Their help is the plugin's description, in the user's language.
+ */
+export function groupPermissions(permissions: Permission[]): PermissionGroup[] {
+  const help = (p: Permission) => {
+    const own = KNOWN[p.id]?.[1];
+    return { ...p, help: own ? t(`admin.permissions.help.${own}`) : p.description };
+  };
+  const builtIn = (group: Group): PermissionGroup => ({
     group,
-    permissions: permissions
-      .filter((p) => (KNOWN[p.id]?.[0] ?? 'other') === group)
-      .map((p) => {
-        const own = KNOWN[p.id]?.[1];
-        return { ...p, help: own ? t(`admin.permissions.help.${own}`) : p.description };
-      }),
-  })).filter((g) => g.permissions.length > 0);
+    label: t(`admin.permissions.groups.${group}`),
+    permissions: permissions.filter((p) => !p.plugin && (KNOWN[p.id]?.[0] ?? 'other') === group).map(help),
+  });
+  const plugins = new Map<string, PermissionGroup>();
+  for (const p of permissions) {
+    if (!p.plugin) continue;
+    const key = `plugin:${p.plugin.id}`;
+    const g = plugins.get(key) ?? { group: key, label: p.plugin.name, permissions: [] };
+    g.permissions.push(help(p));
+    plugins.set(key, g);
+  }
+  const byName = [...plugins.values()].sort((a, b) => a.label.localeCompare(b.label));
+  return [...GROUPS.filter((g) => g !== 'other').map(builtIn), ...byName, builtIn('other')].filter(
+    (g) => g.permissions.length > 0,
+  );
 }
 
 /** Whether the table can still scroll towards its start and towards its end (for the scroll shadows). */
@@ -148,7 +172,7 @@ export function PermissionsTab() {
                     colSpan={g.permissions.length}
                     className={cn('px-2 pt-2.5 pb-1 text-center font-semibold uppercase tracking-wide', i > 0 && 'border-l border-divider')}
                   >
-                    {t(`admin.permissions.groups.${g.group}`)}
+                    {g.label}
                   </th>
                 ))}
               </tr>

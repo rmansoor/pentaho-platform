@@ -227,6 +227,11 @@ rule a plugin out when you look for a problem, or to stop a feature for a while.
    ("Type *id* to remove the data too"). The button stays greyed out until the id matches.
 4. Choose **Remove at the next start** (or **Remove with its data**).
 
+The plugin's permissions (CWBA-1114) leave the Roles screen with it, and nobody holds them while it's gone. The roles
+keep their ticks, which come back if the plugin is installed again. **Remove with its data** also clears those ticks
+from every role, once the removal has been applied at the next start; if the removal fails, they stay. Each tick that is
+cleared is a line in the audit log.
+
 The page says "*name* is removed at the next start. Its data is kept." (or "… and its data are removed at the next
 start.").
 

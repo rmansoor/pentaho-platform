@@ -370,6 +370,14 @@ not directly from the PentahoObjectFactory. -->
     <pen:publish as-type="INTERFACES" />
   </bean>
 
+  <!-- [helix] CWBA-1114: the permissions plugins declare in their manifests, published as authorization actions at
+       every plugin load, before the action list above is read again -->
+  <bean id="pluginPermissionRegistrar"
+        class="com.crosswalkdata.platform.pluginmgr.permissions.PluginPermissionRegistrar">
+    <constructor-arg ref="IPluginManager" />
+    <pen:publish as-type="CLASSES" />
+  </bean>
+
   <bean id="authorizationDecisionCache"
         class="org.pentaho.platform.engine.security.authorization.core.caching.MemoryAuthorizationDecisionCache">
     <!-- expireAfterWrite: Max number of seconds that an auth entry stays cached.

@@ -120,10 +120,19 @@ public abstract class AbstractJcrBackedRoleBindingDao implements IRoleAuthorizat
 
         private boolean loaded = false;
 
+        // [helix] CWBA-1114: the names read at the last refresh (a copy: the list read may change afterwards)
+        private Set<String> names = Collections.emptySet();
+
         @Override
         public void onReload() {
-          if ( !loaded ) {
-            setAuthorizationActions( PentahoSystem.getAll( IAuthorizationAction.class ) );
+          // [helix] CWBA-1114: at every reload where the set of action names changed, not only the first: plugin
+          // permissions come and go with their plugins, and the immutable roles (Administrator) must hold them all
+          List<IAuthorizationAction> actions = PentahoSystem.getAll( IAuthorizationAction.class );
+          Set<String> now = actionNames( actions );
+          if ( !loaded || !now.equals( names ) ) {
+            names = now;
+            setAuthorizationActions( actions == null ? new ArrayList<IAuthorizationAction>()
+              : new ArrayList<IAuthorizationAction>( actions ) );
             updateImmutableRoleBindingNames();
             // when immutableRoleBindingNames gets updated, we should ensure no stale logical roles remain cached
             if ( cacheManager.cacheEnabled( LOGICAL_ROLE_BINDINGS_REGION ) ) {
@@ -134,6 +143,19 @@ public abstract class AbstractJcrBackedRoleBindingDao implements IRoleAuthorizat
         }
       } );
     }
+  }
+
+  /** The names of {@code actions}; none for {@code null}. */
+  static Set<String> actionNames( final Collection<IAuthorizationAction> actions ) {
+    Set<String> names = new HashSet<String>();
+    if ( actions != null ) {
+      for ( IAuthorizationAction a : actions ) {
+        if ( a != null ) {
+          names.add( a.getName() );
+        }
+      }
+    }
+    return names;
   }
 
   public void updateImmutableRoleBindingNames() {

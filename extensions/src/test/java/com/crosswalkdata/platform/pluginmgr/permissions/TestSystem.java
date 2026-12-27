@@ -1,0 +1,56 @@
+/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+
+package com.crosswalkdata.platform.pluginmgr.permissions;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/** A system folder with plugins for the permission tests (CWBA-1114). */
+final class TestSystem {
+
+  final Path system;
+
+  TestSystem( Path system ) {
+    this.system = system;
+  }
+
+  /** {"id": "x", "defaultRoles": [...]} entries for a manifest's permissions. */
+  static String permission( String id, String... defaultRoles ) {
+    return "{\"id\":\"" + id + "\",\"name\":\"Permission " + id + "\",\"defaultRoles\":["
+      + List.of( defaultRoles ).stream().map( r -> "\"" + r + "\"" ).collect( Collectors.joining( "," ) ) + "]}";
+  }
+
+  static String manifest( String id, String extra, String... permissions ) {
+    return "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"name\":\"Plugin " + id + "\",\"version\":\"1.0.0\","
+      + "\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"}" + ( extra == null ? "" : "," + extra )
+      + ",\"permissions\":[" + String.join( ",", permissions ) + "]}";
+  }
+
+  /** A plugin the Plugin Manager installed: its manifest under .plugin-manager/installed/, its folder in system/. */
+  TestSystem installed( String id, String manifest ) throws IOException {
+    Path m = system.resolve( ".plugin-manager/installed/" + id + "/helix-plugin.json" );
+    Files.createDirectories( m.getParent() );
+    Files.writeString( m, manifest );
+    return folder( id );
+  }
+
+  /** A built-in plugin: its manifest in its own folder in system/. */
+  TestSystem builtIn( String id, String manifest ) throws IOException {
+    folder( id );
+    Files.writeString( system.resolve( id ).resolve( "helix-plugin.json" ), manifest );
+    return this;
+  }
+
+  TestSystem folder( String id ) throws IOException {
+    Files.createDirectories( system.resolve( id ) );
+    Files.writeString( system.resolve( id ).resolve( "plugin.xml" ), "<plugin name=\"" + id + "\" title=\"" + id + "\"/>" );
+    return this;
+  }
+
+  PermissionRecord record() {
+    return new PermissionRecord( system.resolve( ".plugin-manager" ) );
+  }
+}

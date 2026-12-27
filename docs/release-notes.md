@@ -2,6 +2,14 @@
 
 ## Helix 1.1
 
+### Plugin permissions
+
+- **Plugins can declare their own permissions (CWBA-1114).** They show on **Administration > Permissions** in a group
+  named after the plugin. A plugin installed for the first time gives its permissions to the roles it names. **After
+  upgrading, review the Permissions page:** when a plugin that was already installed gains a permission (and on the
+  first start of this version, for every installed plugin's permissions), each role that had Read Content or Execute
+  Schedules gets it, so nobody loses access. Each permission given this way is in the audit log as "upgrade-seed".
+
 ### Database drivers
 
 - **MonetDB's driver is no longer shipped (CWBA-631).** Helix 1.0 had `monetdb-jdbc-2.8.jar` in `WEB-INF/lib`; 1.1

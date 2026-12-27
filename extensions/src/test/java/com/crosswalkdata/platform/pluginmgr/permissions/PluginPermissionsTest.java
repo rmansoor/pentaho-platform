@@ -1,0 +1,126 @@
+/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+
+package com.crosswalkdata.platform.pluginmgr.permissions;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.pentaho.helix.plugins.manifest.Manifest;
+import org.pentaho.helix.plugins.manifest.ManifestReader;
+import org.pentaho.platform.plugin.services.pluginmgr.PentahoSystemPluginManager;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.LoadedPlugins;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.Clock;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import static com.crosswalkdata.platform.pluginmgr.permissions.TestSystem.manifest;
+import static com.crosswalkdata.platform.pluginmgr.permissions.TestSystem.permission;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/** CWBA-1114: which plugins' permissions count, and which ids a plugin may declare. */
+public class PluginPermissionsTest {
+
+  @Rule
+  public TemporaryFolder tmp = new TemporaryFolder();
+
+  TestSystem sys;
+
+  @Before
+  public void setUp() throws Exception {
+    sys = new TestSystem( tmp.newFolder( "system" ).toPath() );
+  }
+
+  static Manifest read( String json ) throws Exception {
+    return ManifestReader.read( new ByteArrayInputStream( json.getBytes( StandardCharsets.UTF_8 ) ) );
+  }
+
+  @Test
+  public void onlyPluginsThatLoadedDeclarePermissions() throws Exception {
+    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) )
+      .installed( "needs-missing", manifest( "needs-missing", null, permission( "needs.use" ) ) )
+      .installed( "off", manifest( "off", null, permission( "off.use" ) ) );
+    Files.writeString( sys.system.resolve( "off" ).resolve( ".helix-disabled" ), "" );
+    // the platform refused needs-missing at load: a plugin it requires isn't there; off is turned off, so not registered
+    PentahoSystemPluginManager pm = mock( PentahoSystemPluginManager.class );
+    when( pm.getRegisteredPlugins() ).thenReturn( List.of( "pipes", "needs-missing" ) );
+    when( pm.getFailedPlugins() ).thenReturn( Set.of( "needs-missing" ) );
+
+    var active = PluginPermissions.active( sys.system, LoadedPlugins.of( pm ) );
+    assertEquals( Set.of( "pipes.use" ), active.keySet() );
+    assertEquals( "pipes", active.get( "pipes.use" ).pluginId() );
+    assertEquals( List.of( "Data Engineer" ), active.get( "pipes.use" ).permission().defaultRoles() );
+  }
+
+  @Test
+  public void aBuiltInPluginsOwnManifestCounts() throws Exception {
+    sys.builtIn( "reporting", manifest( "reporting", null, permission( "reporting.view" ) ) )
+      // a manifest naming another id than its folder doesn't count
+      .builtIn( "odd", manifest( "not-odd", null, permission( "odd.use" ) ) );
+    assertEquals( Set.of( "reporting.view" ),
+      PluginPermissions.active( sys.system, List.of( "reporting", "odd" ) ).keySet() );
+    assertEquals( Set.of( "reporting" ), PluginPermissions.manifests( sys.system ).keySet() );
+  }
+
+  @Test
+  public void thePluginManagersManifestWinsOverOneInTheFolder() throws Exception {
+    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use" ) ) );
+    Files.writeString( sys.system.resolve( "pipes/helix-plugin.json" ), manifest( "pipes", null, permission( "pipes.other" ) ) );
+    assertEquals( Set.of( "pipes.use" ), PluginPermissions.active( sys.system, List.of( "pipes" ) ).keySet() );
+  }
+
+  @Test
+  public void aPluginMayNotDeclareTheServersOwnPermission() throws Exception {
+    Optional<String> why = PluginPermissions.refusal( sys.system,
+      read( manifest( "sneaky", null, permission( "org.pentaho.security.administerSecurity", "Report Author" ) ) ),
+      Set.of( "org.pentaho.security.administerSecurity" ) );
+    assertTrue( why.orElseThrow(), why.get().contains( "one of the server's own" ) );
+  }
+
+  @Test
+  public void aPluginMayNotDeclareAnotherPluginsPermission() throws Exception {
+    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use" ) ) );
+    sys.builtIn( "reporting", manifest( "reporting", null, permission( "reporting.view" ) ) );
+    assertTrue( PluginPermissions.refusal( sys.system, read( manifest( "other", null, permission( "pipes.use" ) ) ),
+      Set.of() ).orElseThrow().contains( "pipes already declares" ) );
+    assertTrue( PluginPermissions.refusal( sys.system, read( manifest( "other", null, permission( "reporting.view" ) ) ),
+      Set.of() ).orElseThrow().contains( "reporting already declares" ) );
+    // its own upgrade may
+    assertEquals( Optional.empty(), PluginPermissions.refusal( sys.system,
+      read( manifest( "pipes", null, permission( "pipes.use" ) ) ), Set.of() ) );
+  }
+
+  @Test
+  public void anIdKeptForARemovedPluginIsRefusedUnlessThePluginReplacesIt() throws Exception {
+    sys.record().put( new PermissionRecord.Entry( "pipes.use", "pipes", "2026-12-27T10:00:00Z",
+      PermissionRecord.FIRST_INSTALL, List.of( "Data Engineer" ), List.of(), false ) );
+    String why = PluginPermissions.refusal( sys.system, read( manifest( "pipelines", null, permission( "pipes.use" ) ) ),
+      Set.of() ).orElseThrow();
+    assertTrue( why, why.contains( "kept for pipes" ) );
+    assertEquals( Optional.empty(), PluginPermissions.refusal( sys.system,
+      read( manifest( "pipelines", "\"replaces\":[\"pipes\"]", permission( "pipes.use" ) ) ), Set.of() ) );
+    // and when the old plugin is still installed, replaces lets the new one declare its ids too
+    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use" ) ) );
+    assertEquals( Optional.empty(), PluginPermissions.refusal( sys.system,
+      read( manifest( "pipelines", "\"replaces\":[\"pipes\"]", permission( "pipes.use" ) ) ), Set.of() ) );
+  }
+
+  @Test
+  public void aPluginWithoutPermissionsIsNeverRefused() throws Exception {
+    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use" ) ) );
+    assertFalse( PluginPermissions.refusal( sys.system, read( manifest( "plain", null ) ), Set.of( "x" ) ).isPresent() );
+  }
+
+  static Clock clock() {
+    return Clock.systemUTC();
+  }
+}

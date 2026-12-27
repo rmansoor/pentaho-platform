@@ -202,6 +202,7 @@ public class PluginStager {
 
   private void checkAction( Manifest m, Action action, String who ) throws PackageRefusedException {
     String id = m.id();
+    checkPermissions( m );
     if ( PluginParts.waiting( folders.system(), id ) ) {
       throw refused( Reason.CLASH, id + " already has a change waiting for the next start of the server" );
     }
@@ -230,6 +231,28 @@ public class PluginStager {
             + "; going back to an older version is only possible with Roll back" );
         }
       }
+    }
+  }
+
+  /**
+   * CWBA-1114: a plugin declares only permission ids that are its own to declare: not one of the server's, not one
+   * another installed plugin declares, not one kept for a removed plugin's role assignments.
+   */
+  private void checkPermissions( Manifest m ) throws PackageRefusedException {
+    if ( m.permissions().isEmpty() ) {
+      return;
+    }
+    Optional<String> why;
+    try {
+      why = com.crosswalkdata.platform.pluginmgr.permissions.PluginPermissions.refusal( folders.system(), m,
+        com.crosswalkdata.platform.pluginmgr.permissions.PluginPermissionRegistrar.serverActionNames() );
+    } catch ( IOException e ) {
+      throw refused( Reason.CLASH, "the permissions this server has given out can't be read ("
+        + com.crosswalkdata.platform.pluginmgr.permissions.PermissionRecord.FILE + "), so " + m.id()
+        + "'s permissions can't be checked" );
+    }
+    if ( why.isPresent() ) {
+      throw refused( Reason.CLASH, why.get() );
     }
   }
 
