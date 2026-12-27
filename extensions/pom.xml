@@ -12,6 +12,8 @@
   <version>11.1.0.0-SNAPSHOT</version>
   <properties>
     <helix-plugin-core.version>0.3.0-SNAPSHOT</helix-plugin-core.version>
+    <!-- Helix's license (CWBA-574), from crosswalk-data/crosswalk-license -->
+    <crosswalk-license.version>0.1.0-SNAPSHOT</crosswalk-license.version>
     <mockrunner-jdbc.version>1.0.5</mockrunner-jdbc.version>
     <org.apache.derby.version>10.15.2.0</org.apache.derby.version>
     <asm-attrs.version>2.2.3</asm-attrs.version>
@@ -2503,6 +2505,12 @@
       <artifactId>pentaho-vfs</artifactId>
       <version>${pentaho-vfs.version}</version>
       <scope>test</scope>
+    </dependency>
+    <!-- Helix reads and shows its license (CWBA-574); the library has no dependencies of its own -->
+    <dependency>
+      <groupId>com.crosswalkdata</groupId>
+      <artifactId>crosswalk-license</artifactId>
+      <version>${crosswalk-license.version}</version>
     </dependency>
     <!-- the Plugin Manager's package format, checks and signatures (CWBA-535), from rmansoor/helix-plugin-core;
          its Jackson is left out so the server's own is used -->

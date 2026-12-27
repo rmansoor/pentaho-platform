@@ -37,6 +37,8 @@ runs:
         # helix-plugin-core is a SNAPSHOT from rmansoor/helix-plugin-core main, published on every push. Maven checks a
         # cached SNAPSHOT only once a day, so drop it from the restored cache and fetch the current one (CWBA-558).
         rm -rf ~/.m2/repository/org/pentaho/helix/helix-plugin-core ~/.m2/repository/org/pentaho/helix/helix-plugin-core-parent
+        # the same for the license reader, a SNAPSHOT from crosswalk-data/crosswalk-license-reader main (CWBA-574)
+        rm -rf ~/.m2/repository/com/crosswalkdata/crosswalk-license ~/.m2/repository/com/crosswalkdata/crosswalk-license-reader-parent
         # For maven-save-cache: nothing to save after an exact hit. It can't work out the key itself: the hash of the
         # pom.xml files differs after a server build, which writes more of them.
         { echo "M2_CACHE_HIT=$CACHE_HIT"; echo "M2_CACHE_KEY=$CACHE_KEY"; } >> "$GITHUB_ENV"
