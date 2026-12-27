@@ -1,0 +1,162 @@
+# Copyright (c) 2026 CrossWalk Data. All rights reserved.
+name: sample-packages
+
+# CWBA-1118: the samples packages, one per demo business (design: Confluence 7799913). On a pull request that touches
+# them, and on helix-rebrand:
+#   layout  assemblies/pentaho-samples/src/main/tools/SamplePackages.java writes the packages' layout from the samples
+#           (the JDK alone; the server build runs the same tool through Maven), twice, and the two must be the same bytes;
+#           .github/check-sample-packages.py checks the layout against the samples, independently of the tool.
+#   hpk     each package as <id>-<version>.hpk with helix-plugin-core's build-hpk, checked again (check-samples: no
+#           connection defined in a pipeline; check-sample-packages --hpk). The version is
+#           src/main/packages/VERSION with -ci.<run>: nothing here is a release.
+#   Signing (decision A5, CWBA-615): only on a push to helix-rebrand, and only when the repository variables
+#   AWS_SIGNING_ROLE_ARN, AWS_SIGNING_KEY and AWS_REGION are set (the signing role trusts pentaho-platform:helix-rebrand).
+#   Without them the packages are built unsigned and the run says so; servers then install them only with
+#   allow-unsigned. A signed package is checked against the key servers trust (trusted-keys.json).
+# The server zip doesn't carry these packages yet: samples.zip stays its first-start import until CWBA-1124.
+
+on:
+  pull_request:
+    paths: [ 'assemblies/pentaho-samples/**', '.github/check-sample-packages.py', '.github/check-samples.py',
+             '.github/workflows/sample-packages.yml' ]
+  push:
+    branches: [ helix-rebrand ]
+    paths: [ 'assemblies/pentaho-samples/**', '.github/check-sample-packages.py', '.github/check-samples.py',
+             '.github/workflows/sample-packages.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sample-packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build the layout twice; the bytes must be the same
+        run: |
+          set -euo pipefail
+          m=assemblies/pentaho-samples
+          for n in 1 2; do
+            java $m/src/main/tools/SamplePackages.java $m/src/main/resources/samples $m/src/main/packages "$RUNNER_TEMP/layout$n" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          diff -r "$RUNNER_TEMP/layout1" "$RUNNER_TEMP/layout2" || { echo "::error::Two builds of the layout differ"; exit 1; }
+      - name: The layout agrees with the samples
+        run: python3 .github/check-sample-packages.py "$RUNNER_TEMP/layout1"
+      - name: The samples define no connection in a pipeline
+        run: python3 .github/check-samples.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-packages-layout
+          path: ${{ runner.temp }}/layout1
+          retention-days: 3
+          if-no-files-found: error
+
+  hpk:
+    needs: layout
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [samples-meridian-health, samples-flowboard-saas, samples-retail]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sample-packages-layout
+          path: ${{ runner.temp }}/layout
+      - name: Version
+        id: v
+        run: echo "version=$(tr -d ' \t\r\n' < assemblies/pentaho-samples/src/main/packages/VERSION | sed 's/-SNAPSHOT$//')-ci.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - name: Bill of materials
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: ${{ runner.temp }}/layout/server/${{ matrix.id }}
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/bom.json
+          upload-artifact: false
+          dependency-snapshot: false
+      - id: hpk
+        uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@009872db0b126a567a789e9b86fa83f09667df39
+        with:
+          manifest: ${{ runner.temp }}/layout/manifests/${{ matrix.id }}/helix-plugin.json
+          version: ${{ steps.v.outputs.version }}
+          server: ${{ runner.temp }}/layout/server/${{ matrix.id }}
+          sbom: ${{ runner.temp }}/bom.json
+          out: hpk
+      - name: Check the package
+        run: |
+          python3 .github/check-samples.py "${{ steps.hpk.outputs.package }}"
+          python3 .github/check-sample-packages.py --hpk "${{ steps.hpk.outputs.package }}"
+      - name: Sign or not
+        id: signing
+        env:
+          ROLE: ${{ vars.AWS_SIGNING_ROLE_ARN }}
+          KEY: ${{ vars.AWS_SIGNING_KEY }}
+          REGION: ${{ vars.AWS_REGION }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != push ] || [ "$REF" != refs/heads/helix-rebrand ]; then
+            echo "sign=false" >> "$GITHUB_OUTPUT"; echo "Only a push to helix-rebrand signs"; exit 0
+          fi
+          if [ -z "$ROLE" ] || [ -z "$KEY" ] || [ -z "$REGION" ]; then
+            echo "sign=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing isn't set up (AWS_SIGNING_ROLE_ARN, AWS_SIGNING_KEY, AWS_REGION), so the package is built unsigned"
+            exit 0
+          fi
+          [[ $ROLE =~ ^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$ ]] || { echo "::error::AWS_SIGNING_ROLE_ARN isn't a role ARN"; exit 1; }
+          [[ $KEY =~ ^(alias/[A-Za-z0-9/_-]+|arn:aws:kms:[a-z0-9-]+:[0-9]{12}:(key|alias)/[A-Za-z0-9/_-]+)$ ]] \
+            || { echo "::error::AWS_SIGNING_KEY must be alias/<name> or a KMS key or alias ARN"; exit 1; }
+          [[ $REGION =~ ^[a-z]{2}(-[a-z]+)+-[0-9]$ ]] || { echo "::error::AWS_REGION isn't a region"; exit 1; }
+          echo "sign=true" >> "$GITHUB_OUTPUT"
+      - name: Sign in to AWS (OIDC)
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_SIGNING_ROLE_ARN }}
+          role-session-name: pentaho-platform-sample-packages-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Sign
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        uses: rmansoor/helix-plugin-core/.github/actions/sign-hpk@009872db0b126a567a789e9b86fa83f09667df39
+        with:
+          package: ${{ steps.hpk.outputs.package }}
+          key: awskms:///${{ vars.AWS_SIGNING_KEY }}
+      - name: Check the signature with the key servers trust
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        env:
+          HPK: ${{ steps.hpk.outputs.package }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print([k for k in d['keys'] if k['status']=='active'][0]['publicKey'])" \
+            assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/.plugin-manager/trusted-keys.json > "$work/trusted.pub"
+          unzip -q "$HPK" SHA256SUMS SHA256SUMS.sig -d "$work"
+          cosign verify-blob --insecure-ignore-tlog --key "$work/trusted.pub" --signature "$work/SHA256SUMS.sig" "$work/SHA256SUMS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-package-${{ matrix.id }}
+          path: ${{ steps.hpk.outputs.package }}
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 CrossWalk Data. All rights reserved.
+"""Checks the samples packages (CWBA-1118) against the samples they come from, independently of the code that built them.
+
+  check-sample-packages.py <layout dir or zip> [<samples dir>]     (default: assemblies/pentaho-samples/src/main/resources/samples)
+  check-sample-packages.py <package .hpk>... --hpk                  the same checks on built packages, without the samples
+
+For each package (server/<id>/samples and manifests/<id>/helix-plugin.json in a layout; the .hpk itself with --hpk):
+  - helix-plugin.json names the package's id, and samples.json too;
+  - every group zip has an exportManifest.xml, every file entry in it is in the zip, and every file of the zip (but the
+    manifest) has an entry or is a model or schema of the manifest;
+  - every piece of samples.json has its file in its group's zip, with that SHA-256, and every file is a piece;
+  - every path is inside the package's folder;
+  - with the samples: the files of the package's folder are exactly its pieces, byte for byte, and its models, schemas and
+    data sources are the samples' own.
+"""
+import hashlib
+import io
+import json
+import sys
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+SAMPLES = Path(__file__).resolve().parent.parent / "assemblies/pentaho-samples/src/main/resources/samples"
+problems = []
+
+
+def fail(msg):
+    problems.append(msg)
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def check_package(pid, read, names, manifest_json, samples):
+    """read(relative path under server/<id>/samples) -> bytes; names: the files there."""
+    meta = json.loads(manifest_json)
+    if meta.get("id") != pid:
+        fail(f"{pid}: helix-plugin.json says id {meta.get('id')}")
+    idx = json.loads(read("samples.json"))
+    if idx.get("id") != pid:
+        fail(f"{pid}: samples.json says id {idx.get('id')}")
+    folder = idx["folder"].lstrip("/")
+    zips = {}
+    for g in idx["groups"]:
+        if g["zip"] not in names:
+            fail(f"{pid}: group {g['id']} names {g['zip']}, which is not in the package")
+            continue
+        zips[g["id"]] = zipfile.ZipFile(io.BytesIO(read(g["zip"])))
+    for extra in sorted(set(names) - {"samples.json"} - {g["zip"] for g in idx["groups"]}):
+        fail(f"{pid}: {extra} is in the package but in no group")
+    seen = set()
+    for gid, z in zips.items():
+        zn = set(z.namelist())
+        if "exportManifest.xml" not in zn:
+            fail(f"{pid}/{gid}: no exportManifest.xml")
+            continue
+        root = ET.fromstring(z.read("exportManifest.xml"))
+        listed = set()
+        for e in root.findall("ExportManifestEntity"):
+            p = e.get("path")
+            if p != folder and not p.startswith(folder + "/"):
+                fail(f"{pid}/{gid}: manifest entry {p} is outside {folder}")
+            md = e.find(".//EntityMetaData")
+            if md is not None and md.get("isFolder") == "false":
+                listed.add(p)
+                if p not in zn:
+                    fail(f"{pid}/{gid}: manifest entry {p} has no file in the zip")
+        for tag in ("ExportManifestMetadata", "ExportManifestMondrian"):
+            for e in root.findall(tag):
+                listed.add(e.get("file"))
+                if e.get("file") not in zn:
+                    fail(f"{pid}/{gid}: {tag} names {e.get('file')}, which is not in the zip")
+        for n in sorted(zn - {"exportManifest.xml"} - listed):
+            fail(f"{pid}/{gid}: {n} is in the zip without a manifest entry")
+    for piece in idx["pieces"]:
+        z = zips.get(piece["group"])
+        if z is None:
+            fail(f"{pid}: piece {piece} is in no group")
+            continue
+        root = ET.fromstring(z.read("exportManifest.xml"))
+        if piece["kind"] == "file":
+            name = piece["path"].lstrip("/")
+        elif piece["kind"] == "connection":
+            if piece["id"] not in [e.findtext("name") for e in root.findall("ExportManifestDatasource")]:
+                fail(f"{pid}: connection {piece['id']} is not in {piece['group']}.zip's manifest")
+            continue
+        else:
+            tag = "ExportManifestMetadata" if piece["kind"] == "domain" else "ExportManifestMondrian"
+            key = (lambda e: e.get("domainId")) if piece["kind"] == "domain" else (lambda e: e.findtext("catalogName"))
+            match = [e.get("file") for e in root.findall(tag) if key(e) == piece["id"]]
+            if len(match) != 1:
+                fail(f"{pid}: {piece['kind']} {piece['id']} is not once in {piece['group']}.zip's manifest")
+                continue
+            name = match[0]
+        if name not in z.namelist():
+            fail(f"{pid}: piece {name} is not in {piece['group']}.zip")
+            continue
+        seen.add((piece["group"], name))
+        if sha(z.read(name)) != piece.get("sha256"):
+            fail(f"{pid}: {name} in {piece['group']}.zip doesn't have the SHA-256 samples.json gives")
+    for gid, z in zips.items():
+        for n in z.namelist():
+            if n != "exportManifest.xml" and (gid, n) not in seen:
+                fail(f"{pid}/{gid}: {n} is in the zip but not a piece of samples.json")
+    if samples is not None:
+        on_disk = {str(p.relative_to(samples)): p.read_bytes() for p in (samples / folder).rglob("*") if p.is_file()}
+        packed = {}
+        for gid, z in zips.items():
+            for n in z.namelist():
+                if n.startswith(folder + "/"):
+                    packed[n] = z.read(n)
+        if set(on_disk) != set(packed):
+            fail(f"{pid}: the package's files and the samples of {folder} differ: "
+                 f"missing {sorted(set(on_disk) - set(packed))}, extra {sorted(set(packed) - set(on_disk))}")
+        for n in set(on_disk) & set(packed):
+            if on_disk[n] != packed[n]:
+                fail(f"{pid}: {n} differs from the samples' copy")
+        for piece in idx["pieces"]:
+            if piece["kind"] in ("domain", "catalog"):
+                z = zips[piece["group"]]
+                root = ET.fromstring(z.read("exportManifest.xml"))
+                tag = "ExportManifestMetadata" if piece["kind"] == "domain" else "ExportManifestMondrian"
+                for e in root.findall(tag):
+                    f = e.get("file")
+                    if (samples / f).read_bytes() != z.read(f):
+                        fail(f"{pid}: {f} differs from the samples' copy")
+    return len(idx["pieces"])
+
+
+def from_layout(layout, samples):
+    if layout.suffix == ".zip":
+        z = zipfile.ZipFile(layout)
+        ids = sorted({n.split("/")[1] for n in z.namelist() if n.startswith("server/") and n.count("/") >= 3})
+        for pid in ids:
+            base = f"server/{pid}/samples/"
+            names = [n[len(base):] for n in z.namelist() if n.startswith(base) and not n.endswith("/")]
+            n = check_package(pid, lambda r, b=base: z.read(b + r), names, z.read(f"manifests/{pid}/helix-plugin.json"), samples)
+            print(f"{pid}: {n} pieces")
+        return ids
+    ids = sorted(p.name for p in (layout / "server").iterdir())
+    for pid in ids:
+        base = layout / "server" / pid / "samples"
+        names = [p.name for p in base.iterdir()]
+        n = check_package(pid, lambda r, b=base: (b / r).read_bytes(), names,
+                          (layout / "manifests" / pid / "helix-plugin.json").read_bytes(), samples)
+        print(f"{pid}: {n} pieces")
+    return ids
+
+
+def from_hpk(hpk):
+    z = zipfile.ZipFile(hpk)
+    manifest = json.loads(z.read("helix-plugin.json"))
+    pid = manifest["id"]
+    base = "server/samples/"
+    names = [n[len(base):] for n in z.namelist() if n.startswith(base) and not n.endswith("/")]
+    n = check_package(pid, lambda r: z.read(base + r), names, z.read("helix-plugin.json"), None)
+    print(f"{hpk}: {pid}, {n} pieces")
+
+
+def main(argv):
+    if "--hpk" in argv:
+        for a in [x for x in argv if x != "--hpk"]:
+            from_hpk(Path(a))
+    else:
+        if not argv:
+            sys.exit(__doc__)
+        ids = from_layout(Path(argv[0]), Path(argv[1]) if len(argv) > 1 else SAMPLES)
+        if not ids:
+            fail("no package in the layout")
+    for p in problems:
+        print("PROBLEM " + p)
+    if problems:
+        sys.exit(1)
+    print("The samples packages agree with the samples.")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
