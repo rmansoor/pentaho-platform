@@ -50,6 +50,26 @@ final class TestSystem {
     return this;
   }
 
+  /** Records in state.json, as the Plugin Manager does, that the plugin's package was signed with {@code key}. */
+  TestSystem signed( String id, String key ) throws IOException {
+    Path state = system.resolve( ".plugin-manager/state.json" );
+    com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+    com.fasterxml.jackson.databind.node.ObjectNode root = Files.isRegularFile( state )
+      ? (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree( state.toFile() ) : json.createObjectNode();
+    root.with( "plugins" ).with( id ).put( "signedBy", key );
+    Files.createDirectories( state.getParent() );
+    json.writeValue( state.toFile(), root );
+    return this;
+  }
+
+  /** A removal waiting for the next start. */
+  TestSystem removalStaged( String id ) throws IOException {
+    Path change = system.resolve( ".plugin-manager/pending/" + id + ".json" );
+    Files.createDirectories( change.getParent() );
+    Files.writeString( change, "{\"action\":\"remove\",\"removeData\":false}" );
+    return this;
+  }
+
   PermissionRecord record() {
     return new PermissionRecord( system.resolve( ".plugin-manager" ) );
   }

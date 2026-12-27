@@ -108,10 +108,69 @@ public class PluginPermissionsTest {
     assertTrue( why, why.contains( "kept for pipes" ) );
     assertEquals( Optional.empty(), PluginPermissions.refusal( sys.system,
       read( manifest( "pipelines", "\"replaces\":[\"pipes\"]", permission( "pipes.use" ) ) ), Set.of() ) );
-    // and when the old plugin is still installed, replaces lets the new one declare its ids too
-    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use" ) ) );
-    assertEquals( Optional.empty(), PluginPermissions.refusal( sys.system,
-      read( manifest( "pipelines", "\"replaces\":[\"pipes\"]", permission( "pipes.use" ) ) ), Set.of() ) );
+  }
+
+  static Manifest renamed() throws Exception {
+    return read( manifest( "pipelines", "\"replaces\":[\"pipes\"]", permission( "pipes.use" ) ) );
+  }
+
+  /** pipes was installed from a package signed with key-a, and its permission is kept for it. */
+  void pipesKept() throws Exception {
+    sys.record().put( new PermissionRecord.Entry( "pipes.use", "pipes", "2026-12-27T10:00:00Z",
+      PermissionRecord.FIRST_INSTALL, List.of( "Data Engineer" ), List.of(), false ) );
+    sys.record().seen( List.of( "pipes" ), "2026-12-27T10:00:00Z", java.util.Map.of( "pipes", "key-a" ) );
+  }
+
+  @Test
+  public void replacesNeedsASignedPackage() throws Exception {
+    pipesKept();
+    String why = PluginPermissions.replacesRefusal( sys.system, renamed(), Optional.empty(), Set.of() ).orElseThrow();
+    assertTrue( why, why.contains( "isn't signed" ) );
+  }
+
+  @Test
+  public void replacesFromAnotherPublisherIsRefused() throws Exception {
+    pipesKept();
+    String why = PluginPermissions.replacesRefusal( sys.system, renamed(), Optional.of( "key-b" ), Set.of() )
+      .orElseThrow();
+    assertTrue( why, why.contains( "signed by the key key-a" ) && why.contains( "same publisher" ) );
+  }
+
+  @Test
+  public void replacingAPluginThatIsStillInstalledIsRefused() throws Exception {
+    pipesKept();
+    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use" ) ) ).signed( "pipes", "key-a" );
+    String why = PluginPermissions.replacesRefusal( sys.system, renamed(), Optional.of( "key-a" ), Set.of() )
+      .orElseThrow();
+    assertTrue( why, why.contains( "remove pipes first" ) );
+  }
+
+  @Test
+  public void aSamePublisherRenameWhileTheOldPluginIsBeingRemovedIsAllowed() throws Exception {
+    pipesKept();
+    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use" ) ) ).signed( "pipes", "key-a" )
+      .removalStaged( "pipes" );
+    assertEquals( Optional.empty(),
+      PluginPermissions.replacesRefusal( sys.system, renamed(), Optional.of( "key-a" ), Set.of( "pipes" ) ) );
+    // the key comes from state.json when permissions.json has none yet
+    sys.record().forget( "pipes.use" );
+    assertEquals( Optional.empty(),
+      PluginPermissions.replacesRefusal( sys.system, renamed(), Optional.of( "key-a" ), Set.of( "pipes" ) ) );
+  }
+
+  @Test
+  public void anUnsignedOrBuiltInPluginCantBeReplaced() throws Exception {
+    sys.builtIn( "pipes", manifest( "pipes", null, permission( "pipes.use" ) ) );
+    Files.writeString( sys.system.resolve( "pipes/.helix-disabled" ), "" );
+    String why = PluginPermissions.replacesRefusal( sys.system, renamed(), Optional.of( "key-a" ), Set.of() )
+      .orElseThrow();
+    assertTrue( why, why.contains( "wasn't installed from a signed package" ) );
+  }
+
+  @Test
+  public void replacingAPluginNothingIsKeptForIsHarmless() throws Exception {
+    assertEquals( Optional.empty(),
+      PluginPermissions.replacesRefusal( sys.system, renamed(), Optional.of( "key-a" ), Set.of() ) );
   }
 
   @Test

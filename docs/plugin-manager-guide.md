@@ -385,9 +385,19 @@ The page shows "*file* can't be installed: *reason*". The command line gives the
 | Java version (`JAVA_VERSION`) | The server's Java is older than the plugin needs. | Upgrade Java, or use an older version of the plugin. |
 | Library (`LIBRARY`) | A server library the plugin needs is missing, too old, or not an accepted build. | Upgrade Helix, or get a version of the plugin for this one. |
 | Missing plugin (`MISSING_PLUGIN`) | A plugin it needs isn't installed, or is the wrong version. | Install or upgrade that plugin first. A plugin that is only waiting for the next start doesn't count: restart first. |
-| Clash (`CLASH`) | It provides something another installed plugin already provides, or it isn't newer than the installed version, or a change to it is already waiting. | Read the message. Remove the other plugin, roll back instead of downgrading, or cancel the waiting change. |
+| Clash (`CLASH`) | It provides something another installed plugin already provides, or it isn't newer than the installed version, or a change to it is already waiting. Also when it declares a permission that is the server's own, another plugin's, or kept for a removed plugin, or replaces a plugin it may not (see below). | Read the message. Remove the other plugin, roll back instead of downgrading, or cancel the waiting change. |
 | Unsigned (`UNSIGNED`) | The package has no signature, and this server accepts only signed packages. | Get the signed package. See `allow-unsigned` below for test servers. |
 | Signature (`SIGNATURE`) | The signature doesn't match any key this server trusts, or the package was changed after signing. | Get the package again from its source. If it comes from a new vendor key, the key must be added to the trusted keys. |
+
+**A renamed plugin** lists its old id in its manifest (`replaces`), and takes over that plugin's permissions with their
+role assignments. Staging allows that only when:
+
+- the package is signed with the same key the old plugin was installed with (its publisher), so an unsigned or built-in
+  plugin can't be replaced;
+- the old plugin is turned off, or removed already, or its removal waits for the same next start. Otherwise the message
+  says to remove it first.
+
+The handover is in the audit log, with both ids, the key and the permissions that passed.
 
 The Plugins page can also refuse an action itself:
 

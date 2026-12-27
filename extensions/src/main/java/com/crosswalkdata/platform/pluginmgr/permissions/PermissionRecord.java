@@ -24,7 +24,7 @@ import java.util.Map;
  * <pre>
  * { "permissions": { "&lt;id&gt;": { "plugin": "…", "seededAt": "…", "reason": "first-install", "roles": [ … ],
  *                                 "skipped": [ … ], "forget": true } },
- *   "plugins": { "&lt;plugin id&gt;": { "firstSeen": "…" } } }
+ *   "plugins": { "&lt;plugin id&gt;": { "firstSeen": "…", "signedBy": "&lt;key id&gt;" } } }
  * </pre>
  * Every plugin permission id this server has seen, with the plugin that declared it and the roles it was given, and
  * every plugin seen at a start since this file exists. An id in it is never seeded again, and stays reserved for its
@@ -57,8 +57,12 @@ public final class PermissionRecord {
     }
   }
 
-  /** The whole file: permissions by id, plugins seen by id (with when). {@code exists} is false before its first write. */
-  public record Content( Map<String, Entry> permissions, Map<String, String> plugins, boolean exists ) {
+  /** A plugin seen at a start: when first, and the key its package was signed with then (null: unsigned or built-in). */
+  public record Seen( String firstSeen, String signedBy ) {
+  }
+
+  /** The whole file: permissions by id, plugins seen by id. {@code exists} is false before its first write. */
+  public record Content( Map<String, Entry> permissions, Map<String, Seen> plugins, boolean exists ) {
   }
 
   private final Path file;
@@ -76,7 +80,7 @@ public final class PermissionRecord {
   public Content read() throws IOException {
     synchronized ( LOCK ) {
       Map<String, Entry> permissions = new LinkedHashMap<>();
-      Map<String, String> plugins = new LinkedHashMap<>();
+      Map<String, Seen> plugins = new LinkedHashMap<>();
       if ( !Files.isRegularFile( file ) ) {
         return new Content( permissions, plugins, false );
       }
@@ -93,7 +97,8 @@ public final class PermissionRecord {
       }
       for ( Iterator<Map.Entry<String, JsonNode>> it = root.path( "plugins" ).fields(); it.hasNext(); ) {
         Map.Entry<String, JsonNode> e = it.next();
-        plugins.put( e.getKey(), e.getValue().path( "firstSeen" ).asText( null ) );
+        plugins.put( e.getKey(), new Seen( e.getValue().path( "firstSeen" ).asText( null ),
+          e.getValue().path( "signedBy" ).asText( null ) ) );
       }
       return new Content( permissions, plugins, true );
     }
@@ -113,15 +118,24 @@ public final class PermissionRecord {
     }
   }
 
-  /** Records the plugins seen at this start that weren't recorded yet; writes the file even when there are none. */
-  public void seen( Iterable<String> pluginIds, String at ) throws IOException {
+  /**
+   * Records the plugins seen at this start that weren't recorded yet, with the key their package was signed with
+   * ({@code signers}; none for unsigned or built-in plugins). Writes the file even when there are none.
+   */
+  public void seen( Iterable<String> pluginIds, String at, Map<String, String> signers ) throws IOException {
     synchronized ( LOCK ) {
       Content c = read();
       for ( String id : pluginIds ) {
-        c.plugins().putIfAbsent( id, at );
+        c.plugins().putIfAbsent( id, new Seen( at, signers.get( id ) ) );
       }
       write( c );
     }
+  }
+
+  /** The key a plugin's package was signed with when it was first seen; null when unknown, unsigned or built-in. */
+  public String signer( String pluginId ) throws IOException {
+    Seen s = read().plugins().get( pluginId );
+    return s == null ? null : s.signedBy();
   }
 
   /** Passes every id kept for {@code from} to {@code to} (a plugin renamed with {@code replaces}). Returns the ids. */
@@ -135,7 +149,7 @@ public final class PermissionRecord {
           moved.add( e.getKey() );
         }
       }
-      String seen = c.plugins().remove( from );
+      Seen seen = c.plugins().remove( from );
       if ( seen != null ) {
         c.plugins().putIfAbsent( to, seen );
       }
@@ -197,7 +211,13 @@ public final class PermissionRecord {
       }
     }
     ObjectNode pl = root.putObject( "plugins" );
-    c.plugins().forEach( ( id, at ) -> pl.putObject( id ).put( "firstSeen", at ) );
+    c.plugins().forEach( ( id, seen ) -> {
+      ObjectNode o = pl.putObject( id );
+      o.put( "firstSeen", seen.firstSeen() );
+      if ( seen.signedBy() != null ) {
+        o.put( "signedBy", seen.signedBy() );
+      }
+    } );
     Files.createDirectories( file.getParent() );
     Path tmp = file.resolveSibling( FILE + ".tmp" );
     JSON.writeValue( tmp.toFile(), root );

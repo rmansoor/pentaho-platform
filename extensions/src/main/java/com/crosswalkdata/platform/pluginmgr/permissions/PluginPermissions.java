@@ -67,6 +67,87 @@ public final class PluginPermissions {
     return out;
   }
 
+  /**
+   * Why {@code m} may not take over what is kept for the plugins it {@code replaces}, if it may not (CWBA-1114 review):
+   * <ul>
+   *   <li>only a signed package may use {@code replaces}, signed with the key the old plugin was signed with;</li>
+   *   <li>an old plugin that was unsigned or built-in can't be replaced, once anything is kept for it;</li>
+   *   <li>the old plugin must not be installed and turned on, unless it is being removed in the same apply.</li>
+   * </ul>
+   *
+   * @param signer   the key the package of {@code m} is signed with; empty when unsigned
+   * @param removing the plugins with a removal waiting for the next start
+   */
+  public static Optional<String> replacesRefusal( Path system, Manifest m, Optional<String> signer,
+                                                  Set<String> removing ) throws IOException {
+    if ( m.replaces().isEmpty() ) {
+      return Optional.empty();
+    }
+    if ( signer.isEmpty() ) {
+      return Optional.of( m.id() + " replaces " + String.join( ", ", m.replaces() ) + ", which only a signed package "
+        + "from the same publisher may do; this package isn't signed" );
+    }
+    PermissionRecord record = new PermissionRecord( new PluginManagerFolders( system ).root() );
+    PermissionRecord.Content kept = record.read();
+    Map<String, Manifest> manifests = manifests( system );
+    for ( String old : m.replaces() ) {
+      if ( turnedOn( system, old ) && !removing.contains( old ) ) {
+        return Optional.of( m.id() + " replaces " + old + ", which is still installed: remove " + old + " first, or "
+          + "in the same change" );
+      }
+      boolean anythingKept = kept.plugins().containsKey( old ) || manifests.containsKey( old )
+        || kept.permissions().values().stream().anyMatch( e -> old.equals( e.plugin() ) );
+      if ( !anythingKept ) {
+        continue;
+      }
+      String oldSigner = Optional.ofNullable( record.signer( old ) ).orElseGet( () -> signedBy( system, old ) );
+      if ( oldSigner == null ) {
+        return Optional.of( m.id() + " replaces " + old + ", which wasn't installed from a signed package, so what "
+          + "is kept for it can't pass to another plugin" );
+      }
+      if ( !oldSigner.equals( signer.get() ) ) {
+        return Optional.of( m.id() + " replaces " + old + ", which was signed by the key " + oldSigner + "; this "
+          + "package is signed by " + signer.get() + ". Only a package from the same publisher may replace it" );
+      }
+    }
+    return Optional.empty();
+  }
+
+  /** The key the Plugin Manager recorded for an installed plugin's package (state.json); null when none. */
+  public static String signedBy( Path system, String pluginId ) {
+    Path state = new PluginManagerFolders( system ).state();
+    if ( !Files.isRegularFile( state ) ) {
+      return null;
+    }
+    try {
+      String k = new com.fasterxml.jackson.databind.ObjectMapper().readTree( state.toFile() ).path( "plugins" )
+        .path( pluginId ).path( "signedBy" ).asText( null );
+      return k == null || k.isBlank() ? null : k;
+    } catch ( IOException e ) {
+      log.warn( "Plugin Manager: {} can't be read: {}", state, e.getMessage() );
+      return null;
+    }
+  }
+
+  /** The keys recorded for the given installed plugins, by plugin id; unsigned and built-in ones are left out. */
+  public static Map<String, String> signers( Path system, Collection<String> pluginIds ) {
+    Map<String, String> out = new LinkedHashMap<>();
+    for ( String id : pluginIds ) {
+      String k = signedBy( system, id );
+      if ( k != null ) {
+        out.put( id, k );
+      }
+    }
+    return out;
+  }
+
+  /** True when the plugin's folder is in system/, with its plugin.xml, and not turned off. */
+  public static boolean turnedOn( Path system, String id ) {
+    Path dir = system.resolve( id );
+    return Files.isRegularFile( dir.resolve( "plugin.xml" ) )
+      && PluginInventory.SKIP_MARKERS.stream().noneMatch( marker -> Files.exists( dir.resolve( marker ) ) );
+  }
+
   /** The manifests of the plugins that loaded, sorted by plugin id. */
   public static List<Manifest> loaded( Path system, Collection<String> loaded ) {
     Set<String> running = new HashSet<>( loaded );
@@ -83,7 +164,8 @@ public final class PluginPermissions {
   /**
    * Why {@code m} may not declare the permissions it declares, if it may not: an id that is a permission of the server
    * itself ({@code builtIn}), an id another plugin declares (installed or built-in), or an id kept for another
-   * plugin's role assignments that {@code m} doesn't {@code replaces}.
+   * plugin's role assignments that {@code m} doesn't {@code replaces}. Whether {@code m} may use {@code replaces} at
+   * all is {@link #replacesRefusal}, checked first.
    */
   public static Optional<String> refusal( Path system, Manifest m, Set<String> builtIn ) throws IOException {
     Map<String, PermissionRecord.Entry> recorded =

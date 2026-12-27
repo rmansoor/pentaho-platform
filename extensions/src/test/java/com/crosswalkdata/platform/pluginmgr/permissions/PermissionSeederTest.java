@@ -90,7 +90,7 @@ public class PermissionSeederTest {
 
   /** A server that already kept permissions.json: the plugins seen before are listed. */
   void knownServer( String... plugins ) throws Exception {
-    sys.record().seen( List.of( plugins ), "2026-12-01T00:00:00Z" );
+    sys.record().seen( List.of( plugins ), "2026-12-01T00:00:00Z", Map.of() );
   }
 
   @Test
@@ -194,8 +194,10 @@ public class PermissionSeederTest {
   @Test
   public void aRenamedPluginTakesOverItsOldIdsWithoutSeedingThemAgain() throws Exception {
     knownServer( "base" );
-    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) );
+    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) ).signed( "pipes", "key-a" );
     start( "pipes" );
+    assertEquals( "key-a", sys.record().signer( "pipes" ) );
+    sys.signed( "pipelines", "key-a" );
     bindings.set( "Data Engineer", List.of() );
     Files.delete( sys.system.resolve( ".plugin-manager/installed/pipes/helix-plugin.json" ) );
     sys.installed( "pipelines", manifest( "pipelines", "\"replaces\":[\"pipes\"]",
@@ -206,6 +208,21 @@ public class PermissionSeederTest {
     assertEquals( List.of(), r.given() );
     assertEquals( List.of(), bindings.bound.get( "Data Engineer" ) );
     assertEquals( "pipelines", sys.record().permissions().get( "pipes.use" ).plugin() );
+  }
+
+  @Test
+  public void nothingPassesToARenamedPluginFromAnotherPublisherOrWhileTheOldOneIsLoaded() throws Exception {
+    knownServer( "base" );
+    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) ).signed( "pipes", "key-a" );
+    start( "pipes" );
+    sys.installed( "pipelines", manifest( "pipelines", "\"replaces\":[\"pipes\"]" ) ).signed( "pipelines", "key-a" );
+    // the old one still loaded
+    assertEquals( List.of(), start( "pipes", "pipelines" ).moved() );
+    // another publisher's key
+    Files.delete( sys.system.resolve( ".plugin-manager/installed/pipes/helix-plugin.json" ) );
+    sys.signed( "pipelines", "key-b" );
+    assertEquals( List.of(), start( "pipelines" ).moved() );
+    assertEquals( "pipes", sys.record().permissions().get( "pipes.use" ).plugin() );
   }
 
   @Test

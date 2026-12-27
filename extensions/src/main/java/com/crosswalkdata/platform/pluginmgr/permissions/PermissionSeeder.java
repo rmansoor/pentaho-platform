@@ -95,13 +95,25 @@ public final class PermissionSeeder {
       record.forget( e.id() );
     }
 
-    // a renamed plugin takes over what was kept for its old ids
+    // a renamed plugin takes over what was kept for its old ids: only from the same publisher, and only once the old
+    // plugin is gone (staging checks this too; this holds for a plugin put in place some other way)
+    java.util.Set<String> loadedIds = present.stream().map( Manifest::id ).collect( java.util.stream.Collectors.toSet() );
     for ( Manifest m : present ) {
+      String signer = PluginPermissions.signedBy( system, m.id() );
       for ( String old : m.replaces() ) {
-        for ( String id : record.move( old, m.id() ) ) {
-          moved.add( id + ": " + old + " -> " + m.id() );
-          UserRoleDaoService.auditSecurity( "permission " + id, "passed from plugin " + old + " to " + m.id()
-            + ", which replaces it" );
+        String oldSigner = record.signer( old );
+        if ( loadedIds.contains( old ) || signer == null || !signer.equals( oldSigner ) ) {
+          if ( record.read().plugins().containsKey( old ) ) {
+            log.error( "Plugin Manager: {} replaces {}, but {}; nothing passes to it", m.id(), old,
+              loadedIds.contains( old ) ? old + " is still loaded" : "they weren't signed with the same key" );
+          }
+          continue;
+        }
+        List<String> ids = record.move( old, m.id() );
+        if ( !ids.isEmpty() ) {
+          ids.forEach( id -> moved.add( id + ": " + old + " -> " + m.id() ) );
+          UserRoleDaoService.auditSecurity( "plugin " + m.id(), "permissions handed over from plugin " + old
+            + " (publisher key " + signer + "): " + String.join( ", ", ids ) );
         }
       }
     }
@@ -159,7 +171,8 @@ public final class PermissionSeeder {
     }
 
     // last, so a plugin new at this start counts as known only from the next start
-    record.seen( present.stream().map( Manifest::id ).toList(), now );
+    List<String> presentIds = present.stream().map( Manifest::id ).toList();
+    record.seen( presentIds, now, PluginPermissions.signers( system, presentIds ) );
     return new Result( List.copyOf( given ), List.copyOf( skipped ), List.copyOf( taken ), List.copyOf( moved ) );
   }
 }
