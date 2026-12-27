@@ -19,6 +19,11 @@ const list = (key: 'users' | 'roles') =>
     return v == null ? [] : Array.isArray(v) ? v : [v];
   });
 
+const lockUntil = z.object({ until: z.string() });
+const signInLocksSchema = z.object({
+  accounts: z.array(lockUntil.extend({ name: z.string() })),
+  addresses: z.array(lockUntil.extend({ address: z.string() })),
+});
 const tabs = (names: string[]) => encodeURIComponent(names.join('\t'));
 async function put(path: string, body?: unknown) {
   const response = await send('PUT', path, body === undefined ? {} : { body: JSON.stringify(body), contentType: 'application/json' });
@@ -161,6 +166,16 @@ export const httpAdminSource: AdminSource = {
       throw e;
     }
   },
+  listSignInLocks: async (signal) => {
+    try {
+      return await getJson('/sign-in-locks', signInLocksSchema, signal);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 403) return null;
+      throw e;
+    }
+  },
+  unlockSignIn: (lock) =>
+    sendOk('DELETE', 'name' in lock ? `/sign-in-locks/accounts?name=${encodeURIComponent(lock.name)}` : `/sign-in-locks/addresses?address=${encodeURIComponent(lock.address)}`),
   listUsers: async (signal) => (await getJson(`${BASE}/users`, list('users'), signal)).sort(),
   listRoles: async (signal) => (await getJson(`${BASE}/roles`, list('roles'), signal)).sort(),
   rolesOf: async (user, signal) => getJson(`${BASE}/userRoles?userName=${encodeURIComponent(user)}`, list('roles'), signal),

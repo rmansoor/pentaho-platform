@@ -13,6 +13,7 @@ import {
   useSsoUsers,
   useSystemRoles,
   useTokensOf,
+  useSignInLocks,
   useUsers,
   useUsersEditable,
   type SsoUser,
@@ -480,6 +481,15 @@ function UsersTab() {
     ({ pw, adminPw }: { pw: string; adminPw: string }) => source.setPassword(selected!, pw, adminPw),
     () => t('admin.users.passwordChanged', { name: selected ?? '' }),
   );
+  // CWBA-1105: password sign-ins locked after failed attempts, and Unlock
+  const locks = useSignInLocks();
+  const unlock = useAdminMutation(
+    (lock: { name: string } | { address: string }) => source.unlockSignIn!(lock),
+    (lock) => ('name' in lock ? t('admin.users.unlocked', { name: lock.name }) : t('admin.users.unlockedAddress', { address: lock.address })),
+  );
+  const until = (iso: string) => formatDateTime(new Date(iso)) ?? iso;
+  const lockOf = (name: string) => locks.data?.accounts.find((a) => a.name === name.trim().toLowerCase()) ?? null;
+  const selectedLock = selected ? lockOf(selected) : null;
 
   if (users.isError) return <QueryError error={users.error} onRetry={() => void users.refetch()} />;
 
@@ -552,6 +562,15 @@ function UsersTab() {
                   </>
                 )}
               </div>
+              {selectedLock && (
+                <div role="status" className="flex flex-wrap items-center gap-2 rounded-control bg-warning-bg px-3 py-2 text-[13.5px] text-warning-fg">
+                  <Lock size={15} aria-hidden="true" />
+                  <span className="min-w-0 flex-1">{t('admin.users.lockedUntil', { time: until(selectedLock.until) })}</span>
+                  <Button size="sm" disabled={unlock.isPending} onClick={() => unlock.mutate({ name: selectedLock.name })}>
+                    {t('admin.users.unlock')}
+                  </Button>
+                </div>
+              )}
               {!!userRoles.data?.length && (
                 <ul aria-label={t('admin.users.hasRoles')} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
                   {userRoles.data.map((r) => (
@@ -581,6 +600,22 @@ function UsersTab() {
           </Card>
         )}
       </div>
+
+      {!!locks.data?.addresses.length && (
+        <Card className="flex flex-col gap-2 p-4">
+          <h2 className="m-0 text-[15px] font-bold">{t('admin.users.lockedAddresses')}</h2>
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+            {locks.data.addresses.map((a) => (
+              <li key={a.address} className="flex flex-wrap items-center gap-2 text-[13.5px]">
+                <span className="min-w-0 flex-1">{t('admin.users.lockedAddress', { address: a.address, time: until(a.until) })}</span>
+                <Button size="sm" aria-label={t('admin.users.unlockAddress', { address: a.address })} disabled={unlock.isPending} onClick={() => unlock.mutate({ address: a.address })}>
+                  {t('admin.users.unlock')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <NewNameDialog
         open={dialog === 'new'}

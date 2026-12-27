@@ -110,4 +110,38 @@ describe('Users and roles (CWBA-36)', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'New role' })).not.toBeInTheDocument());
     expect(await screen.findByRole('checkbox', { name: 'admin' })).toBeDisabled();
   });
+
+  it('shows a locked password sign-in and unlocks it, and locked addresses (CWBA-1105)', async () => {
+    const user = userEvent.setup();
+    const until = '2099-01-01T14:32:00Z';
+    const admin = createFixtureAdminSource({
+      signInLocks: { accounts: [{ name: 'suzy', until }], addresses: [{ address: '203.0.113.7', until }] },
+    });
+    await open(admin);
+    const list = await screen.findByRole('list', { name: 'Users' });
+    // admin, the first user, isn't locked
+    expect(screen.queryByText(/Password sign-in is locked/)).not.toBeInTheDocument();
+
+    await user.click(within(list).getByRole('button', { name: /^suzy/ }));
+    const status = await screen.findByText(/Password sign-in is locked until .+ after failed attempts\. Single sign-on still works\./);
+    await user.click(within(status.closest('[role="status"]') as HTMLElement).getByRole('button', { name: 'Unlock' }));
+    expect(await screen.findByText('Unlocked password sign-in for suzy')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/Password sign-in is locked/)).not.toBeInTheDocument());
+
+    expect(screen.getByRole('heading', { name: 'Addresses locked after failed sign-ins' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Unlock 203.0.113.7' }));
+    expect(await screen.findByText('Unlocked sign-ins from 203.0.113.7')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Addresses locked after failed sign-ins' })).not.toBeInTheDocument());
+    expect(await admin.listSignInLocks!()).toEqual({ accounts: [], addresses: [] });
+  });
+
+  it('shows no locks to a user who may not see them', async () => {
+    const user = userEvent.setup();
+    await open(createFixtureAdminSource({ signInLocks: null }));
+    const list = await screen.findByRole('list', { name: 'Users' });
+    await user.click(within(list).getByRole('button', { name: /^suzy/ }));
+    await screen.findByRole('heading', { name: 'suzy' });
+    expect(screen.queryByText(/Password sign-in is locked/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Addresses locked after failed sign-ins' })).not.toBeInTheDocument();
+  });
 });

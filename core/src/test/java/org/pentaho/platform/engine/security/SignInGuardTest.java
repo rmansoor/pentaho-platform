@@ -209,4 +209,31 @@ public class SignInGuardTest {
   public void aPolicyNeedsAThreshold() {
     new SignInGuard.Policy( 0, null, Duration.ofMinutes( 1 ), Duration.ofMinutes( 1 ) );
   }
+
+  // CWBA-1105
+
+  @Test
+  public void locksListsOnlyKeysLockedNow() {
+    Optional<Instant> kim = fail( KIM, 5 );
+    fail( SignInGuard.accountKey( "ana" ), 2 );
+    fail( HOME, 20 );
+    java.util.Map<String, Instant> locks = guard.locks();
+    assertEquals( 2, locks.size() );
+    assertEquals( kim.get(), locks.get( KIM ) );
+    assertTrue( locks.containsKey( HOME ) );
+    clock.add( Duration.ofMinutes( 6 ) );
+    assertTrue( "ended locks aren't listed", guard.locks().isEmpty() );
+  }
+
+  @Test
+  public void clearUnlocksAndForgetsTheStep() {
+    fail( KIM, 5 );
+    clock.add( Duration.ofMinutes( 2 ) );
+    fail( KIM, 1 ); // the second lock: 2 minutes
+    assertTrue( guard.clear( KIM ) );
+    assertFalse( guard.isBlocked( KIM ) );
+    Optional<Instant> next = fail( KIM, 5 );
+    assertEquals( "back to the first step", Instant.ofEpochMilli( clock.now ).plus( Duration.ofMinutes( 1 ) ), next.get() );
+    assertFalse( "not locked: nothing to clear", guard.clear( SignInGuard.accountKey( "ana" ) ) );
+  }
 }

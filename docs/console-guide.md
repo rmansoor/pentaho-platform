@@ -75,6 +75,7 @@ Failed password sign-ins are counted for each account and for each address they 
 - **An address** is locked for 5 minutes after 20 failed sign-ins (for any accounts) within 15 minutes, then 10, 20, 40, and 60 minutes at most. The limit is higher because many people can share one office or proxy address. A successful sign-in does not clear an address.
 - While a lock lasts, sign-ins are refused without checking the password, and trying again does not make the lock longer.
 - Counts start again after a day without failures. Restarting the server clears every lock.
+- **Unlock:** in **Users and roles**, a locked account shows "Password sign-in is locked until …" with **Unlock**. Locked addresses are listed below the users, each with **Unlock**. Unlocking clears the lock and the count, so the next lock starts again at the shortest step. You need **Administer Security**. Each unlock is recorded in the audit trail with who did it.
 - A name that does not exist is counted like a real one, so a lock says nothing about which accounts exist.
 - **Single sign-on is not affected.** Someone who keeps failing a person's password can lock that account's password sign-in for up to 15 minutes at a time, but the person can still sign in through single sign-on.
 
