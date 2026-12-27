@@ -36,6 +36,7 @@ import org.apache.commons.vfs2.FileSystemException;
 import org.apache.commons.vfs2.FileSystemManager;
 import org.apache.commons.vfs2.VFS;
 import org.apache.commons.vfs2.impl.DefaultFileSystemManager;
+import org.dom4j.Attribute;
 import org.dom4j.Document;
 import org.dom4j.Element;
 import org.dom4j.Node;
@@ -68,6 +69,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 import static org.pentaho.platform.plugin.services.importer.MondrianImportHandler.ENABLE_XMLA;
 
@@ -95,6 +98,24 @@ public class PentahoXmlaServlet extends DynamicDatasourceXmlaServlet {
   private static final String CACHE_REGION = "org.pentaho.platform.web.servlet.PentahoXmlaServlet";
   private static final long serialVersionUID = 5801343357261568600L;
   private static final Log logger = LogFactory.getLog( PentahoXmlaServlet.class );
+
+  /**
+   * {@code EnableXmla=true} anywhere in a catalog's DataSourceInfo, quoted or not, any case (CWBA-1189). The import
+   * writes it between the other properties ({@code DataSource=...;EnableXmla=false;Provider=mondrian}).
+   */
+  private static final Pattern XMLA_ON =
+    Pattern.compile( "(?i)(?:^|;)\\s*EnableXmla\\s*=\\s*(['\"]?)true\\1\\s*(?:;|$)" );
+
+  /** The catalogs already logged as left out of XMLA, so each is logged once. */
+  private static final Set<String> LOGGED_OFF = ConcurrentHashMap.newKeySet();
+
+  /**
+   * Whether a catalog's DataSourceInfo turns XMLA on (CWBA-1189). Off when the property is false or missing, as
+   * {@link #checkIfXMLAEnabled} decides for a connection, so the catalogs XMLA lists are the ones it can open.
+   */
+  static boolean xmlaEnabled( String dataSourceInfo ) {
+    return dataSourceInfo != null && XMLA_ON.matcher( dataSourceInfo ).find();
+  }
 
   private final IUnifiedRepository repo;
 
@@ -190,7 +211,18 @@ public class PentahoXmlaServlet extends DynamicDatasourceXmlaServlet {
                       "DataSourceInfo not defined for " + ( (DefaultElement) o ).attribute( "name" ).getText() ) );
                 }
 
-                return el.getText().matches( "(?i).*EnableXmla=['\"]?false['\"]?" );
+                // CWBA-1189: a catalog with XMLA off is left out of XMLA, so discovery doesn't fail for all the
+                // others when it would be the default catalog; before, only EnableXmla=false at the very end was
+                if ( xmlaEnabled( el.getText() ) ) {
+                  return false;
+                }
+                Attribute name = ( (DefaultElement) o ).attribute( "name" );
+                String catalog = name == null ? "?" : name.getText();
+                if ( LOGGED_OFF.add( catalog ) ) {
+                  PentahoXmlaServlet.logger.info( "XMLA: the catalog " + catalog
+                    + " has XMLA turned off (EnableXmla), so XMLA leaves it out" );
+                }
+                return true;
               }
             );
 
