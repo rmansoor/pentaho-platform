@@ -34,7 +34,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     state: { licensed: 'Lizenziert', trial: 'Testversion', ending: 'Endet bald', ended: 'Abgelaufen', notLicensed: 'Nicht lizenziert' },
     none: 'Es ist keine Lizenz installiert.',
     unreadable: 'Die Lizenz kann nicht verwendet werden.',
-    noneHint: 'Helix arbeitet weiter. Fragen Sie CrossWalk Data nach einer Lizenz; die Installation hier folgt in einer späteren Version.',
+    noneHint: 'Helix arbeitet weiter. Fragen Sie CrossWalk Data nach einer Lizenz; installieren Sie sie dann unten.',
     customer: 'Kunde',
     kind: 'Art',
     trial: 'Testversion',

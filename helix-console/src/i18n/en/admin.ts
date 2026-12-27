@@ -32,7 +32,7 @@ export const admin = {
     state: { licensed: 'Licensed', trial: 'Trial', ending: 'Ending soon', ended: 'Ended', notLicensed: 'Not licensed' },
     none: 'No license is installed.',
     unreadable: 'The license could not be used.',
-    noneHint: 'Helix keeps working. Ask CrossWalk Data for a license; installing it from here comes in a later version.',
+    noneHint: 'Helix keeps working. Ask CrossWalk Data for a license; then install it below.',
     customer: 'Customer',
     kind: 'Type',
     trial: 'Trial',

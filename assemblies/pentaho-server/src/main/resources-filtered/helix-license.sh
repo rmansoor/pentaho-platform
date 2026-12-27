@@ -32,6 +32,11 @@ fi
 
 FOLDER="$DIR/pentaho-solutions/system/helix-license"
 set -- com.crosswalkdata.license.cli.LicenseCli ${1+"$@"}
+# its messages name Helix and this script, not PDI and license.sh
+set -- "-Dcrosswalk.license.product.name=Helix" "-Dcrosswalk.license.cli.name=./helix-license.sh" \
+  "-Dcrosswalk.license.cli.windowsName=helix-license.bat" \
+  "-Dcrosswalk.license.activationWindow=Administration > License in the console" \
+  "-Dcrosswalk.license.afterEnd=it is no longer licensed" "$@"
 if [ -z "$CROSSWALK_LICENSE_PUBLIC_KEY_FILE" ] && [ -f "$FOLDER/license-public-key.der" ]; then
   set -- "-Dcrosswalk.license.publicKeyFile=$FOLDER/license-public-key.der" "$@"
 fi

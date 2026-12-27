@@ -12,8 +12,8 @@ import org.mockito.ArgumentCaptor;
 import org.pentaho.platform.api.audit.AuditEvent;
 import org.pentaho.platform.api.audit.IAuditLog;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.plugin.services.license.LicenseInstallException;
-import org.pentaho.platform.plugin.services.license.LicenseInstaller;
+import com.crosswalkdata.helix.license.LicenseInstallException;
+import com.crosswalkdata.helix.license.LicenseInstaller;
 
 import java.util.ArrayList;
 import java.util.List;

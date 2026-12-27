@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
 
-package org.pentaho.platform.plugin.services.license;
+package com.crosswalkdata.helix.license;
 
 /** A license key or activation code that wasn't accepted. The message can be shown; it never holds the code. */
 public class LicenseInstallException extends Exception {
@@ -9,5 +9,9 @@ public class LicenseInstallException extends Exception {
 
   public LicenseInstallException( String message ) {
     super( message );
+  }
+
+  public LicenseInstallException( String message, Throwable cause ) {
+    super( message, cause );
   }
 }

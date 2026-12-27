@@ -35,7 +35,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     state: { licensed: '已授权', trial: '试用', ending: '即将到期', ended: '已到期', notLicensed: '未授权' },
     none: '未安装许可证。',
     unreadable: '无法使用该许可证。',
-    noneHint: 'Helix 会继续工作。请向 CrossWalk Data 申请许可证；在此处安装许可证将在后续版本中提供。',
+    noneHint: 'Helix 会继续工作。请向 CrossWalk Data 申请许可证；然后在下方安装。',
     customer: '客户',
     kind: '类型',
     trial: '试用',

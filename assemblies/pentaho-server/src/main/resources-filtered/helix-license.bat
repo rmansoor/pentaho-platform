@@ -16,6 +16,7 @@ REM The license file is pentaho-solutions\system\helix-license\.helix-license un
 REM the trusted key is license-public-key.der in that folder unless CROSSWALK_LICENSE_PUBLIC_KEY_FILE names another.
 REM If the server is started with another -Dhelix.license.file, set HELIX_LICENSE_FILE to it here as well.
 REM Run it as the user the server runs as, so the server can read what it writes.
+REM Its messages name Helix and this script (crosswalk.license.* below), not PDI and license.sh.
 setlocal
 cd /D "%~dp0"
 call "%~dp0set-pentaho-env.bat" 1>&2
@@ -34,16 +35,16 @@ set "KEY_FILE_OPT="
 if not defined CROSSWALK_LICENSE_PUBLIC_KEY_FILE if exist "%FOLDER%\license-public-key.der" set "KEY_FILE_OPT=-Dcrosswalk.license.publicKeyFile=%FOLDER%\license-public-key.der"
 
 if defined LICENSE_FILE_OPT if defined KEY_FILE_OPT (
-  "%_PENTAHO_JAVA%" "%LICENSE_FILE_OPT%" "%KEY_FILE_OPT%" -cp "%JAR%" com.crosswalkdata.license.cli.LicenseCli %*
+  "%_PENTAHO_JAVA%" "%LICENSE_FILE_OPT%" "%KEY_FILE_OPT%" "-Dcrosswalk.license.product.name=Helix" "-Dcrosswalk.license.cli.name=helix-license.bat" "-Dcrosswalk.license.cli.windowsName=" "-Dcrosswalk.license.activationWindow=Administration > License in the console" "-Dcrosswalk.license.afterEnd=it is no longer licensed" -cp "%JAR%" com.crosswalkdata.license.cli.LicenseCli %*
   exit /b %ERRORLEVEL%
 )
 if defined LICENSE_FILE_OPT (
-  "%_PENTAHO_JAVA%" "%LICENSE_FILE_OPT%" -cp "%JAR%" com.crosswalkdata.license.cli.LicenseCli %*
+  "%_PENTAHO_JAVA%" "%LICENSE_FILE_OPT%" "-Dcrosswalk.license.product.name=Helix" "-Dcrosswalk.license.cli.name=helix-license.bat" "-Dcrosswalk.license.cli.windowsName=" "-Dcrosswalk.license.activationWindow=Administration > License in the console" "-Dcrosswalk.license.afterEnd=it is no longer licensed" -cp "%JAR%" com.crosswalkdata.license.cli.LicenseCli %*
   exit /b %ERRORLEVEL%
 )
 if defined KEY_FILE_OPT (
-  "%_PENTAHO_JAVA%" "%KEY_FILE_OPT%" -cp "%JAR%" com.crosswalkdata.license.cli.LicenseCli %*
+  "%_PENTAHO_JAVA%" "%KEY_FILE_OPT%" "-Dcrosswalk.license.product.name=Helix" "-Dcrosswalk.license.cli.name=helix-license.bat" "-Dcrosswalk.license.cli.windowsName=" "-Dcrosswalk.license.activationWindow=Administration > License in the console" "-Dcrosswalk.license.afterEnd=it is no longer licensed" -cp "%JAR%" com.crosswalkdata.license.cli.LicenseCli %*
   exit /b %ERRORLEVEL%
 )
-"%_PENTAHO_JAVA%" -cp "%JAR%" com.crosswalkdata.license.cli.LicenseCli %*
+"%_PENTAHO_JAVA%" "-Dcrosswalk.license.product.name=Helix" "-Dcrosswalk.license.cli.name=helix-license.bat" "-Dcrosswalk.license.cli.windowsName=" "-Dcrosswalk.license.activationWindow=Administration > License in the console" "-Dcrosswalk.license.afterEnd=it is no longer licensed" -cp "%JAR%" com.crosswalkdata.license.cli.LicenseCli %*
 exit /b %ERRORLEVEL%

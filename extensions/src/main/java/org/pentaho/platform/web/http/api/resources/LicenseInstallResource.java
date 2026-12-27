@@ -22,8 +22,8 @@ import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.audit.AuditTrail;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.plugin.services.license.LicenseInstallException;
-import org.pentaho.platform.plugin.services.license.LicenseInstaller;
+import com.crosswalkdata.helix.license.LicenseInstallException;
+import com.crosswalkdata.helix.license.LicenseInstaller;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
