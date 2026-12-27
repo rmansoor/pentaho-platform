@@ -91,6 +91,24 @@ public final class AccessRules {
     return Optional.empty();
   }
 
+  /**
+   * What a request needs that reaches a plugin by another route than its own guarded paths (CWBA-1130 review): every
+   * permission any of the plugin's guarded paths needs for the method's action, so the other routes are never more
+   * open than its most guarded path. Empty when the plugin guards no path.
+   */
+  public Optional<Need> forPlugin( String plugin, String method ) {
+    Set<String> all = new java.util.TreeSet<>();
+    Action action = null;
+    for ( Route route : routes ) {
+      if ( route.plugin().equals( plugin ) ) {
+        Action a = route.guarded().actionFor( method );
+        all.addAll( route.guarded().required( a ) );
+        action = action == null || a.ordinal() > action.ordinal() ? a : action;
+      }
+    }
+    return all.isEmpty() ? Optional.empty() : Optional.of( new Need( plugin, Set.copyOf( all ), action ) );
+  }
+
   /** What doing {@code action} with a file of this name needs, by its type; empty when no loaded plugin guards it. */
   public Optional<Need> forFile( String fileName, Action action ) {
     Route route = contentTypes.get( extension( fileName ) );

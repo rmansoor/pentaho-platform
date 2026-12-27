@@ -14,7 +14,8 @@
   permission's name. Schedules whose owner lacks the permission to run their file are paused ("Paused: needs the …
   permission"), audited, and resume by themselves when it is given back. The CWBA-1032 answer for a missing engine
   (404 "engine-not-installed") is unchanged; it now comes from the same filter, PluginAccessFilter, which replaces
-  EngineNotInstalledFilter in `web.xml`.
+  EngineNotInstalledFilter in `web.xml`. The filter covers every route into a plugin: `/plugin`, `/content`,
+  `/api/repos/<plugin>`, `/webservices/plugins`, `/gwtrpc` and `/upload`, as well as the Analysis query service and the xaction servlets.
 
 ### Database drivers
 

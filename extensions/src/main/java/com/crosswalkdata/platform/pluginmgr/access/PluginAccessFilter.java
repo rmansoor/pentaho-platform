@@ -31,7 +31,9 @@ import java.util.function.Supplier;
 
 /**
  * The one server check for plugin items (CWBA-1130, design 9043970 section 5b; it replaces CWBA-1032's
- * EngineNotInstalledFilter, with the same mappings: {@code /plugin/*}, {@code /api/*}, {@code /kettle/*}).
+ * EngineNotInstalledFilter). Mapped to every route into a plugin or an engine: {@code /plugin/*}, {@code /api/*},
+ * {@code /kettle/*}, and the others ({@link PluginRoutes}: {@code /content}, {@code /webservices/plugins},
+ * {@code /gwtrpc}, {@code /upload}; the Analysis query service; the xaction servlets).
  * For a signed-in user, on the path the servlets will see ({@link RequestPaths}):
  * <ol>
  *   <li>a path that can't be normalised is refused: 400;</li>
@@ -86,14 +88,17 @@ public class PluginAccessFilter implements Filter {
       Engine e = state.engine();
       if ( !state.runtime() ) {
         for ( String plugin : e.runtimePlugins() ) {
-          if ( under( path, "/plugin/" + plugin ) ) {
+          if ( reaches( path, plugin ) ) {
             return new Missing( e, false );
           }
         }
         for ( String plugin : e.designerPlugins() ) {
-          if ( under( path, "/plugin/" + plugin ) ) {
+          if ( reaches( path, plugin ) ) {
             return new Missing( e, false );
           }
+        }
+        if ( e == Engine.ANALYSIS && path.equals( "/xmla" ) ) {
+          return new Missing( e, false );
         }
         if ( e == Engine.PIPELINES && ( under( path, "/api/pipeline-runs" ) || under( path, "/kettle" ) ) ) {
           return new Missing( e, false );
@@ -107,13 +112,19 @@ public class PluginAccessFilter implements Filter {
         }
       } else if ( !state.designer() ) {
         for ( String plugin : e.designerPlugins() ) {
-          if ( !e.runtimePlugins().contains( plugin ) && under( path, "/plugin/" + plugin ) ) {
+          if ( !e.runtimePlugins().contains( plugin ) && reaches( path, plugin ) ) {
             return new Missing( e, true );
           }
         }
       }
     }
     return null;
+  }
+
+  /** A path into the plugin by its id: /plugin, /content, /api/repos (content generators), /webservices/plugins. */
+  private static boolean reaches( String path, String plugin ) {
+    return under( path, "/plugin/" + plugin ) || under( path, "/content/" + plugin )
+      || under( path, "/api/repos/" + plugin ) || under( path, "/webservices/plugins/" + plugin );
   }
 
   private static boolean under( String path, String root ) {
@@ -171,7 +182,7 @@ public class PluginAccessFilter implements Filter {
     PluginAccess a;
     try {
       a = access.get();
-      denied = a.check( path, req.getMethod(), holds.get() );
+      denied = a.check( path, req.getMethod(), req::getParameter, holds.get() );
     } catch ( RuntimeException e ) {
       log.error( "Plugin permissions: {} {} can't be checked, so it is refused", req.getMethod(), path, e );
       Map<String, String> body = new LinkedHashMap<>();

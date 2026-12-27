@@ -273,6 +273,17 @@
     <url-pattern>/plugin/*</url-pattern>
     <url-pattern>/api/*</url-pattern>
     <url-pattern>/kettle/*</url-pattern>
+    <!-- CWBA-1130: the other routes into plugins and engines -->
+    <url-pattern>/content/*</url-pattern>
+    <url-pattern>/content</url-pattern>
+    <url-pattern>/webservices/*</url-pattern>
+    <url-pattern>/gwtrpc/*</url-pattern>
+    <url-pattern>/upload/*</url-pattern>
+    <url-pattern>/Xmla</url-pattern>
+    <url-pattern>/ViewAction</url-pattern>
+    <url-pattern>/ServiceAction</url-pattern>
+    <url-pattern>/ServiceActionService</url-pattern>
+    <url-pattern>/SolutionEngineInteractivityService</url-pattern>
   </filter-mapping>
   <!-- insert additional filter-mappings -->
 

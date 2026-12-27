@@ -33,6 +33,7 @@ public class PluginAccess implements IPluginAccess {
   private static final Logger log = LoggerFactory.getLogger( PluginAccess.class );
 
   private final Supplier<List<Manifest>> loaded;
+  private final PluginRoutes routes;
   private volatile List<Manifest> builtFrom;
   private volatile AccessRules rules = AccessRules.NONE;
 
@@ -41,12 +42,44 @@ public class PluginAccess implements IPluginAccess {
     this( () -> {
       PluginPermissionRegistrar registrar = PentahoSystem.get( PluginPermissionRegistrar.class );
       return registrar == null ? List.of() : registrar.present();
-    } );
+    }, new PluginRoutes( PluginRoutes.onThisServer() ) );
   }
 
+  /** With no other routes into plugins than {@code /plugin/} (tests). */
   public PluginAccess( Supplier<List<Manifest>> loaded ) {
-    this.loaded = loaded;
+    this( loaded, new PluginRoutes( NO_LOOKUP ) );
   }
+
+  public PluginAccess( Supplier<List<Manifest>> loaded, PluginRoutes routes ) {
+    this.loaded = loaded;
+    this.routes = routes;
+  }
+
+  static final PluginRoutes.Lookup NO_LOOKUP = new PluginRoutes.Lookup() {
+    @Override
+    public String servicePlugin( String path ) {
+      return null;
+    }
+
+    @Override
+    public String beanOwner( String beanId ) {
+      return null;
+    }
+
+    @Override
+    public String gwtServiceOwner( String serviceId ) {
+      return null;
+    }
+
+    @Override
+    public boolean isPlugin( String id ) {
+      return false;
+    }
+  };
+
+  /** The servlets that run a solution file named in their parameters (xaction), checked by its type. */
+  static final java.util.Set<String> ACTION_SERVLETS = java.util.Set.of( "/viewaction", "/serviceaction",
+    "/serviceactionservice", "/solutionengineinteractivityservice" );
 
   /** The server's instance, or one built now when none was published (tests, early in start-up). */
   public static PluginAccess get() {
@@ -77,15 +110,75 @@ public class PluginAccess implements IPluginAccess {
    * repository file by its type and what the request does with it.
    */
   public Optional<Denied> check( String path, String method, Predicate<String> holds ) {
+    return check( path, method, name -> null, holds );
+  }
+
+  /**
+   * As {@link #check(String, String, Predicate)}, for every route into a plugin (CWBA-1130 review):
+   * <ul>
+   *   <li>the plugin's own guarded paths, and repository files by type;</li>
+   *   <li>another route to a plugin ({@link PluginRoutes}), checked as {@code /plugin/<id>/<rest>}, and when no
+   *   guard of the plugin lines up with that, with every permission its guarded paths need;</li>
+   *   <li>the Analysis engine's query service: it runs queries, so it needs what running Analysis content needs;</li>
+   *   <li>the xaction servlets: the file in their parameters ({@code path}, or {@code solution}/{@code path}/
+   *   {@code action}), by type, to run.</li>
+   * </ul>
+   *
+   * @param parameter a request parameter by name; read only for the xaction servlets
+   */
+  public Optional<Denied> check( String path, String method, java.util.function.Function<String, String> parameter,
+                                 Predicate<String> holds ) {
     AccessRules r = rules();
     if ( r.isEmpty() ) {
       return Optional.empty();
     }
+    String lower = path.toLowerCase( Locale.ROOT );
     Optional<AccessRules.Need> need = r.forPath( path, method );
     if ( need.isEmpty() ) {
-      need = forRepositoryFile( r, path.toLowerCase( Locale.ROOT ), method );
+      need = forRepositoryFile( r, lower, method );
+    }
+    if ( need.isEmpty() ) {
+      Optional<PluginRoutes.Route> route = routes.resolve( path );
+      if ( route.isPresent() ) {
+        need = r.forPath( route.get().asPluginPath(), method );
+        if ( need.isEmpty() ) {
+          need = r.forPlugin( route.get().plugin(), method );
+        }
+      }
+    }
+    if ( need.isEmpty() && lower.equals( "/xmla" ) ) {
+      for ( String type : org.pentaho.platform.engine.core.system.Engines.Engine.ANALYSIS.fileTypes() ) {
+        need = r.forFile( "x." + type, Action.RUN );
+        if ( need.isPresent() ) {
+          break;
+        }
+      }
+      if ( need.isEmpty() ) {
+        for ( String plugin : org.pentaho.platform.engine.core.system.Engines.Engine.ANALYSIS.runtimePlugins() ) {
+          need = r.forPlugin( plugin, method );
+          if ( need.isPresent() ) {
+            break;
+          }
+        }
+      }
+    }
+    if ( need.isEmpty() && ACTION_SERVLETS.contains( lower ) ) {
+      String file = actionFile( parameter );
+      if ( file != null ) {
+        need = r.forFile( file, Action.RUN );
+      }
     }
     return need.flatMap( n -> missing( r, n, holds ) );
+  }
+
+  /** The file an xaction servlet runs: {@code path} when it names a file, else {@code action} (with solution/path). */
+  static String actionFile( java.util.function.Function<String, String> parameter ) {
+    String action = parameter.apply( "action" );
+    if ( action != null && !action.isBlank() ) {
+      return action;
+    }
+    String path = parameter.apply( "path" );
+    return path == null || path.isBlank() ? null : path;
   }
 
   /** The file types the user may not see: browse, search and open leave their files out. */
