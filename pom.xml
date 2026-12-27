@@ -226,6 +226,8 @@
          poms; dependencyManagement below pins them to the fixed versions of the helix-10.1 dependency registry. -->
     <helix.metastore.version>10.1.0.0-helix1</helix.metastore.version>
     <helix.connections.version>10.1.0.0-helix1</helix.connections.version>
+    <!-- Kettle jars from the registry (kettle-core, kettle-engine and their tests). kettle-ui-swt is not in the registry and keeps pdi.version. -->
+    <helix.pdi.version>10.1.0.0-helix2</helix.pdi.version>
     <org.json.version>20261213</org.json.version>
     <!-- @Null @Nullable annotations -->
     <com.github.spotbugs.annotations.version>4.2.3</com.github.spotbugs.annotations.version>
@@ -258,6 +260,22 @@
         <groupId>pentaho</groupId>
         <artifactId>pentaho-connections</artifactId>
         <version>${helix.connections.version}</version>
+      </dependency>
+      <!-- Kettle from the registry; pentaho-metadata brings these in at 10.1.0.0-SNAPSHOT -->
+      <dependency>
+        <groupId>pentaho-kettle</groupId>
+        <artifactId>kettle-core</artifactId>
+        <version>${helix.pdi.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>pentaho-kettle</groupId>
+        <artifactId>kettle-engine</artifactId>
+        <version>${helix.pdi.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.pentaho.di.plugins</groupId>
+        <artifactId>pentaho-metastore-locator-api</artifactId>
+        <version>${helix.pdi.version}</version>
       </dependency>
       <dependency>
         <groupId>org.apache.tomcat</groupId>

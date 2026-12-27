@@ -3,7 +3,7 @@
 """Fails when a jar the build took from the helix-10.1 dependency registry differs from its pinned sha256, or is missing.
 
 usage: check-registry-pins.py <registry-pins.txt>   (run after the build; reads the local Maven repository,
-       $MAVEN_REPO or ~/.m2/repository)
+       $MAVEN_REPO or ~/.m2/repository). A pin may name a classifier: group:artifact:version:tests.
 """
 import hashlib
 import os
@@ -17,8 +17,10 @@ for line in open(sys.argv[1]):
     if not line:
         continue
     gav, sha = line.split()
-    group, artifact, version = gav.split(':')
-    path = os.path.join(repo, group.replace('.', '/'), artifact, version, '%s-%s.jar' % (artifact, version))
+    parts = gav.split(':')
+    group, artifact, version = parts[:3]
+    classifier = '-' + parts[3] if len(parts) > 3 else ''
+    path = os.path.join(repo, group.replace('.', '/'), artifact, version, '%s-%s%s.jar' % (artifact, version, classifier))
     n += 1
     if not os.path.isfile(path):
         bad.append('MISSING  %s: the build did not resolve it (remove the pin if it is no longer used)' % gav)
