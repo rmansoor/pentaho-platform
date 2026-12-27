@@ -103,6 +103,11 @@ export interface ScheduledJob {
    * once the engine is back. Null for any other schedule, also one a person paused.
    */
   pausedFor?: 'reporting' | 'pipelines' | 'analysis' | null;
+  /**
+   * CWBA-1130: paused by the scheduler because the owner lacks a plugin permission needed to run the file; it resumes
+   * by itself once they hold it again. `name` is the permission's English name. Null for any other schedule.
+   */
+  pausedForPermission?: { id: string; name: string } | null;
   /** CWBA-1032: due times missed while the engine was missing, set when the schedule resumed; they aren't made up. */
   missedRuns?: number | null;
   /** Folder the output is written to, from the stream provider parameter. */

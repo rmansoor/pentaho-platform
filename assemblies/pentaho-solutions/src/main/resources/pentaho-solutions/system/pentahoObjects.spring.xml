@@ -370,6 +370,12 @@ not directly from the PentahoObjectFactory. -->
     <pen:publish as-type="CLASSES" />
   </bean>
 
+  <!-- [helix] CWBA-1130: what plugin permissions allow, from the loaded plugins' guards: the request filter, the file
+       listings and the scheduler ask it -->
+  <bean id="pluginAccess" class="com.crosswalkdata.platform.pluginmgr.access.PluginAccess">
+    <pen:publish as-type="ALL" />
+  </bean>
+
   <bean id="authorizationDecisionCache"
         class="org.pentaho.platform.engine.security.authorization.core.caching.MemoryAuthorizationDecisionCache">
     <!-- expireAfterWrite: Max number of seconds that an auth entry stays cached.
