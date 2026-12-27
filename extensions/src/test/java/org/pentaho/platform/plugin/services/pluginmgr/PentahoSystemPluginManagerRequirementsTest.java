@@ -136,12 +136,15 @@ public class PentahoSystemPluginManagerRequirementsTest {
     PlatformPlugin designer = compiledPlugin( "designer", "editor.Editor",
       "package editor; public class Editor { public String run() { return engine.Engine.name() + \"+editor\"; } }",
       new File( system, "runtime" ), "runtime" );
-    // the designer comes first in the folder order
+    // the designer comes first in the folder order; the listeners record the load order (getRegisteredPlugins has none)
+    runtime.addLifecycleListenerClassname( FirstListener.class.getName() );
+    designer.addLifecycleListenerClassname( SecondListener.class.getName() );
     provided.add( designer );
     provided.add( runtime );
 
     assertTrue( pm.reload() );
-    assertEquals( List.of( "runtime", "designer" ), LoadedPlugins.of( pm ) );
+    assertEquals( Set.of( "runtime", "designer" ), Set.copyOf( LoadedPlugins.of( pm ) ) );
+    assertTrue( HEARD.toString(), HEARD.indexOf( "first.init" ) >= 0 && HEARD.indexOf( "first.init" ) < HEARD.indexOf( "second.init" ) );
     ClassLoader runtimeLoader = pm.getClassLoader( "runtime" );
     ClassLoader designerLoader = pm.getClassLoader( "designer" );
     assertSame( runtimeLoader, designerLoader.getParent() );
@@ -196,7 +199,7 @@ public class PentahoSystemPluginManagerRequirementsTest {
     provided.add( plugin( "one" ) );
     provided.add( plugin( "two" ) );
     assertTrue( pm.reload() );
-    assertEquals( List.of( "one", "two" ), LoadedPlugins.of( pm ) );
+    assertEquals( Set.of( "one", "two" ), Set.copyOf( LoadedPlugins.of( pm ) ) );
     assertSame( PentahoSystemPluginManager.class.getClassLoader(), pm.getClassLoader( "one" ).getParent() );
   }
 
@@ -245,6 +248,8 @@ public class PentahoSystemPluginManagerRequirementsTest {
       "package engine; public class Engine { }", null );
     PlatformPlugin designer = compiledPlugin( "designer", "editor.Editor",
       "package editor; public class Editor { engine.Engine e; }", new File( system, "runtime" ), "runtime" );
+    runtime.addLifecycleListenerClassname( FirstListener.class.getName() );
+    designer.addLifecycleListenerClassname( SecondListener.class.getName() );
     provided.add( designer );
     provided.add( plugin( "orphan", "missing" ) );
     provided.add( runtime );
@@ -252,7 +257,8 @@ public class PentahoSystemPluginManagerRequirementsTest {
     assertFalse( "a missing requirement must make reload report an error", configured.reload() );
     List<String> loaded = LoadedPlugins.of( configured );
     assertFalse( loaded.toString(), loaded.contains( "orphan" ) );
-    assertTrue( loaded.toString(), loaded.indexOf( "runtime" ) >= 0 && loaded.indexOf( "runtime" ) < loaded.indexOf( "designer" ) );
+    assertTrue( loaded.toString(), loaded.containsAll( List.of( "runtime", "designer" ) ) );
+    assertTrue( "load order: " + HEARD, HEARD.indexOf( "first.init" ) >= 0 && HEARD.indexOf( "first.init" ) < HEARD.indexOf( "second.init" ) );
     assertSame( configured.getClassLoader( "runtime" ), configured.getClassLoader( "designer" ).getParent() );
     assertSame( configured.getClassLoader( "runtime" ),
       configured.getClassLoader( "designer" ).loadClass( "engine.Engine" ).getClassLoader() );
