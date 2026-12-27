@@ -250,6 +250,23 @@ public class PentahoSystemPluginManager implements IPluginManager {
       if ( pluginProvider != null ) {
         providedPlugins = pluginProvider.getPlugins( session );
       }
+      if ( providedPlugins != null && !providedPlugins.isEmpty() ) {
+        // CWBA-988: plugins load after the plugins they require; those with a missing or circular requirement are
+        // refused, and counted as failed so the Plugins page says why
+        Set<String> logged = new HashSet<>();
+        List<String> refused = new ArrayList<>();
+        providedPlugins = PluginRequirements.order( providedPlugins, ( id, msg ) -> {
+          refused.add( id );
+          if ( logged.add( msg ) ) {
+            org.pentaho.platform.util.logging.Logger.error( getClass().toString(), msg );
+            PluginMessageLogger.add( msg );
+          }
+        } );
+        if ( !refused.isEmpty() ) {
+          failedPlugins.addAll( refused );
+          anyErrors = true;
+        }
+      }
     } catch ( PlatformPluginRegistrationException e1 ) {
       String msg = Messages.getInstance().getErrorString( "PluginManager.ERROR_0012_PLUGIN_DISCOVERY_FAILED" );
       org.pentaho.platform.util.logging.Logger.error( getClass().toString(), msg, e1 );
@@ -267,6 +284,7 @@ public class PentahoSystemPluginManager implements IPluginManager {
               plugin.getId() ) );
         }
 
+        PluginRequirements.assertRequiredPluginsLoaded( plugin, failedPlugins );
         final ClassLoader classloader = createClassloader( plugin );
 
         // Register the classloader, Spring App Context and Object Factory with PentahoSystem
@@ -307,6 +325,7 @@ public class PentahoSystemPluginManager implements IPluginManager {
 
     for ( IPlatformPlugin plugin : providedPlugins ) {
       try {
+        PluginRequirements.assertRequiredPluginsLoaded( plugin, failedPlugins );
         registerPlugin( plugin );
       } catch ( Throwable t ) {
         // this has been logged already
@@ -776,7 +795,10 @@ public class PentahoSystemPluginManager implements IPluginManager {
           pluginDir.getAbsolutePath() ) );
     }
 
-    PluginClassLoader loader = new PluginClassLoader( pluginDir, this.getClass().getClassLoader() );
+    // CWBA-988: a plugin that requires other plugins gets their class loaders as parent
+    ClassLoader parent = PluginRequirements.parentLoader( plugin, this.getClass().getClassLoader(),
+      id -> getPluginObject( ClassLoader.class, id ) );
+    PluginClassLoader loader = new PluginClassLoader( pluginDir, parent );
     if ( plugin.getLoaderType() == IPlatformPlugin.ClassLoaderType.OVERRIDING ) {
       loader.setOverrideLoad( true );
     }
