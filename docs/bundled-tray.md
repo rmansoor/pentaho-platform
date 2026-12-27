@@ -89,6 +89,9 @@ Changes take effect at the next start of the server. A value that isn't valid st
 | `tray.start-wait-seconds` | `30` | 5–600 | How long `start-pentaho` waits for Tray before it starts the server anyway |
 | `tray.database.url` | empty | A JDBC address | Tray's own database. Empty: a file in `tray/data` (H2). See [Tray's database](#trays-database) |
 | `tray.database.username` | empty | | The user name for that database |
+| `tray.scans.max-rows` | `1000000` | 1–10,000,000 | The most rows one Helix Data Services scan may read. A query that needs more fails with a message naming this setting. Report previews keep Tray's own limit (100,000) |
+| `tray.scans.max-bytes` | `1073741824` (1 GB) | 1–2147483648 | The most bytes one scan may read |
+| `tray.scans.max-seconds` | `600` | 1–3600 | The most time one scan may take |
 
 ### Tray's database
 
@@ -168,6 +171,7 @@ You can also keep `mode=bundled` and add more workers on other machines to the s
 - Tray and the worker listen on 127.0.0.1 only, and the tokens are in files only the server's account can read.
 - The worker runs under the same operating-system account as the server. A pipeline can therefore read every file that account can read, including the server's settings. For production, run workers under an account of their own, or on other machines (`mode=external`).
 - Back up `tray/data` with the server. Treat it like a password file.
+- Fair sharing counts runs and scans per person. Only Studio Pipelines' token (and Tray's admin token) may tell Tray which person a run or scan is for (`tray.fairness.submit-on-behalf`). Any other token that names a person is ignored, and the run counts as that token's own.
 
 ## Troubleshooting
 
