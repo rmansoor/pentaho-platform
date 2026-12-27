@@ -975,7 +975,13 @@ public class PluginManagerV1Resource {
       return true;
     }
     IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
-    return policy != null && policy.isAllowed( ManagePluginsAction.NAME );
+    boolean ok = policy != null && policy.isAllowed( ManagePluginsAction.NAME );
+    if ( !ok ) {
+      // CWBA-1190: say which check refused, so a 403 the console shows can be traced in the log
+      log.warn( "Plugin Manager: {} was refused (403): {}", user(),
+        policy == null ? "no authorization policy yet" : "no Manage Plugins permission" );
+    }
+    return ok;
   }
 
   /** True when the caller is a script with a Plugin Manager token, not a person. */

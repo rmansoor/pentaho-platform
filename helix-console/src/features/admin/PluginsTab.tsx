@@ -5,6 +5,7 @@ import { Button, Card, Checkbox, Dialog, IconButton, Menu, cn, toast, type MenuI
 import { adminKeys, useAdminSource, useInstalledPlugins } from '../../api/admin';
 import { ApiError } from '../../api/http';
 import {
+  PluginForbiddenError,
   PluginRefusedError,
   type FailedPluginChange,
   type InstalledPlugin,
@@ -36,7 +37,48 @@ const STATUS_TONE: Record<PluginStatus, string> = {
 type Change<R = unknown> = { run: (ticket?: string) => Promise<R>; done: string | ((result: R) => string) };
 
 export const errorText = (e: unknown) =>
-  e instanceof PluginRefusedError ? e.message : e instanceof ApiError && e.status === 403 ? t('admin.plugins.forbidden') : (e as Error).message;
+  e instanceof PluginRefusedError
+    ? e.message
+    : e instanceof PluginForbiddenError && e.why === 'token'
+      ? t('admin.plugins.tokenRefused')
+      : e instanceof PluginForbiddenError && e.why === 'server'
+        ? t('admin.plugins.refusedBecause', { why: e.serverMessage ?? '' })
+        : e instanceof ApiError && e.status === 403
+          ? t('admin.plugins.forbidden')
+          : (e as Error).message;
+
+/** Refusal reasons whose "what to do" the page can say (CWBA-1190; the admin guide's table of reasons). */
+const HINTED = new Set([
+  'NOT_A_PACKAGE',
+  'BAD_MANIFEST',
+  'BAD_CHECKSUM',
+  'UNSAFE_PATH',
+  'TOO_LARGE',
+  'WRONG_ID',
+  'HELIX_VERSION',
+  'KETTLE_LINE',
+  'JAVA_VERSION',
+  'LIBRARY',
+  'MISSING_PLUGIN',
+  'UNSIGNED',
+  'SIGNATURE',
+]);
+
+/** What a refusal shows until it is closed: each reason, and what to do about it when the page knows. */
+export interface RefusalLine {
+  message: string;
+  hint?: string;
+}
+
+export function refusalLines(e: unknown): RefusalLine[] {
+  if (e instanceof PluginRefusedError) {
+    return e.refusals.map((r) => (HINTED.has(r.reason) ? { message: r.message, hint: t(`admin.plugins.hint.${r.reason}` as never) } : { message: r.message }));
+  }
+  return [{ message: errorText(e) }];
+}
+
+/** Refusals and refused requests stay on screen until closed; other failures (no answer, a server error) are toasts. */
+const staysOpen = (e: unknown) => e instanceof PluginRefusedError || (e instanceof ApiError && e.status === 403);
 
 const CHANGE_KINDS = ['install', 'upgrade', 'rollback', 'remove', 'disable', 'enable'] as const;
 const changeKind = (a?: string | null): (typeof CHANGE_KINDS)[number] | 'unknown' =>
@@ -55,6 +97,7 @@ export function PluginsTab({ onOpenCatalog }: { onOpenCatalog?: () => void } = {
   const [removing, setRemoving] = useState<InstalledPlugin | null>(null);
   const [rollingBack, setRollingBack] = useState<InstalledPlugin | null>(null);
   const [signIn, setSignIn] = useState<Change | null>(null);
+  const [refused, setRefused] = useState<{ file?: string; lines: RefusalLine[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [showParts, setShowParts] = useState(false);
   const actions = source.pluginActions;
@@ -73,6 +116,7 @@ export function PluginsTab({ onOpenCatalog }: { onOpenCatalog?: () => void } = {
       return true;
     } catch (e) {
       if (!ticket && e instanceof PluginRefusedError && e.needsSignInCheck) setSignIn(change);
+      else if (staysOpen(e)) setRefused({ lines: refusalLines(e) });
       else toast(errorText(e), { tone: 'danger' });
       return false;
     } finally {
@@ -88,7 +132,9 @@ export function PluginsTab({ onOpenCatalog }: { onOpenCatalog?: () => void } = {
     try {
       setPreview({ file, preview: await actions.check(file) });
     } catch (e) {
-      toast(t('admin.plugins.refused', { file: file.name, why: errorText(e) }), { tone: 'danger' });
+      // CWBA-1190: the reason stays until it is closed; a toast went away before it could be read
+      if (staysOpen(e)) setRefused({ file: file.name, lines: refusalLines(e) });
+      else toast(t('admin.plugins.refused', { file: file.name, why: errorText(e) }), { tone: 'danger' });
     } finally {
       setBusy(false);
     }
@@ -238,6 +284,7 @@ export function PluginsTab({ onOpenCatalog }: { onOpenCatalog?: () => void } = {
           }}
         />
       )}
+      {refused && <RefusedDialog file={refused.file} lines={refused.lines} onClose={() => setRefused(null)} />}
       {signIn && (
         <SignInCheckDialog
           onClose={() => setSignIn(null)}
@@ -521,6 +568,31 @@ function PreviewDialog({ preview: p, busy, onClose, onConfirm }: { preview: Plug
       ))}
       {p.signIn && <p className="m-0 mt-2 text-[13px]">{t('admin.plugins.preview.signIn')}</p>}
       <p className="m-0 mt-3 text-[13px] text-fg-muted">{t(!upgrade && p.appliesNow ? 'admin.plugins.preview.appliesNow' : 'admin.plugins.preview.whenApplied')}</p>
+    </Dialog>
+  );
+}
+
+/** Why a package or a change was refused (CWBA-1190): it stays until it is closed, with what to do. */
+export function RefusedDialog({ file, lines, onClose }: { file?: string; lines: RefusalLine[]; onClose: () => void }) {
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={file ? t('admin.plugins.refusedTitle', { file }) : t('admin.plugins.refusedChangeTitle')}
+      actions={
+        <Button size="sm" variant="primary" onClick={onClose}>
+          {t('common.close')}
+        </Button>
+      }
+    >
+      <ul role="alert" className="m-0 flex list-none flex-col gap-3 p-0 text-[13.5px]">
+        {lines.map((l, i) => (
+          <li key={i}>
+            <p className="m-0">{l.message}</p>
+            {l.hint && <p className="m-0 mt-1 text-fg-muted">{l.hint}</p>}
+          </li>
+        ))}
+      </ul>
     </Dialog>
   );
 }
