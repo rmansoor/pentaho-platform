@@ -293,4 +293,53 @@ public class PluginRequirementsTest {
       assertTrue( expected.getMessage(), expected.getMessage().contains( "runtime" ) );
     }
   }
+
+  // ---- lifecycle listeners (DefaultPluginManager registered only the last one)
+
+  static final java.util.List<String> HEARD = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+  public static class FirstListener implements org.pentaho.platform.api.engine.IPluginLifecycleListener {
+    public void init() {
+      HEARD.add( "first.init" );
+    }
+
+    public void loaded() {
+      HEARD.add( "first.loaded" );
+    }
+
+    public void unLoaded() {
+      HEARD.add( "first.unLoaded" );
+    }
+  }
+
+  public static class SecondListener implements org.pentaho.platform.api.engine.IPluginLifecycleListener {
+    public void init() {
+      HEARD.add( "second.init" );
+    }
+
+    public void loaded() {
+      HEARD.add( "second.loaded" );
+    }
+
+    public void unLoaded() {
+      HEARD.add( "second.unLoaded" );
+    }
+  }
+
+  @Test
+  public void defaultPluginManagerRegistersEveryLifecycleListener() throws Exception {
+    HEARD.clear();
+    PlatformPlugin p = plugin( "two-listeners" );
+    p.addLifecycleListenerClassname( FirstListener.class.getName() );
+    p.addLifecycleListenerClassname( SecondListener.class.getName() );
+    java.lang.reflect.Method boot = DefaultPluginManager.class.getDeclaredMethod( "bootStrapPlugin",
+      IPlatformPlugin.class, ClassLoader.class );
+    boot.setAccessible( true );
+    boot.invoke( null, p, getClass().getClassLoader() );
+    p.init();
+    p.loaded();
+    p.unLoaded();
+    assertEquals( Arrays.asList( "first.init", "second.init", "first.loaded", "second.loaded", "first.unLoaded",
+      "second.unLoaded" ), HEARD );
+  }
 }
