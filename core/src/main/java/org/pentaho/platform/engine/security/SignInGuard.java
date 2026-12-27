@@ -190,6 +190,28 @@ public class SignInGuard implements ILoginAttemptService {
     return e != null && e.lockedUntil > now ? Optional.of( Instant.ofEpochMilli( e.lockedUntil ) ) : Optional.empty();
   }
 
+  /** CWBA-1105: every key locked now, with when its lock ends, for administrators. */
+  public synchronized Map<String, Instant> locks() {
+    long now = clock.millis();
+    Map<String, Instant> out = new java.util.TreeMap<>();
+    for ( Map.Entry<String, Entry> e : entries.entrySet() ) {
+      if ( e.getValue().lockedUntil > now ) {
+        out.put( e.getKey(), Instant.ofEpochMilli( e.getValue().lockedUntil ) );
+      }
+    }
+    return out;
+  }
+
+  /**
+   * CWBA-1105: an administrator's Unlock. Forgets the key: its lock, its count and how many times it was locked.
+   *
+   * @return whether the key was locked
+   */
+  public synchronized boolean clear( String key ) {
+    Entry e = entries.remove( key );
+    return e != null && e.lockedUntil > clock.millis();
+  }
+
   /** When the later of the account's and the address's locks ends, or empty if neither is locked. */
   public Optional<Instant> lockedUntil( String accountName, String remoteAddr ) {
     Optional<Instant> account = lockedUntil( accountKey( accountName ) );

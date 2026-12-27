@@ -355,6 +355,12 @@ export interface MyAccessTokens {
   tokens: AccessTokenInfo[];
 }
 
+/** Password sign-ins locked after failed attempts (CWBA-1105): names trimmed and lower case, `until` ISO-8601. */
+export interface SignInLocks {
+  accounts: { name: string; until: string }[];
+  addresses: { address: string; until: string }[];
+}
+
 export interface AdminSource {
   listUsers(signal?: AbortSignal): Promise<string[]>;
   listRoles(signal?: AbortSignal): Promise<string[]>;
@@ -362,6 +368,10 @@ export interface AdminSource {
   membersOf(role: string, signal?: AbortSignal): Promise<string[]>;
   createUser(name: string, password: string): Promise<void>;
   deleteUsers(names: string[]): Promise<void>;
+  /** Locked password sign-ins; null when this user may not see them (CWBA-1105). */
+  listSignInLocks?(signal?: AbortSignal): Promise<SignInLocks | null>;
+  /** Unlocks an account (`name`) or an address. */
+  unlockSignIn?(lock: { name: string } | { address: string }): Promise<void>;
   /** Sets another user's password; the server asks for the administrator's own password too. */
   setPassword(user: string, password: string, administratorPassword: string): Promise<void>;
   /** The signed-in user changes their own password. */
@@ -456,6 +466,7 @@ export const adminKeys = {
   myTokens: ['admin', 'my-tokens'] as const,
   tokensOf: (user: string) => ['admin', 'tokens-of', user] as const,
   users: ['admin', 'users'] as const,
+  signInLocks: ['admin', 'sign-in-locks'] as const,
   roles: ['admin', 'roles'] as const,
   rolesOf: (user: string) => ['admin', 'rolesOf', user] as const,
   membersOf: (role: string) => ['admin', 'membersOf', role] as const,
@@ -468,6 +479,14 @@ export const useAdminSource = () => useContext(Context);
 export function useUsers() {
   const s = useAdminSource();
   return useQuery({ queryKey: adminKeys.users, queryFn: ({ signal }) => s.listUsers(signal) });
+}
+export function useSignInLocks() {
+  const s = useAdminSource();
+  return useQuery({
+    queryKey: adminKeys.signInLocks,
+    queryFn: ({ signal }) => (s.listSignInLocks ? s.listSignInLocks(signal) : Promise.resolve(null)),
+    refetchInterval: 60_000,
+  });
 }
 export function useRoles() {
   const s = useAdminSource();

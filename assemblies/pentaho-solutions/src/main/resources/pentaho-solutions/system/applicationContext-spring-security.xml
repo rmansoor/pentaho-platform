@@ -549,6 +549,8 @@
     <constructor-arg name="addressMaxLockMinutes" value="60"/>
     <constructor-arg name="quietResetMinutes" value="1440"/>
     <constructor-arg name="maxKeys" value="100000"/>
+    <!-- CWBA-1105: published for the administrators' list of locks and Unlock (/api/sign-in-locks) -->
+    <pen:publish as-type="org.pentaho.platform.engine.security.SignInGuard"/>
   </bean>
 
   <bean id="preventBruteForceAuthenticationFailureListener"

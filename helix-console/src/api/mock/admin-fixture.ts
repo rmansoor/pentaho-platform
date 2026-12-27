@@ -1,6 +1,6 @@
 import { ApiError } from '../http';
 import { t } from '../../i18n';
-import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SsoSettings, type SsoUser } from '../admin';
+import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SignInLocks, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
 import { parsePdiStatus, pdiRunActionPath, pdiRunEnded, PdiRunRefused, type PdiRun, type PdiRunDetails, type PdiStep } from '../pdi-status';
 import type { InstalledPlugins, LegacyDashboards, PluginActions } from '../plugin-manager';
@@ -179,7 +179,7 @@ export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
 };
 
 export function createFixtureAdminSource(
-  options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; portal?: FixturePortal; sso?: SsoUser[] | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
+  options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; portal?: FixturePortal; sso?: SsoUser[] | null; signInLocks?: SignInLocks | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
 ): AdminSource & {
   passwords: Map<string, string>;
   /** Plugin Manager calls, in order. */
@@ -201,6 +201,8 @@ export function createFixtureAdminSource(
   const tokens: AccessTokenInfo[] = [];
   const tokenValues = new Map<string, string>();
   let tokenSeq = 0;
+  // locked password sign-ins (CWBA-1105); null: the user may not see them
+  const locks = options.signInLocks === null ? null : structuredClone(options.signInLocks ?? { accounts: [], addresses: [] });
   const sso = options.sso == null ? null : new Map(options.sso.map((u) => [u.name, structuredClone(u)]));
   const users = new Map(Object.entries(structuredClone(USERS)));
   const roles = new Set(ROLES);
@@ -248,6 +250,14 @@ export function createFixtureAdminSource(
     savedMail: () => mail,
     authenticationType: async () => (options.authenticationType === undefined ? 'jackrabbit' : options.authenticationType),
     systemRoles: async () => ['Administrator', 'Anonymous', 'Authenticated'],
+    listSignInLocks: async () => (locks ? structuredClone(locks) : null),
+    async unlockSignIn(lock) {
+      if (!locks) throw new ApiError(403, '/pentaho/api/sign-in-locks', '403 Forbidden');
+      const before = locks.accounts.length + locks.addresses.length;
+      if ('name' in lock) locks.accounts = locks.accounts.filter((a) => a.name !== lock.name);
+      else locks.addresses = locks.addresses.filter((a) => a.address !== lock.address);
+      if (locks.accounts.length + locks.addresses.length === before) throw new ApiError(404, '/pentaho/api/sign-in-locks', '404 Not Found');
+    },
     listUsers: async () => [...users.keys()].sort(),
     listRoles: async () => [...roles].sort(),
     rolesOf: async (user) => [...need(user)],
