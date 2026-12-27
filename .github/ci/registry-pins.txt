@@ -16,3 +16,5 @@ pentaho-kettle:kettle-core:10.1.0.0-helix2  f55ca41a7b0fa2a1cb8738c83da819262269
 pentaho-kettle:kettle-core:10.1.0.0-helix2:tests  b4a3573b7c89a6997a54820770aef60057b7538ea6f3e2c13ad54e7a7f0684c6
 pentaho-kettle:kettle-engine:10.1.0.0-helix2  96dc04b4e81617eabd276cb5dc2870ff9fbedac2f2a1ca04c62cc464fd4a3d58
 org.pentaho.di.plugins:pentaho-metastore-locator-api:10.1.0.0-helix2  48bbfb9f170dc9b39887fa434895a894345ef1f5738b4069b1241d9de9df9577
+org.pentaho:pentaho-metadata:10.1.0.0-helix1  ff94a77c43fce7a8e456a71232cc015446ee154592a1cd71d2dc12ddf6712193
+org.pentaho:pentaho-chartbeans:10.1.0.0-helix1  76a48789c3d373b67ac95a8869ff29b662e9e1c9b1652d0fbae4b0a0f1ac69cb

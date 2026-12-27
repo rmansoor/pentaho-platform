@@ -685,7 +685,7 @@
     <dependency>
       <groupId>org.pentaho</groupId>
       <artifactId>pentaho-metadata</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.metadata.version}</version>
     </dependency>
     <dependency>
       <groupId>pentaho</groupId>
@@ -991,7 +991,7 @@
         <dependency>
           <groupId>org.pentaho</groupId>
           <artifactId>pentaho-metadata</artifactId>
-          <version>${project.version}</version>
+          <version>${helix.metadata.version}</version>
           <exclusions>
             <exclusion>
               <groupId>org.netbeans</groupId>

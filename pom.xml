@@ -228,6 +228,8 @@
     <helix.connections.version>10.1.0.0-helix1</helix.connections.version>
     <!-- Kettle jars from the registry (kettle-core, kettle-engine and their tests). kettle-ui-swt is not in the registry and keeps pdi.version. -->
     <helix.pdi.version>10.1.0.0-helix2</helix.pdi.version>
+    <helix.metadata.version>10.1.0.0-helix1</helix.metadata.version>
+    <helix.chartbeans.version>10.1.0.0-helix1</helix.chartbeans.version>
     <org.json.version>20261213</org.json.version>
     <!-- @Null @Nullable annotations -->
     <com.github.spotbugs.annotations.version>4.2.3</com.github.spotbugs.annotations.version>
