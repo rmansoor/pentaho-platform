@@ -12,6 +12,8 @@ import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.pentaho.platform.engine.core.system.Engines;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.plugin.action.mondrian.catalog.IMondrianCatalogService;
 import org.pentaho.platform.engine.core.system.Engines.Engine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -58,16 +61,37 @@ public class PluginAccessFilter implements Filter {
   private final Supplier<List<Engines.State>> states;
   private final Supplier<PluginAccess> access;
   private final Supplier<Predicate<String>> holds;
+  private final BooleanSupplier queryEngine;
 
   public PluginAccessFilter() {
-    this( Engines::states, PluginAccess::get, PluginAccess::currentUser );
+    this( Engines::states, PluginAccess::get, PluginAccess::currentUser, PluginAccessFilter::mondrianIsThere );
   }
 
   PluginAccessFilter( Supplier<List<Engines.State>> states, Supplier<PluginAccess> access,
                       Supplier<Predicate<String>> holds ) {
+    this( states, access, holds, () -> true );
+  }
+
+  /**
+   * @param queryEngine whether the Analysis query engine (Mondrian, which the server itself carries) is there; the
+   *                    Analysis query service answers "not installed" only without it, never because the Analysis
+   *                    plugin (analytics-studio, the designer) is missing
+   */
+  PluginAccessFilter( Supplier<List<Engines.State>> states, Supplier<PluginAccess> access,
+                      Supplier<Predicate<String>> holds, BooleanSupplier queryEngine ) {
     this.states = states;
     this.access = access;
     this.holds = holds;
+    this.queryEngine = queryEngine;
+  }
+
+  /** Mondrian's catalog service, which the query service needs; when it can't be asked, the servlet answers itself. */
+  private static boolean mondrianIsThere() {
+    try {
+      return PentahoSystem.get( IMondrianCatalogService.class ) != null;
+    } catch ( RuntimeException e ) {
+      return true;
+    }
   }
 
   /** What a request needs that isn't installed. */
@@ -96,9 +120,6 @@ public class PluginAccessFilter implements Filter {
           if ( reaches( path, plugin ) ) {
             return new Missing( e, false );
           }
-        }
-        if ( e == Engine.ANALYSIS && path.equals( "/xmla" ) ) {
-          return new Missing( e, false );
         }
         if ( e == Engine.PIPELINES && ( under( path, "/api/pipeline-runs" ) || under( path, "/kettle" ) ) ) {
           return new Missing( e, false );
@@ -166,6 +187,9 @@ public class PluginAccessFilter implements Filter {
       m = missing( path, states.get() );
     } catch ( RuntimeException e ) {
       m = null; // can't tell: let the request through, as before
+    }
+    if ( m == null && path.equalsIgnoreCase( "/xmla" ) && !queryEngine.getAsBoolean() ) {
+      m = new Missing( Engine.ANALYSIS, false ); // Mondrian itself isn't there
     }
     if ( m != null ) {
       Map<String, String> body = new LinkedHashMap<>();
