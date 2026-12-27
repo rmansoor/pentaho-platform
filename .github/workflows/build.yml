@@ -51,6 +51,8 @@ jobs:
           mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true
           -Dmaven.test.failure.ignore=true
           -pl "$MODULES" install
+      - name: Registry jars match their pins
+        run: python3 .github/ci/check-registry-pins.py .github/ci/registry-pins.txt
       - name: Known failures only
         run: python3 .github/ci/check-known-failures.py .github/ci/known-failures.txt
       - uses: actions/upload-artifact@v4
