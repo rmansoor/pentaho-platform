@@ -21,4 +21,20 @@ public interface IPluginAccess {
    * guess). Works for a user who isn't signed in.
    */
   Optional<Missing> missingToRun( String userName, String filePath );
+
+  /**
+   * Like {@link #missingToRun}, but when the user's roles can't be read now it throws {@link CannotCheck} instead of
+   * answering empty. For a gate that must not let anything through on a guess, such as the check before a scheduled
+   * run, which passes through no web filter.
+   */
+  default Optional<Missing> missingToRunOrFail( String userName, String filePath ) {
+    return missingToRun( userName, filePath );
+  }
+
+  /** The permissions of a user can't be checked now; ask again later. */
+  class CannotCheck extends RuntimeException {
+    public CannotCheck( String message ) {
+      super( message );
+    }
+  }
 }
