@@ -34,6 +34,19 @@ import static org.mockito.Mockito.when;
 
 public class DefaultUnifiedRepositoryJaxwsWebServiceTest extends TestCase {
 
+  /** CWBA-1155: the plugin access the server always publishes, guarding nothing here. */
+  private org.pentaho.platform.api.engine.IPentahoObjectRegistration nothingGuarded;
+
+  @Override
+  public void setUp() throws Exception {
+    nothingGuarded = com.crosswalkdata.platform.repository.NothingGuarded.register();
+  }
+
+  @Override
+  public void tearDown() throws Exception {
+    nothingGuarded.remove();
+  }
+
   public void testCreateBinaryFileFiltersUnsupportedMimeType() {
     IUnifiedRepository repositoryMock = mock( IUnifiedRepository.class );
     IPlatformMimeResolver mimeResolver = mock( IPlatformMimeResolver.class );

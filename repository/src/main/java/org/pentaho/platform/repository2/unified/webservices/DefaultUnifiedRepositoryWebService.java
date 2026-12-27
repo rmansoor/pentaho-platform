@@ -313,6 +313,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
     dataSourceFiles().checkTreeChangeById( fileId );
     pluginTypes().checkEditById( fileId );
     dataSourceFiles().checkDestination( fileId, destAbsPath );
+    pluginTypes().checkDestination( fileId, destAbsPath ); // CWBA-1155: a new name can give a guarded type
     // Validate MIME only for files (not folders) being moved, and only if not to /etc child or existing folder
     if ( isFile( fileId ) && !isEtcChildPath( destAbsPath ) && !isExistingFolderPath( destAbsPath ) ) {
       validateMimeTypeForWriteOperation( destAbsPath );
@@ -325,6 +326,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
     pluginTypes().checkViewById( fileId );
     pluginTypes().checkEditById( fileId ); // CWBA-1155: a copy is a new file of the same type
     dataSourceFiles().checkDestination( fileId, destAbsPath );
+    pluginTypes().checkDestination( fileId, destAbsPath ); // CWBA-1155: a new name can give a guarded type
     // Validate MIME only for files (not folders) being copied, and only if not to /etc child or existing folder
     if ( isFile( fileId ) && !isEtcChildPath( destAbsPath ) && !isExistingFolderPath( destAbsPath ) ) {
       validateMimeTypeForWriteOperation( destAbsPath );
@@ -373,6 +375,9 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   public RepositoryFileDto updateFile( RepositoryFileDto file, NodeRepositoryFileDataDto data, String versionMessage ) {
     dataSourceFiles().checkFileChangeById( file.getId() );
     pluginTypes().checkEditById( file.getId() );
+    if ( !file.isFolder() ) {
+      pluginTypes().checkEdit( file.getName() ); // CWBA-1155: a save can rename the file to a guarded type
+    }
     NodeRepositoryFileDataDto kept = passwords().in( file.getId(), data );
     RepositoryFileDto saved = repositoryFileAdapter.marshal( repo.updateFile( repositoryFileAdapter.unmarshal( file ),
         nodeRepositoryFileDataAdapter.unmarshal( kept ), versionMessage ) );
