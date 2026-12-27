@@ -131,6 +131,9 @@ public class SignInLocksResourceTest {
     admin = false;
     assertEquals( 403, resource.list().getStatus() );
     assertEquals( 403, resource.unlockAccount( "kim" ).getStatus() );
+    assertEquals( "a non-administrator gets 403 whatever the parameters", 403,
+      resource.unlockAccount( " " ).getStatus() );
+    assertEquals( 403, resource.unlockAddress( null ).getStatus() );
     assertTrue( "still locked", guard.isBlocked( SignInGuard.accountKey( "kim" ) ) );
     verify( log, never() ).record( any() );
   }

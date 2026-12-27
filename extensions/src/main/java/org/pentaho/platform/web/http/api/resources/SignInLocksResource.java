@@ -92,6 +92,9 @@ public class SignInLocksResource {
   @DELETE
   @Path( "/accounts" )
   public Response unlockAccount( @QueryParam( "name" ) String name ) {
+    if ( !mayAdministerSecurity() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
     if ( name == null || name.isBlank() ) {
       return Response.status( Response.Status.BAD_REQUEST ).build();
     }
@@ -102,6 +105,9 @@ public class SignInLocksResource {
   @DELETE
   @Path( "/addresses" )
   public Response unlockAddress( @QueryParam( "address" ) String address ) {
+    if ( !mayAdministerSecurity() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
     if ( address == null || address.isBlank() ) {
       return Response.status( Response.Status.BAD_REQUEST ).build();
     }
