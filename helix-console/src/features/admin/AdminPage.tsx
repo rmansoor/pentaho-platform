@@ -36,6 +36,7 @@ import { adminPages, pageOf, type PageId } from './admin-pages';
 import { AiProvidersPage, ConnectionsPage, StoragePage } from './DataSettingsPages';
 import { askToLeaveAdminPanel } from '../../compat/plugin-state';
 import { MaintenancePage } from './MaintenancePage';
+import { LicensePage } from './LicensePage';
 import { SsoTab } from './SsoTab';
 import { useEngines } from '../../api/engines';
 import { EngineMissing } from '../files/EngineMissing';
@@ -165,6 +166,8 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
             <AiProvidersPage />
           ) : page === 'drivers' ? (
             <DriversPage onOpenPlugins={() => setPage('plugins')} />
+          ) : page === 'license' ? (
+            <LicensePage />
           ) : page === 'maintenance' ? (
             <MaintenancePage usersEditable={usersEditable} />
           ) : page === 'plugins' ? (

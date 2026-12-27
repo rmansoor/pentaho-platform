@@ -53,6 +53,8 @@ fi
 
 # line for allowing orc's compatibility with protobuf-java 3.25.6 libraries
 CATALINA_OPTS="$CATALINA_OPTS -Dcom.google.protobuf.use_unsafe_pre22_gencode=true"
+# Helix reads its license without ever ending the server (CWBA-574)
+CATALINA_OPTS="$CATALINA_OPTS -Dhelix.license.server-safe=true"
 export CATALINA_OPTS
 
 #Sets options that only get read by Java 11 to remove illegal reflective access warnings

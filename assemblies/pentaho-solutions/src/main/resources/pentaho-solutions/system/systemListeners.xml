@@ -22,6 +22,9 @@
   <bean id="systemListenersList" class="java.util.ArrayList">
     <constructor-arg>
       <list>
+        <!-- [helix] CWBA-574: first, so the license library is in its server-safe mode before anything else loads it;
+             reads and logs Helix's license, and never stops the start -->
+        <bean id="helixLicenseSystemListener" class="org.pentaho.platform.plugin.services.license.HelixLicenseSystemListener" />
         <bean id="kettleSystemListener" class="org.pentaho.platform.plugin.action.kettle.KettleSystemListener" />
         <bean id="pluginSystemListener" class="org.pentaho.platform.plugin.services.pluginmgr.PluginAdapter" />
         <bean class="org.pentaho.platform.plugin.services.security.userrole.SecuritySystemListener"/>

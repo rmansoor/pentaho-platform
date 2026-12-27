@@ -83,6 +83,8 @@ SET "JDK_JAVA_OPTIONS=%JDK_JAVA_OPTIONS% --add-opens=java.security.jgss/sun.secu
 
 REM Add this option to allow orc's compatibility with protobuf-java 3.25.6 libraries
 SET "CATALINA_OPTS=%CATALINA_OPTS% -Dcom.google.protobuf.use_unsafe_pre22_gencode=true"
+REM Helix reads its license without ever ending the server (CWBA-574)
+SET "CATALINA_OPTS=%CATALINA_OPTS% -Dhelix.license.server-safe=true"
 
 
 REM Make sure we set the appropriate variable so Tomcat can start (e.g. JAVA_HOME iff. _PENTAHO_JAVA_HOME points to a JDK)
