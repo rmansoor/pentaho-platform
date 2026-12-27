@@ -29,8 +29,8 @@
     <pentaho-connections.version>10.1.0.0-helix1</pentaho-connections.version>
     <pentaho-report-wizard-core.version>10.1.0.0-SNAPSHOT</pentaho-report-wizard-core.version>
     <pentaho-actionsequence-dom.version>10.1.0.0-helix1</pentaho-actionsequence-dom.version>
-    <pentaho-metadata.version>10.1.0.0-SNAPSHOT</pentaho-metadata.version>
-    <pentaho-chartbeans.version>10.1.0.0-SNAPSHOT</pentaho-chartbeans.version>
+    <pentaho-metadata.version>${helix.metadata.version}</pentaho-metadata.version>
+    <pentaho-chartbeans.version>${helix.chartbeans.version}</pentaho-chartbeans.version>
     <commons-io.version>2.22.0</commons-io.version>
   </properties>
   <dependencies>
