@@ -83,16 +83,36 @@ public class ArchiveLoader {
     }
   }
 
+  /**
+   * Imports one archive held in memory, and never overwrites anything that is in the repository: a file, model,
+   * catalog or connection that exists is left as it is (CWBA-1119, the samples packages). Errors are thrown, not logged.
+   *
+   * @param name the archive's name, for the importer's logs
+   * @param zip  the archive
+   */
+  public void loadNew( String name, byte[] zip ) throws Exception {
+    ImportSession.getSession().setAclProperties( true, true, false );
+    try {
+      importer.importFile( createBundle( new java.io.ByteArrayInputStream( zip ), name, false ) );
+    } finally {
+      ImportSession.clearSession();
+    }
+  }
+
   private IPlatformImportBundle createBundle( File file ) throws FileNotFoundException {
+    return createBundle( createInputStream( file ), file.getName(), true );
+  }
+
+  private IPlatformImportBundle createBundle( java.io.InputStream input, String name, boolean overwrite ) {
 
     RepositoryFileImportBundle.Builder bundleBuilder = new RepositoryFileImportBundle.Builder();
-    bundleBuilder.input( createInputStream( file ) );
+    bundleBuilder.input( input );
     bundleBuilder.charSet( "UTF-8" );
     bundleBuilder.hidden( true );
     bundleBuilder.schedulable( RepositoryFile.SCHEDULABLE_BY_DEFAULT );
     bundleBuilder.path( "/" );
-    bundleBuilder.overwriteFile( true );
-    bundleBuilder.name( file.getName() );
+    bundleBuilder.overwriteFile( overwrite );
+    bundleBuilder.name( name );
     bundleBuilder.applyAclSettings( true );
     bundleBuilder.overwriteAclSettings( false );
     bundleBuilder.retainOwnership( true );
