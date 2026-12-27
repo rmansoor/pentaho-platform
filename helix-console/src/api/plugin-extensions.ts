@@ -1,6 +1,8 @@
 import { useContext } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { contextUrl, PluginMenuContext, type Overlay, type PluginMenuSource } from './plugin-menu';
+import { contextUrl, loadBundle, PluginMenuContext, resolveLabel, type Overlay, type PluginMenuSource } from './plugin-menu';
+import { getText } from './http';
+import { currentLocale } from '../i18n';
 
 /*
  * What installed plugins declare for the console's own screens (CWBA-590), so the console names no plugin: removing
@@ -20,6 +22,10 @@ import { contextUrl, PluginMenuContext, type Overlay, type PluginMenuSource } fr
  *   settings). Unknown views are left out.
  * - <model-editor>: where Data sources' "New model" and "Edit model" open. `access` answers {canDesign}; the two
  *   model lists answer {catalogs:[{name, canSave?}]} and {domains:[{id, canSave?}]}. `{id}` is replaced, encoded.
+ * - <user-link label url access>: an entry in the account menu that opens `url` in a new tab (CWDI-515, e.g. Helix
+ *   Data Services' "Connect with SQL tools"). `label` may be "${key}" from the overlay's resource bundle. It shows
+ *   only when a GET of `access` answers 2xx for the signed-in user, so the plugin decides who sees it (its own
+ *   permission check) and a server without the plugin shows nothing.
  * Every address is relative to /pentaho/ and same-origin only; an entry with one that isn't is left out.
  */
 
@@ -48,6 +54,21 @@ export interface ModelEditorDeclaration {
   analysisModels?: string;
   /** GET -> {domains:[{id, canSave?}]}. */
   metadataModels?: string;
+}
+
+/** An account-menu link a plugin declares, before its label is resolved and its access asked. */
+export interface UserLinkDeclaration {
+  plugin: string;
+  label: string;
+  url: string;
+  access: string;
+}
+
+/** An account-menu link the signed-in user may use, label resolved. */
+export interface PluginUserLink {
+  plugin: string;
+  label: string;
+  url: string;
 }
 
 export interface ConsoleExtensions {
@@ -97,6 +118,65 @@ export function extensionsOf(overlay: Overlay): ConsoleExtensions {
       ? { plugin, home, access, analysis: url('analysis'), metadata: url('metadata'), analysisModels: url('analysis-models'), metadataModels: url('metadata-models') }
       : undefined;
   return { adminTabs, modelEditor };
+}
+
+/** The account-menu links one overlay declares; addresses off the server, or missing ones, drop the link. */
+export function userLinksOf(overlay: Overlay): UserLinkDeclaration[] {
+  if (!overlay.id.startsWith(EXTENSION_OVERLAY)) return [];
+  const plugin = overlay.id.slice(EXTENSION_OVERLAY.length).trim();
+  const doc = plugin ? parse(overlay) : null;
+  if (!doc) return [];
+  return [...doc.getElementsByTagName('user-link')].flatMap((e) => {
+    const label = e.getAttribute('label')?.trim();
+    const url = contextUrl(e.getAttribute('url') ?? undefined);
+    const access = contextUrl(e.getAttribute('access') ?? undefined);
+    return label && url && access ? [{ plugin, label, url, access }] : [];
+  });
+}
+
+/** Whether the signed-in user may use an address: a GET answers 2xx. */
+export type AccessProbe = (url: string, signal?: AbortSignal) => Promise<boolean>;
+
+export const httpAccessProbe: AccessProbe = (url, signal) =>
+  getText(url, signal).then(
+    () => true,
+    () => false,
+  );
+
+/**
+ * The account-menu links the signed-in user may use, labels resolved in `locale`, one per URL. A link whose label
+ * can't be resolved, or whose access check fails, is left out.
+ */
+export async function pluginUserLinks(source: PluginMenuSource, locale: string, probe: AccessProbe = httpAccessProbe, signal?: AbortSignal): Promise<PluginUserLink[]> {
+  const overlays = await source.overlays(signal);
+  const found = await Promise.all(
+    overlays.map(async (o) => {
+      const links = userLinksOf(o);
+      if (!links.length) return [];
+      const bundle = links.some((l) => l.label.includes('${')) && o.resourceBundleUri ? await loadBundle(source, o.resourceBundleUri, locale, signal) : {};
+      const shown = await Promise.all(
+        links.map(async (l) => {
+          const label = resolveLabel(l.label, bundle);
+          return label && (await probe(l.access, signal)) ? [{ plugin: l.plugin, label, url: l.url }] : [];
+        }),
+      );
+      return shown.flat();
+    }),
+  );
+  const byUrl = new Map<string, PluginUserLink>();
+  for (const l of found.flat()) if (!byUrl.has(l.url)) byUrl.set(l.url, l);
+  return [...byUrl.values()];
+}
+
+/** The account-menu links for the signed-in user; none while loading or when the server can't say. */
+export function usePluginUserLinks() {
+  const source = useContext(PluginMenuContext);
+  const locale = currentLocale();
+  return useQuery({
+    queryKey: ['plugin-menu', 'user-links', locale],
+    queryFn: ({ signal }) => pluginUserLinks(source, locale, httpAccessProbe, signal).catch(() => [] as PluginUserLink[]),
+    staleTime: 5 * 60_000,
+  });
 }
 
 /** Every installed plugin's declarations: one admin tab per view, the first model editor. */
