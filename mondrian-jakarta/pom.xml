@@ -18,15 +18,14 @@
   </description>
 
   <properties>
-    <!-- The input jar. Its checksum is checked on every build, so a changed input fails the build.
-         Two inputs are accepted, one per kind of build:
-         - default (local builds and the war): the 10.1.0.0-SNAPSHOT Mondrian jar used so far, sha256 3fe94ffe...;
-         - CI (-Dhelix.ci, profile helix-ci below): the helix-10.1 dependency registry's Mondrian, built from public
-           pentaho/mondrian 10.1 at the pinned commit 4ca46123 (EPL-1.0), sha256 cf5c215f... Both have the same
-           2161 classes; only the bytes differ (build timestamps).
-         The default moves to the registry build once local builds and the war resolve Mondrian from the registry. -->
+    <!-- The input jar: the Mondrian 10.1 that the helix-10.1 dependency registry builds from public pentaho/mondrian 10.1
+         at the pinned commit 4ca46123 (EPL-1.0), published under the fixed version 10.1.0.0-helix1 (CWBA-1117). A
+         published version never changes (the registry refuses a second upload), so one checksum holds for CI and local
+         builds. The version comes from mondrian.version in the root pom. Its checksum is checked on every build, so a
+         changed input fails the build. A new Mondrian build is a new version (10.1.0.0-helix2, ...): change the root
+         pom's mondrian.version and this checksum together, after checking the provenance in the registry's manifest. -->
     <mondrian-jakarta.input.version>${mondrian.version}</mondrian-jakarta.input.version>
-    <mondrian-jakarta.input.sha256>3fe94ffe3d6cb67f1f06e9589fbfe3171e7e6494e0101685316bc19bd128fc78</mondrian-jakarta.input.sha256>
+    <mondrian-jakarta.input.sha256>9bfd576f91e1a06d408bec033e15b6625ec0bcbb807c8519f32dc148f13a8955</mondrian-jakarta.input.sha256>
     <!-- The tool. -->
     <transformer-maven-plugin.version>1.0.0</transformer-maven-plugin.version>
   </properties>
@@ -148,19 +147,4 @@
       </plugin>
     </plugins>
   </build>
-
-  <profiles>
-    <profile>
-      <id>helix-ci</id>
-      <activation>
-        <property>
-          <name>helix.ci</name>
-        </property>
-      </activation>
-      <properties>
-        <!-- the registry's Mondrian 10.1, built from public source (see the input properties above) -->
-        <mondrian-jakarta.input.sha256>cf5c215fae9e45fba4a58d539fb6a1bbd1e5b5c49395363985ce4dc66ef60681</mondrian-jakarta.input.sha256>
-      </properties>
-    </profile>
-  </profiles>
 </project>
