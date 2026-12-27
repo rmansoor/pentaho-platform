@@ -618,6 +618,19 @@ Data and Administration, in your language when the plugin translates them; point
 - **Administrator** always holds every plugin permission.
 - **A permission is given only once.** Upgrading, reinstalling, or turning the plugin off and on gives nothing again,
   so a box you cleared stays cleared.
+
+**What a plugin permission controls.** A plugin says which of its file types, pages and server addresses each of its
+permissions guards. The server enforces it, whatever screen or tool the request comes from:
+
+- **Files of a guarded type** are left out of Files, folder lists and search for someone without the permission to see
+  them. Opening one by its address answers "You need the *name* permission". Running, scheduling and exporting it
+  can need another permission, and so can editing and saving it. Folder and file permissions still apply on top: a
+  plugin permission only takes away.
+- **A plugin's server addresses** answer the same message to someone without the permission.
+- **Schedules** of a file whose owner no longer has the permission to run it are paused, never deleted or failing.
+  **Schedules** shows "Paused: needs the *name* permission", with a line above the list counting them. They resume by
+  themselves within a few minutes of the owner getting the permission back; due times missed meanwhile aren't made up.
+  Each pause and resume is in the audit log.
 - **Turning a plugin off or removing it** takes its column group away, and nobody holds its permissions while it's
   gone. The ticks are kept and come back with the plugin. Only **Remove with its data** clears them.
 

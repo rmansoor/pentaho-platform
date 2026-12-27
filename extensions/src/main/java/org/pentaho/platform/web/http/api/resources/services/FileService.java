@@ -1903,6 +1903,8 @@ public class FileService {
         logger.error( cause );
       }
     }
+    // [helix] CWBA-1130: files of a type the user may not see are left out
+    leaveOutHidden( tree, hiddenTypes() );
 
     if ( tree == null || tree.getChildren() == null || tree.getChildren().isEmpty() ) {
       return tree;
@@ -2398,6 +2400,11 @@ public class FileService {
     if ( repositoryFileDto != null && isPathValid( repositoryFileDto.getPath() ) ) {
       RepositoryRequest repositoryRequest = getRepositoryRequest( repositoryFileDto, showHidden, filter, includeAcls );
       repositoryFileDtoList = getRepoWs().getChildrenFromRequest( repositoryRequest );
+      Set<String> hidden = hiddenTypes(); // [helix] CWBA-1130
+      if ( !hidden.isEmpty() && repositoryFileDtoList != null ) {
+        repositoryFileDtoList = new ArrayList<RepositoryFileDto>( repositoryFileDtoList );
+        repositoryFileDtoList.removeIf( dto -> !dto.isFolder() && isHidden( dto.getName(), hidden ) );
+      }
 
       // BISERVER-9599 - Use special sort order
       if ( isShowingTitle( repositoryRequest ) ) {
@@ -2475,6 +2482,10 @@ public class FileService {
     List<RepositoryFile> files = new ArrayList<RepositoryFile>( getRepository().getChildren( repositoryRequest ) );
     if ( !words.isEmpty() ) {
       files.removeIf( file -> !matchesAllWords( file, words ) );
+    }
+    Set<String> hidden = hiddenTypes(); // [helix] CWBA-1130: before the page is cut, so pages stay full
+    if ( !hidden.isEmpty() ) {
+      files.removeIf( file -> !file.isFolder() && isHidden( file.getName(), hidden ) );
     }
 
     // Same order as the unpaged call: the repository's order, re-sorted by locale title when titles are shown
@@ -2593,10 +2604,55 @@ public class FileService {
     NameSearchResult<RepositoryFile> found = findFileNames( query, limit );
     RepositoryFileAdapter adapter = new RepositoryFileAdapter( nameSearchRequest( FileUtils.PATH_SEPARATOR ) );
     List<RepositoryFileDto> files = new ArrayList<RepositoryFileDto>();
+    Set<String> hidden = hiddenTypes(); // [helix] CWBA-1130
     for ( RepositoryFile file : found.getFiles() ) {
-      files.add( adapter.marshal( file ) );
+      if ( file.isFolder() || !isHidden( file.getName(), hidden ) ) {
+        files.add( adapter.marshal( file ) );
+      }
     }
     return new NameSearchResult<RepositoryFileDto>( files, found.isMore(), found.isPartial() );
+  }
+
+  /**
+   * [helix] CWBA-1130: the file types the signed-in user may not see, because a plugin guards them with a permission
+   * the user lacks (design 9043970, section 5c). Browse and search leave their files out; opening one is refused by
+   * PluginAccessFilter. Empty when nothing is guarded.
+   */
+  protected Set<String> hiddenTypes() {
+    try {
+      com.crosswalkdata.platform.pluginmgr.access.PluginAccess access =
+        com.crosswalkdata.platform.pluginmgr.access.PluginAccess.get();
+      return access.rules().isEmpty() ? Set.of()
+        : access.hiddenTypes( com.crosswalkdata.platform.pluginmgr.access.PluginAccess.currentUser() );
+    } catch ( RuntimeException e ) {
+      // listing names is left as it was; opening a guarded file is still refused by the filter, which fails closed
+      logger.error( "Plugin permissions can't be read for the file list", e );
+      return Set.of();
+    }
+  }
+
+  static boolean isHidden( String name, Set<String> hidden ) {
+    if ( hidden.isEmpty() ) {
+      return false;
+    }
+    return hidden.contains( com.crosswalkdata.platform.pluginmgr.access.AccessRules.extension( name ) );
+  }
+
+  /** Takes the files of hidden types out of a tree, at every depth. */
+  static void leaveOutHidden( RepositoryFileTreeDto tree, Set<String> hidden ) {
+    if ( tree == null || hidden.isEmpty() || tree.getChildren() == null ) {
+      return;
+    }
+    List<RepositoryFileTreeDto> kept = new ArrayList<RepositoryFileTreeDto>();
+    for ( RepositoryFileTreeDto child : tree.getChildren() ) {
+      RepositoryFileDto f = child.getFile();
+      if ( f != null && !f.isFolder() && isHidden( f.getName(), hidden ) ) {
+        continue;
+      }
+      leaveOutHidden( child, hidden );
+      kept.add( child );
+    }
+    tree.setChildren( kept );
   }
 
   /** {@link #searchFileNames(String, Integer)} before the files are converted to DTOs. */

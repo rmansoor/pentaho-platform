@@ -136,6 +136,9 @@ export function outputFolderOf(streamProvider: string | undefined): string | und
 /** CWBA-1032: the job parameters the scheduler sets when it pauses a schedule for a missing engine, and resumes it. */
 export const PAUSED_FOR = 'helix.pausedFor';
 export const MISSED_RUNS = 'helix.missedRuns';
+/** CWBA-1130: the permission a schedule is paused for, and its English name (PermissionPause in the scheduler plugin). */
+export const PAUSED_FOR_PERMISSION = 'helix.pausedForPermission';
+export const PAUSED_FOR_PERMISSION_NAME = 'helix.pausedForPermissionName';
 const ENGINE_IDS = ['reporting', 'pipelines', 'analysis'] as const;
 
 function enginePause(value: string | undefined): ScheduledJob['pausedFor'] {
@@ -170,6 +173,9 @@ export function parseJobsResponse(json: unknown): ScheduledJob[] {
         ? { at: new Date(job.lastFailure.at), reason: job.lastFailure.reason || null, reasonCode: failureCode(job.lastFailure.reasonCode) }
         : null,
       pausedFor: enginePause(param(PAUSED_FOR)),
+      pausedForPermission: param(PAUSED_FOR_PERMISSION)
+        ? { id: param(PAUSED_FOR_PERMISSION)!, name: param(PAUSED_FOR_PERMISSION_NAME) || param(PAUSED_FOR_PERMISSION)! }
+        : null,
       missedRuns: missedRunsOf(param(MISSED_RUNS)),
       outputFolder: outputFolderOf(param('ActionAdapterQuartzJob-StreamProvider')),
       actionClass: param('ActionAdapterQuartzJob-ActionClass') || undefined,

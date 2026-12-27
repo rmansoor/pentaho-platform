@@ -10,6 +10,12 @@ export const schedules: Catalog['schedules'] = {
     pausedCount: '{count, plural, one {# planification est en pause} other {# planifications sont en pause}} jusqu’à l’installation du plugin {engine}. Elles reprennent d’elles-mêmes.',
     missedRuns: '{count, plural, one {# exécution a été manquée} other {# exécutions ont été manquées}} pendant la pause',
   },
+  /** CWBA-1130: schedules the scheduler paused because their owner lost a plugin permission they need to run. */
+  permission: {
+    paused: 'En pause : nécessite l’autorisation {permission}',
+    needs: 'Le propriétaire a besoin de l’autorisation {permission} pour l’exécuter',
+    pausedCount: '{count, plural, one {# planification est en pause} other {# planifications sont en pause}} car le propriétaire n’a pas l’autorisation {permission}. Elles reprennent d’elles-mêmes quand elle lui est rendue.',
+  },
   done: {
     pause: '« {name} » suspendue',
     resume: '« {name} » reprise',

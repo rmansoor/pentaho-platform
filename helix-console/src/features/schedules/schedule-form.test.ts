@@ -205,6 +205,8 @@ describe('report parameters and email', () => {
             { name: 'helix.pausedFor', value: 'reporting' },
             { name: 'helix.pausedAt', value: '1800000000000' },
             { name: 'helix.missedRuns', value: '2' },
+            { name: 'helix.pausedForPermission', value: 'pipelines.run' },
+            { name: 'helix.pausedForPermissionName', value: 'Run pipelines' },
           ],
         },
         jobTrigger: { '@type': 'simpleJobTrigger', uiPassParam: 'DAILY', repeatInterval: 86400 },
@@ -215,6 +217,8 @@ describe('report parameters and email', () => {
     expect(edited.keep).toEqual([
       { name: 'helix.pausedFor', type: 'string', stringValue: ['reporting'] },
       { name: 'helix.pausedAt', type: 'string', stringValue: ['1800000000000'] },
+      { name: 'helix.pausedForPermission', type: 'string', stringValue: ['pipelines.run'] },
+      { name: 'helix.pausedForPermissionName', type: 'string', stringValue: ['Run pipelines'] },
     ]);
   });
 
