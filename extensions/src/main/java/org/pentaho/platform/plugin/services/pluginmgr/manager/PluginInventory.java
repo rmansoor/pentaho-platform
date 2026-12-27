@@ -58,7 +58,7 @@ public class PluginInventory {
    * here: they are the optional Legacy dashboards packages (CWBA-773), plugins when installed with the Plugin Manager
    * and plugins added by hand when copied in (a server upgraded from Pentaho).
    */
-  static final Set<String> SHIPPED = Set.of( "monitoring-eventbus-plugin", "helix-prompt-libs" );
+  static final Set<String> SHIPPED = Set.of( "helix-prompt-libs" );
 
   private static Map<String, String> partsMap() {
     Map<String, String> m = new TreeMap<>();
