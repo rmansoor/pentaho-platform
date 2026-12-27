@@ -608,7 +608,20 @@ change saves that role at once. **Changes apply the next time a user signs in.**
 | **Execute Schedules** | Administration | See every schedule, and pause, resume or run any of them now, including other people's; run reports in the background. |
 | **Manage Plugins** | Administration | Install, upgrade, turn off and remove plugins. Changes apply at the next start of the server. |
 
-Plugins can add permissions of their own; they appear under **Other**.
+**Plugin permissions.** A plugin can add permissions of its own. They appear in a group named after the plugin, after
+Data and Administration, in your language when the plugin translates them; point at one to see what it allows.
+
+- **When the plugin is first installed**, its permissions go to the roles it names, if those roles exist. A role
+  that doesn't exist isn't created.
+- **When an upgrade adds a permission to a plugin that was already installed**, every role that had **Read Content**
+  or **Execute Schedules** gets it, so nobody loses what they could do. Review the new column after the upgrade.
+- **Administrator** always holds every plugin permission.
+- **A permission is given only once.** Upgrading, reinstalling, or turning the plugin off and on gives nothing again,
+  so a box you cleared stays cleared.
+- **Turning a plugin off or removing it** takes its column group away, and nobody holds its permissions while it's
+  gone. The ticks are kept and come back with the plugin. Only **Remove with its data** clears them.
+
+Permissions a plugin defines in another way appear under **Other**.
 
 - **Locked rows:** Administrator and SysAdmin can't be changed.
 - **SysAdmin** is the role of the server's own system account, which it uses for start-up and maintenance tasks. No

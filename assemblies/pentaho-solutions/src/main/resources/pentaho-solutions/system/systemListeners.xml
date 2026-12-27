@@ -22,6 +22,9 @@
   <bean id="systemListenersList" class="java.util.ArrayList">
     <constructor-arg>
       <list>
+        <!-- [helix] CWBA-574: first, so the license library is in its server-safe mode before anything else loads it;
+             reads and logs Helix's license, and never stops the start -->
+        <bean id="helixLicenseSystemListener" class="com.crosswalkdata.helix.license.HelixLicenseSystemListener" />
         <bean id="kettleSystemListener" class="org.pentaho.platform.plugin.action.kettle.KettleSystemListener" />
         <bean id="pluginSystemListener" class="org.pentaho.platform.plugin.services.pluginmgr.PluginAdapter" />
         <bean class="org.pentaho.platform.plugin.services.security.userrole.SecuritySystemListener"/>
@@ -30,7 +33,6 @@
              when the plugin is there (after the plugins above are loaded; up to 1,000 per start, one try each) -->
         <bean id="pendingReportInfoSystemListener" class="com.crosswalkdata.helix.reporting.pending.PendingReportInfoSystemListener"/>
 
-        <bean id="jfreeReportSystemListener" class="org.pentaho.platform.plugin.action.jfreereport.JFreeReportSystemListener" />
         <bean id="mondrianSystemListener" class="org.pentaho.platform.plugin.action.mondrian.MondrianSystemListener" />
         <!--<bean id="pooledDataSourceSystemListener" class="org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledDatasourceSystemListener" />-->
 
@@ -60,6 +62,10 @@
         <!-- [helix] CWBA-704: last, once the repository is set up: connector plugins plugins.yaml asked to remove go only
              if no saved connection uses them -->
         <bean id="connectorRemovalCheckListener" class="org.pentaho.platform.plugin.services.pluginmgr.ConnectorRemovalCheckListener" />
+        <!-- [helix] CWBA-1114: last too, once the plugins' permissions are published and the repository is up: a plugin
+             permission seen for the first time goes to its default roles; a plugin removed with its data loses its
+             assignments -->
+        <bean id="pluginPermissionSeedListener" class="com.crosswalkdata.platform.pluginmgr.permissions.PermissionSeedListener" />
         <!-- Insert system-listeners -->
       </list>
     </constructor-arg>

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """CWBA-692: the public server zip ships no pre-installed Helix plugins.
+CWBA-877: and no Reporting engine in the web application (see engine_problems).
 
 Until plugin packages are signed (CWBA-615) and the license lock exists, the zip published to helix-rebrand-latest
 must be the plain build: pentaho-solutions/system/.plugin-manager holds provides.json and trusted-keys.json (as committed) and nothing else (no bundled/
@@ -8,6 +9,7 @@ as packages has a folder in pentaho-solutions/system, and provides.json is the f
 byte.
 
     check-public-zip.py <server zip> (--provides <provides.json> | --provides-sha256 <hex>)
+    check-public-zip.py --self-test
 """
 import argparse
 import hashlib
@@ -23,8 +25,58 @@ SYSTEM = re.compile(r'^[^/]+/pentaho-solutions/system/([^/]+)/')
 PACKAGED = {'analytics-studio', 'studio-reporting', 'studio-dashboards', 'studio-models', 'studio-pipelines',
             'helix-sso', 'helix-tray'}
 
+# CWBA-877 (engine plugins, rule 2): the Reporting engine is the reporting plugin's. Its 25 jars (reporting library map,
+# CWBA-874) are in pentaho-solutions/system/reporting/lib and none is in the web application's WEB-INF/lib, so the server
+# starts without the engine. The libraries other parts of the server use too (libbase, libloader, libformula, libfonts,
+# libxml, libcss, libpixie, POI, Batik, JFree...) stay in WEB-INF/lib.
+ENGINE_JAR = re.compile(
+    r'(classic-core|classic-core-platform-plugin|classic-extensions(-[a-z-]+)?|legacy-charts|legacy-functions|'
+    r'pentaho-report-wizard-core|wizard-core|libdocbundle|librepository|libformat|libserializer|libswing|libsparkline|'
+    r'barcode4j|bsh)-\d[^/]*\.jar$')
+WEBAPP_LIB = re.compile(r'^[^/]+/tomcat/webapps/pentaho/WEB-INF/lib/([^/]+)$')
+REPORTING_LIB = re.compile(r'^[^/]+/pentaho-solutions/system/reporting/lib/([^/]+)$')
+# jars that must be in the reporting plugin's lib (a prefix of the file name, up to the version)
+ENGINE_REQUIRED = ['classic-core-', 'classic-core-platform-plugin-', 'pentaho-platform-reporting-runtime-']
+
+
+def engine_problems(names):
+    """The Reporting engine jars in the web application, or missing from the reporting plugin's lib."""
+    problems, in_plugin = [], []
+    for name in names:
+        w = WEBAPP_LIB.match(name)
+        if w and ENGINE_JAR.match(w.group(1)):
+            problems.append(f"{name}: the Reporting engine is the reporting plugin's (system/reporting/lib), not the web application's")
+        r = REPORTING_LIB.match(name)
+        if r:
+            in_plugin.append(r.group(1))
+    for prefix in ENGINE_REQUIRED:
+        if not any(j.startswith(prefix) and j.endswith('.jar') and j[len(prefix):len(prefix) + 1].isdigit() for j in in_plugin):
+            problems.append(f"pentaho-solutions/system/reporting/lib has no {prefix}<version>.jar")
+    return problems
+
+
+def self_test():
+    """The engine check on file names, without a zip (CWBA-877)."""
+    lib = 'x/tomcat/webapps/pentaho/WEB-INF/lib/'
+    plugin = 'x/pentaho-solutions/system/reporting/lib/'
+    good = [lib + 'libbase-11.1.0.0-SNAPSHOT.jar', lib + 'poi-5.5.1.jar', lib + 'libformula-11.1.0.0-SNAPSHOT.jar',
+            plugin + 'classic-core-11.1.0.0-SNAPSHOT.jar', plugin + 'classic-core-platform-plugin-11.1.0.0-SNAPSHOT.jar',
+            plugin + 'pentaho-platform-reporting-runtime-11.1.0.0-SNAPSHOT.jar']
+    assert engine_problems(good) == [], engine_problems(good)
+    bad = [lib + n for n in ('classic-extensions-kettle-11.1.0.0-SNAPSHOT.jar', 'bsh-2.1.1.jar', 'wizard-core-11.1.0.0-SNAPSHOT.jar',
+                             'libsparkline-11.1.0.0-SNAPSHOT.jar', 'pentaho-report-wizard-core-11.1.0.0-SNAPSHOT.jar')]
+    assert len(engine_problems(good + bad)) == 5, engine_problems(good + bad)
+    assert len(engine_problems([n for n in good if 'platform-plugin' not in n])) == 1
+    for shared in ('libbase', 'libloader', 'libformula', 'libfonts', 'libxml', 'libcss', 'libpixie', 'jfreechart',
+                   'batik-svg-dom', 'poi-ooxml', 'pentaho-chartbeans', 'commons-math3'):
+        assert not ENGINE_JAR.match(shared + '-1.0.jar'), shared
+    print('check-public-zip self-test passed')
+
 
 def main():
+    if sys.argv[1:] == ['--self-test']:
+        self_test()
+        return 0
     ap = argparse.ArgumentParser()
     ap.add_argument('zip')
     want = ap.add_mutually_exclusive_group(required=True)
@@ -56,6 +108,11 @@ def main():
             else:
                 problems.append(f"unexpected {name}")
     problems += [f"pentaho-solutions/system/{f} is in the zip: a Helix plugin package, installed" for f in sorted(folders)]
+    with zipfile.ZipFile(a.zip) as z:
+        engine = engine_problems(z.namelist())
+    for e in engine:
+        print(f"::error title=Reporting engine in the web application (CWBA-877)::{e}")
+    problems += engine
     if provides is None:
         problems.append("no .plugin-manager/provides.json")
     elif provides != expected:

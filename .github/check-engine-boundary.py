@@ -46,7 +46,10 @@ ALLOWED = ROOT / '.github' / 'engine-boundary-allowed.txt'
 KETTLE_BASE = ROOT / '.github' / 'engine-boundary-kettle-base.txt'
 # the Kettle base layer's artifacts: they stay in core (see the module doc)
 KETTLE_BASE_ARTIFACTS = {'kettle-core', 'kettle-dbdialog', 'metastore', 'pentaho-encryption-support'}
-SKIP_MODULES = {'assemblies', 'helix-console', 'docs', '.github'}
+SKIP_MODULES = {'assemblies', 'helix-console', 'docs', '.github',
+                # CWBA-877: the Reporting engine's own part of the server. It is the engine plugin's code, shipped in
+                # the reporting plugin's lib/, not in the web application; it uses the engine by design.
+                'reporting-runtime'}
 
 IMPORT = re.compile(r'^\s*import\s+(?:static\s+)?([\w.]+(?:\.\*)?)', re.M)
 PACKAGES = [('org.pentaho.di.', 'pipelines'), ('org.pentaho.reporting.engine.', 'reporting'),

@@ -22,11 +22,10 @@ import org.junit.Test;
 import org.pentaho.reporting.libraries.repository.ContentEntity;
 import org.pentaho.reporting.libraries.repository.file.FileContentItem;
 import org.pentaho.reporting.libraries.repository.file.FileRepository;
-import org.pentaho.test.platform.utils.TestResourceLocation;
 
 public class PentahoURLRewriterTest {
 
-  public static final String TEST_SRC = TestResourceLocation.TEST_RESOURCES;
+  public static final String TEST_SRC = "src/test/resources";
 
   @Test
   public void testRewriteWithNullPattern() throws Exception {

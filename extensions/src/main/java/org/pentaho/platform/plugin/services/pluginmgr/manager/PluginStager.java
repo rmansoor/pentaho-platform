@@ -95,6 +95,7 @@ public class PluginStager {
         Manifest m = pkg.manifest();
         String id = m.id();
         List<String> warnings = c.warnings();
+        checkReplaces( m, verified );
 
         // writing pending/<id>/ and pending/<id>.json, under the Plugin Manager's lock: helix-plugin-core (CWBA-558);
         // each part in its own place (CWBA-589), and if the second refuses, the first is taken back
@@ -180,6 +181,7 @@ public class PluginStager {
       SignatureVerifier.Verified verified = c.verified();
       Manifest m = pkg.manifest();
       String id = m.id();
+      checkReplaces( m, verified );
       Action action = installed( id ) ? Action.UPGRADE : Action.INSTALL;
       List<String> warnings = c.warnings();
       Manifest.Requires r = m.requires();
@@ -202,6 +204,7 @@ public class PluginStager {
 
   private void checkAction( Manifest m, Action action, String who ) throws PackageRefusedException {
     String id = m.id();
+    checkPermissions( m );
     if ( PluginParts.waiting( folders.system(), id ) ) {
       throw refused( Reason.CLASH, id + " already has a change waiting for the next start of the server" );
     }
@@ -230,6 +233,58 @@ public class PluginStager {
             + "; going back to an older version is only possible with Roll back" );
         }
       }
+    }
+  }
+
+  /**
+   * CWBA-1114: a plugin that {@code replaces} another takes over what is kept for it, so only a package signed with the
+   * old plugin's key may, and only once the old plugin is off or being removed in the same apply.
+   */
+  private void checkReplaces( Manifest m, SignatureVerifier.Verified verified ) throws PackageRefusedException {
+    if ( m.replaces().isEmpty() ) {
+      return;
+    }
+    Optional<String> why;
+    try {
+      Layout server = PluginParts.server( folders.system() );
+      java.util.Set<String> removing = new java.util.HashSet<>();
+      for ( String old : m.replaces() ) {
+        Path change = server.action( old );
+        if ( Files.isRegularFile( change )
+          && "remove".equals( JSON.readTree( change.toFile() ).path( "action" ).asText() ) ) {
+          removing.add( old );
+        }
+      }
+      why = com.crosswalkdata.platform.pluginmgr.permissions.PluginPermissions.replacesRefusal( folders.system(), m,
+        verified.keyId(), removing );
+    } catch ( IOException e ) {
+      throw refused( Reason.CLASH, "what this server keeps for the plugins " + m.id() + " replaces can't be read, so "
+        + "it can't be checked" );
+    }
+    if ( why.isPresent() ) {
+      throw refused( Reason.CLASH, why.get() );
+    }
+  }
+
+  /**
+   * CWBA-1114: a plugin declares only permission ids that are its own to declare: not one of the server's, not one
+   * another installed plugin declares, not one kept for a removed plugin's role assignments.
+   */
+  private void checkPermissions( Manifest m ) throws PackageRefusedException {
+    if ( m.permissions().isEmpty() ) {
+      return;
+    }
+    Optional<String> why;
+    try {
+      why = com.crosswalkdata.platform.pluginmgr.permissions.PluginPermissions.refusal( folders.system(), m,
+        com.crosswalkdata.platform.pluginmgr.permissions.PluginPermissionRegistrar.serverActionNames() );
+    } catch ( IOException e ) {
+      throw refused( Reason.CLASH, "the permissions this server has given out can't be read ("
+        + com.crosswalkdata.platform.pluginmgr.permissions.PermissionRecord.FILE + "), so " + m.id()
+        + "'s permissions can't be checked" );
+    }
+    if ( why.isPresent() ) {
+      throw refused( Reason.CLASH, why.get() );
     }
   }
 
