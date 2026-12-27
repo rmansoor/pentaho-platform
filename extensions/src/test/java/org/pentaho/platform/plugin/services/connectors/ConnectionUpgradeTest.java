@@ -209,9 +209,13 @@ public class ConnectionUpgradeTest {
         }
         return null;
       } );
-    ConnectionsUpgradeSystemListener.Report first = ConnectionsUpgradeSystemListener.run( service, installed );
+    List<String> forgotten = new ArrayList<>();
+    ConnectionsUpgradeSystemListener.Report first = ConnectionsUpgradeSystemListener.run( service, installed,
+      forgotten::add );
     assertEquals( 3, first.outcomes().size() );
     assertEquals( Map.of( "Sales", 1, "Shop", 1 ), saves );
+    // the data sources start-up made with the old types are dropped, so the next use takes the saved connection
+    assertEquals( List.of( "Sales", "Shop" ), forgotten.stream().sorted().toList() );
     ConnectionsUpgradeSystemListener.Report second = ConnectionsUpgradeSystemListener.run( service, installed );
     assertEquals( Map.of( "Sales", 1, "Shop", 1 ), saves );
     assertEquals( 2, second.outcomes().size() ); // Shop (not installed) and Erp (no connector) are still reported
