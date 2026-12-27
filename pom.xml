@@ -230,6 +230,8 @@
     <helix.pdi.version>10.1.0.0-helix2</helix.pdi.version>
     <helix.metadata.version>10.1.0.0-helix1</helix.metadata.version>
     <helix.chartbeans.version>10.1.0.0-helix1</helix.chartbeans.version>
+    <helix.reporting.version>10.1.0.0-helix1</helix.reporting.version>
+    <helix.reportwizard.version>10.1.0.0-helix1</helix.reportwizard.version>
     <org.json.version>20261213</org.json.version>
     <!-- @Null @Nullable annotations -->
     <com.github.spotbugs.annotations.version>4.2.3</com.github.spotbugs.annotations.version>
@@ -278,6 +280,22 @@
         <groupId>org.pentaho.di.plugins</groupId>
         <artifactId>pentaho-metastore-locator-api</artifactId>
         <version>${helix.pdi.version}</version>
+      </dependency>
+      <!-- Reporting libraries from the registry; Kettle and other registry jars bring these in at 10.1.0.0-SNAPSHOT -->
+      <dependency>
+        <groupId>org.pentaho.reporting.library</groupId>
+        <artifactId>libbase</artifactId>
+        <version>${helix.reporting.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.pentaho.reporting.library</groupId>
+        <artifactId>libcss</artifactId>
+        <version>${helix.reporting.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.pentaho.reporting.library</groupId>
+        <artifactId>libformula</artifactId>
+        <version>${helix.reporting.version}</version>
       </dependency>
       <dependency>
         <groupId>org.apache.tomcat</groupId>
