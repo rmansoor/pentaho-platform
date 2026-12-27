@@ -180,6 +180,42 @@ public class HelixLicenseInstallerTest {
     assertFalse( installer.pending().isPresent() );
   }
 
+  /** No key configured: said plainly, and nothing is kept or written. */
+  @Test
+  public void withoutATrustedKeyItSaysSoAndNothingInstalls() throws Exception {
+    String key = licenseKey();
+    String activation = answer( ActivationRequest.forThisMachine( LicenseKey.decode( key ) ).encode(), keys );
+    Files.delete( system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.PUBLIC_KEY_FILE_NAME ) );
+    System.clearProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY );
+    try {
+      installer.request( key );
+      fail( "step 1: expected a refusal" );
+    } catch ( LicenseInstallException e ) {
+      assertEquals( HelixLicenseInstaller.NO_TRUSTED_KEY, e.getMessage() );
+    }
+    try {
+      installer.activate( activation );
+      fail( "step 2: expected a refusal" );
+    } catch ( LicenseInstallException e ) {
+      assertEquals( HelixLicenseInstaller.NO_TRUSTED_KEY, e.getMessage() );
+    }
+    assertFalse( installer.pending().isPresent() );
+    assertFalse( Files.exists( system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.FILE_NAME ) ) );
+  }
+
+  /** A configured key file that can't be read is an error with its reason, not "no key". */
+  @Test
+  public void anUnreadableKeyFileIsAnError() throws Exception {
+    System.setProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY, system.resolve( "missing.der" ).toString() );
+    try {
+      installer.request( licenseKey() );
+      fail( "expected a refusal" );
+    } catch ( LicenseInstallException e ) {
+      assertFalse( e.getMessage(), e.getMessage().equals( HelixLicenseInstaller.NO_TRUSTED_KEY ) );
+      assertTrue( e.getMessage(), e.getMessage().contains( "missing.der" ) );
+    }
+  }
+
   @Test
   public void cancelForgetsTheRequest() throws Exception {
     installer.request( licenseKey() );

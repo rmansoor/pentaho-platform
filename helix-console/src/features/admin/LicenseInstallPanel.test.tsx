@@ -94,6 +94,30 @@ describe('Install or renew the license (CWBA-575)', () => {
     expect(screen.getByLabelText('2. Paste the activation code you received')).toBeInTheDocument();
   });
 
+  it('downloads the request code as a file made in the browser', async () => {
+    const calls = server({ pending: REQUEST });
+    const blobs: Blob[] = [];
+    const create = vi.fn((b: Blob) => {
+      blobs.push(b);
+      return 'blob:request';
+    });
+    const revoke = vi.fn();
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe('activation-request.txt');
+      expect(this.href).toBe('blob:request');
+    });
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(await screen.findByRole('button', { name: 'Download' }));
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(await blobs[0]!.text()).toBe(`${REQUEST}\n`);
+    expect(revoke).toHaveBeenCalledWith('blob:request');
+    // made in the browser: no call to the server for it
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+  });
+
   it('step 2 installs the activation code and refreshes the license status', async () => {
     const calls = server({ pending: REQUEST });
     const user = userEvent.setup();

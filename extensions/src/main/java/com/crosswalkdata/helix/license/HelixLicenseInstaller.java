@@ -7,6 +7,7 @@ import com.crosswalkdata.license.LicenseException;
 import com.crosswalkdata.license.LicensePayload;
 import com.crosswalkdata.license.LicenseStatus;
 import com.crosswalkdata.license.LicenseValidationResult;
+import com.crosswalkdata.license.LicenseVerifier;
 
 import java.util.Optional;
 
@@ -21,6 +22,11 @@ import java.util.Optional;
  */
 public class HelixLicenseInstaller implements LicenseInstaller {
 
+  /** Said when no key is trusted, instead of the library's "signed with a key this version does not know". */
+  static final String NO_TRUSTED_KEY = "No license signing key is configured on this server, so no license can be"
+    + " installed. Put CrossWalk Data's public key in pentaho-solutions/system/helix-license/license-public-key.der (or"
+    + " set -Dcrosswalk.license.publicKeyFile), then restart the server.";
+
   @Override
   public Optional<String> pending() {
     return Activator.pending();
@@ -28,8 +34,9 @@ public class HelixLicenseInstaller implements LicenseInstaller {
 
   @Override
   public String request( String licenseKey ) throws LicenseInstallException {
+    Activator activator = activator();
     try {
-      return activator().start( licenseKey );
+      return activator.start( licenseKey );
     } catch ( LicenseException e ) {
       throw new LicenseInstallException( e.getMessage(), e );
     }
@@ -37,9 +44,10 @@ public class HelixLicenseInstaller implements LicenseInstaller {
 
   @Override
   public Installed activate( String activationCode ) throws LicenseInstallException {
+    Activator activator = activator();
     LicenseValidationResult result;
     try {
-      result = activator().complete( activationCode );
+      result = activator.complete( activationCode );
     } catch ( LicenseException e ) {
       throw new LicenseInstallException( e.getMessage(), e );
     }
@@ -59,9 +67,26 @@ public class HelixLicenseInstaller implements LicenseInstaller {
     Activator.cancel();
   }
 
-  /** A new activator each time, so a changed trusted-key file is used at once. Protected for tests. */
-  protected Activator activator() throws LicenseException {
-    return new Activator();
+  /**
+   * A new activator each time, so a changed trusted-key file is used at once. Refuses plainly when no key is trusted,
+   * and with the library's reason when the configured key file can't be read.
+   */
+  private Activator activator() throws LicenseInstallException {
+    LicenseVerifier verifier;
+    try {
+      verifier = verifier();
+    } catch ( LicenseException e ) {
+      throw new LicenseInstallException( e.getMessage(), e );
+    }
+    if ( verifier.getTrustedKeys().ids().isEmpty() ) {
+      throw new LicenseInstallException( NO_TRUSTED_KEY );
+    }
+    return new Activator( verifier );
+  }
+
+  /** The verifier with the keys configuration trusts. Protected for tests. */
+  protected LicenseVerifier verifier() throws LicenseException {
+    return new LicenseVerifier();
   }
 
   /** Protected for tests. */

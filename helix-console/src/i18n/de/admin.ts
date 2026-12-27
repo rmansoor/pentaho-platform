@@ -68,6 +68,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       sendRequest: '1. Senden Sie diesen Anforderungscode an CrossWalk Data',
       sendRequestHint: 'Er bezeichnet den Rechner dieses Servers. CrossWalk Data antwortet mit einem Aktivierungscode.',
       copy: 'Kopieren',
+      download: 'Herunterladen',
       copied: 'Anforderungscode kopiert.',
       copyFailed: 'Kopieren nicht möglich. Markieren und kopieren Sie den Code selbst.',
       pasteActivation: '2. Fügen Sie den erhaltenen Aktivierungscode ein',

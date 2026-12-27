@@ -66,6 +66,7 @@ export const admin = {
       sendRequest: '1. Send this request code to CrossWalk Data',
       sendRequestHint: 'It names this server\'s machine. CrossWalk Data answers with an activation code.',
       copy: 'Copy',
+      download: 'Download',
       copied: 'Request code copied.',
       copyFailed: 'Could not copy. Select the code and copy it yourself.',
       pasteActivation: '2. Paste the activation code you received',

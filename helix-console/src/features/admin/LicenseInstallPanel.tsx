@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
 import { useId, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Copy } from 'lucide-react';
+import { Copy, Download } from 'lucide-react';
 import { Button, Card, toast } from '@helix/ui';
 import { ApiError } from '../../api/http';
 import {
@@ -118,6 +118,16 @@ export function LicenseInstallPanel() {
     }
   };
 
+  /** Saves the request code as a file, made in the browser: nothing more goes to the server. */
+  const download = (text: string) => {
+    const url = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'activation-request.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const requestCode = pending.data?.request ?? null;
   const unavailable = pending.isError ? installErrorText(pending.error) : null;
 
@@ -154,9 +164,14 @@ export function LicenseInstallPanel() {
                 onFocus={(e) => e.currentTarget.select()}
                 className={`${field} min-w-0 flex-1 resize-none break-all`}
               />
-              <Button size="sm" variant="secondary" icon={<Copy size={15} aria-hidden="true" />} onClick={() => void copy(requestCode)}>
-                {t('admin.license.install.copy')}
-              </Button>
+              <div className="flex flex-col gap-2">
+                <Button size="sm" variant="secondary" icon={<Copy size={15} aria-hidden="true" />} onClick={() => void copy(requestCode)}>
+                  {t('admin.license.install.copy')}
+                </Button>
+                <Button size="sm" variant="secondary" icon={<Download size={15} aria-hidden="true" />} onClick={() => download(requestCode)}>
+                  {t('admin.license.install.download')}
+                </Button>
+              </div>
             </div>
           </div>
           <form onSubmit={finish} className="flex flex-col gap-1.5">

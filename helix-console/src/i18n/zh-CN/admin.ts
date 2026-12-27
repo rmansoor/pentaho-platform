@@ -69,6 +69,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       sendRequest: '1. 将此请求码发送给 CrossWalk Data',
       sendRequestHint: '它标识此服务器所在的计算机。CrossWalk Data 会回复一个激活码。',
       copy: '复制',
+      download: '下载',
       copied: '已复制请求码。',
       copyFailed: '无法复制。请选中代码自行复制。',
       pasteActivation: '2. 粘贴收到的激活码',
