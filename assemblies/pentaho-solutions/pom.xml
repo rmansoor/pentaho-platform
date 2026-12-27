@@ -23,6 +23,8 @@
   <version>11.1.0.0-SNAPSHOT</version>
   <packaging>pom</packaging>
   <properties>
+    <!-- CWBA-1133: the helix-vfs PDI plugin's own version (pentaho-kettle helix/11.1, plugins/helix-vfs/VERSION) -->
+    <helix-vfs-plugin.version>0.1.0-SNAPSHOT</helix-vfs-plugin.version>
     <prepared.plugins.directory>${project.build.directory}/dependency/plugins</prepared.plugins.directory>
     <!-- the Guava companion the PDI plugins get with ${guava.version} (CWBA-663) -->
     <pdi-plugins.failureaccess.version>1.0.3</pdi-plugins.failureaccess.version>
@@ -118,11 +120,12 @@
                 </artifactItem>
                 <!-- CWBA-758: the helix-vfs plugin (vfsc://, CWBA-395 and CWBA-741), built and tested on the server's
                      kettle-core by pentaho-kettle's server-jars and published by patched-libraries. The server's runs
-                     read and write its VFS connections through it as the acting user. -->
+                     read and write its VFS connections through it as the acting user. CWBA-1133: its own group and
+                     semantic version (helix-vfs-plugin.version), no longer the server's. -->
                 <artifactItem>
-                  <groupId>org.pentaho.di.plugins</groupId>
-                  <artifactId>pdi-helix-vfs-plugin</artifactId>
-                  <version>${project.version}</version>
+                  <groupId>com.crosswalkdata.helix</groupId>
+                  <artifactId>helix-vfs-plugin</artifactId>
+                  <version>${helix-vfs-plugin.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
                 </artifactItem>

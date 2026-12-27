@@ -197,16 +197,16 @@ jobs:
           echo "$entries"
 
       # CWBA-758: the helix-vfs plugin (vfsc://), from the registry (patched-libraries), at #22 or later, without a
-      # Kettle of its own
+      # Kettle of its own. CWBA-1133: named helix-vfs-core, package com.crosswalkdata.helix.vfs
       - name: Check that the zip has the helix-vfs plugin
         run: |
           set -euo pipefail
           z="${{ steps.zip.outputs.path }}"
           entries=$(unzip -Z1 "$z" | grep '/pentaho-solutions/system/kettle/plugins/helix-vfs/' || true)
-          core=$(grep -E '/helix-vfs/pdi-helix-vfs-core-[^/]+\.jar$' <<< "$entries" || true)
-          [ -n "$core" ] || { echo "::error::No pdi-helix-vfs-core jar in system/kettle/plugins/helix-vfs"; exit 1; }
+          core=$(grep -E '/helix-vfs/helix-vfs-core-[^/]+\.jar$' <<< "$entries" || true)
+          [ -n "$core" ] || { echo "::error::No helix-vfs-core jar in system/kettle/plugins/helix-vfs"; exit 1; }
           unzip -p "$z" "$core" > "$RUNNER_TEMP/helix-vfs-core.jar"
-          unzip -Z1 "$RUNNER_TEMP/helix-vfs-core.jar" | grep -qx 'org/pentaho/di/plugins/helixvfs/MadeFolders.class' \
+          unzip -Z1 "$RUNNER_TEMP/helix-vfs-core.jar" | grep -qx 'com/crosswalkdata/helix/vfs/MadeFolders.class' \
             || { echo "::error::The helix-vfs plugin in the zip is older than pentaho-kettle #22 (no MadeFolders)"; exit 1; }
           ! grep -qE '/helix-vfs/lib/kettle-(core|engine)-' <<< "$entries" \
             || { echo "::error::The helix-vfs plugin brings its own Kettle"; exit 1; }
