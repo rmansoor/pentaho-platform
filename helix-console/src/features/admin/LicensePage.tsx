@@ -3,6 +3,7 @@ import { Card } from '@helix/ui';
 import { useLicense, type LicenseGrant, type LicenseStatus } from '../../api/license';
 import { formatDate, formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
+import { LicenseInstallPanel } from './LicenseInstallPanel';
 import { t } from '../../i18n';
 
 /** A yyyy-mm-dd day from the server, shown as that day wherever the browser is. */
@@ -55,7 +56,7 @@ function GrantRow({ grant }: { grant: LicenseGrant }) {
 
 /**
  * Administration > License (CWBA-574): the license Helix read at start-up or since, its customer, end and grants, or
- * "no license". Read only, and nothing is blocked yet. CWBA-575 adds the install and renew panel below.
+ * "no license", then the install and renew panel (CWBA-575). Nothing is blocked yet.
  */
 export function LicensePage() {
   const license = useLicense();
@@ -133,6 +134,8 @@ export function LicensePage() {
           {t('admin.license.checked', { time: formatDateTime(new Date(status.checkedAt)) ?? '—' })} · {t('admin.license.nothingBlocked')}
         </p>
       </Card>
+      {/* CWBA-575: install a license, or renew the one in use */}
+      <LicenseInstallPanel />
     </div>
   );
 }
