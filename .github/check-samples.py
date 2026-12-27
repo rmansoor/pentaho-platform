@@ -7,8 +7,9 @@ The samples' connections have one definition, in exportManifest.xml. Transformat
   check-samples.py <zip or .hpk>...   the samples a new server imports from a built server zip or a plugin package:
                                       every .ktr and .kjb in the zips under a default-content folder (the server's
                                       system/default-content, a package's server/default-content, such as the Legacy
-                                      dashboards' CDF, CDE and CDA samples, CWBA-773), and the samples folders of the
-                                      Kettle plugins under system/kettle/plugins (CWDI-370)
+                                      dashboards' CDF, CDE and CDA samples, CWBA-773, and a samples package's
+                                      server/samples, CWBA-1118), and the samples folders of the Kettle plugins under
+                                      system/kettle/plugins (CWDI-370)
 """
 import io
 import sys
@@ -40,7 +41,8 @@ def check_checkout():
     report({p.relative_to(SAMPLES): names for p in files if (names := defined(p))}, len(files), SAMPLES)
 
 
-IMPORTED = ("/default-content/",)
+# CWBA-1118: a samples package imports the zips of its server/samples folder
+IMPORTED = ("/default-content/", "/server/samples/")
 
 
 def walk(archive, prefix, found):
@@ -53,7 +55,7 @@ def walk(archive, prefix, found):
                     "/system/kettle/plugins/" in "/" + lower and "/samples/" in lower):
                 found[prefix + name] = archive.read(name)
         elif (lower.endswith(".zip") or ".zip." in lower.rsplit("/", 1)[-1]) and (
-                prefix or "/default-content/" in "/" + lower):
+                prefix or any(part in "/" + lower for part in IMPORTED)):
             try:
                 inner = zipfile.ZipFile(io.BytesIO(archive.read(name)))
             except zipfile.BadZipFile:

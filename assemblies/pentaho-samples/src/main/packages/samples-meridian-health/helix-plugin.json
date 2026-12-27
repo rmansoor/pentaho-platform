@@ -1,0 +1,14 @@
+{
+  "manifestVersion": 1,
+  "id": "samples-meridian-health",
+  "name": "Samples: Meridian Health",
+  "version": "1.0.0",
+  "vendor": "Helix",
+  "description": "The Meridian Health demo business, a hospital group: encounters, claims, lab results, readmissions and wait times. Its data source, metadata models and Mondrian schemas, with the reports, analyses, dashboard and pipeline the server can open: each kind arrives when its engine is installed. Edited samples are kept on upgrade and removal.",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0 <2.0.0",
+    "java": 17
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "manifestVersion": 1,
+  "id": "samples-retail",
+  "name": "Samples: Retail",
+  "version": "1.0.0",
+  "vendor": "Helix",
+  "description": "The Retail demo business, a store chain: sales, channels, stores, returns, stock-outs and promotions. Its data source, metadata models and Mondrian schemas, with the reports, analyses, dashboard and pipeline the server can open: each kind arrives when its engine is installed. Edited samples are kept on upgrade and removal.",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0 <2.0.0",
+    "java": 17
+  }
+}
