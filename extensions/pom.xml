@@ -25,9 +25,9 @@
     <hamcrest-library.version>1.3</hamcrest-library.version>
     <commons-xul.version>10.1.0.0-helix1</commons-xul.version>
     <pdi.version>10.1.0.0-SNAPSHOT</pdi.version>
-    <pentaho-reporting.version>10.1.0.0-SNAPSHOT</pentaho-reporting.version>
+    <pentaho-reporting.version>${helix.reporting.version}</pentaho-reporting.version>
     <pentaho-connections.version>10.1.0.0-helix1</pentaho-connections.version>
-    <pentaho-report-wizard-core.version>10.1.0.0-SNAPSHOT</pentaho-report-wizard-core.version>
+    <pentaho-report-wizard-core.version>${helix.reportwizard.version}</pentaho-report-wizard-core.version>
     <pentaho-actionsequence-dom.version>10.1.0.0-helix1</pentaho-actionsequence-dom.version>
     <pentaho-metadata.version>${helix.metadata.version}</pentaho-metadata.version>
     <pentaho-chartbeans.version>${helix.chartbeans.version}</pentaho-chartbeans.version>
