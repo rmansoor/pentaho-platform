@@ -25,6 +25,8 @@ public class PreventBruteForceAuthenticationFailureListener implements
 
   private ILoginAttemptService loginAttemptService;
 
+  private java.time.Clock clock = java.time.Clock.systemUTC();
+
   public PreventBruteForceAuthenticationFailureListener( ILoginAttemptService loginAttemptService ) {
     super();
     this.loginAttemptService = loginAttemptService;
@@ -34,12 +36,26 @@ public class PreventBruteForceAuthenticationFailureListener implements
   public void onApplicationEvent( AuthenticationFailureBadCredentialsEvent e ) {
     // CWBA-956: count the account as typed and the address the server saw (WebAuthenticationDetails takes it from
     // getRemoteAddr(), not from a header)
-    loginAttemptService.loginFailed( SignInGuard.accountKey( e.getAuthentication().getName() ) );
+    String name = e.getAuthentication().getName();
+    failed( SignInGuard.accountKey( name ), name );
     Object details = e.getAuthentication().getDetails();
     if ( details instanceof WebAuthenticationDetails ) {
-      loginAttemptService.loginFailed( SignInGuard.addressKey( ( (WebAuthenticationDetails) details )
-        .getRemoteAddress() ) );
+      failed( SignInGuard.addressKey( ( (WebAuthenticationDetails) details ).getRemoteAddress() ), name );
     }
+  }
+
+  private void failed( String key, String name ) {
+    if ( loginAttemptService instanceof SignInGuard ) {
+      // CWBA-948: one WARN audit line for each lock a failure starts
+      ( (SignInGuard) loginAttemptService ).failed( key )
+        .ifPresent( until -> SignInLocks.recordNewLock( key, name, until, clock ) );
+    } else {
+      loginAttemptService.loginFailed( key );
+    }
+  }
+
+  void setClock( java.time.Clock clock ) {
+    this.clock = clock;
   }
 
 }

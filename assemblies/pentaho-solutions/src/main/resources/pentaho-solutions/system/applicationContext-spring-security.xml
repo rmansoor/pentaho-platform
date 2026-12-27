@@ -280,6 +280,8 @@
   <bean id="basicProcessingFilter" class="org.pentaho.platform.web.http.security.PentahoBasicProcessingFilter">
     <constructor-arg ref="authenticationManager" />
     <constructor-arg ref="basicProcessingFilterEntryPoint" />
+    <!-- [helix] CWBA-948: passwords in the Authorization header go through the same sign-in guard as the form -->
+    <property name="loginAttemptService" ref="loginAttemptService" />
   </bean>
   <bean id="basicAuthPostFilter"
         class="org.pentaho.platform.web.http.security.PentahoBasicPostProcessingFilter">
@@ -321,6 +323,8 @@
     <property name="authenticationEntryPoint">
       <ref bean="requestParameterProcessingFilterEntryPoint" />
     </property>
+    <!-- [helix] CWBA-948: passwords in the address go through the same sign-in guard as the form -->
+    <property name="loginAttemptService" ref="loginAttemptService" />
   </bean>
   <bean id="requestParameterProcessingFilterEntryPoint"
         class="org.pentaho.platform.web.http.security.RequestParameterFilterEntryPoint" />
