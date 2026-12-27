@@ -33,7 +33,6 @@ import org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledDat
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledOrJndiDatasourceService;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledDatasourceService;
 import org.pentaho.platform.engine.services.solution.SolutionEngine;
-import org.pentaho.platform.plugin.action.jfreereport.JFreeReportSystemListener;
 import org.pentaho.platform.plugin.action.kettle.KettleSystemListener;
 import org.pentaho.platform.plugin.action.mondrian.MondrianSystemListener;
 import org.pentaho.platform.plugin.outputs.FileOutputHandler;
@@ -72,13 +71,6 @@ public class PentahoBoot extends PentahoSystemBoot {
       define( "connection-SQL", SQLConnection.class, Scope.LOCAL ); //$NON-NLS-1$
       define( "file", FileOutputHandler.class, Scope.LOCAL ); //$NON-NLS-1$
     }
-  }
-
-  /**
-   * Enables the components necessary to create reports
-   */
-  public void enableReporting() {
-    addLifecycleListener( new JFreeReportSystemListener() );
   }
 
   /**

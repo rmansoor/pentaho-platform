@@ -632,6 +632,33 @@ public class RuntimeContext extends PentahoMessenger implements IRuntimeContext 
     return rawClassName;
   }
 
+  /**
+   * The class of a component named in an action sequence: from the web application, or when it has no such class, from
+   * a plugin. The legacy Reporting components (JFreeReportComponent and the others of plugins.properties) are in the
+   * reporting plugin since CWBA-877, not in the web application. Without that plugin (or any plugin that has the class)
+   * the original ClassNotFoundException is thrown, as before.
+   */
+  protected static Class<?> loadComponentClass( final String className, final IPluginManager pm )
+    throws ClassNotFoundException {
+    try {
+      return Class.forName( className );
+    } catch ( ClassNotFoundException notInTheWebApp ) {
+      if ( pm != null ) {
+        for ( String pluginId : pm.getRegisteredPlugins() ) {
+          try {
+            ClassLoader pluginLoader = pm.getClassLoader( pluginId );
+            if ( pluginLoader != null ) {
+              return Class.forName( className, true, pluginLoader );
+            }
+          } catch ( ClassNotFoundException | LinkageError | RuntimeException notInThisPlugin ) {
+            // not in this plugin, or it can't answer (not loaded): try the next one
+          }
+        }
+      }
+      throw notInTheWebApp;
+    }
+  }
+
   protected IComponent resolveComponent( final ISolutionActionDefinition actionDefinition,
       final String currentInstanceId, final String currentProcessId, final IPentahoSession currentSession )
     throws ClassNotFoundException, PluginBeanException, InstantiationException, IllegalAccessException {
@@ -660,7 +687,7 @@ public class RuntimeContext extends PentahoMessenger implements IRuntimeContext 
     }
     // Ok - the plugin didn't load - try the old route
     if ( componentTmp == null ) {
-      componentClass = Class.forName( componentClassName );
+      componentClass = loadComponentClass( componentClassName, pluginManager );
       componentTmp = componentClass.newInstance();
     }
     if ( componentTmp instanceof IComponent ) {
