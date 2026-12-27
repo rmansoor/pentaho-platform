@@ -128,7 +128,10 @@ public final class PermissionSeeder {
       if ( c.permissions().containsKey( id ) ) {
         continue;
       }
-      boolean upgrade = knownBefore.contains( a.getPluginId() );
+      // a plugin that ships with the server was usable before its manifest named a permission (CWBA-1115): on a
+      // server that had it before the record knew it, a first-install seed would take it away from everyone but the
+      // default roles, which often don't exist
+      boolean upgrade = knownBefore.contains( a.getPluginId() ) || PluginPermissions.builtIn( system, a.getPluginId() );
       List<String> to = new ArrayList<>();
       List<String> missing = new ArrayList<>();
       Map<String, List<String>> bound = bindings.bound();
