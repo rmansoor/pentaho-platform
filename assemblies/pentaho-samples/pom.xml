@@ -22,4 +22,64 @@
   <version>11.1.0.0-SNAPSHOT</version>
   <packaging>pom</packaging>
 
+  <!-- CWBA-1118: besides samples.zip (the first-start import, until CWBA-1124 retires it), this module builds the
+       samples packages, one per demo business (design: Confluence 7799913). src/main/tools/SamplePackages.java writes
+       their layout from the samples and src/main/packages:
+
+         server/<id>/samples/   samples.json and one export zip per group (shared, reports, analyses, dashboards, pipelines)
+         manifests/<id>/        helix-plugin.json
+
+       and src/main/assembly-packages/packages.xml zips it as pentaho-samples-<version>-packages.zip (its own
+       execution: the parent's runs every descriptor of src/assembly without an id, under one name). CI (pentaho-server-ce.yml, job
+       sample-packages) turns each into <id>-<version>.hpk with helix-plugin-core's build-hpk. -->
+  <properties>
+    <sample.packages.directory>${project.build.directory}/sample-packages</sample.packages.directory>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>sample-packages</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <delete dir="${sample.packages.directory}" />
+                <!-- the JDK alone: java runs the one source file -->
+                <exec executable="${java.home}/bin/java" failonerror="true">
+                  <arg value="${basedir}/src/main/tools/SamplePackages.java" />
+                  <arg value="${basedir}/src/main/resources/samples" />
+                  <arg value="${basedir}/src/main/packages" />
+                  <arg value="${sample.packages.directory}" />
+                </exec>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <artifactId>maven-assembly-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>sample-packages</id>
+            <phase>package</phase>
+            <goals>
+              <goal>single</goal>
+            </goals>
+            <configuration>
+              <descriptors>
+                <descriptor>${basedir}/src/main/assembly-packages/packages.xml</descriptor>
+              </descriptors>
+              <appendAssemblyId>true</appendAssemblyId>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
 </project>

@@ -298,6 +298,17 @@ public class PluginAccessFilterTest {
     assertEquals( java.util.Optional.empty(), access.missingToRun( "pat", "/public/sales.prpt" ) );
     assertEquals( "roles that can't be read decide nothing", java.util.Optional.empty(),
       access.missingToRun( "unknown", "/public/load.ktr" ) );
+    // the strict form, for the check before a scheduled run: can't tell is not a yes
+    assertEquals( "pipelines.use", access.missingToRunOrFail( "pat", "/public/load.ktr" ).orElseThrow().permission() );
+    assertEquals( java.util.Optional.empty(), access.missingToRunOrFail( "suzy", "/public/load.ktr" ) );
+    assertEquals( "an unguarded type needs no roles", java.util.Optional.empty(),
+      access.missingToRunOrFail( "unknown", "/public/sales.prpt" ) );
+    try {
+      access.missingToRunOrFail( "unknown", "/public/load.ktr" );
+      org.junit.Assert.fail( "can't tell" );
+    } catch ( com.crosswalkdata.platform.api.permissions.IPluginAccess.CannotCheck expected ) {
+      // ask again later
+    }
   }
 
   // CWBA-1130 review: every other route into a plugin
@@ -422,10 +433,57 @@ public class PluginAccessFilterTest {
   public void aMissingEngineAnswers404ThroughTheOtherRoutes() throws Exception {
     List<Engines.State> none = Engines.states( List.of() );
     for ( String path : List.of( "/content/reporting/x", "/api/repos/pdi-platform-plugin/run",
-      "/webservices/plugins/analytics-studio/svc", "/xmla", "/Xmla" ) ) {
+      "/webservices/plugins/analytics-studio/svc" ) ) {
       assertNotNull( path, PluginAccessFilter.missing( path, none ) );
     }
     assertNull( PluginAccessFilter.missing( "/content/getImage", none ) );
+    // the Analysis query service is Mondrian, which the server carries, not the Analysis plugin
+    assertNull( PluginAccessFilter.missing( "/Xmla", none ) );
     assertNull( PluginAccessFilter.missing( "/Xmla", ALL_ENGINES ) );
+  }
+
+  // the CI server: no analytics-studio, but Mondrian and its query service are there
+
+  private static MockHttpServletResponse xmla( List<Engines.State> states, boolean mondrian, Predicate<String> holds,
+                                               List<Manifest> loaded, MockFilterChain chain ) throws Exception {
+    MockHttpServletRequest req = new MockHttpServletRequest( "POST", "/pentaho/Xmla" );
+    req.setContextPath( "/pentaho" );
+    MockHttpServletResponse resp = new MockHttpServletResponse();
+    new PluginAccessFilter( () -> states, () -> new PluginAccess( () -> loaded ), () -> holds, () -> mondrian )
+      .doFilter( req, resp, chain );
+    return resp;
+  }
+
+  @Test
+  public void theQueryServiceWorksWithoutTheAnalysisPluginWhenMondrianIsThere() throws Exception {
+    signIn();
+    MockFilterChain chain = new MockFilterChain();
+    MockHttpServletResponse resp = xmla( Engines.states( List.of() ), true, p -> false, List.of(), chain );
+    assertEquals( 200, resp.getStatus() );
+    assertNotNull( "it goes on to the query service", chain.getRequest() );
+  }
+
+  @Test
+  public void theQueryServiceIsNotInstalledOnlyWithoutMondrian() throws Exception {
+    signIn();
+    MockFilterChain chain = new MockFilterChain();
+    MockHttpServletResponse resp = xmla( ALL_ENGINES, false, p -> true, List.of(), chain );
+    assertEquals( 404, resp.getStatus() );
+    assertNull( chain.getRequest() );
+    JsonNode body = JSON.readTree( resp.getContentAsString() );
+    assertEquals( "engine-not-installed", body.get( "code" ).asText() );
+    assertEquals( "analysis", body.get( "engine" ).asText() );
+  }
+
+  @Test
+  public void theQueryServiceStillNeedsTheAnalysisRunPermissionWhenOneIsDeclared() throws Exception {
+    signIn();
+    List<Manifest> loaded = List.of( analysis() );
+    MockFilterChain refused = new MockFilterChain();
+    assertEquals( 403, xmla( ALL_ENGINES, true, p -> false, loaded, refused ).getStatus() );
+    assertNull( refused.getRequest() );
+    MockFilterChain allowed = new MockFilterChain();
+    assertEquals( 200, xmla( ALL_ENGINES, true, Set.of( "analysis.use" )::contains, loaded, allowed ).getStatus() );
+    assertNotNull( allowed.getRequest() );
   }
 }

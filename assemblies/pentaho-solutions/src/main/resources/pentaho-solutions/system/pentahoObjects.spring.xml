@@ -35,6 +35,9 @@ PentahoSystem which is initialized after Spring
   <bean id="IAuditEntry" class="org.pentaho.platform.engine.services.audit.AuditFileEntry" scope="singleton"/>
   <!-- CWBA-1020: the audit trail behind Administration > Audit (table HELIX_AUDIT in the Hibernate database) -->
   <bean id="IAuditLog" class="org.pentaho.platform.plugin.services.audit.HelixAuditLog" scope="singleton" destroy-method="shutdown"/>
+  <!-- [helix] CWBA-575: installs and renews Helix's license (the library's two activation steps), for
+       LicenseInstallResource; PentahoSystem.get( LicenseInstaller.class ) -->
+  <bean id="LicenseInstaller" class="com.crosswalkdata.helix.license.HelixLicenseInstaller" scope="singleton"/>
   <bean id="IUITemplater" class="org.pentaho.platform.web.http.WebTemplateHelper" scope="singleton"/>
   <!-- Concrete implementation of IMetadataDomainRepository -->
   <bean id="IMetadataDomainRepositoryImpl"

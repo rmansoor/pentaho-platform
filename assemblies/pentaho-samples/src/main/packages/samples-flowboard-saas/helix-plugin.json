@@ -1,0 +1,14 @@
+{
+  "manifestVersion": 1,
+  "id": "samples-flowboard-saas",
+  "name": "Samples: Flowboard SaaS",
+  "version": "1.0.0",
+  "vendor": "Helix",
+  "description": "The Flowboard SaaS demo business, a subscription software company: plans, MRR, churn, trials, invoices and support. Its data source, metadata models and Mondrian schemas, with the reports, analyses, dashboard and pipeline the server can open: each kind arrives when its engine is installed. Edited samples are kept on upgrade and removal.",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0 <2.0.0",
+    "java": 17
+  }
+}

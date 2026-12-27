@@ -1,0 +1,600 @@
+/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+import java.util.zip.Deflater;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+
+/**
+ * CWBA-1118: builds the samples packages, one per demo business, from the samples of this module (design: Confluence
+ * 7799913, sections 3 and 11). Runs with the JDK alone ({@code java SamplePackages.java ...}), so the build needs no
+ * other tool.
+ *
+ * <pre>
+ *   java SamplePackages.java &lt;samples dir&gt; &lt;packages dir&gt; &lt;out dir&gt;
+ * </pre>
+ *
+ * <p>For each package of {@code packages.properties} it writes {@code <out>/server/<id>/plugin.xml}, a bare
+ * {@code <plugin name="<id>" title="..."/>} as the connector-only packages have, so that the server registers the plugin
+ * and the Plugin Manager sees it load (its health check), lists it and can turn it off; and
+ * {@code <out>/server/<id>/samples/}: one repository export
+ * zip per group ({@code shared}, {@code reports}, {@code analyses}, {@code dashboards}, {@code pipelines}), each with an
+ * {@code exportManifest.xml} that holds only that group's entries, copied from the module's, and {@code samples.json},
+ * the index the samples importer reads (groups, the content type each needs, every piece with its SHA-256, and the
+ * SHA-256 of every earlier version of each file, for adopting the content of servers that imported {@code samples.zip}).
+ * It copies {@code <packages>/<id>/helix-plugin.json} to {@code <out>/manifests/<id>/}. The bytes are the same for the
+ * same input: entries are sorted and carry a fixed time.</p>
+ *
+ * <p>It fails when the samples and the packages disagree: a file without a manifest entry or the other way round, a kind
+ * of file no group takes, a model, catalog or data source in no package or in two, a catalog whose data source no
+ * package has. Entries of {@code exportManifest.xml} outside every package's folder are left to {@code samples.zip}
+ * (until CWBA-1124 retires it) and listed.</p>
+ */
+public final class SamplePackages {
+
+  /** The groups, in order, with the content type each needs (none for shared); a file's group is by its extension. */
+  static final Map<String, String> GROUPS = new LinkedHashMap<>();
+  static {
+    GROUPS.put("shared", "");
+    GROUPS.put("reports", "prpt");
+    GROUPS.put("analyses", "xview");
+    GROUPS.put("dashboards", "xboard");
+    GROUPS.put("pipelines", "ktr");
+  }
+
+  /** The time every zip entry carries: the bytes don't depend on when or where the build ran. */
+  static final LocalDateTime ENTRY_TIME = LocalDateTime.of(2026, 1, 1, 0, 0);
+  static final String SAMPLES_JSON_FORMAT = "1";
+
+  private SamplePackages() {
+  }
+
+  public static void main(String[] args) throws Exception {
+    if (args.length != 3) {
+      System.err.println("usage: java SamplePackages.java <samples dir> <packages dir> <out dir>");
+      System.exit(2);
+    }
+    Path samples = Path.of(args[0]);
+    Path packages = Path.of(args[1]);
+    Path out = Path.of(args[2]);
+    try {
+      List<String> report = build(samples, packages, out);
+      report.forEach(System.out::println);
+    } catch (Problem p) {
+      System.err.println("SamplePackages: " + p.getMessage());
+      System.exit(1);
+    }
+  }
+
+  /** A disagreement between the samples and the packages: the build stops. */
+  static final class Problem extends Exception {
+    private static final long serialVersionUID = 1L;
+
+    Problem(String message) {
+      super(message);
+    }
+  }
+
+  /** One package of packages.properties. */
+  record Pkg(String id, String business, String folder, List<String> connections, List<String> domains) {
+  }
+
+  static List<String> build(Path samples, Path packagesDir, Path out) throws Exception {
+    Properties p = new Properties();
+    try (InputStream in = Files.newInputStream(packagesDir.resolve("packages.properties"))) {
+      p.load(new java.io.InputStreamReader(in, StandardCharsets.UTF_8));
+    }
+    List<Pkg> pkgs = new ArrayList<>();
+    for (String id : list(p.getProperty("packages"))) {
+      String folder = required(p, id + ".folder");
+      if (folder.endsWith("/") || folder.startsWith("/")) {
+        throw new Problem(id + ".folder must be a repository path such as public/Retail");
+      }
+      pkgs.add(new Pkg(id, required(p, id + ".business"), folder, list(required(p, id + ".connections")),
+          list(p.getProperty(id + ".domains", ""))));
+    }
+    if (pkgs.isEmpty()) {
+      throw new Problem("packages.properties names no package");
+    }
+    Map<String, List<String>> earlier = earlierVersions(packagesDir.resolve("earlier-versions.txt"));
+
+    Document manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        .parse(samples.resolve("exportManifest.xml").toFile());
+    Element root = manifest.getDocumentElement();
+    List<Element> entities = children(root, "ExportManifestEntity");
+    List<Element> domains = children(root, "ExportManifestMetadata");
+    List<Element> catalogs = children(root, "ExportManifestMondrian");
+    List<Element> sources = children(root, "ExportManifestDatasource");
+    for (String unknown : List.of("ExportManifestMetaStore", "ExportManifestSchedule", "ExportManifestUser",
+        "ExportManifestRole", "ExportManifestDatasourceRef")) {
+      if (!children(root, unknown).isEmpty()) {
+        throw new Problem("exportManifest.xml has " + unknown + " entries, which no package takes yet");
+      }
+    }
+
+    // every model, catalog and data source in exactly one package
+    Map<Element, String> owner = new LinkedHashMap<>();
+    for (Pkg k : pkgs) {
+      for (String c : k.connections()) {
+        assign(owner, one(sources, e -> c.equals(text(e, "name")), "data source " + c), k.id());
+      }
+      for (String d : k.domains()) {
+        assign(owner, one(domains, e -> d.equals(e.getAttribute("domainId")), "metadata model " + d), k.id());
+      }
+    }
+    for (Element c : catalogs) {
+      String ds = catalogDataSource(c);
+      Pkg k = null;
+      for (Pkg x : pkgs) {
+        if (x.connections().contains(ds)) {
+          k = x;
+        }
+      }
+      if (k == null) {
+        throw new Problem("Mondrian catalog " + text(c, "catalogName") + " uses data source " + ds + ", which no package has");
+      }
+      assign(owner, c, k.id());
+    }
+    for (Element e : concat(domains, sources)) {
+      if (!owner.containsKey(e)) {
+        throw new Problem((e.getTagName().equals("ExportManifestMetadata") ? "metadata model " + e.getAttribute("domainId")
+            : "data source " + text(e, "name")) + " belongs to no package (packages.properties)");
+      }
+    }
+
+    // the files of the module, and their manifest entries
+    Set<String> filesOnDisk = new TreeSet<>();
+    try (Stream<Path> s = Files.walk(samples)) {
+      s.filter(Files::isRegularFile).forEach(f -> filesOnDisk.add(samples.relativize(f).toString().replace('\\', '/')));
+    }
+    Map<String, Element> entityByPath = new TreeMap<>();
+    for (Element e : entities) {
+      entityByPath.put(e.getAttribute("path"), e);
+    }
+
+    List<String> report = new ArrayList<>();
+    Set<String> claimed = new TreeSet<>();
+    for (Pkg k : pkgs) {
+      Map<String, List<Element>> groupEntities = new LinkedHashMap<>();
+      Map<String, List<String>> groupFiles = new LinkedHashMap<>();
+      for (String g : GROUPS.keySet()) {
+        groupEntities.put(g, new ArrayList<>());
+        groupFiles.put(g, new ArrayList<>());
+      }
+      Element top = entityByPath.get(k.folder());
+      if (top == null) {
+        throw new Problem(k.id() + ": exportManifest.xml has no entry for its folder " + k.folder());
+      }
+      groupEntities.get("shared").add(top);
+      claimed.add(k.folder());
+      Map<String, String> folderGroup = new TreeMap<>();
+      for (Map.Entry<String, Element> en : entityByPath.entrySet()) {
+        String path = en.getKey();
+        if (!path.startsWith(k.folder() + "/")) {
+          continue;
+        }
+        claimed.add(path);
+        boolean folder = "true".equals(metaData(en.getValue()).getAttribute("isFolder"));
+        if (folder) {
+          continue;                                         // placed below, with the group of what is in it
+        }
+        if (!filesOnDisk.contains(path)) {
+          throw new Problem(k.id() + ": exportManifest.xml has " + path + ", which is not in the samples");
+        }
+        String g = groupOf(path);
+        groupEntities.get(g).add(en.getValue());
+        groupFiles.get(g).add(path);
+        for (String parent = parentOf(path); parent.length() > k.folder().length(); parent = parentOf(parent)) {
+          String was = folderGroup.putIfAbsent(parent, g);
+          if (was != null && !was.equals(g)) {
+            throw new Problem(k.id() + ": folder " + parent + " holds files of two groups (" + was + ", " + g + ")");
+          }
+        }
+      }
+      for (Map.Entry<String, String> f : folderGroup.entrySet()) {
+        Element e = entityByPath.get(f.getKey());
+        if (e == null) {
+          throw new Problem(k.id() + ": exportManifest.xml has no entry for folder " + f.getKey());
+        }
+        groupEntities.get(f.getValue()).add(0, e);
+      }
+      for (String f : filesOnDisk) {
+        if (f.startsWith(k.folder() + "/") && !entityByPath.containsKey(f)) {
+          throw new Problem(k.id() + ": " + f + " has no entry in exportManifest.xml");
+        }
+      }
+      // folders that hold no file go with shared
+      for (Map.Entry<String, Element> en : entityByPath.entrySet()) {
+        String path = en.getKey();
+        if (path.startsWith(k.folder() + "/") && "true".equals(metaData(en.getValue()).getAttribute("isFolder"))
+            && !folderGroup.containsKey(path)) {
+          groupEntities.get("shared").add(en.getValue());
+        }
+      }
+
+      Path dir = out.resolve("server").resolve(k.id()).resolve("samples");
+      Files.createDirectories(dir);
+      List<String[]> pieces = new ArrayList<>();           // group, kind, path or id, sha256, extra
+      Map<String, List<String>> earlierHere = new TreeMap<>();
+      List<String[]> groupRows = new ArrayList<>();
+      for (String g : GROUPS.keySet()) {
+        List<Element> own = new ArrayList<>(groupEntities.get(g));
+        Map<String, byte[]> files = new TreeMap<>();
+        for (String f : groupFiles.get(g)) {
+          byte[] b = Files.readAllBytes(samples.resolve(f));
+          files.put(f, b);
+          pieces.add(new String[] {g, "file", "/" + f, sha256(b), ""});
+          List<String> was = earlier.getOrDefault(f, List.of());
+          if (!was.isEmpty()) {
+            earlierHere.put("/" + f, was);
+          }
+        }
+        List<Element> extra = new ArrayList<>();
+        if (g.equals("shared")) {
+          for (Map.Entry<Element, String> o : owner.entrySet()) {
+            if (!o.getValue().equals(k.id())) {
+              continue;
+            }
+            Element e = o.getKey();
+            extra.add(e);
+            switch (e.getTagName()) {
+              case "ExportManifestDatasource" -> pieces.add(new String[] {g, "connection", text(e, "name"), "", ""});
+              case "ExportManifestMetadata" -> {
+                byte[] b = readPiece(samples, e.getAttribute("file"));
+                files.put(e.getAttribute("file"), b);
+                pieces.add(new String[] {g, "domain", e.getAttribute("domainId"), sha256(b), ""});
+              }
+              case "ExportManifestMondrian" -> {
+                byte[] b = readPiece(samples, e.getAttribute("file"));
+                files.put(e.getAttribute("file"), b);
+                pieces.add(new String[] {g, "catalog", text(e, "catalogName"), sha256(b), catalogDataSource(e)});
+              }
+              default -> throw new IllegalStateException(e.getTagName());
+            }
+          }
+        }
+        if (own.isEmpty() && extra.isEmpty()) {
+          continue;                                         // a business without this kind of content
+        }
+        String zip = g + ".zip";
+        byte[] manifestBytes = manifestOf(manifest, own, extra);
+        files.put("exportManifest.xml", manifestBytes);
+        // a directory entry for each folder of the group, as the platform's own exports (and samples.zip) have: without
+        // one the importer makes the folder on the way, without the title and description of its manifest entry
+        for (Element e : own) {
+          if ("true".equals(metaData(e).getAttribute("isFolder"))) {
+            files.put(e.getAttribute("path") + "/", new byte[0]);
+          }
+        }
+        writeZip(dir.resolve(zip), files);
+        groupRows.add(new String[] {g, zip, GROUPS.get(g)});
+        long folders = files.keySet().stream().filter(n -> n.endsWith("/")).count();
+        report.add(k.id() + "/" + zip + ": " + (files.size() - 1 - folders) + " files, " + folders + " folders, "
+            + (own.size() + extra.size()) + " manifest entries");
+      }
+      Files.writeString(dir.resolve("samples.json"), samplesJson(k, groupRows, pieces, earlierHere), StandardCharsets.UTF_8);
+      // a bare plugin.xml, as the connector-only packages have: the server registers the plugin (with nothing in it),
+      // so the Plugin Manager's health check sees it load, lists it, and can turn it off and on
+      Files.writeString(out.resolve("server").resolve(k.id()).resolve("plugin.xml"), barePluginXml(k), StandardCharsets.UTF_8);
+      Path m = out.resolve("manifests").resolve(k.id());
+      Files.createDirectories(m);
+      Files.copy(packagesDir.resolve(k.id()).resolve("helix-plugin.json"), m.resolve("helix-plugin.json"),
+          java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    // what no package took: left to samples.zip, and said
+    List<String> left = new ArrayList<>();
+    for (String path : entityByPath.keySet()) {
+      if (!claimed.contains(path)) {
+        left.add(path);
+      }
+    }
+    if (!left.isEmpty()) {
+      Map<String, Integer> byTop = new TreeMap<>();
+      for (String path : left) {
+        String[] parts = path.split("/");
+        byTop.merge(parts.length > 1 ? parts[0] + "/" + parts[1] : parts[0], 1, Integer::sum);
+      }
+      report.add("Left to samples.zip (in no package): " + byTop);
+    }
+    return report;
+  }
+
+  // ------------------------------------------------------------------------------------------------ helpers
+
+  @FunctionalInterface
+  interface Test<T> {
+    boolean test(T t);
+  }
+
+  static Element one(List<Element> all, Test<Element> t, String what) throws Problem {
+    Element found = null;
+    for (Element e : all) {
+      if (t.test(e)) {
+        if (found != null) {
+          throw new Problem("exportManifest.xml has " + what + " twice");
+        }
+        found = e;
+      }
+    }
+    if (found == null) {
+      throw new Problem("packages.properties names " + what + ", which exportManifest.xml doesn't have");
+    }
+    return found;
+  }
+
+  static void assign(Map<Element, String> owner, Element e, String id) throws Problem {
+    String was = owner.put(e, id);
+    if (was != null && !was.equals(id)) {
+      throw new Problem(e.getTagName() + " " + describe(e) + " is in two packages: " + was + " and " + id);
+    }
+  }
+
+  static String describe(Element e) {
+    return switch (e.getTagName()) {
+      case "ExportManifestMetadata" -> e.getAttribute("domainId");
+      case "ExportManifestMondrian" -> text(e, "catalogName");
+      default -> text(e, "name");
+    };
+  }
+
+  static String groupOf(String path) throws Problem {
+    String ext = path.substring(path.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
+    for (Map.Entry<String, String> g : GROUPS.entrySet()) {
+      if (!g.getValue().isEmpty() && g.getValue().equals(ext)) {
+        return g.getKey();
+      }
+    }
+    throw new Problem(path + ": no group takes ." + ext + " files (SamplePackages.GROUPS)");
+  }
+
+  static String catalogDataSource(Element c) {
+    for (Element e : descendants(c, "entry")) {
+      if ("DataSource".equals(e.getAttribute("key"))) {
+        return e.getAttribute("value");
+      }
+    }
+    return "";
+  }
+
+  static byte[] readPiece(Path samples, String file) throws IOException, Problem {
+    if (file == null || file.isEmpty() || file.contains("/") || file.contains("\\")) {
+      throw new Problem("a model or catalog names the file '" + file + "', which must be at the top of the samples");
+    }
+    Path f = samples.resolve(file);
+    if (!Files.isRegularFile(f)) {
+      throw new Problem("exportManifest.xml names " + file + ", which is not in the samples");
+    }
+    return Files.readAllBytes(f);
+  }
+
+  static Element metaData(Element entity) {
+    List<Element> m = descendants(entity, "EntityMetaData");
+    return m.isEmpty() ? entity : m.get(0);
+  }
+
+  static String parentOf(String path) {
+    int i = path.lastIndexOf('/');
+    return i < 0 ? "" : path.substring(0, i);
+  }
+
+  static List<Element> children(Element parent, String tag) {
+    List<Element> out = new ArrayList<>();
+    for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
+      if (n instanceof Element && ((Element) n).getTagName().equals(tag)) {
+        out.add((Element) n);
+      }
+    }
+    return out;
+  }
+
+  static List<Element> descendants(Element parent, String tag) {
+    List<Element> out = new ArrayList<>();
+    var nl = parent.getElementsByTagName(tag);
+    for (int i = 0; i < nl.getLength(); i++) {
+      out.add((Element) nl.item(i));
+    }
+    return out;
+  }
+
+  static String text(Element e, String child) {
+    List<Element> c = children(e, child);
+    return c.isEmpty() ? "" : c.get(0).getTextContent().trim();
+  }
+
+  @SafeVarargs
+  static List<Element> concat(List<Element>... lists) {
+    List<Element> out = new ArrayList<>();
+    for (List<Element> l : lists) {
+      out.addAll(l);
+    }
+    return out;
+  }
+
+  static List<String> list(String s) {
+    List<String> out = new ArrayList<>();
+    if (s != null) {
+      for (String x : s.split(",")) {
+        if (!x.isBlank()) {
+          out.add(x.strip());
+        }
+      }
+    }
+    return out;
+  }
+
+  static String required(Properties p, String key) throws Problem {
+    String v = p.getProperty(key);
+    if (v == null || v.isBlank()) {
+      throw new Problem("packages.properties has no " + key);
+    }
+    return v.strip();
+  }
+
+  /** earlier-versions.txt: "{@code <sha256> <path>}" lines (scripts/earlier-versions.sh writes it from git). */
+  static Map<String, List<String>> earlierVersions(Path file) throws IOException, Problem {
+    Map<String, List<String>> out = new TreeMap<>();
+    if (!Files.exists(file)) {
+      throw new Problem(file + " is missing: run src/main/tools/earlier-versions.sh");
+    }
+    for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+      if (line.isBlank() || line.startsWith("#")) {
+        continue;
+      }
+      int sp = line.indexOf(' ');
+      String hash = line.substring(0, sp);
+      if (!hash.matches("[0-9a-f]{64}")) {
+        throw new Problem("earlier-versions.txt: not a SHA-256: " + hash);
+      }
+      out.computeIfAbsent(line.substring(sp + 1), k -> new ArrayList<>()).add(hash);
+    }
+    out.values().forEach(l -> l.sort(null));
+    return out;
+  }
+
+  /** The module's manifest with only these entries (copied as they are), in the module's order. */
+  static byte[] manifestOf(Document source, List<Element> entities, List<Element> extra) throws Exception {
+    Document d = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+    d.setXmlStandalone(true);
+    Element root = (Element) d.importNode(source.getDocumentElement(), false);
+    d.appendChild(root);
+    Set<Element> keep = new java.util.HashSet<>(entities);
+    keep.addAll(extra);
+    for (Node n = source.getDocumentElement().getFirstChild(); n != null; n = n.getNextSibling()) {
+      if (n instanceof Element e && (e.getTagName().equals("ExportManifestInformation") || keep.contains(e))) {
+        root.appendChild(d.importNode(e, true));
+      }
+    }
+    var t = TransformerFactory.newInstance().newTransformer();
+    t.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+    t.setOutputProperty(OutputKeys.STANDALONE, "yes");
+    StringWriter w = new StringWriter();
+    t.transform(new DOMSource(d), new StreamResult(w));
+    return w.toString().getBytes(StandardCharsets.UTF_8);
+  }
+
+  static void writeZip(Path zip, Map<String, byte[]> files) throws IOException {
+    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+    try (ZipOutputStream z = new ZipOutputStream(buf, StandardCharsets.UTF_8)) {
+      z.setLevel(Deflater.BEST_COMPRESSION);
+      // exportManifest.xml first, as the platform's own exports have it; then the folders and files by name (a folder's
+      // entry, ending with /, sorts before what is in it)
+      List<String> names = new ArrayList<>(files.keySet());
+      names.remove("exportManifest.xml");
+      names.add(0, "exportManifest.xml");
+      for (String name : names) {
+        ZipEntry e = new ZipEntry(name);
+        e.setTimeLocal(ENTRY_TIME);
+        z.putNextEntry(e);
+        z.write(files.get(name));
+        z.closeEntry();
+      }
+    }
+    try (OutputStream o = Files.newOutputStream(zip)) {
+      buf.writeTo(o);
+    }
+  }
+
+  static String barePluginXml(Pkg k) {
+    return "<plugin name=\"" + xmlAttr(k.id()) + "\" title=\"" + xmlAttr("Samples: " + k.business()) + "\"/>\n";
+  }
+
+  static String xmlAttr(String s) {
+    return s.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
+  }
+
+  static String sha256(byte[] b) {
+    try {
+      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(b));
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  static String json(String s) {
+    StringBuilder b = new StringBuilder("\"");
+    for (char c : s.toCharArray()) {
+      switch (c) {
+        case '"' -> b.append("\\\"");
+        case '\\' -> b.append("\\\\");
+        case '\n' -> b.append("\\n");
+        case '\r' -> b.append("\\r");
+        case '\t' -> b.append("\\t");
+        default -> {
+          if (c < 0x20) {
+            b.append(String.format("\\u%04x", (int) c));
+          } else {
+            b.append(c);
+          }
+        }
+      }
+    }
+    return b.append('"').toString();
+  }
+
+  static String samplesJson(Pkg k, List<String[]> groups, List<String[]> pieces, Map<String, List<String>> earlier) {
+    StringBuilder b = new StringBuilder();
+    b.append("{\n  \"formatVersion\": ").append(SAMPLES_JSON_FORMAT).append(",\n");
+    b.append("  \"id\": ").append(json(k.id())).append(",\n");
+    b.append("  \"business\": ").append(json(k.business())).append(",\n");
+    b.append("  \"folder\": ").append(json("/" + k.folder())).append(",\n");
+    b.append("  \"groups\": [\n");
+    for (int i = 0; i < groups.size(); i++) {
+      String[] g = groups.get(i);
+      b.append("    { \"id\": ").append(json(g[0])).append(", \"zip\": ").append(json(g[1])).append(", \"needs\": [")
+          .append(g[2].isEmpty() ? "" : json(g[2])).append("] }").append(i + 1 < groups.size() ? ",\n" : "\n");
+    }
+    b.append("  ],\n  \"pieces\": [\n");
+    for (int i = 0; i < pieces.size(); i++) {
+      String[] p = pieces.get(i);
+      b.append("    { \"group\": ").append(json(p[0])).append(", \"kind\": ").append(json(p[1]))
+          .append(p[1].equals("file") ? ", \"path\": " : ", \"id\": ").append(json(p[2]));
+      if (!p[3].isEmpty()) {
+        b.append(", \"sha256\": ").append(json(p[3]));
+      }
+      if (!p[4].isEmpty()) {
+        b.append(", \"dataSource\": ").append(json(p[4]));
+      }
+      b.append(" }").append(i + 1 < pieces.size() ? ",\n" : "\n");
+    }
+    b.append("  ],\n  \"earlierVersions\": {");
+    int n = 0;
+    for (Map.Entry<String, List<String>> e : earlier.entrySet()) {
+      b.append(n++ == 0 ? "\n" : ",\n").append("    ").append(json(e.getKey())).append(": [");
+      for (int i = 0; i < e.getValue().size(); i++) {
+        b.append(i == 0 ? "" : ", ").append(json(e.getValue().get(i)));
+      }
+      b.append("]");
+    }
+    b.append(n == 0 ? "}\n}\n" : "\n  }\n}\n");
+    return b.toString();
+  }
+}

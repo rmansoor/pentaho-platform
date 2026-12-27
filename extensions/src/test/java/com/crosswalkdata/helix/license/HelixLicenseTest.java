@@ -117,8 +117,8 @@ public class HelixLicenseTest {
     HelixLicense.configure( system );
     // nothing is installed here, so the result is "not installed"
     String advice = LicenseEnforcement.advice( HelixLicense.get().reload().getResult().orElseThrow() );
-    assertEquals( "Activate Helix: use Administration > License in the console, or run 'helix-license.sh activate'.",
-      advice );
+    assertEquals( "Activate Helix: use Administration > License in the console, or run 'helix-license.sh activate'"
+      + " (helix-license.bat activate on Windows).", advice );
     assertFalse( advice, advice.contains( "PDI" ) || advice.contains( "Spoon" ) || advice.contains( "./license.sh" ) );
   }
 
