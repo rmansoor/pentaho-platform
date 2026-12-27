@@ -171,6 +171,9 @@
         <!-- [helix] CWBA-574: the license line at start-up and its warnings (a clock set back, a license ending). Root ERROR
              would drop both. The line names the state, customer, end and grant ids, never the license text. -->
         <Logger name="com.crosswalkdata.helix.license" level="INFO"/>
+        <!-- [helix] CWBA-877: the count of reports whose title was read after the Reporting plugin came back ("n read, m dropped,
+             k still pending"), and the warning for each entry dropped. Root ERROR would drop both. -->
+        <Logger name="com.crosswalkdata.helix.reporting.pending" level="INFO"/>
         <!-- [helix] Audit loggers named before helix.audit.* existed; kept by their exact names (CWBA-1102).
              New plugins should log under helix.audit.* instead of adding lines here. -->
         <Logger name="org.pentaho.platform.scheduler.connector.audit" level="INFO"/>
