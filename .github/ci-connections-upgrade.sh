@@ -196,8 +196,8 @@ code=$(tables Sales)
 echo "Sales works through the postgresql connector"
 code=$(tables Guarded)
 [ "$code" != 200 ] || fail "Guarded works, but it should wait for an administrator"
-grep -q "wasn't moved to one: needs an administrator: sslfactory" "$WORK/tables.out" "$SRV/tomcat/logs/pentaho.log" \
-  || echo "::warning::Guarded failed ($code), but neither the answer nor the log names why: $(head -c 300 "$WORK/tables.out")"
+grep -q "wasn't moved to one: needs an administrator: sslfactory" "$WORK/tables.out" \
+  || fail "Guarded failed ($code), but the answer doesn't say why: $(head -c 300 "$WORK/tables.out")"
 local_type=$(get plugin/data-access/api/datasource/jdbc/connection/Local | jq -r .databaseType.shortName)
 [ "$local_type" = HYPERSONIC ] || fail "Local's type changed to $local_type"
 conn=$(get plugin/data-access/api/datasource/jdbc/connection/Sales) || fail "cannot read Sales"
@@ -214,11 +214,13 @@ echo "the password is in no log"
 
 # --- 5. a second start changes nothing ------------------------------------------------------------------------------------
 step "5. a second start changes nothing"
-before=$(grep -h 'action=connection-upgrade' "$LOGS"/*.log "$LOGS"/catalina.out 2>/dev/null | wc -l)
+# only what pentaho.log gets from the second start on (start() empties catalina.out)
+from=$(( $(wc -l < "$LOGS/pentaho.log") + 1 ))
 stop
 start
-after=$(grep -h 'action=connection-upgrade' "$LOGS"/*.log "$LOGS"/catalina.out 2>/dev/null | wc -l)
-[ "$after" = "$before" ] || fail "the second start wrote $(( after - before )) new audit line(s)"
+new=$(tail -n +"$from" "$LOGS/pentaho.log" | grep -c 'action=connection-upgrade')
+[ "$new" = 0 ] || fail "the second start wrote $new new audit line(s)"
+echo "the second start wrote no audit line"
 code=$(tables Sales)
 [ "$code" = 200 ] || fail "Sales doesn't work after the second start ($code)"
 
