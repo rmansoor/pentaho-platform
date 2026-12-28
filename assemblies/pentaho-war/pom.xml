@@ -467,24 +467,12 @@
       <version>${project.version}</version>
     </dependency>
 
-    <!-- OSGi Dependencies -->
-    <!-- The platform itself no longer uses the OSGi API, but third-party jars in the WAR do when it is present
-         (Jersey, Ehcache, Log4j, Equinox, Tika...), so the API jars still ship. -->
-    <dependency>
-      <groupId>org.osgi</groupId>
-      <artifactId>osgi.core</artifactId>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.osgi</groupId>
-      <artifactId>osgi.cmpn</artifactId>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.osgi</groupId>
-      <artifactId>org.osgi.service.log</artifactId>
-      <version>1.5.0</version>
-    </dependency>
+    <!-- CWBA-1202: no OSGi in the platform. The OSGi API jars (osgi.core, osgi.cmpn, org.osgi.service.*) and HK2's
+         osgi-resource-locator used to ship "for third-party jars that use them when present" (Jersey, Ehcache, Log4j,
+         Tika, Oak...). Those only use OSGi inside an OSGi framework, which this server isn't: removing the jars changes
+         nothing at start-up or in use (tested on a private server). The war's packagingExcludes keep them out even
+         when a library brings one in again (they come in transitively), and .github/check-no-osgi.py fails the server
+         build if one lands in WEB-INF/lib. Never ship org.osgi classes of our own. -->
     <dependency>
       <groupId>cglib</groupId>
       <artifactId>cglib-nodep</artifactId>
@@ -1005,7 +993,7 @@
                are the reporting plugin's lib/ folder instead (pentaho-solutions assembly, execution
                reporting-runtime-lib), and the server starts without them. The libraries that other parts of the server
                use too (libbase, libloader, libformula, libfonts, libxml, libcss, libpixie, POI, Batik, JFree...) stay. -->
-          <packagingExcludes>WEB-INF/default-object.xml,WEB-INF/jboss-app.xml,**/datasources/**,WEB-INF/lib/jaxb-runtime-4.*.jar,WEB-INF/lib/jaxb-core-4.*.jar,WEB-INF/lib/txw2-4.*.jar,WEB-INF/lib/jakarta.xml.bind-api-4.*.jar,WEB-INF/lib/classic-*.jar,WEB-INF/lib/legacy-charts-*.jar,WEB-INF/lib/legacy-functions-*.jar,WEB-INF/lib/pentaho-report-wizard-core-*.jar,WEB-INF/lib/wizard-core-*.jar,WEB-INF/lib/libdocbundle-*.jar,WEB-INF/lib/librepository-*.jar,WEB-INF/lib/libformat-*.jar,WEB-INF/lib/libserializer-*.jar,WEB-INF/lib/libswing-*.jar,WEB-INF/lib/libsparkline-*.jar,WEB-INF/lib/barcode4j-*.jar,WEB-INF/lib/bsh-*.jar</packagingExcludes>
+          <packagingExcludes>WEB-INF/default-object.xml,WEB-INF/jboss-app.xml,**/datasources/**,WEB-INF/lib/jaxb-runtime-4.*.jar,WEB-INF/lib/jaxb-core-4.*.jar,WEB-INF/lib/txw2-4.*.jar,WEB-INF/lib/jakarta.xml.bind-api-4.*.jar,WEB-INF/lib/classic-*.jar,WEB-INF/lib/legacy-charts-*.jar,WEB-INF/lib/legacy-functions-*.jar,WEB-INF/lib/pentaho-report-wizard-core-*.jar,WEB-INF/lib/wizard-core-*.jar,WEB-INF/lib/libdocbundle-*.jar,WEB-INF/lib/librepository-*.jar,WEB-INF/lib/libformat-*.jar,WEB-INF/lib/libserializer-*.jar,WEB-INF/lib/libswing-*.jar,WEB-INF/lib/libsparkline-*.jar,WEB-INF/lib/barcode4j-*.jar,WEB-INF/lib/bsh-*.jar,WEB-INF/lib/osgi.*.jar,WEB-INF/lib/org.osgi.*.jar,WEB-INF/lib/osgi-resource-locator-*.jar</packagingExcludes>
         </configuration>
       </plugin>
       <plugin>

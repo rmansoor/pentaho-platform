@@ -227,6 +227,12 @@ jobs:
       - name: Check that the zip has no JDBC driver for customer data
         run: python3 .github/check-drivers.py "${{ steps.zip.outputs.path }}"
 
+      # CWBA-1202: the war carries no OSGi jar; the check scans names and contents, and fails on any
+      - name: Check that the zip has no OSGi jar in WEB-INF/lib
+        run: |
+          python3 .github/check-no-osgi.py --self-test
+          python3 .github/check-no-osgi.py "${{ steps.zip.outputs.path }}"
+
       # CWBA-991: no jar under a proprietary licence (the MongoDB plugin was one)
       - name: Check that the zip has no proprietary jar
         run: python3 .github/check-licences.py "${{ steps.zip.outputs.path }}"
