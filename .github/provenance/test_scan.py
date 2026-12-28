@@ -248,6 +248,40 @@ class ScanTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             scan.main(['--added-headers', '--branch', 'HEAD', '--no-upstream', '--upstream-refs', 'refs/heads/up/*'])
 
+    def test_upstream_files_are_exempt_from_both_checks(self):
+        # a module split into a new path: upstream's content and header, under a path no upstream branch has
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        write(self.root, 'split/Moved.java', BSL + 'class Moved {}\n')
+        write(self.root, 'captured/a/body', 'Business Source License, as the server returned it\n')
+        write(self.root, 'captured/b/body.xml', '<x/>\n')
+        write(self.root, 'src/Ours.java', 'class Ours {}\n')
+        commit(self.root, 'a split module, captured responses, one file of ours')
+        lst = os.path.join(self.root, 'upstream.txt')
+        with open(lst, 'w') as f:
+            f.write('split/Moved.java  # src/Helper.java@up/master\ncaptured/  # responses of the upstream server\n')
+        res = scan.added_headers(scan_ns(branch='HEAD', upstream_files=lst))
+        self.assertEqual(res['upstream-listed'], 3)
+        self.assertEqual(res['added-upstream-header'], [])
+        self.assertEqual(res['added-missing-header'], ['src/Ours.java'])
+
+    def test_upstream_entry_needs_its_source(self):
+        lst = os.path.join(self.root, 'upstream.txt')
+        with open(lst, 'w') as f:
+            f.write('split/Moved.java\n')
+        with self.assertRaises(SystemExit):
+            scan.added_headers(scan_ns(branch='HEAD', upstream_files=lst))
+
+    def test_exceptions_accept_a_folder(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        write(self.root, 'gen/a.ts', 'export const a = 1;\n')
+        write(self.root, 'gen/sub/b.ts', 'export const b = 1;\n')
+        commit(self.root, 'generated sources')
+        exc = os.path.join(self.root, 'exceptions.txt')
+        with open(exc, 'w') as f:
+            f.write('gen/  # generated\n')
+        res = scan.added_headers(scan_ns(branch='HEAD', header_exceptions=exc))
+        self.assertEqual(res['added-missing-header'], [])
+
     def test_full_scan_still_needs_its_arguments(self):
         with self.assertRaises(SystemExit):
             scan.main(['--branch', 'HEAD', '--upstream-refs', 'refs/heads/up/*'])
