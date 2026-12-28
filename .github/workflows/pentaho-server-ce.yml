@@ -686,22 +686,42 @@ jobs:
 
   # CWBA-999: an upgrade from the baseline (helix-rebrand d1897936d4) to this build: saved connections of built-in types
   # get their connector, with the report and audit lines; security options are never weakened; a second start changes
-  # nothing (.github/ci-connections-upgrade.sh). The baseline zip is that commit's own build, cached by its commit.
+  # nothing (.github/ci-connections-upgrade.sh). The baseline zip is that commit's own build.
+  # CWBA-1228: it is kept on a pre-release of its own (BASELINE_TAG), which every run reads, whatever its branch. A cache
+  # belongs to a branch: a run dispatched on a feature branch can't read the one on helix-rebrand (the default branch
+  # is master). The cache and the original run stay as the ways to fill the pre-release the first time.
   connections-upgrade:
     needs: build
     name: Connections upgrade
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    permissions:
+      contents: write   # only to put the baseline on its pre-release, from helix-rebrand (see "Keep the baseline zip on its pre-release")
+      actions: read
     env:
       BASELINE: d1897936d4a9a6fb66757d03869336aa519d2355
-      # that commit's own green pentaho-server-ce push run: the only source of the baseline zip, and part of its cache key
+      # that commit's own green pentaho-server-ce push run: the original source of the baseline zip
       BASELINE_RUN: '51802725477'
+      BASELINE_TAG: ci-connections-upgrade-baseline-d1897936d4
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
+      - name: The baseline zip from its pre-release
+        id: baseline-release
+        run: |
+          set -euo pipefail
+          mkdir -p upgrade/baseline
+          if gh release download "$BASELINE_TAG" -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D upgrade/baseline 2>/dev/null; then
+            echo "Baseline: pre-release $BASELINE_TAG" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+          ls -l upgrade/baseline
       # restore and save apart: the baseline is kept even when a later check fails
       - name: The baseline zip from the cache
         id: baseline-cache
+        if: steps.baseline-release.outputs.found != 'true'
         uses: actions/cache/restore@v4
         with:
           path: upgrade/baseline
@@ -709,8 +729,8 @@ jobs:
       # The baseline is that commit's own server build (its pentaho-server-ce push run), not a new build of its sources:
       # rebuilt today, its old sources get today's snapshot libraries (the scheduler plugin then needs classes its
       # core doesn't have, and the server doesn't start). The artifact is kept 3 days; the cache keeps it after that.
-      - name: The baseline's own server build (only when it isn't cached)
-        if: steps.baseline-cache.outputs.cache-hit != 'true'
+      - name: The baseline's own server build (only when it isn't on its pre-release or cached)
+        if: steps.baseline-release.outputs.found != 'true' && steps.baseline-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           id=$BASELINE_RUN
@@ -719,15 +739,30 @@ jobs:
           echo "Baseline: run $id of $BASELINE" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p upgrade/dl-baseline upgrade/baseline
           gh run download "$id" -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D upgrade/dl-baseline \
-            || { echo "::error title=No baseline::The server zip of run $id has expired and isn't cached"; exit 1; }
+            || { echo "::error title=No baseline::The server zip of run $id has expired, and it is neither on the pre-release $BASELINE_TAG nor in this branch's cache. A run on helix-rebrand, whose cache has it, puts it on the pre-release."; exit 1; }
           find upgrade/dl-baseline -name 'pentaho-server-ce-*.zip' -type f -exec mv {} upgrade/baseline/ \;
           ls -l upgrade/baseline
-      - name: Keep the baseline zip
-        if: steps.baseline-cache.outputs.cache-hit != 'true'
+      - name: Keep the baseline zip in the cache
+        if: steps.baseline-release.outputs.found != 'true' && steps.baseline-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: upgrade/baseline
           key: connections-upgrade-baseline-run-${{ env.BASELINE_RUN }}-${{ env.BASELINE }}
+      # Once, from helix-rebrand: the zip it found in its cache (or in the original run) goes on a pre-release tagged on
+      # the baseline commit, never marked latest, so that runs on any branch read it from there.
+      - name: Keep the baseline zip on its pre-release
+        if: steps.baseline-release.outputs.found != 'true' && github.ref == 'refs/heads/helix-rebrand'
+        run: |
+          set -euo pipefail
+          zip=$(find upgrade/baseline -name 'pentaho-server-ce-*.zip' -type f | head -1)
+          [ -n "$zip" ] || { echo "::error title=No baseline::nothing to keep"; exit 1; }
+          if ! gh release view "$BASELINE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$BASELINE_TAG" -R "$GITHUB_REPOSITORY" --target "$BASELINE" --prerelease --latest=false \
+              --title "CI baseline for the connections upgrade check (not a release)" \
+              --notes "The server zip of helix-rebrand $BASELINE (pentaho-server-ce run $BASELINE_RUN), kept for the Connections upgrade job of pentaho-server-ce.yml (CWBA-999, CWBA-1228). Not for use."
+          fi
+          gh release upload "$BASELINE_TAG" "$zip" -R "$GITHUB_REPOSITORY" --clobber
+          echo "Baseline kept on the pre-release $BASELINE_TAG" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
