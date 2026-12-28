@@ -1,6 +1,6 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createHash, generateKeyPairSync, createSign, randomBytes, type KeyObject } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -20,7 +20,8 @@ import { expect, test } from '../support/fixtures';
  * into the throwaway server's catalog-keys.json, which is put back as it was afterwards. The mirror is a small HTTP
  * server on 127.0.0.1, serving:
  *   catalog.json(.sig)  e2e-mirror 1.0.0 (withdrawn), 1.1.0 (runs here) and 9.0.0 (needs a newer Helix);
- *                       e2e-tampered 1.0.0, whose package differs from the checksum in the catalog
+ *                       e2e-tampered 1.0.0, whose package differs from the checksum in the catalog;
+ *                       a connector-only plugin with a fresh id each run (CWBA-1236), added at once with no restart
  *   packages/*.hpk      built with the server's own PackageWriter, unsigned (the server allows unsigned packages
  *                       for this run)
  *
@@ -33,6 +34,7 @@ const SERVER_DIR = process.env.HELIX_SERVER_DIR ?? fileURLToPath(new URL('../.ru
 const HAS_SERVER = existsSync(join(SERVER_DIR, 'plugin-manager/lib/helix-plugins.jar'));
 const PORT = Number(process.env.HELIX_E2E_MIRROR_PORT ?? 8968);
 const MIRROR = `http://127.0.0.1:${PORT}/m`;
+const HAS_H2 = !!process.env.HELIX_E2E_H2_JAR && existsSync(process.env.HELIX_E2E_H2_JAR);
 const PM_DIR = join(SERVER_DIR, 'pentaho-solutions/system/.plugin-manager');
 const NAME = 'E2E mirror demo';
 const TAMPERED = 'E2E tampered package';
@@ -54,6 +56,36 @@ function buildPackages(dir: string, id: string, name: string, versions: Version[
     execFileSync('java', ['-cp', jar, 'org.pentaho.helix.plugins.pkg.PackageWriter', '--manifest', join(src, 'helix-plugin.json'),
       '--server', join(src, 'server'), '--sbom', join(src, 'sbom.json'), '--out', join(dir, 'packages')], { stdio: 'pipe' });
   }
+}
+
+/**
+ * A connector-only plugin (CWBA-1236), like the live connector test's below: H2's driver (HELIX_E2E_H2_JAR) as a
+ * connector. A package must bundle its driver, so without that jar there is no such plugin and its test skips.
+ */
+function buildConnector(dir: string, id: string, connector: string, name: string, v: Version) {
+  const jar = join(SERVER_DIR, 'plugin-manager/lib/helix-plugins.jar');
+  const src = join(dir, `src-${id}`);
+  const lib = join(src, 'server/connectors', connector, 'lib');
+  mkdirSync(lib, { recursive: true });
+  writeFileSync(join(src, 'server/connectors', connector, 'connector.json'), JSON.stringify({
+    descriptorVersion: 1, id: connector, name, category: 'database', kind: 'jdbc',
+    jdbc: { driverClass: 'org.h2.Driver', urlTemplate: 'jdbc:h2:tcp://{host}:{port}/mem:{database}', urlPrefixes: ['jdbc:h2:tcp:'], validationQuery: 'SELECT 1' },
+    properties: [
+      { name: 'host', label: 'Host', type: 'string', required: true },
+      { name: 'port', label: 'Port', type: 'int', required: true },
+      { name: 'database', label: 'Database', type: 'string', required: true },
+    ],
+    capabilities: ['read', 'test'],
+  }));
+  copyFileSync(H2_JAR!, join(lib, 'h2.jar'));
+  writeFileSync(join(src, 'server/plugin.xml'), `<plugin name="${id}" title="${name}"/>\n`);
+  writeFileSync(join(src, 'helix-plugin.json'), JSON.stringify({
+    manifestVersion: 1, id, name, version: v.version, vendor: 'Helix', kind: 'server', license: 'none',
+    requires: { helix: v.helix }, provides: { connectors: [connector] },
+  }));
+  writeFileSync(join(src, 'sbom.json'), '{"bomFormat": "CycloneDX", "specVersion": "1.5", "components": []}');
+  execFileSync('java', ['-cp', jar, 'org.pentaho.helix.plugins.pkg.PackageWriter', '--manifest', join(src, 'helix-plugin.json'),
+    '--server', join(src, 'server'), '--sbom', join(src, 'sbom.json'), '--out', join(dir, 'packages')], { stdio: 'pipe' });
 }
 
 function entry(dir: string, v: Version, sha256?: string) {
@@ -95,6 +127,11 @@ test.describe('Plugins from a catalog mirror', { tag: ['@CWBA-986'] }, () => {
   const restore: Array<() => void> = [];
   const served: string[] = [];
   let server: Server;
+  // CWBA-1236: a fresh connector each run, so a server that kept the last run's is no problem
+  const run = randomBytes(3).toString('hex');
+  const CONNECTOR_ID = `connector-e2e${run}`;
+  const CONNECTOR_NAME = `E2E live connector ${run}`;
+  const connector: Version = { version: '1.0.0', file: `${CONNECTOR_ID}-1.0.0.hpk`, helix: '>=1.0.0-0 <2.0.0' };
 
   test.beforeAll(async () => {
     const mirror: Version[] = [
@@ -105,12 +142,14 @@ test.describe('Plugins from a catalog mirror', { tag: ['@CWBA-986'] }, () => {
     const tampered: Version = { version: '1.0.0', file: 'e2e-tampered-1.0.0.hpk', helix: '>=1.0.0 <2.0.0' };
     buildPackages(work, 'e2e-mirror', NAME, mirror);
     buildPackages(work, 'e2e-tampered', TAMPERED, [tampered]);
+    if (HAS_H2) buildConnector(work, CONNECTOR_ID, `e2e${run}`, CONNECTOR_NAME, connector);
     const catalog = Buffer.from(JSON.stringify({
       catalogVersion: 1, generatedAt: new Date().toISOString(), publisher: MIRROR,
       plugins: [
         { id: 'e2e-mirror', name: NAME, kind: 'server', license: 'none', versions: mirror.map((v) => entry(work, v)) },
         // the catalog promises other bytes than the mirror serves
         { id: 'e2e-tampered', name: TAMPERED, kind: 'server', license: 'none', versions: [entry(work, tampered, '0'.repeat(64))] },
+        ...(HAS_H2 ? [{ id: CONNECTOR_ID, name: CONNECTOR_NAME, kind: 'server', license: 'none', versions: [entry(work, connector)] }] : []),
       ],
     }));
     writeFileSync(join(work, 'catalog.json'), catalog);
@@ -182,6 +221,20 @@ test.describe('Plugins from a catalog mirror', { tag: ['@CWBA-986'] }, () => {
     await waiting.getByRole('button', { name: `Cancel the change to ${NAME}` }).click();
     await expect(waiting).toHaveCount(0);
     expect(await pending(page)).not.toContainEqual(expect.objectContaining({ id: 'e2e-mirror' }));
+  });
+
+  test('a new connector from the catalog is in use at once and says so; it waits for no restart (CWBA-1236)', async ({ adminPage: page }) => {
+    test.skip(!HAS_H2, 'needs H2 (HELIX_E2E_H2_JAR) to bundle in the connector package');
+    const region = await catalogPage(page);
+    await region.getByRole('button', { name: `Install ${CONNECTOR_NAME} 1.0.0` }).click();
+    // in use, possibly with its connector named as unusable when the server has no H2 driver to bundle
+    await expect(page.getByText(new RegExp(`^${CONNECTOR_NAME} 1\\.0\\.0 is installed(,| and in use)`))).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(`${CONNECTOR_NAME} 1.0.0 is staged. It is installed at the next start of the server.`)).toHaveCount(0);
+    expect(await pending(page)).not.toContainEqual(expect.objectContaining({ id: CONNECTOR_ID }));
+
+    await openAdmin(page, 'Installed plugins');
+    const row = page.getByRole('table', { name: 'Installed plugins' }).getByRole('row').filter({ hasText: CONNECTOR_NAME });
+    await expect(row).toContainText('Running');
   });
 
   test("a package that doesn't match the catalog's checksum is refused, and nothing is staged", async ({ adminPage: page }) => {

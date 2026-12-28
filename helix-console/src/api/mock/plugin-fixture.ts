@@ -217,6 +217,11 @@ export function createFixturePluginActions(
       if (!offer) throw refuse('NOT_A_PACKAGE', `${id} isn't in the portal's catalog`);
       if (waiting(id)) throw refuse('CLASH', `${id} already has a change waiting for the next start of the server`);
       if (find(id)) guard(id, ticket);
+      // like the server: a new connector-only plugin is added at once, also from the portal (CWBA-1236)
+      if (!find(id) && id.startsWith('connector-')) {
+        state.current.plugins.push({ id, name: offer.name, version: version ?? offer.version ?? '', builtIn: false, status: 'running' });
+        return { appliedNow: true, connectors: [id.replace(/^connector-/, '')], connectorProblems: [] };
+      }
       mark(id, find(id) ? 'upgrade' : 'install', version ?? offer.version);
       return { appliedNow: false, connectors: [], connectorProblems: [] };
     },

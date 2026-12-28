@@ -4,6 +4,7 @@ import { Button, Card, Checkbox, toast } from '@helix/ui';
 import { adminKeys, useAdminSource } from '../../api/admin';
 import { PluginRefusedError, PortalNotLinkedError, type PluginActions, type PortalOffer } from '../../api/plugin-manager';
 import { SignInCheckDialog, errorText } from './PluginsTab';
+import { stagedText } from './plugin-change-text';
 import { t } from '../../i18n';
 
 const field = 'h-10 rounded-control border border-border-strong bg-surface px-3 text-fg';
@@ -83,8 +84,14 @@ export function PortalPlugins() {
   });
   const install = useMutation({
     mutationFn: ({ offer, ticket }: { offer: PortalOffer; ticket?: string }) => actions.installFromPortal(offer.id, offer.version, beta, ticket),
-    onSuccess: (_, { offer }) =>
-      toast(t(offer.installed ? 'admin.plugins.portal.upgradeStaged' : 'admin.plugins.portal.installStaged', { name: offer.name, version: offer.version ?? '' })),
+    // CWBA-1236: a new connector is in use at once; the server's answer says so
+    onSuccess: (result, { offer }) =>
+      toast(
+        stagedText({ action: offer.installed ? 'upgrade' : 'install', name: offer.name, version: offer.version ?? '' }, result, {
+          install: 'admin.plugins.portal.installStaged',
+          upgrade: 'admin.plugins.portal.upgradeStaged',
+        }),
+      ),
     onError: (e, { offer, ticket }) => {
       if (!ticket && e instanceof PluginRefusedError && e.needsSignInCheck) setSignIn(offer);
       else toast(errorText(e), { tone: 'danger' });

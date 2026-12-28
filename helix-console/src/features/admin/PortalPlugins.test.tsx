@@ -129,4 +129,35 @@ describe('httpPluginActions portal', () => {
     await expect(httpPluginActions.portalOffers(true)).rejects.toThrow('link again');
     expect(get.mock.calls[1]![0]).toBe('/plugin-manager/v1/available?beta=true');
   });
+  it('says a new connector from the portal is in use at once, and anything else waits for the next start (CWBA-1236)', async () => {
+    const portal = structuredClone(SAMPLE_PORTAL);
+    portal.offers.available.push({
+      ...portal.offers.available[0]!,
+      id: 'connector-duckdb',
+      name: 'DuckDB connector',
+      version: '1.0.0',
+      license: null,
+      newerVersion: null,
+      newerNotHere: [],
+    });
+    const admin = createFixtureAdminSource({ portal });
+    const { user } = await open(admin);
+    const available = await screen.findByRole('list', { name: 'Not installed yet' });
+
+    await user.click(within(available).getByRole('button', { name: 'Install DuckDB connector 1.0.0' }));
+    expect(await screen.findByText('DuckDB connector 1.0.0 is installed and in use.')).toBeInTheDocument();
+    expect(screen.queryByText(/DuckDB connector 1.0.0 is staged/)).not.toBeInTheDocument();
+
+    await user.click(within(available).getByRole('button', { name: 'Install CDC Input 1.0.0' }));
+    expect(await screen.findByText('CDC Input 1.0.0 is staged. It is installed at the next start of the server.')).toBeInTheDocument();
+  });
+
+  it('names the connectors a portal install can’t use (CWBA-1236)', async () => {
+    const admin = createFixtureAdminSource({ portal: structuredClone(SAMPLE_PORTAL) });
+    vi.spyOn(admin.pluginActions, 'installFromPortal').mockResolvedValue({ appliedNow: true, connectors: ['cdc'], connectorProblems: ['cdc: its driver is missing'] });
+    const { user } = await open(admin);
+    const available = await screen.findByRole('list', { name: 'Not installed yet' });
+    await user.click(within(available).getByRole('button', { name: 'Install CDC Input 1.0.0' }));
+    expect(await screen.findByText("CDC Input 1.0.0 is installed, but some of its connectors can't be used: cdc: its driver is missing")).toBeInTheDocument();
+  });
 });
