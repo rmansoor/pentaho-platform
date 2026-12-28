@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.Rule;
 import org.junit.Test;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.InstalledPlugin;
 import org.junit.rules.TemporaryFolder;
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
@@ -208,6 +209,77 @@ public class PluginManagerV1ResourceTest {
     assertEquals( 204, r.dismissFailed( "sales" ).getStatus() );
     assertEquals( 0, new ObjectMapper().readTree( (String) r.installed().getEntity() ).get( "failedChanges" ).size() );
     assertEquals( 403, resource( false, null ).dismissFailed( "sales" ).getStatus() );
+  }
+
+  // --- CWBA-576: the plugins' license answers ----------------------------------------------------------------------
+
+  private static InstalledPlugin plugin( String id, String license, boolean builtIn ) {
+    return new InstalledPlugin( id, id + " name", "1.0.0", "Helix", "server", license, builtIn,
+      InstalledPlugin.Status.RUNNING, null, null, null, null, null, List.of(), false, false, false, null,
+      builtIn ? InstalledPlugin.FROM_HELIX : InstalledPlugin.FROM_PACKAGE );
+  }
+
+  private static PluginManagerV1Resource licensesResource( boolean admin,
+                                                           java.util.function.Function<String, java.util.Map<String, Object>> answers ) {
+    return new PluginManagerV1Resource() {
+      @Override
+      protected boolean allowed() {
+        return admin;
+      }
+
+      @Override
+      protected List<InstalledPlugin> installedPlugins() {
+        return List.of( plugin( "studio-reporting", "helix.studio-reporting", false ),
+          plugin( "connector-vertica", "none", false ), plugin( "legacy", null, true ),
+          plugin( "studio-dashboards", "helix.studio-dashboards", false ) );
+      }
+
+      @Override
+      protected java.util.function.Function<String, java.util.Map<String, Object>> licenseAnswers() {
+        return answers;
+      }
+    };
+  }
+
+  private static java.util.Map<String, Object> fakeAnswer( String id ) {
+    java.util.Map<String, Object> a = new java.util.LinkedHashMap<>();
+    a.put( "licenseId", id );
+    a.put( "state", id.endsWith( "reporting" ) ? "LICENSED" : "NOT_LICENSED" );
+    a.put( "usable", id.endsWith( "reporting" ) );
+    a.put( "reason", "No license is installed (/srv/pentaho-solutions/system/helix-license/.helix-license)" );
+    a.put( "endsAt", id.endsWith( "reporting" ) ? "2027-06-30" : null );
+    return a;
+  }
+
+  @Test
+  public void licensesListsThePluginsThatNameALicenseWithTheirAnswer() throws Exception {
+    Response r = licensesResource( true, PluginManagerV1ResourceTest::fakeAnswer ).licenses();
+    assertEquals( 200, r.getStatus() );
+    assertTrue( r.getHeaderString( "Cache-Control" ) == null || r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+    JsonNode list = new ObjectMapper().readTree( (String) r.getEntity() ).get( "licenses" );
+    assertEquals( "not the one that needs none, not the built-in one", 2, list.size() );
+    assertEquals( "studio-reporting", list.get( 0 ).get( "pluginId" ).asText() );
+    assertEquals( "helix.studio-reporting", list.get( 0 ).get( "licenseId" ).asText() );
+    assertEquals( "LICENSED", list.get( 0 ).get( "state" ).asText() );
+    assertTrue( list.get( 0 ).get( "usable" ).asBoolean() );
+    assertEquals( "2027-06-30", list.get( 0 ).get( "endsAt" ).asText() );
+    assertEquals( "NOT_LICENSED", list.get( 1 ).get( "state" ).asText() );
+    assertTrue( "administrators see why", list.get( 1 ).get( "reason" ).asText().contains( "No license" ) );
+  }
+
+  @Test
+  public void everyoneSeesTheStatesButOnlyAdministratorsTheReasons() throws Exception {
+    Response r = licensesResource( false, PluginManagerV1ResourceTest::fakeAnswer ).licenses();
+    assertEquals( "the console's menus need it for every user", 200, r.getStatus() );
+    JsonNode list = new ObjectMapper().readTree( (String) r.getEntity() ).get( "licenses" );
+    assertEquals( 2, list.size() );
+    assertEquals( "NOT_LICENSED", list.get( 1 ).get( "state" ).asText() );
+    assertEquals( "no path of the server for a user", "", list.get( 1 ).get( "reason" ).asText() );
+  }
+
+  @Test
+  public void licensesWithoutTheServiceIs503() {
+    assertEquals( 503, licensesResource( true, null ).licenses().getStatus() );
   }
 
   @Test

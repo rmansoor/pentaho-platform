@@ -45,6 +45,7 @@ import org.slf4j.LoggerFactory;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.core.CacheControl;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.PathParam;
@@ -62,11 +63,13 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Clock;
 import java.time.Duration;
+import com.crosswalkdata.helix.license.HelixLicenses;
 import java.util.ArrayList;
 import java.util.UUID;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
@@ -115,6 +118,58 @@ public class PluginManagerV1Resource {
       log.error( "Plugin Manager: the installed plugins can't be listed", e );
       return Response.serverError().build();
     }
+  }
+
+  /**
+   * One license answer per installed plugin that names a license in its manifest (CWBA-576), the same answer the
+   * plugins get from {@code helixLicenses}: {@code {"licenses": [{"pluginId", "name", "licenseId", "state", "usable",
+   * "endsAt", "reason"}]}}. For every signed-in user, because the console's menus need it; {@code reason}, which can
+   * name the license file's place on the server, only for those who may manage plugins (empty for others). Plugins
+   * that need no license, and built-in ones, aren't listed.
+   */
+  @GET
+  @Path( "/licenses" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response licenses() {
+    Function<String, Map<String, Object>> answers = licenseAnswers();
+    if ( answers == null ) {
+      return Response.status( Response.Status.SERVICE_UNAVAILABLE ).build();
+    }
+    boolean admin = allowed();
+    try {
+      List<Map<String, Object>> out = new ArrayList<>();
+      for ( InstalledPlugin p : installedPlugins() ) {
+        if ( p.builtIn() || p.license() == null || HelixLicenses.NONE.equals( p.license() ) ) {
+          continue;
+        }
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put( "pluginId", p.id() );
+        row.put( "name", p.name() );
+        row.putAll( answers.apply( p.license() ) );
+        if ( !admin ) {
+          row.put( "reason", "" );
+        }
+        out.add( row );
+      }
+      CacheControl noStore = new CacheControl();
+      noStore.setNoStore( true );
+      return Response.ok( JSON.writeValueAsString( Map.of( "licenses", out ) ), APPLICATION_JSON ).cacheControl( noStore )
+        .build();
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: the plugins' licenses can't be listed", e );
+      return Response.serverError().build();
+    }
+  }
+
+  /** The installed plugins, for {@link #licenses()}; protected for tests. */
+  protected List<InstalledPlugin> installedPlugins() throws IOException {
+    return inventory().list();
+  }
+
+  /** The server's license answers (CWBA-576); protected for tests. */
+  protected Function<String, Map<String, Object>> licenseAnswers() {
+    return HelixLicenses.get();
   }
 
   /**

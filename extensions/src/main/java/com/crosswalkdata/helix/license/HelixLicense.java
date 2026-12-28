@@ -60,6 +60,8 @@ public final class HelixLicense {
   private Object cachedFingerprint;
   private long readAt;
   private long checkedAt;
+  /** How many times the license was read: changes on every read, also two in the same millisecond. */
+  private long reads;
 
   HelixLicense( Supplier<LicenseStatus> reader, LongSupplier clock ) {
     this.reader = Objects.requireNonNull( reader, "reader" );
@@ -127,7 +129,13 @@ public final class HelixLicense {
     return readAt;
   }
 
+  /** Changes each time the license is read again (CWBA-576: cached answers built on the last read are then stale). */
+  public synchronized long reads() {
+    return reads;
+  }
+
   private void read( Object fingerprint, long now ) {
+    reads++;
     cached = reader.get();
     cachedFingerprint = fingerprint;
     readAt = now;
