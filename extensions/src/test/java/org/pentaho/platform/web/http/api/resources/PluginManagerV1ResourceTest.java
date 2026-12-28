@@ -265,16 +265,30 @@ public class PluginManagerV1ResourceTest {
     assertEquals( "2027-06-30", list.get( 0 ).get( "endsAt" ).asText() );
     assertEquals( "NOT_LICENSED", list.get( 1 ).get( "state" ).asText() );
     assertTrue( "administrators see why", list.get( 1 ).get( "reason" ).asText().contains( "No license" ) );
+    for ( JsonNode row : list ) {
+      assertEquals( List.of( "pluginId", "name", "licenseId", "state", "usable", "reason", "endsAt" ), fields( row ) );
+    }
+  }
+
+  private static List<String> fields( JsonNode row ) {
+    List<String> names = new java.util.ArrayList<>();
+    row.fieldNames().forEachRemaining( names::add );
+    return names;
   }
 
   @Test
-  public void everyoneSeesTheStatesButOnlyAdministratorsTheReasons() throws Exception {
+  public void usersWhoMayNotManagePluginsSeeTheStatesWithoutTheReasons() throws Exception {
     Response r = licensesResource( false, PluginManagerV1ResourceTest::fakeAnswer ).licenses();
     assertEquals( "the console's menus need it for every user", 200, r.getStatus() );
     JsonNode list = new ObjectMapper().readTree( (String) r.getEntity() ).get( "licenses" );
     assertEquals( 2, list.size() );
     assertEquals( "NOT_LICENSED", list.get( 1 ).get( "state" ).asText() );
-    assertEquals( "no path of the server for a user", "", list.get( 1 ).get( "reason" ).asText() );
+    for ( JsonNode row : list ) {
+      assertEquals( "no reason, which can name a path of the server", List.of( "pluginId", "name", "licenseId",
+        "state", "usable", "endsAt" ), fields( row ) );
+      assertFalse( row.has( "reason" ) );
+    }
+    assertFalse( "nothing of the reason anywhere", r.getEntity().toString().contains( "helix-license" ) );
   }
 
   @Test

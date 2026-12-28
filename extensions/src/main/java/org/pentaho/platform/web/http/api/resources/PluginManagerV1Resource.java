@@ -124,8 +124,9 @@ public class PluginManagerV1Resource {
    * One license answer per installed plugin that names a license in its manifest (CWBA-576), the same answer the
    * plugins get from {@code helixLicenses}: {@code {"licenses": [{"pluginId", "name", "licenseId", "state", "usable",
    * "endsAt", "reason"}]}}. For every signed-in user, because the console's menus need it; {@code reason}, which can
-   * name the license file's place on the server, only for those who may manage plugins (empty for others). Plugins
-   * that need no license, and built-in ones, aren't listed.
+   * name the license file's place on the server, only for those who may manage plugins, as the rest of
+   * {@code /plugin-manager/v1} (others get no {@code reason} at all). Plugins that need no license, and built-in ones,
+   * aren't listed.
    */
   @GET
   @Path( "/licenses" )
@@ -148,7 +149,7 @@ public class PluginManagerV1Resource {
         row.put( "name", p.name() );
         row.putAll( answers.apply( p.license() ) );
         if ( !admin ) {
-          row.put( "reason", "" );
+          row.remove( "reason" );
         }
         out.add( row );
       }
