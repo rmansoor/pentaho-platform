@@ -86,7 +86,7 @@ public class TrayResourceTest {
     tray.start();
 
     policy = mock( IAuthorizationPolicy.class );
-    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( true );
+    when( policy.isAllowed( TrayResource.PERMISSION ) ).thenReturn( true );
     config = configFor( "http://127.0.0.1:" + tray.getAddress().getPort() + "/", "300" );
   }
 
@@ -224,7 +224,7 @@ public class TrayResourceTest {
 
   @Test
   public void onlyAdministratorsApproveOrEndServerRuns() {
-    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    when( policy.isAllowed( TrayResource.PERMISSION ) ).thenReturn( false );
     assertEquals( 403, resource().approveServerRuns( "w1", "{\"fingerprint\":\"43dc\"}" ).getStatus() );
     assertEquals( 403, resource().endServerRuns( "w1" ).getStatus() );
     assertTrue( seen.isEmpty() );
@@ -317,7 +317,7 @@ public class TrayResourceTest {
       assertEquals( 400, r.getKeptLogText( "w1", "c1", from ).getStatus() );
     }
     assertEquals( 400, r.getKeptDetails( "w1", "c1", uri( "path", "Load" ) ).getStatus() );
-    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    when( policy.isAllowed( TrayResource.PERMISSION ) ).thenReturn( false );
     assertEquals( 403, r.getKeptLog( "w1", "c1" ).getStatus() );
     assertEquals( 403, r.getKeptLogText( "w1", "c1", null ).getStatus() );
     assertEquals( 403, r.getKeptDetails( "w1", "c1", uri() ).getStatus() );
@@ -358,7 +358,7 @@ public class TrayResourceTest {
     r.controlRun( "w1", "b2c1", "pause" );
     trayAnswers( 409, "{\"error\":\"run_control_unknown\"}" );
     assertEquals( 409, r.controlRun( "w1", "b2c1", "resume" ).getStatus() );
-    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    when( policy.isAllowed( TrayResource.PERMISSION ) ).thenReturn( false );
     assertEquals( 403, r.controlRun( "w1", "b2c1", "stop" ).getStatus() );
     assertEquals( 400, r.controlRun( "../w1", "b2c1", "stop" ).getStatus() );
     assertEquals( 400, r.controlRun( "w1", "b2c1/../x", "stop" ).getStatus() );
@@ -372,7 +372,7 @@ public class TrayResourceTest {
   public void refusedAndFailedChangesAreAuditedButReadsOfListsAreNot() {
     tray.stop( 0 );
     auditedResource( "suzy" ).drain( "w1" );
-    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    when( policy.isAllowed( TrayResource.PERMISSION ) ).thenReturn( false );
     auditedResource( "joe" ).approve( "w1" );
     assertEquals( 403, auditedResource( "joe" ).clearRest( "w1" ).getStatus() );
     auditedResource( "joe" ).getWorkers( uri() );
@@ -385,7 +385,7 @@ public class TrayResourceTest {
 
   @Test
   public void aNonAdminGetsNoRunLogAndTheAttemptIsAudited() throws Exception {
-    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    when( policy.isAllowed( TrayResource.PERMISSION ) ).thenReturn( false );
     Response r = auditedResource( "joe" ).getRunLog( "w1", "c1", null );
     assertEquals( 403, r.getStatus() );
     assertTrue( r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
@@ -470,7 +470,7 @@ public class TrayResourceTest {
 
   @Test
   public void aNonAdminGetsNoDetailsAndTheAttemptIsAudited() {
-    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    when( policy.isAllowed( TrayResource.PERMISSION ) ).thenReturn( false );
     Response r = auditedResource( "joe" ).getRunDetails( "w1", "c1", uri() );
     assertEquals( 403, r.getStatus() );
     assertTrue( r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
@@ -517,7 +517,7 @@ public class TrayResourceTest {
 
   @Test
   public void nonAdminsAreRefusedAndNothingReachesTray() throws Exception {
-    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( false );
+    when( policy.isAllowed( TrayResource.PERMISSION ) ).thenReturn( false );
     TrayResource r = resource();
     for ( Response resp : List.of( r.getConfig(), r.getEnvironment(), r.getWorkers( uri() ), r.getWorker( "w1" ),
       r.getWorkerMetrics( "w1", uri() ), r.getRuns( uri() ), r.drain( "w1" ), r.resume( "w1" ), r.approve( "w1" ), r.remove( "w1" ) ) ) {
@@ -529,7 +529,7 @@ public class TrayResourceTest {
 
   @Test
   public void aPolicyThatFailsCountsAsNotAdmin() {
-    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenThrow( new IllegalStateException( "boom" ) );
+    when( policy.isAllowed( TrayResource.PERMISSION ) ).thenThrow( new IllegalStateException( "boom" ) );
     assertEquals( 403, resource().getWorkers( uri() ).getStatus() );
   }
 

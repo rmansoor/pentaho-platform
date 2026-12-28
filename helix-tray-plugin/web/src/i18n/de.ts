@@ -15,7 +15,7 @@ export const de: Catalog = {
       unreachable: 'Der Pentaho Server ist nicht erreichbar',
       unreachableHint: 'Prüfen Sie, ob der Server läuft, und versuchen Sie es dann erneut.',
       forbidden: 'Sie können Tray nicht sehen',
-      forbiddenHint: 'Für die Tray-Verwaltung brauchen Sie die Berechtigung „Sicherheit verwalten“.',
+      forbiddenHint: 'Für die Tray-Verwaltung brauchen Sie die Berechtigung „Tray verwalten“.',
       generic: 'Laden fehlgeschlagen',
       serverUnreachable: 'Der Pentaho Server ist nicht erreichbar.',
       notSignedIn: 'Nicht angemeldet.',

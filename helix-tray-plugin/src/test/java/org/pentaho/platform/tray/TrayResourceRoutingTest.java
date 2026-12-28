@@ -67,7 +67,7 @@ public class TrayResourceRoutingTest extends JerseyTest {
     p.setProperty( "tray.adminToken", "admin-token" );
     TrayProxyConfig config = TrayProxyConfig.from( p, v -> v );
     IAuthorizationPolicy policy = mock( IAuthorizationPolicy.class );
-    when( policy.isAllowed( TrayResource.ADMINISTER_SECURITY ) ).thenReturn( true );
+    when( policy.isAllowed( TrayResource.PERMISSION ) ).thenReturn( true );
     GenericApplicationContext spring = new GenericApplicationContext();
     spring.refresh(); // jersey-spring is on the classpath; give it an empty context instead of applicationContext.xml
     ResourceConfig app = new ResourceConfig()
