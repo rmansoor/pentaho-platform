@@ -135,6 +135,58 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(1, len(res['post-bsl-patch']))
         self.assertEqual(1, self.scan())
 
+    # --added-headers: files Helix added, on a branch built on upstream after the switch (rebrand)
+
+    def added_headers(self):
+        return scan.main(['--added-headers', '--branch', 'HEAD', '--upstream-refs', 'refs/heads/up/*'])
+
+    def test_added_file_with_upstream_header_fails(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        write(self.root, 'src/Ours.java', BSL + 'class Ours {}\n')
+        commit(self.root, 'ours, with the template header')
+        res = scan.added_headers(scan_ns(branch='HEAD'))
+        self.assertEqual(res['added-upstream-header'], ['src/Ours.java'])
+        self.assertEqual(self.added_headers(), 1)
+
+    def test_added_file_with_our_header_passes(self):
+        # upstream's own files on this branch carry upstream's header; only files Helix added are checked
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        write(self.root, 'src/Ours.java', '/* Copyright (c) 2026 CrossWalk Data. */\nclass Ours {}\n')
+        commit(self.root, 'ours, with our header')
+        res = scan.added_headers(scan_ns(branch='HEAD'))
+        self.assertEqual(res['added'], 1)
+        self.assertEqual(res['added-upstream-header'], [])
+        self.assertEqual(self.added_headers(), 0)
+
+    def test_licence_name_below_the_header_passes(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        body = '/* Copyright (c) 2026 CrossWalk Data. */\n' + 'x\n' * scan.HEADER_LINES + '# Business Source License\n'
+        write(self.root, 'docs/notes.md', body)
+        commit(self.root, 'a note that names the licence further down')
+        self.assertEqual(self.added_headers(), 0)
+
+    def test_file_upstream_removed_after_our_fork_is_not_ours(self):
+        # upstream had src/Old.java where rebrand forked, then removed it: it stays upstream's file
+        run('git', 'checkout', '-q', 'up/master', cwd=self.root)
+        write(self.root, 'src/Old.java', BSL + 'class Old {}\n')
+        commit(self.root, 'upstream adds Old')
+        run('git', 'checkout', '-q', '-b', 'rebrand2', cwd=self.root)
+        run('git', 'checkout', '-q', 'up/master', cwd=self.root)
+        run('git', 'rm', '-q', 'src/Old.java', cwd=self.root)
+        commit(self.root, 'upstream removes Old')
+        run('git', 'checkout', '-q', 'rebrand2', cwd=self.root)
+        self.assertEqual(scan.added_headers(scan_ns(branch='HEAD'))['added-upstream-header'], [])
+
+    def test_full_scan_still_needs_its_arguments(self):
+        with self.assertRaises(SystemExit):
+            scan.main(['--branch', 'HEAD', '--upstream-refs', 'refs/heads/up/*'])
+
+
+def scan_ns(**kw):
+    import argparse
+    return argparse.Namespace(upstream_refs='refs/heads/up/*', **kw)
+
+
 def scan_args(t, **extra):
     import argparse
     return argparse.Namespace(branch='HEAD', t10='up/10.1', pre=t.base, bsl=t.switch, upstream_refs='refs/heads/up/*',

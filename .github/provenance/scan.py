@@ -9,6 +9,7 @@ history after that switch.
 Usage:
   scan.py --branch REF --t10 REF --pre REF --bsl SHA[,SHA...] --upstream-refs PATTERN[,PATTERN...]
           [--rebrand REF --post REF] [--json OUT]
+  scan.py --added-headers --branch REF --upstream-refs PATTERN[,PATTERN...] [--json OUT]
 
   --branch         the branch to check (for example HEAD)
   --t10            upstream's 10.1 branch (open licence)
@@ -29,6 +30,12 @@ Fails (exit 1) on:
                      --rebrand and carries upstream's post-switch changes under ours
 Warns on:
   content-only       a blob found only after the switch, but under another path (empty or boilerplate files)
+
+--added-headers checks only the files Helix added, and needs only --branch and --upstream-refs, so it also runs on
+our branches that are built on upstream after the switch (where upstream's own files carry upstream's header):
+  added-upstream-header  a file that is in no upstream branch, neither now nor where our branch forked from it
+                         (so Helix added it), and has "Business Source License"
+                         in its first {HEADER_LINES} lines: such a file must carry the CrossWalk Data header instead
 """
 import argparse
 import json
@@ -42,6 +49,11 @@ BSL_TEXT_SELF = frozenset({
     '.github/provenance/test_scan.py',
     '.github/workflows/provenance.yml',
 })
+
+# How far into a file its header is looked for, in lines.
+HEADER_LINES = 40
+__doc__ = __doc__.replace('{HEADER_LINES}', str(HEADER_LINES))
+
 
 def git(*args, text=True, stdin=None):
     r = subprocess.run(['git', *args], capture_output=True, text=text, input=stdin)
@@ -148,14 +160,52 @@ def scan(a):
     return res
 
 
+def added_headers(a):
+    """Files that are in no upstream branch and carry upstream's licence name in their header."""
+    # A path is upstream's when an upstream branch has it now, or had it where our branch forked from that branch
+    # (upstream may have moved or removed a module since).
+    upstream_paths = set()
+    for r in refs_matching(a.upstream_refs.split(',')):
+        upstream_paths |= set(tree(r))
+        fork = subprocess.run(['git', 'merge-base', a.branch, r], capture_output=True, text=True).stdout.strip()
+        if fork:
+            upstream_paths |= set(tree(fork))
+    branch = tree(a.branch)
+    added = sorted(p for p in branch if p not in upstream_paths and p not in BSL_TEXT_SELF)
+    res = {'branch': a.branch, 'files': len(branch), 'added': len(added), 'added-upstream-header': []}
+    for path in added:
+        data = git('cat-file', 'blob', branch[path], text=False)
+        if b'\0' in data[:8000]:
+            continue  # binary
+        head = b'\n'.join(data.split(b'\n')[:HEADER_LINES]).decode('utf-8', 'replace')
+        if 'Business Source License' in head:
+            res['added-upstream-header'].append(path)
+    return res
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    for name in ('branch', 't10', 'pre', 'bsl', 'upstream-refs'):
+    ap.add_argument('--added-headers', action='store_true')
+    for name in ('branch', 'upstream-refs'):
         ap.add_argument('--' + name, required=True)
+    for name in ('t10', 'pre', 'bsl'):
+        ap.add_argument('--' + name)
     ap.add_argument('--rebrand')
     ap.add_argument('--post')
     ap.add_argument('--json')
     a = ap.parse_args(argv)
+    if a.added_headers:
+        res = added_headers(a)
+        if a.json:
+            with open(a.json, 'w') as f:
+                json.dump(res, f, indent=1)
+        print(json.dumps({k: (len(v) if isinstance(v, list) else v) for k, v in res.items()}))
+        for item in res['added-upstream-header']:
+            print(f'FAIL added-upstream-header: {item}')
+        return 1 if res['added-upstream-header'] else 0
+    missing = [n for n in ('t10', 'pre', 'bsl') if not getattr(a, n)]
+    if missing:
+        ap.error('the full scan needs --' + ', --'.join(missing))
     if bool(a.rebrand) != bool(a.post):
         ap.error('--rebrand and --post go together')
     res = scan(a)
