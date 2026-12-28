@@ -57,6 +57,12 @@ export function pluginOfUrl(url: string | undefined): string | null {
   return m?.[1] ? decodeURIComponent(m[1]) : null;
 }
 
+/** The plugin or file type an api/repos/<plugin or type>/… address names (a content generator's New item); else null. */
+export function reposTargetOfUrl(url: string | undefined): string | null {
+  const m = /(?:^|\/)api\/repos\/([^/?#:]+)\/[^/?#]/.exec(url ?? '');
+  return m?.[1] ? decodeURIComponent(m[1]) : null;
+}
+
 /** Helpers over a hidden block. */
 export function hiddenHelpers(h: Hidden) {
   const ids = (list: HiddenEntry[]) => new Set(list.map((e) => e.id));
@@ -68,9 +74,15 @@ export function hiddenHelpers(h: Hidden) {
     menu: (id: string) => menus.has(id),
     adminTab: (id: string) => tabs.has(id),
     /** The hidden entry for a plugin New item's address, or null when it is shown. */
-    newItem: (url: string | undefined) => {
+    newItem: (url: string | undefined): HiddenEntry | TypeAccess | null => {
       const plugin = pluginOfUrl(url);
-      return (plugin && newItems.get(plugin)) || null;
+      if (plugin) return newItems.get(plugin) ?? null;
+      // api/repos/<x>/…: x is a plugin (its guards or its absence hide the item) or a file type (creating one needs
+      // its edit permission)
+      const target = reposTargetOfUrl(url);
+      if (!target) return null;
+      const type = h.contentTypes[target.toLowerCase()];
+      return newItems.get(target) ?? (type && !type.edit ? type : null);
     },
     /** What the user may do with a file of this type; null when nothing of it is hidden. */
     type: (nameOrExtension: string | undefined): TypeAccess | null => h.contentTypes[typeOf(nameOrExtension)] ?? null,

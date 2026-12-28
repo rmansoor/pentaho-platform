@@ -39,10 +39,22 @@ describe('the hidden items (CWBA-1131)', () => {
   });
 
   it("hides a New item by its plugin's address; an item of a plugin that guards nothing stays", () => {
-    expect(h.newItem('/pentaho/plugin/k1131-demo/api/new')?.permission).toBe('demo.design');
+    expect(h.newItem('/pentaho/plugin/k1131-demo/api/new')).toMatchObject({ permission: 'demo.design' });
     expect(h.newItem('content/reporting/reportviewer/new.html')?.reason).toBe('not-installed');
     expect(h.newItem('/pentaho/plugin/k1131-open/new')).toBeNull();
     expect(h.newItem('/pentaho/api/repos/x/new')).toBeNull();
+  });
+
+  it('reads api/repos/<plugin or type>/… New items too', () => {
+    // a plugin's content generator
+    expect(h.newItem('api/repos/k1131-demo/studio.new?type=x')?.reason).toBe('permission');
+    expect(h.newItem('api/repos/reporting/new')?.reason).toBe('not-installed');
+    // a file type: creating one needs its edit permission
+    expect(h.newItem('api/repos/k1131/new')?.reason).toBe('permission');
+    expect(h.newItem('api/repos/PRPT/new')?.reason).toBe('not-installed');
+    // a type or plugin nothing hides, and a file's own address (api/repos/:public:a.wcdf/…)
+    expect(h.newItem('api/repos/wcdf/new')).toBeNull();
+    expect(h.newItem('api/repos/:public:a.k1131/edit')).toBeNull();
   });
 
   it('reads the plugin and the type from addresses and names', () => {
