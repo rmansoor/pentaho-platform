@@ -1,0 +1,239 @@
+/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+
+package com.crosswalkdata.helix.samples;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.pentaho.database.model.IDatabaseConnection;
+import org.pentaho.helix.plugins.manifest.Manifest;
+import org.pentaho.helix.plugins.pkg.InstalledFiles;
+import org.pentaho.helix.plugins.stage.StateFile;
+import org.pentaho.metadata.repository.IMetadataDomainRepository;
+import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
+import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
+import org.pentaho.platform.api.repository2.unified.RepositoryFile;
+import org.pentaho.platform.api.repository2.unified.data.simple.SimpleRepositoryFileData;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.plugin.action.mondrian.catalog.IMondrianCatalogService;
+import org.pentaho.platform.plugin.services.importer.ArchiveLoader;
+import org.pentaho.platform.plugin.services.metadata.IPentahoMetadataDomainRepositoryExporter;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginParts;
+
+/**
+ * The server side of {@link SamplePackages}: the Plugin Manager's records for which packages are installed, the
+ * repository and the platform's services for what is stored, the importer for the import. Used on the default-content
+ * thread, as the system.
+ */
+public final class PlatformSamplesEnvironment implements SamplePackages.Environment {
+
+  /** The records, one per package: read, listed and written only by administrators and the system (SystemFolders). */
+  public static final String RECORDS = "/etc/samples";
+
+  private final Path system;
+  private final ArchiveLoader loader;
+
+  public PlatformSamplesEnvironment( Path system, ArchiveLoader loader ) {
+    this.system = system;
+    this.loader = loader;
+  }
+
+  @Override
+  public List<SamplePackages.Installed> installed() throws IOException {
+    JsonNode state = new StateFile( new PluginManagerFolders( system ).state() ).read().path( "plugins" );
+    List<SamplePackages.Installed> out = new ArrayList<>();
+    for ( Manifest m : PluginParts.installed( system, Clock.systemUTC() ) ) {
+      String id = m.id();
+      // only what the Plugin Manager installed (an installed manifest and a state entry): its signature was checked,
+      // or the server's own allow-unsigned let it in; a folder dropped into system/ by hand is never taken
+      if ( !SamplePackages.validId( id ) || !state.has( id ) ) {
+        continue;
+      }
+      Path folder = system.resolve( id );
+      if ( !Files.isDirectory( folder, LinkOption.NOFOLLOW_LINKS )
+        || !Files.isRegularFile( folder.resolve( "samples" ).resolve( "samples.json" ), LinkOption.NOFOLLOW_LINKS ) ) {
+        continue;                                        // not a samples package
+      }
+      if ( PluginInventory.SKIP_MARKERS.stream().anyMatch( x -> Files.exists( folder.resolve( x ), LinkOption.NOFOLLOW_LINKS ) ) ) {
+        continue;                                        // turned off, or being removed
+      }
+      out.add( new SamplePackages.Installed( id, m.version().toString(), folder ) );
+    }
+    return out;
+  }
+
+  @Override
+  public Optional<Map<String, String>> installedChecksums( Path folder ) throws IOException {
+    return InstalledFiles.read( folder );
+  }
+
+  @Override
+  public Optional<String> fileState( String path ) throws IOException {
+    IUnifiedRepository repo = repo();
+    RepositoryFile f = repo.getFile( path );
+    if ( f == null || f.isFolder() ) {
+      return Optional.empty();
+    }
+    String ext = path.substring( path.lastIndexOf( '.' ) + 1 ).toLowerCase( java.util.Locale.ROOT );
+    if ( SamplePackages.NODE_FILES.contains( ext ) ) {
+      long modified = f.getLastModifiedDate() == null ? 0 : f.getLastModifiedDate().getTime();
+      return Optional.of( "node:" + f.getVersionId() + ":" + modified );
+    }
+    try ( InputStream in = repo.getDataForRead( f.getId(), SimpleRepositoryFileData.class ).getInputStream() ) {
+      return Optional.of( "sha256:" + sha256( in ) );
+    }
+  }
+
+  @Override
+  public Optional<String> domainState( String domainId ) throws IOException {
+    IMetadataDomainRepository domains = PentahoSystem.get( IMetadataDomainRepository.class );
+    if ( !( domains instanceof IPentahoMetadataDomainRepositoryExporter ) ) {
+      throw new IOException( "the metadata repository can't give a model's stored file" );
+    }
+    // not getDomainIds(): the server's repository (SessionCachingMetadataDomainRepository) caches the ids per session,
+    // so a model imported a moment ago isn't listed; getDomainFilesData reads the repository. The importer stores a
+    // model as <id>.xmi (SolutionImportHandler); an older one may be stored without it
+    IPentahoMetadataDomainRepositoryExporter exporter = (IPentahoMetadataDomainRepositoryExporter) domains;
+    String stored = null;
+    Map<String, InputStream> files = null;
+    for ( String id : domainId.endsWith( ".xmi" ) ? List.of( domainId ) : List.of( domainId + ".xmi", domainId ) ) {
+      files = exporter.getDomainFilesData( id );
+      if ( files != null && !files.isEmpty() ) {
+        stored = id;
+        break;
+      }
+    }
+    if ( stored == null ) {
+      return Optional.empty();
+    }
+    InputStream xmi = files.get( stored.endsWith( ".xmi" ) ? stored : stored + ".xmi" );
+    if ( xmi == null ) {
+      return Optional.empty();
+    }
+    try ( InputStream in = xmi ) {
+      return Optional.of( "sha256:" + sha256( in ) );
+    } finally {
+      for ( InputStream other : files.values() ) {
+        if ( other != xmi ) {
+          other.close();
+        }
+      }
+    }
+  }
+
+  @Override
+  public Optional<String> catalogState( String catalog ) throws IOException {
+    IPentahoSession session = PentahoSessionHolder.getSession();
+    IMondrianCatalogService mondrian = PentahoSystem.get( IMondrianCatalogService.class, "IMondrianCatalogService", session );
+    if ( mondrian == null ) {
+      throw new IOException( "no Mondrian catalog service" );
+    }
+    if ( mondrian.getCatalog( catalog, session ) == null ) {
+      return Optional.empty();
+    }
+    try ( InputStream in = mondrian.getCatalogSchemaAsStream( catalog, false ) ) {
+      return in == null ? Optional.empty() : Optional.of( "sha256:" + sha256( in ) );
+    }
+  }
+
+  @Override
+  public Optional<String> connectionState( String name ) throws IOException {
+    IDatasourceMgmtService connections = PentahoSystem.get( IDatasourceMgmtService.class );
+    if ( connections == null ) {
+      throw new IOException( "no connection service" );
+    }
+    IDatabaseConnection c;
+    try {
+      c = connections.getDatasourceByName( name );
+    } catch ( Exception e ) {
+      throw new IOException( "can't look up the connection " + name + ": " + e.getMessage(), e );
+    }
+    if ( c == null ) {
+      return Optional.empty();
+    }
+    String type = c.getDatabaseType() == null ? "" : c.getDatabaseType().getShortName();
+    String access = c.getAccessType() == null ? "" : c.getAccessType().name();
+    return Optional.of( SamplePackages.connectionFields( type, c.getHostname(), c.getDatabaseName(), c.getUsername(),
+      access ) );
+  }
+
+  @Override
+  public boolean folderExists( String path ) {
+    RepositoryFile f = repo().getFile( path );
+    return f != null && f.isFolder();
+  }
+
+  @Override
+  public Optional<String> readRecord( String id ) throws IOException {
+    IUnifiedRepository repo = repo();
+    RepositoryFile f = repo.getFile( RECORDS + "/" + id + ".json" );
+    if ( f == null ) {
+      return Optional.empty();
+    }
+    try ( InputStream in = repo.getDataForRead( f.getId(), SimpleRepositoryFileData.class ).getInputStream() ) {
+      return Optional.of( new String( in.readAllBytes(), StandardCharsets.UTF_8 ) );
+    }
+  }
+
+  @Override
+  public void writeRecord( String id, String json ) {
+    IUnifiedRepository repo = repo();
+    SimpleRepositoryFileData data = new SimpleRepositoryFileData(
+      new ByteArrayInputStream( json.getBytes( StandardCharsets.UTF_8 ) ), StandardCharsets.UTF_8.name(), "application/json" );
+    RepositoryFile f = repo.getFile( RECORDS + "/" + id + ".json" );
+    if ( f != null ) {
+      repo.updateFile( f, data, "Samples package " + id );
+      return;
+    }
+    RepositoryFile folder = repo.getFile( RECORDS );
+    if ( folder == null ) {
+      folder = repo.createFolder( repo.getFile( "/etc" ).getId(),
+        new RepositoryFile.Builder( "samples" ).folder( true ).hidden( true ).build(), "The samples packages' records" );
+    }
+    repo.createFile( folder.getId(), new RepositoryFile.Builder( id + ".json" ).hidden( true ).build(), data,
+      "Samples package " + id );
+  }
+
+  @Override
+  public void importZip( String name, byte[] zip ) throws Exception {
+    loader.loadNew( name, zip );
+  }
+
+  private static IUnifiedRepository repo() {
+    IUnifiedRepository repo = PentahoSystem.get( IUnifiedRepository.class );
+    if ( repo == null ) {
+      throw new IllegalStateException( "no repository" );
+    }
+    return repo;
+  }
+
+  static String sha256( InputStream in ) throws IOException {
+    try {
+      MessageDigest md = MessageDigest.getInstance( "SHA-256" );
+      try ( DigestInputStream d = new DigestInputStream( in, md ) ) {
+        d.transferTo( java.io.OutputStream.nullOutputStream() );
+      }
+      return HexFormat.of().formatHex( md.digest() );
+    } catch ( NoSuchAlgorithmException e ) {
+      throw new IllegalStateException( e );
+    }
+  }
+}

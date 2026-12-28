@@ -36,7 +36,8 @@ class SystemFolders {
     "/etc/studio-dashboards", // Studio Dashboards: copies of its settings kept there before
     "/etc/studio-reporting/sources.json", // Studio Reporting: the copy of its data source list kept there before
     "/etc/studio-pipelines", // Studio Pipelines: its settings and run history
-    "/etc/studio-models/versions" // Studio Models: the versions it keeps of models
+    "/etc/studio-models/versions", // Studio Models: the versions it keeps of models
+    "/etc/samples" // the samples packages' records: what each imported, adopted or kept (CWBA-1119)
   );
 
   private final IUnifiedRepository repository;

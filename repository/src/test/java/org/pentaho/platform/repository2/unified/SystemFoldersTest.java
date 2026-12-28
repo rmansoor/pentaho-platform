@@ -303,6 +303,19 @@ public class SystemFoldersTest {
   }
 
   @Test
+  public void theSamplesPackagesRecordsAreKeptTheSameWay() {
+    // CWBA-1119: what each samples package imported, adopted or kept; only the system reads and writes it
+    administrator( false );
+    file( "/etc/samples", true );
+    file( "/etc/samples/samples-retail.json", false );
+    assertThrows( SystemFolderRefusedException.class, () -> repository.getFile( "/etc/samples/samples-retail.json" ) );
+    assertThrows( SystemFolderRefusedException.class,
+      () -> repository.getDataForRead( "/etc/samples/samples-retail.json", NODE ) );
+    assertThrows( SystemFolderRefusedException.class,
+      () -> repository.createFile( "/etc/samples", new RepositoryFile.Builder( "x.json" ).build(), null, null ) );
+  }
+
+  @Test
   public void everyFolderOfTheSystemIsKept() {
     administrator( false );
     for ( String folder : SystemFolders.FOLDERS ) {

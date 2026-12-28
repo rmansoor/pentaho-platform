@@ -9,6 +9,9 @@
   upgrading, review the Permissions page:** when a plugin that was already installed gains a permission (and on the
   first start of this version, for every installed plugin's permissions), each role that had Read Content or Execute
   Schedules gets it, so nobody loses access. Each permission given this way is in the audit log as "upgrade-seed".
+- **Permissions for administrators only (CWBA-1192).** A plugin permission that names no default role goes to no role,
+  on a first install and on an upgrade alike: only administrators have it until an administrator gives it to a role. It
+  is recorded as "admins-only". Studio Pipelines' **Run code steps on workers** is such a permission.
 - **The server enforces plugin permissions (CWBA-1130).** A plugin's guarded file types are left out of Files and
   search for users without the permission, and its guarded addresses answer 403 "permission-required" with the
   permission's name. Schedules whose owner lacks the permission to run their file are paused ("Paused: needs the …
