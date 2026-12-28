@@ -20,6 +20,7 @@ import { ScriptTokens } from './ScriptTokens';
 import { LegacyDashboardsCheck } from './LegacyDashboardsCheck';
 import { WithdrawnWarnings } from './PortalPlugins';
 import { EnginesCard } from './EnginesCard';
+import { stagedText } from './plugin-change-text';
 import { t } from '../../i18n';
 
 /** Customer-supplied connector drivers (CWBA-623), loaded with the tab, not the first screen. */
@@ -516,16 +517,6 @@ function FailureReason({ plugin: p }: { plugin: InstalledPlugin }) {
       )}
     </div>
   );
-}
-
-/** What happened: a connector-only install is already in use; anything else waits for the next start (CWBA-840). */
-function stagedText(p: PluginPreview, r: StageResult | undefined): string {
-  if (p.action === 'install' && r?.appliedNow) {
-    return r.connectorProblems.length > 0
-      ? t('admin.plugins.installedNowProblems', { name: p.name, version: p.version, problems: r.connectorProblems.join('; ') })
-      : t('admin.plugins.installedNow', { name: p.name, version: p.version });
-  }
-  return t(p.action === 'install' ? 'admin.plugins.installStaged' : 'admin.plugins.upgradeStaged', { name: p.name, version: p.version });
 }
 
 function PreviewDialog({ preview: p, busy, onClose, onConfirm }: { preview: PluginPreview; busy: boolean; onClose: () => void; onConfirm: () => void }) {
