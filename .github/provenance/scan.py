@@ -10,7 +10,7 @@ Usage:
   scan.py --branch REF --t10 REF --pre REF --bsl SHA[,SHA...] --upstream-refs PATTERN[,PATTERN...]
           [--rebrand REF --post REF] [--json OUT]
   scan.py --added-headers --branch REF (--upstream-refs PATTERN[,PATTERN...] | --no-upstream)
-          [--header-id ID] [--header-exceptions FILE] [--json OUT]
+          [--header-id ID] [--header-exceptions FILE] [--upstream-files FILE] [--json OUT]
 
   --branch         the branch to check (for example HEAD)
   --t10            upstream's 10.1 branch (open licence)
@@ -35,7 +35,8 @@ Warns on:
 --added-headers checks only the files Helix added, and needs only --branch and --upstream-refs, so it also runs on
 our branches that are built on upstream after the switch (where upstream's own files carry upstream's header). A file
 Helix added is one that is in no upstream branch, neither now nor where our branch forked from it. Its header is its
-first {HEADER_LINES} lines. In a repository that is wholly ours, --no-upstream counts every file as one Helix added.
+leading comments, within its first {HEADER_LINES} lines (a licence named later, in code or a
+test, is not a header). In a repository that is wholly ours, --no-upstream counts every file as one Helix added.
 Fails on:
   added-upstream-header  a file Helix added whose header is upstream's: "Business Source License", or upstream's
                          file template (its copyright line names www.pentaho.com)
@@ -43,6 +44,9 @@ Fails on:
                          header lacks "SPDX-License-Identifier: {HEADER_ID}" (or the identifier given with
                          --header-id, for example Apache-2.0 in our SDK repositories); the paths listed in
                          --header-exceptions (one per line, then "#" and the reason) are exempt from this check only
+--upstream-files lists files under a path no upstream branch has that are upstream content all the same (a module
+split into a new one, captured output of an upstream server): one per line, then "#" and their upstream source. They
+are exempt from both checks. In both lists an entry that ends with "/" covers every file under that folder.
 """
 import argparse
 import json
@@ -175,6 +179,50 @@ def scan(a):
     return res
 
 
+def leading_comments(text):
+    """A file's header: its comments before the first line of content (after a #! line, an XML declaration or a doctype)."""
+    out, block = [], None
+    for i, line in enumerate(text.split('\n')[:HEADER_LINES]):
+        s = line.strip()
+        if block:
+            out.append(line)
+            if block in s:
+                block = None
+            continue
+        if not s or (i == 0 and s.startswith('#!')) or s.startswith('<?xml') or s.lower().startswith('<!doctype') \
+                or s.lower() == '@echo off':
+            continue
+        if s.startswith('/*'):
+            out.append(line); block = None if '*/' in s[2:] else '*/'; continue
+        if s.startswith('<!--'):
+            out.append(line); block = None if '-->' in s[4:] else '-->'; continue
+        if s.startswith(('//', '#', ';')) or s.upper().startswith('REM ') or s.upper() == 'REM':
+            out.append(line); continue
+        break
+    return '\n'.join(out)
+
+
+def path_list(name, need_reason=False):
+    """The paths of a list file: one per line, then "#" and why; an entry ending with "/" covers a folder."""
+    out = set()
+    if not name:
+        return out
+    with open(name) as f:
+        for n, line in enumerate(f, 1):
+            entry, _, why = line.partition('#')
+            entry = entry.strip()
+            if not entry:
+                continue
+            if need_reason and not why.strip():
+                raise SystemExit(f'{name}:{n}: {entry} names no upstream source (after "#")')
+            out.add(entry)
+    return out
+
+
+def listed(path, entries):
+    return path in entries or any(e.endswith('/') and path.startswith(e) for e in entries)
+
+
 def added_headers(a):
     """Files that are in no upstream branch and carry upstream's licence name in their header."""
     # A path is upstream's when an upstream branch has it now, or had it where our branch forked from that branch
@@ -187,21 +235,23 @@ def added_headers(a):
             upstream_paths |= set(tree(fork))
     branch = tree(a.branch)
     added = sorted(p for p in branch if p not in upstream_paths and p not in BSL_TEXT_SELF)
-    exempt = set()
-    if getattr(a, 'header_exceptions', None):
-        with open(a.header_exceptions) as f:
-            exempt = {l.split('#', 1)[0].strip() for l in f if l.split('#', 1)[0].strip()}
+    exempt = path_list(getattr(a, 'header_exceptions', None))
+    upstream_listed = path_list(getattr(a, 'upstream_files', None), need_reason=True)
     expected = getattr(a, 'header_id', None) or HEADER_ID
     res = {'branch': a.branch, 'files': len(branch), 'added': len(added), 'header-id': expected, 'added-upstream-header': [],
            'added-missing-header': []}
+    res['upstream-listed'] = 0
     for path in added:
+        if listed(path, upstream_listed):
+            res['upstream-listed'] += 1
+            continue
         data = git('cat-file', 'blob', branch[path], text=False)
         if b'\0' in data[:8000]:
             continue  # binary
-        head = b'\n'.join(data.split(b'\n')[:HEADER_LINES]).decode('utf-8', 'replace')
+        head = leading_comments(data.decode('utf-8', 'replace'))
         if UPSTREAM_HEADER.search(head):
             res['added-upstream-header'].append(path)
-        if path.endswith(HEADER_TYPES) and 'SPDX-License-Identifier: ' + expected not in head and path not in exempt:
+        if path.endswith(HEADER_TYPES) and 'SPDX-License-Identifier: ' + expected not in head and not listed(path, exempt):
             res['added-missing-header'].append(path)
     return res
 
@@ -211,6 +261,7 @@ def main(argv=None):
     ap.add_argument('--added-headers', action='store_true')
     ap.add_argument('--header-exceptions')
     ap.add_argument('--header-id')
+    ap.add_argument('--upstream-files')
     ap.add_argument('--branch', required=True)
     ap.add_argument('--upstream-refs')
     ap.add_argument('--no-upstream', action='store_true')
