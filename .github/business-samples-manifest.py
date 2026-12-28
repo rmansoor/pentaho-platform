@@ -12,7 +12,7 @@ per business, what the old first-start import (samples.zip) put on servers:
 No database is named: the sample databases stay with the server until CWBA-1122 moves them into the packages. No user
 is named: the business samples ship none.
 
-The output is committed (extensions/src/main/resources/org/pentaho/platform/web/legacysamples/
+The output is committed (extensions/src/main/resources/com/crosswalkdata/helix/samples/
 business-samples-1.0-manifest.json); sample-packages.yml writes it again and fails when it differs.
 """
 import io, json, sys, zipfile

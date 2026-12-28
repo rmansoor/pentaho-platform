@@ -46,25 +46,26 @@ public class LegacySamplesTest {
     List.of( "suzy", "pat" ), "sampledata" );
 
   /** A server, as the clean-up sees it; records what it was told to do. */
-  static class Fake implements LegacySamples.Environment {
+  /** Public for the 1.0 business samples' tests (com.crosswalkdata.helix.samples.BusinessSamplesTest). */
+  public static class Fake implements LegacySamples.Environment {
     final Map<String, LegacySamples.Entry> entries = new LinkedHashMap<>();
-    final Map<String, String> sha = new HashMap<>();
-    final Map<String, Set<String>> names = new HashMap<>(); // file -> names it mentions
+    public final Map<String, String> sha = new HashMap<>();
+    public final Map<String, Set<String>> names = new HashMap<>(); // file -> names it mentions
     final Map<String, String> owners = new HashMap<>();
     List<LegacySamples.Schedule> schedules = new ArrayList<>();
     boolean scheduler = true;
-    final List<String> catalogs = new ArrayList<>( List.of( "SteelWheels", "SampleData" ) );
-    final List<String> domains = new ArrayList<>( List.of( "steel-wheels.xmi" ) );
+    public final List<String> catalogs = new ArrayList<>( List.of( "SteelWheels", "SampleData" ) );
+    public final List<String> domains = new ArrayList<>( List.of( "steel-wheels.xmi" ) );
     final List<String> otherModelsOnConnection = new ArrayList<>();
     boolean connection = true;
     final List<String> referrers = new ArrayList<>();
     RuntimeException connectionRefuses;
     List<String> dbFiles = new ArrayList<>( List.of( "data/hsqldb/sampledatadb.script" ) );
     final Map<String, Optional<Boolean>> users = new LinkedHashMap<>();
-    final List<String> done = new ArrayList<>();
+    public final List<String> done = new ArrayList<>();
     final List<String> audit = new ArrayList<>();
 
-    Fake file( String path, String sha256 ) {
+    public Fake file( String path, String sha256 ) {
       entries.put( path, new LegacySamples.Entry( path, false, "admin", 1, 1 ) );
       if ( sha256 != null ) {
         sha.put( path, sha256 );
@@ -72,7 +73,7 @@ public class LegacySamplesTest {
       return this;
     }
 
-    Fake folder( String path ) {
+    public Fake folder( String path ) {
       entries.put( path, new LegacySamples.Entry( path, true, "admin", 1, 1 ) );
       return this;
     }
@@ -410,87 +411,5 @@ public class LegacySamplesTest {
   /** The kinds in the order they were removed, each once. */
   private static List<String> kinds( List<String> done ) {
     return done.stream().map( d -> d.substring( 0, d.indexOf( ' ' ) ) ).distinct().toList();
-  }
-
-  // ------------------------------------------------------------------------------------------------ CWBA-1124
-
-  static final String RETAIL = "/public/Retail";
-  static final String TOP = RETAIL + "/Reports/Top Products.prpt";
-  static final String SCORE = RETAIL + "/Reports/Store Scorecard.prpt";
-  static final LegacySamples.BusinessSet RETAIL_SET = new LegacySamples.BusinessSet( "samples-retail", "Retail",
-    new LegacySamples.Manifest( new LinkedHashMap<>( Map.of( TOP, List.of( "t2", "t1" ), SCORE, List.of( "s1" ) ) ),
-      List.of( RETAIL + "/Reports", RETAIL ), List.of(), List.of( "Retail" ), List.of( "retail.xmi" ), "Retail", List.of(), "" ) );
-  static final LegacySamples.BusinessSet SAAS_SET = new LegacySamples.BusinessSet( "samples-flowboard-saas", "Flowboard SaaS",
-    new LegacySamples.Manifest( new LinkedHashMap<>(), List.of(), List.of(), List.of(), List.of(), "SaaS", List.of(), "" ) );
-
-  private Fake businessServer() {
-    Fake f = new Fake().folder( RETAIL ).folder( RETAIL + "/Reports" ).file( TOP, "t1" ).file( SCORE, "s1" );
-    f.catalogs.clear();
-    f.catalogs.add( "Retail" );
-    f.domains.clear();
-    f.domains.add( "retail.xmi" );
-    return f;
-  }
-
-  @Test
-  public void theBusinessSamplesGoAsShippedWithoutTheirDatabase() {
-    Fake f = businessServer();
-    LegacySamples.Report r = LegacySamples.businessSamples( f, List.of( RETAIL_SET ), id -> false, true, false );
-    assertTrue( r.applied() );
-    assertTrue( f.done.contains( "file " + TOP ) );                         // an earlier version: as shipped
-    assertTrue( f.done.contains( "file " + SCORE ) );
-    assertTrue( f.done.contains( "folder " + RETAIL ) );
-    assertTrue( f.done.containsAll( List.of( "catalog Retail", "domain retail.xmi", "connection Retail" ) ) );
-    assertFalse( f.done.stream().anyMatch( d -> d.startsWith( "database" ) ) );
-    assertFalse( r.items().stream().anyMatch( i -> i.kind().equals( "database" ) || i.kind().equals( "user" ) ) );
-  }
-
-  @Test
-  public void anEditedBusinessSampleStaysAndSoDoesWhatItUses() {
-    Fake f = businessServer();
-    f.sha.put( TOP, "edited" );
-    f.names.put( TOP, Set.of( "Retail" ) );
-    LegacySamples.businessSamples( f, List.of( RETAIL_SET ), id -> false, true, false );
-    assertFalse( f.done.contains( "file " + TOP ) );
-    assertTrue( f.done.contains( "file " + SCORE ) );
-    assertFalse( f.done.contains( "folder " + RETAIL + "/Reports" ) );
-    assertFalse( f.done.contains( "catalog Retail" ) );
-  }
-
-  @Test
-  public void aBusinessWhosePackageIsInstalledIsLeftToThePackage() {
-    Fake f = businessServer();
-    LegacySamples.Report r = LegacySamples.businessSamples( f, List.of( RETAIL_SET, SAAS_SET ),
-      id -> id.equals( "samples-retail" ), true, false );
-    assertTrue( f.done.stream().noneMatch( d -> d.contains( "Retail" ) ) );
-    assertTrue( r.items().stream().anyMatch( i -> i.kind().equals( "package" ) && i.name().equals( "samples-retail" )
-      && !i.remove() && i.reason().equals( LegacySamples.PACKAGE_INSTALLED ) ) );
-  }
-
-  @Test
-  public void theBusinessPreviewAndADryRunRemoveNothing() {
-    Fake f = businessServer();
-    LegacySamples.Report preview = LegacySamples.businessSamples( f, List.of( RETAIL_SET ), id -> false, false, false );
-    LegacySamples.Report dry = LegacySamples.businessSamples( f, List.of( RETAIL_SET ), id -> false, true, true );
-    assertTrue( preview.dryRun() );
-    assertTrue( dry.dryRun() );
-    assertEquals( preview.items(), dry.items() );
-    assertTrue( f.done.isEmpty() );
-  }
-
-  @Test
-  public void theShippedBusinessManifestHasTheThreeBusinesses() {
-    List<LegacySamples.BusinessSet> sets = LegacySamples.BusinessSet.shipped();
-    assertEquals( List.of( "samples-flowboard-saas", "samples-meridian-health", "samples-retail" ),
-      sets.stream().map( LegacySamples.BusinessSet::packageId ).toList() );
-    for ( LegacySamples.BusinessSet s : sets ) {
-      assertEquals( s.packageId(), "", s.manifest().database() );
-      assertTrue( s.packageId(), s.manifest().users().isEmpty() );
-      assertFalse( s.packageId(), s.manifest().files().isEmpty() );
-      assertTrue( s.packageId(), s.manifest().domains().stream().allMatch( d -> d.endsWith( ".xmi" ) ) );
-      // the business folder goes last, after the folders in it
-      String last = s.manifest().folders().get( s.manifest().folders().size() - 1 );
-      assertTrue( s.packageId(), s.manifest().folders().stream().allMatch( x -> x.equals( last ) || x.startsWith( last + "/" ) ) );
-    }
   }
 }

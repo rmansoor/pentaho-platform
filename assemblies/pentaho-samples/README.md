@@ -42,7 +42,7 @@ the tool's code.
    `python3 .github/check-sample-packages.py /tmp/layout` check it in seconds; `mvn -pl assemblies/pentaho-samples
    package` builds both zips.
 5. Write the 1.0 business samples manifest again (CWBA-1124), which the Legacy samples dialog reads:
-   `python3 .github/business-samples-manifest.py /tmp/layout extensions/src/main/resources/org/pentaho/platform/web/legacysamples/business-samples-1.0-manifest.json`,
+   `python3 .github/business-samples-manifest.py /tmp/layout extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json`,
    and commit it. CI fails when it is out of date.
 
 ## On a server: the samples importer (notes for administrators)

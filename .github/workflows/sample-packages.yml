@@ -20,13 +20,13 @@ on:
   pull_request:
     paths: [ 'assemblies/pentaho-samples/**', '.github/check-sample-packages.py', '.github/check-samples.py',
              '.github/business-samples-manifest.py',
-             'extensions/src/main/resources/org/pentaho/platform/web/legacysamples/business-samples-1.0-manifest.json',
+             'extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json',
              '.github/workflows/sample-packages.yml' ]
   push:
     branches: [ helix-rebrand ]
     paths: [ 'assemblies/pentaho-samples/**', '.github/check-sample-packages.py', '.github/check-samples.py',
              '.github/business-samples-manifest.py',
-             'extensions/src/main/resources/org/pentaho/platform/web/legacysamples/business-samples-1.0-manifest.json',
+             'extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json',
              '.github/workflows/sample-packages.yml' ]
   workflow_dispatch:
 
@@ -64,7 +64,7 @@ jobs:
       - name: The 1.0 business samples manifest agrees with the samples
         run: |
           set -euo pipefail
-          committed=extensions/src/main/resources/org/pentaho/platform/web/legacysamples/business-samples-1.0-manifest.json
+          committed=extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json
           python3 .github/business-samples-manifest.py "$RUNNER_TEMP/layout1" "$RUNNER_TEMP/business.json"
           diff -u "$committed" "$RUNNER_TEMP/business.json" || {
             echo "::error file=$committed::Out of date: run .github/business-samples-manifest.py <layout> $committed and commit it"

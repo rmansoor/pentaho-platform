@@ -60,8 +60,8 @@ public class LegacySamplesResource {
   public LegacySamplesResource() {
     this( LegacySamplesResource::canAdminister,
       () -> new LegacySamples( new PlatformEnvironment(), LegacySamples.Manifest.shipped() ),
-      ( remove, dryRun ) -> LegacySamples.businessSamples( new PlatformEnvironment(), LegacySamples.BusinessSet.shipped(),
-        LegacySamplesResource::packageInstalled, remove, dryRun ) );
+      ( remove, dryRun ) -> com.crosswalkdata.helix.samples.BusinessSamples.run( new PlatformEnvironment(),
+        com.crosswalkdata.helix.samples.BusinessSamples.shipped(), LegacySamplesResource::packageInstalled, remove, dryRun ) );
   }
 
   LegacySamplesResource( BooleanSupplier administrator, Supplier<LegacySamples> samples,
@@ -79,10 +79,10 @@ public class LegacySamplesResource {
     if ( !administrator.getAsBoolean() ) {
       return Response.status( Response.Status.FORBIDDEN ).build();
     }
-    if ( set != null && !set.isEmpty() && !LegacySamples.BUSINESS_SET.equals( set ) ) {
+    if ( set != null && !set.isEmpty() && !com.crosswalkdata.helix.samples.BusinessSamples.SET.equals( set ) ) {
       return Response.status( Response.Status.NOT_FOUND ).build();
     }
-    return answer( LegacySamples.BUSINESS_SET.equals( set ) ? businessSamples.apply( false, true ) : samples.get().preview() );
+    return answer( com.crosswalkdata.helix.samples.BusinessSamples.SET.equals( set ) ? businessSamples.apply( false, true ) : samples.get().preview() );
   }
 
   /** Body {@code {"dryRun": true|false}}; an empty body is a real removal. */
@@ -94,7 +94,7 @@ public class LegacySamplesResource {
     if ( !administrator.getAsBoolean() ) {
       return Response.status( Response.Status.FORBIDDEN ).build();
     }
-    if ( set != null && !set.isEmpty() && !LegacySamples.BUSINESS_SET.equals( set ) ) {
+    if ( set != null && !set.isEmpty() && !com.crosswalkdata.helix.samples.BusinessSamples.SET.equals( set ) ) {
       return Response.status( Response.Status.NOT_FOUND ).build();
     }
     boolean dryRun;
@@ -105,7 +105,7 @@ public class LegacySamplesResource {
       return Response.status( Response.Status.BAD_REQUEST ).build();
     }
     try {
-      return answer( LegacySamples.BUSINESS_SET.equals( set ) ? businessSamples.apply( true, dryRun )
+      return answer( com.crosswalkdata.helix.samples.BusinessSamples.SET.equals( set ) ? businessSamples.apply( true, dryRun )
         : samples.get().remove( dryRun ) );
     } catch ( RuntimeException e ) {
       log.error( "Old samples clean-up stopped: {}", e.getMessage(), e );
