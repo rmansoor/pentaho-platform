@@ -71,6 +71,34 @@ public class SamplePackagesTest {
     /** Pieces the fake importer drops, as the real one does when one file fails. */
     final Set<String> dropOnImport = new TreeSet<>();
     boolean listFails;
+    /** The content types the server serves; both engines by default. */
+    final Set<String> served = new TreeSet<>( Set.of( "prpt", "ktr" ) );
+    final List<String> deleted = new ArrayList<>();
+
+    @Override
+    public Set<String> servedTypes() {
+      return served;
+    }
+
+    @Override
+    public void deleteFile( String path ) {
+      deleted.add( path );
+      files.remove( path );
+      nodeVersions.remove( path );
+    }
+
+    @Override
+    public boolean deleteFolderIfEmpty( String path ) {
+      String prefix = path + "/";
+      boolean empty = files.keySet().stream().noneMatch( f -> f.startsWith( prefix ) )
+        && nodeVersions.keySet().stream().noneMatch( f -> f.startsWith( prefix ) )
+        && folders.stream().noneMatch( f -> f.startsWith( prefix ) );
+      if ( empty && folders.remove( path ) ) {
+        deleted.add( path + "/" );
+        return true;
+      }
+      return false;
+    }
 
     @Override
     public List<SamplePackages.Installed> installed() throws IOException {
@@ -503,6 +531,95 @@ public class SamplePackagesTest {
       SamplePackages.connectionFields( "hypersonic", "localhost", "retail", "u", "native" ) );
     assertFalse( SamplePackages.connectionFields( "HYPERSONIC", "localhost", "retail", "u", "NATIVE" ).equals(
       SamplePackages.connectionFields( "HYPERSONIC", "localhost", "retail", "other", "NATIVE" ) ) );
+  }
+
+  // ------------------------------------------------------------------------------------------------ CWBA-1120
+
+  @Test
+  public void withNoEngineAtAllOnlySharedIsImported() throws Exception {
+    env.served.clear();
+    assertEquals( List.of( "samples-retail 1.0.0: imported=3 adopted=0 kept=0" ), SamplePackages.run( env ) );
+    assertEquals( List.of( "samples-retail-shared.zip" ), env.importedZips );
+    assertFalse( env.files.containsKey( REPORT ) );
+    assertFalse( env.nodeVersions.containsKey( PIPELINE ) );
+    assertEquals( "[\"prpt\"]", record().path( "waiting" ).path( "reports" ).toString() );
+    assertEquals( "[\"ktr\"]", record().path( "waiting" ).path( "pipelines" ).toString() );
+    assertFalse( record().path( "pieces" ).has( "file:" + REPORT ) );
+  }
+
+  @Test
+  public void anEngineThatArrivesLaterIsFilledInAtTheNextStart() throws Exception {
+    env.served.remove( "prpt" );
+    assertEquals( List.of( "samples-retail 1.0.0: imported=4 adopted=0 kept=0" ), SamplePackages.run( env ) );
+    assertTrue( record().path( "waiting" ).has( "reports" ) );
+    env.served.add( "prpt" );
+    env.importedZips.clear();
+    assertEquals( List.of( "samples-retail 1.0.0: imported=2 adopted=0 kept=0" ), SamplePackages.run( env ) );
+    assertEquals( List.of( "samples-retail-reports.zip" ), env.importedZips );
+    assertEquals( "owned", state( "file:" + REPORT ) );
+    assertFalse( record().has( "waiting" ) );
+  }
+
+  @Test
+  public void anEngineRemovedLaterRemovesWhatIsUnchangedAndKeepsWhatAUserChanged() throws Exception {
+    SamplePackages.run( env );
+    env.files.put( REPORT, "my own report".getBytes( StandardCharsets.UTF_8 ) );
+    env.served.remove( "prpt" );
+    assertEquals( List.of( "samples-retail 1.0.0: imported=0 adopted=0 kept=1 removed=1" ), SamplePackages.run( env ) );
+    assertFalse( env.files.containsKey( OTHER_REPORT ) );
+    assertFalse( record().path( "pieces" ).has( "file:" + OTHER_REPORT ) );     // comes back with the engine
+    assertEquals( "my own report", new String( env.files.get( REPORT ), StandardCharsets.UTF_8 ) );
+    assertEquals( "kept", state( "file:" + REPORT ) );
+    assertTrue( env.folders.contains( FOLDER + "/Reports" ) );                 // not empty: the user's report is in it
+    assertEquals( "owned", state( "file:" + PIPELINE ) );                     // its engine is there
+    // the engine is back: the removed one returns, the user's stays theirs
+    env.served.add( "prpt" );
+    assertEquals( List.of( "samples-retail 1.0.0: imported=1 adopted=0 kept=0" ), SamplePackages.run( env ) );
+    assertEquals( OTHER_BYTES.length, env.files.get( OTHER_REPORT ).length );
+    assertEquals( "my own report", new String( env.files.get( REPORT ), StandardCharsets.UTF_8 ) );
+  }
+
+  @Test
+  public void anEngineRemovedLaterTakesTheGroupsEmptyFoldersButNotThePackagesFolder() throws Exception {
+    SamplePackages.run( env );
+    env.served.remove( "ktr" );
+    assertEquals( List.of( "samples-retail 1.0.0: imported=0 adopted=0 kept=0 removed=1" ), SamplePackages.run( env ) );
+    assertFalse( env.nodeVersions.containsKey( PIPELINE ) );                  // unchanged: the same node version
+    assertFalse( env.folders.contains( FOLDER + "/Pipelines" ) );
+    assertTrue( env.folders.contains( FOLDER ) );
+    assertTrue( env.files.containsKey( REPORT ) );
+  }
+
+  @Test
+  public void aPipelineAUserSavedAgainIsKeptWhenItsEngineGoes() throws Exception {
+    SamplePackages.run( env );
+    env.nodeVersions.put( PIPELINE, "1.1" );                                  // saved again in the designer
+    env.served.remove( "ktr" );
+    assertEquals( List.of( "samples-retail 1.0.0: imported=0 adopted=0 kept=1" ), SamplePackages.run( env ) );
+    assertEquals( "1.1", env.nodeVersions.get( PIPELINE ) );
+    assertEquals( "kept user version", record().path( "pieces" ).path( "file:" + PIPELINE ).path( "how" ).asText() );
+  }
+
+  @Test
+  public void aSampleDeletedBeforeItsEngineGoesStaysDeletedWhenItComesBack() throws Exception {
+    SamplePackages.run( env );
+    env.files.remove( REPORT );
+    env.served.remove( "prpt" );
+    SamplePackages.run( env );
+    assertEquals( List.of( OTHER_REPORT ), env.deleted.subList( 0, 1 ) );
+    assertEquals( "owned", state( "file:" + REPORT ) );                       // still in the record
+    env.served.add( "prpt" );
+    env.importedZips.clear();
+    SamplePackages.run( env );
+    assertFalse( env.files.containsKey( REPORT ) );
+    assertTrue( env.files.containsKey( OTHER_REPORT ) );
+  }
+
+  @Test
+  public void contentTypesAreComparedWithoutCase() throws Exception {
+    env.served.clear();
+    env.served.addAll( Set.of( "PRPT", "Ktr" ) );
+    assertEquals( List.of( "samples-retail 1.0.0: imported=6 adopted=0 kept=0" ), SamplePackages.run( env ) );
   }
 
   @Test
