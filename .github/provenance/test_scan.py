@@ -221,6 +221,17 @@ class ScanTest(unittest.TestCase):
         self.assertIn('web/page.html', res['added-missing-header'])
         self.assertNotIn('web/app.tsx', res['added-missing-header'])
 
+    def test_header_id_sets_the_expected_licence(self):
+        # an SDK repository of ours: Apache-2.0 instead of the proprietary identifier
+        apache = '/* SPDX-FileCopyrightText: 2026 CrossWalk Data\n * SPDX-License-Identifier: Apache-2.0 */\n'
+        write(self.root, 'src/Helper.java', apache + 'class Helper {}\n')
+        write(self.root, 'src/HelperTest.java', OURS + 'class HelperTest {}\n')
+        commit(self.root, 'headers')
+        res = scan.added_headers(argparse_ns(branch='HEAD', no_upstream=True, upstream_refs=None, header_id='Apache-2.0'))
+        self.assertEqual(res['added-missing-header'], ['src/HelperTest.java'])
+        res = scan.added_headers(argparse_ns(branch='HEAD', no_upstream=True, upstream_refs=None))
+        self.assertEqual(res['added-missing-header'], ['src/Helper.java'])
+
     def test_added_headers_needs_one_source_of_upstream(self):
         with self.assertRaises(SystemExit):
             scan.main(['--added-headers', '--branch', 'HEAD'])

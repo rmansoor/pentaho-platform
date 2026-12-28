@@ -10,7 +10,7 @@ Usage:
   scan.py --branch REF --t10 REF --pre REF --bsl SHA[,SHA...] --upstream-refs PATTERN[,PATTERN...]
           [--rebrand REF --post REF] [--json OUT]
   scan.py --added-headers --branch REF (--upstream-refs PATTERN[,PATTERN...] | --no-upstream)
-          [--header-exceptions FILE] [--json OUT]
+          [--header-id ID] [--header-exceptions FILE] [--json OUT]
 
   --branch         the branch to check (for example HEAD)
   --t10            upstream's 10.1 branch (open licence)
@@ -40,7 +40,8 @@ Fails on:
   added-upstream-header  a file Helix added whose header is upstream's: "Business Source License", or upstream's
                          file template (its copyright line names www.pentaho.com)
   added-missing-header   a file Helix added, of a type with comments ({HEADER_TYPES}), whose
-                         header lacks "SPDX-License-Identifier: {HEADER_ID}"; the paths listed in
+                         header lacks "SPDX-License-Identifier: {HEADER_ID}" (or the identifier given with
+                         --header-id, for example Apache-2.0 in our SDK repositories); the paths listed in
                          --header-exceptions (one per line, then "#" and the reason) are exempt from this check only
 """
 import argparse
@@ -189,7 +190,8 @@ def added_headers(a):
     if getattr(a, 'header_exceptions', None):
         with open(a.header_exceptions) as f:
             exempt = {l.split('#', 1)[0].strip() for l in f if l.split('#', 1)[0].strip()}
-    res = {'branch': a.branch, 'files': len(branch), 'added': len(added), 'added-upstream-header': [],
+    expected = getattr(a, 'header_id', None) or HEADER_ID
+    res = {'branch': a.branch, 'files': len(branch), 'added': len(added), 'header-id': expected, 'added-upstream-header': [],
            'added-missing-header': []}
     for path in added:
         data = git('cat-file', 'blob', branch[path], text=False)
@@ -198,7 +200,7 @@ def added_headers(a):
         head = b'\n'.join(data.split(b'\n')[:HEADER_LINES]).decode('utf-8', 'replace')
         if UPSTREAM_HEADER.search(head):
             res['added-upstream-header'].append(path)
-        if path.endswith(HEADER_TYPES) and 'SPDX-License-Identifier: ' + HEADER_ID not in head and path not in exempt:
+        if path.endswith(HEADER_TYPES) and 'SPDX-License-Identifier: ' + expected not in head and path not in exempt:
             res['added-missing-header'].append(path)
     return res
 
@@ -207,6 +209,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--added-headers', action='store_true')
     ap.add_argument('--header-exceptions')
+    ap.add_argument('--header-id')
     ap.add_argument('--branch', required=True)
     ap.add_argument('--upstream-refs')
     ap.add_argument('--no-upstream', action='store_true')
