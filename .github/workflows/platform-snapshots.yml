@@ -7,7 +7,8 @@ name: platform-snapshots
 #   pentaho-platform-ce-parent (the parent POM), -api, -core, -repository, the two repository backends
 #   (Jackrabbit 2, Oak), helix-security-web and -extensions: api, core, repository and extensions, with what they
 #   need from this repository (-am). data-access compiles against api, core, repository and extensions; the cloud
-#   storage plugin (CWBA-573) is a module here and needs no data-access classes.
+#   storage plugin (CWBA-573) is a module here and needs no data-access classes. Also -reporting-runtime: the
+#   Reporting engine's server classes (CWBA-877), which the reporting plugin compiles against.
 #
 # Tests are not run again here: every change reaches helix-rebrand through a pull request whose Repository CI ran them.
 #
@@ -45,7 +46,7 @@ env:
   PACKAGES_READ_TOKEN: ${{ github.token }}
   MAVEN_ARGS: -B -ntp
   MAVEN_OPTS: -Xmx3g
-  MODULES: api,core,repository,extensions
+  MODULES: api,core,repository,extensions,reporting-runtime
 
 jobs:
   publish:
