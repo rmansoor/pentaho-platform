@@ -282,6 +282,18 @@ class ScanTest(unittest.TestCase):
         res = scan.added_headers(scan_ns(branch='HEAD', header_exceptions=exc))
         self.assertEqual(res['added-missing-header'], [])
 
+    def test_a_licence_named_in_code_is_not_a_header(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        write(self.root, 'web/About.test.tsx', OURS + "expect(text).toMatch(/Business Source License 1.1/);\n")
+        write(self.root, 'tool/strings.py', '#!/usr/bin/env python3\n# SPDX-FileCopyrightText: 2026 CrossWalk Data\n'
+              '# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary\nPATTERN = "Business Source License"\n')
+        write(self.root, 'web/i18n.ts', '// Machine translation, not reviewed.\n' + OURS + 'export const de = {};\n')
+        write(self.root, 'web/index.html', '<!DOCTYPE html>\n<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data\n     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->\n<html></html>\n')
+        commit(self.root, 'files that name the licence in code, and a note above the header')
+        res = scan.added_headers(scan_ns(branch='HEAD'))
+        self.assertEqual(res['added-upstream-header'], [])
+        self.assertEqual(res['added-missing-header'], [])
+
     def test_full_scan_still_needs_its_arguments(self):
         with self.assertRaises(SystemExit):
             scan.main(['--branch', 'HEAD', '--upstream-refs', 'refs/heads/up/*'])

@@ -35,7 +35,8 @@ Warns on:
 --added-headers checks only the files Helix added, and needs only --branch and --upstream-refs, so it also runs on
 our branches that are built on upstream after the switch (where upstream's own files carry upstream's header). A file
 Helix added is one that is in no upstream branch, neither now nor where our branch forked from it. Its header is its
-first {HEADER_LINES} lines. In a repository that is wholly ours, --no-upstream counts every file as one Helix added.
+leading comments, within its first {HEADER_LINES} lines (a licence named later, in code or a
+test, is not a header). In a repository that is wholly ours, --no-upstream counts every file as one Helix added.
 Fails on:
   added-upstream-header  a file Helix added whose header is upstream's: "Business Source License", or upstream's
                          file template (its copyright line names www.pentaho.com)
@@ -178,6 +179,29 @@ def scan(a):
     return res
 
 
+def leading_comments(text):
+    """A file's header: its comments before the first line of content (after a #! line, an XML declaration or a doctype)."""
+    out, block = [], None
+    for i, line in enumerate(text.split('\n')[:HEADER_LINES]):
+        s = line.strip()
+        if block:
+            out.append(line)
+            if block in s:
+                block = None
+            continue
+        if not s or (i == 0 and s.startswith('#!')) or s.startswith('<?xml') or s.lower().startswith('<!doctype') \
+                or s.lower() == '@echo off':
+            continue
+        if s.startswith('/*'):
+            out.append(line); block = None if '*/' in s[2:] else '*/'; continue
+        if s.startswith('<!--'):
+            out.append(line); block = None if '-->' in s[4:] else '-->'; continue
+        if s.startswith(('//', '#', ';')) or s.upper().startswith('REM ') or s.upper() == 'REM':
+            out.append(line); continue
+        break
+    return '\n'.join(out)
+
+
 def path_list(name, need_reason=False):
     """The paths of a list file: one per line, then "#" and why; an entry ending with "/" covers a folder."""
     out = set()
@@ -224,7 +248,7 @@ def added_headers(a):
         data = git('cat-file', 'blob', branch[path], text=False)
         if b'\0' in data[:8000]:
             continue  # binary
-        head = b'\n'.join(data.split(b'\n')[:HEADER_LINES]).decode('utf-8', 'replace')
+        head = leading_comments(data.decode('utf-8', 'replace'))
         if UPSTREAM_HEADER.search(head):
             res['added-upstream-header'].append(path)
         if path.endswith(HEADER_TYPES) and 'SPDX-License-Identifier: ' + expected not in head and not listed(path, exempt):
