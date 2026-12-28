@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * Plugin editors that can't send the CSRF token (CWBA-746). While the server checks state-changing requests
  * (Session.csrfEnforced), the console hides their New entries and their Edit action, since they couldn't load or

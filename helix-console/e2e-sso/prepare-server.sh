@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-974: points a stopped test server's Helix SSO plugin at the test Keycloak (helix-sso-plugin/src/test/keycloak),
 # with what the settings API can't set: the bearer audience and the service account for the bearer-token check. The
 # client secret is read on the server from HELIX_SSO_KEYCLOAK_SECRET, which the server must be started with.

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-3: what the generated description of the platform REST API starts from. The paths come from the JAX-RS
 # resources in org.pentaho.platform.web.http.api.resources, read at build time (swagger-maven-plugin-jakarta).
 openapi: 3.0.1

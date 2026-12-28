@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useId, useRef, useState } from 'react';
 import { CheckCircle2, ExternalLink, RefreshCw, Trash2, Undo2, Upload, XCircle } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';

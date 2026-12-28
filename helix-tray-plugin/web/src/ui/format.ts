@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { currentLocale } from '../i18n';
 
 // The console's formats (helix-console/src/features/files/format.ts), built on first use in the page's language.

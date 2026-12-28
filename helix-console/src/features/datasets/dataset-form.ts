@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { t, type MessageKey } from '../../i18n';
 import { AGGREGATIONS, COLUMN_TYPES, type Aggregation, type Column, type ColumnProfile, type ColumnType, type Definition, type Model, type Relationship, type RowRule, type Sample, type SourceType, type Suggestion } from '../../api/datasets';
 

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * The diagram's own look, in plain CSS so an app doesn't need Tailwind to see this package.
  * Colours come from the Helix tokens; an app without them sets the --hxd-* ones.

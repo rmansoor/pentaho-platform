@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """CWBA-991: the server zip ships no jar under a proprietary licence.
 
     check-licences.py <pentaho-server-ce zip>

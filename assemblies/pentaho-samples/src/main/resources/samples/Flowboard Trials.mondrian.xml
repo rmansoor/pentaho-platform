@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <Schema name="Flowboard Trials">
   <Cube name="Trials">
     <Table name="TRIAL" schema="PUBLIC"/>

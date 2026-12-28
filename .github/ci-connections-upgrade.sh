@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-999: an upgrade from the baseline server (helix-rebrand d1897936d4) to this build, with saved connections of the
 # built-in types, end to end.
 #

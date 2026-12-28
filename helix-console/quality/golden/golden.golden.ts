@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { expect, test, type Page } from '@playwright/test';
 import { FORMATS, REPORTS } from './reports';
 import { excel, html, laidOut, mime, pdf, plain, rtf, TODAY, todayPattern, type Part, styleTable } from './normalise';

@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Downloads the green server-jars push build of each helix/11.1 head into ./jars and checks that every jar and zip the
 # patched-libraries workflow publishes is there. Used by its publish and dry-run jobs; needs GH_TOKEN, PLUGIN_ZIPS and
 # OWN_PLUGIN_ZIPS.

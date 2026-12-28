@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { FailureCode, ScheduledJob, ScheduleEvent, ScheduleEventKind } from '../../api/scheduler';
 import { formatDateTime } from '../files/format';
 import { t } from '../../i18n';

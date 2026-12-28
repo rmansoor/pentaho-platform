@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { ApiError } from '../http';
 import { t } from '../../i18n';
 import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SignInLocks, type SsoSettings, type SsoUser } from '../admin';

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { expect, it } from 'vitest';
 import { DEV_ONLY_PATHS, router } from '../src/app/router';
 import { REDIRECTS, SCREENS } from './screens';

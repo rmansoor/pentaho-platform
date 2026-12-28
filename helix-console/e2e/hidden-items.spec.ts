@@ -1,4 +1,6 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { expect, type Page } from '@playwright/test';
 import { adminPage, signIn, test } from './support';
 

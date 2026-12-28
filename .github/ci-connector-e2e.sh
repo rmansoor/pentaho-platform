@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-711: a connector plugin on a fresh Pentaho Server CE, end to end. This is point 9 of the connector design's
 # testing section: what the conformance kit (helix-plugin-core, CWBA-629) can't check without a server.
 #

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 export { cn } from './lib/cn';
 export { Button, IconButton } from './components/Button';
 export type { ButtonProps, ButtonSize, ButtonVariant, IconButtonProps } from './components/Button';

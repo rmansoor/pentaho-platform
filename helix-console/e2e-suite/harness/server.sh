@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-973: a throwaway Helix server for the e2e suite on a developer machine, from a pentaho-server-ce zip.
 #
 #   server.sh up <pentaho-server-ce zip> [<folder of plugin zips>]   unzip, move every port, start, wait

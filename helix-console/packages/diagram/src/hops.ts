@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { DIAGRAM_LABELS_EN } from './labels';
 import type { HopKind } from './types';
 

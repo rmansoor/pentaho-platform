@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { t } from '../i18n';
 import { recoverSession, setRecoveryContextRoot } from './session-recovery';
 import { reportReachable, reportUnreachable } from './server-status';

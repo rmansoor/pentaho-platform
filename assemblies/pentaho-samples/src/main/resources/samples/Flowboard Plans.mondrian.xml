@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <!-- Owner: the finance team. Ask them before you change a price. -->
 <Schema name="Flowboard Plans" metamodelVersion="3.6">
   <Cube name="Plans" team="finance">

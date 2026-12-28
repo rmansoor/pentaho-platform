@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { currentLocale, t, type MessageKey } from '../i18n';
 import { JOB_STATES, RUN_STATES, WORKER_STATES, type JobState, type RunState, type WorkerState } from '../api/tray';
 

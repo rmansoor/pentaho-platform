@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 name: platform-snapshots
 
 # Publishes the platform jars other repositories compile against as 11.1.0.0-SNAPSHOT to this repository's GitHub

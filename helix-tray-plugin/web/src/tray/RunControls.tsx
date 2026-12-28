@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Pause, Play, Square } from 'lucide-react';
 import { Button } from '@helix/ui';

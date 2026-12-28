@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Prints one coordinate (groupId, artifactId or version) of a POM without a parent, such as the plugin zip POMs that
 # pentaho-kettle's server-jars build writes (CWBA-1133).   .github/pom-coordinates.sh <pom.xml> <groupId|artifactId|version>
 set -euo pipefail

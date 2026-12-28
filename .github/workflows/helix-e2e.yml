@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # The Helix e2e suite (epic CWBA-972, harness CWBA-973): helix-console/e2e-suite against a fresh server, signed in as an
 # administrator, a normal user and a user with no rights, which the suite makes and removes itself.
 #

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { Catalog } from '..';
 
 export const files: Omit<Catalog['files'], 'report' | 'upload' | 'trashPage'> = {

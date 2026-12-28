@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Writes HSQLDB seed scripts that HsqldbStartupListener can re-run safely.
 
 The listener runs <db>.script on every server start and only skips "already exists" / unique-constraint errors.

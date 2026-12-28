@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * What the gates let through can only shrink (CWBA-11). Fails when, compared with the base commit,
  * quality/axe-baseline.json has a new entry or allows more elements, quality/ui-strings-baseline.json

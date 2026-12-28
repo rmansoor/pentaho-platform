@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { Copy } from 'lucide-react';
 import { Button, toast } from '@helix/ui';
 import { t } from '../i18n';

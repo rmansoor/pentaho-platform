@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { resetPluginModal } from '../compat/plugin-modal';
 import { signInUrl } from '../api/http';

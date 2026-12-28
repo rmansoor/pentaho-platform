@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """CWBA-525: a new server has none of the old samples: no SampleData database or connection, no Steel Wheels content
 or models, and none of the old sample users (suzy, pat, tiffany, bob, joe).
 

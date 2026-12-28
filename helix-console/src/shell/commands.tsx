@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { createElement } from 'react';
 import { BookOpen, Eye, EyeOff, Info, Keyboard, Languages, MessageSquareText, PanelLeft, type LucideIcon } from 'lucide-react';
 import type { MenuItem } from '@helix/ui';

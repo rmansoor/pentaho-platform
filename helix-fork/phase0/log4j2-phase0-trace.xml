@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <!--
   Phase-0 OSGi resolution trace — route the Phase0ServiceTrace logger to its own
   file, keep it out of pentaho.log.

@@ -1,4 +1,5 @@
-# Copyright (c) 2026 CrossWalk Data. All rights reserved.
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 name: sample-packages
 
 # CWBA-1118: the samples packages, one per demo business (design: Confluence 7799913). On a pull request that touches

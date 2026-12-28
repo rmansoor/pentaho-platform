@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { resetPluginModal } from '../compat/plugin-modal';
 import { useMutation } from '@tanstack/react-query';

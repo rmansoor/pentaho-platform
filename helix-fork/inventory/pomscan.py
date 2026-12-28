@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 import sys,glob,os,xml.etree.ElementTree as E
 N='{http://maven.apache.org/POM/4.0.0}'
 R=os.path.expanduser('~/.m2/repository/org/pentaho')

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { RepoItem } from '../../api/repo';
 
 /** Lower case without accents, so "resume" finds "Résumé" and "SALES" finds "Sales". */

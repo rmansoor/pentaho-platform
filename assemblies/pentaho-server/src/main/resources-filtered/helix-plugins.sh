@@ -1,16 +1,6 @@
 #!/bin/sh
-# ******************************************************************************
-#
-# Pentaho
-#
-# Copyright (C) 2024 - 2026 by Pentaho Canada Inc. : http://www.pentaho.com
-#
-# Use of this software is governed by the Business Source License included
-# in the LICENSE.TXT file.
-#
-# Change Date: 2030-06-15
-# ******************************************************************************
-#
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # The Plugin Manager's command line for this server, offline mode (CWBA-564): it works on this server's
 # pentaho-solutions/system, so run install, upgrade, remove and rollback with the server stopped (they apply at the
 # next start); apply only while the server is stopped.

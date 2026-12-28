@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { AlertTriangle } from 'lucide-react';
 import type { ColumnProfile, ColumnType, ProfileProblem } from '../../api/datasets';
 import { currentLocale, t } from '../../i18n';

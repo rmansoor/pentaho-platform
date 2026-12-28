@@ -1,4 +1,6 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 package com.crosswalkdata.platform.pluginmgr.access;
 
 import org.pentaho.helix.plugins.manifest.Manifest.Action;

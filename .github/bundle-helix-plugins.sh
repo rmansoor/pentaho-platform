@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-692 (decision N1): a server zip with Helix plugin packages installed in it, the way an administrator installs
 # them: with the zip's own Plugin Manager command line (CWBA-564), the server stopped, install and then apply. The Plugin Manager writes
 # state.json, installed/<id>/helix-plugin.json and its history as for any install, so the plugins can be upgraded,

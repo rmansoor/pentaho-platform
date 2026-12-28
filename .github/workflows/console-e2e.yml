@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # The Helix console's end-to-end tests (helix-console/e2e) against a real server (CWBA-418).
 #
 # Builds no server: it starts the server zip pentaho-server-ce.yml published last (the pre-release

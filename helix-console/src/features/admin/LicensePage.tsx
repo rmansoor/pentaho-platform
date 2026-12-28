@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { ReactNode } from 'react';
 import { Card } from '@helix/ui';
 import { useLicense, type LicenseGrant, type LicenseStatus } from '../../api/license';

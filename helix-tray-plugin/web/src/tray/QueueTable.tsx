@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useState } from 'react';
 import { Button, Card, cn } from '@helix/ui';
 import { useCancelJob, type JobExpectation, type TrayJob, type TrayWorker } from '../api/tray';

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { ExternalLink, Info, X } from 'lucide-react';
 import { Button, IconButton } from '@helix/ui';
 import { useAcl } from '../../api/repo-context';

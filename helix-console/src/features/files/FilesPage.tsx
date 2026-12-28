@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { CalendarPlus, Download, Ellipsis, EllipsisVertical, FolderOpen, RefreshCw, Search, Share2 } from 'lucide-react';
 import { Button, ContextMenu, IconButton, Menu, toast, type MenuItem } from '@helix/ui';

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /**
  * The identity provider presets of the Helix SSO plugin (sso.registration.<id>.provider), as the
  * Single sign-on screen needs them: the fields each one uses, the claims it sends, and the issuer it

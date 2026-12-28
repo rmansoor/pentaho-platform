@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Fails when a Pentaho Server zip's provides.json is missing or doesn't match the zip (CWBA-554).
 
     check-provides.py <pentaho-server-ce zip>

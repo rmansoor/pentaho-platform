@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-985: points the helix-tray plugin (Administration > Tray) at the Tray that comes with the server (CWDI-330).
 #
 #   tray-connect.sh <pentaho-server folder>

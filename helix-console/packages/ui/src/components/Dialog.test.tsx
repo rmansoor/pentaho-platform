@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { Suspense, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { act, render } from '@testing-library/react';

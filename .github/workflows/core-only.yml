@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-1030 (engine plugins, rules 7 and 11): Helix core must start and work with no engine plugin installed
 # (no Reporting, no Analysis, no Pipelines). Design: Confluence page 7241838.
 #

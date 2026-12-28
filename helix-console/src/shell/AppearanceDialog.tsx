@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useId } from 'react';
 import { Button, Dialog } from '@helix/ui';
 import { useAppearance, useSetAppearance, type Density, type Theme } from './appearance';

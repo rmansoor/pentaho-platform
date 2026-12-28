@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <Schema name="Meridian Care Quality">
   <Cube name="Visits">
     <Table name="ENCOUNTER" schema="PUBLIC"/>
