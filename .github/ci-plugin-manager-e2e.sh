@@ -14,6 +14,10 @@
 # hidden for "permission", with the permission's label in each of the five languages; its file type "not-installed"
 # while the plugin can't load; nothing left once it is removed; hidden again once it is back.
 #
+# CWBA-1230: the test plugin has a static app.js that says its version, with max-age=86400 in settings.xml as reporting
+# has. After step 1 it is served with an ETag and no-cache, and asking again with that ETag answers 304. After step 2,
+# a browser that still has the 1.0.0 file (sends its ETag) gets the 1.1.0 file.
+#
 # Every change is staged while the server is stopped and applied at the next start, as an administrator would do it.
 # The test plugin is built here with helix-plugin-core's PackageWriter (in the command line's jar), unsigned, so this
 # throwaway server sets allow-unsigned=true. Any step that doesn't behave as written fails the script.
@@ -61,6 +65,9 @@ make_package() {  # <version> <plugin.xml text>
   mkdir -p "$dir/server"
   printf '%s\n' "$2" > "$dir/server/plugin.xml"
   printf '%s\n' "$v" > "$dir/server/version.txt"
+  mkdir -p "$dir/server/static"
+  printf "console.log('%s %s');\n" "$ID" "$v" > "$dir/server/static/app.js"
+  printf '<settings><cache>true</cache><max-age>86400</max-age></settings>\n' > "$dir/server/settings.xml"
   cat > "$dir/helix-plugin.json" <<EOF
 {"manifestVersion": 1, "id": "$ID", "name": "E2E demo", "version": "$v", "vendor": "Helix", "kind": "server",
  "license": "none", "requires": {"helix": ">=1.0.0 <2.0.0", "java": 17},
@@ -77,8 +84,9 @@ EOF
     --manifest "$dir/helix-plugin.json" --server "$dir/server" --sbom "$dir/sbom.json" --out "$PKGS" >/dev/null \
     || fail "could not build the test package $v"
 }
-make_package 1.0.0 "<plugin title=\"$ID\" name=\"$ID\"></plugin>"
-make_package 1.1.0 "<plugin title=\"$ID\" name=\"$ID\"></plugin>"
+STATIC="<static-paths><static-path url=\"/$ID/static\" localFolder=\"static\"/></static-paths>"
+make_package 1.0.0 "<plugin title=\"$ID\" name=\"$ID\">$STATIC</plugin>"
+make_package 1.1.0 "<plugin title=\"$ID\" name=\"$ID\">$STATIC</plugin>"
 # 1.2.0 can't load: its plugin.xml is not XML
 make_package 1.2.0 "<plugin title=\"$ID\" name=\"$ID\""
 ls "$PKGS"
@@ -202,6 +210,19 @@ expect_plugin() {  # <step> <version> <status>
   [ "$(jq -r .version <<< "$p")" = "$2" ] || fail "$1: the API says $ID $(jq -r .version <<< "$p"), expected $2"
   [ "$(jq -r .status <<< "$p")" = "$3" ] || fail "$1: the API says $ID is $(jq -r .status <<< "$p"), expected $3"
 }
+# CWBA-1230: GET the plugin's static app.js as a browser would, with an optional If-None-Match. Sets CODE, ETAG, BODY.
+static_js() {
+  local h="$WORK/static.headers" b="$WORK/static.body"
+  CODE=$(curl -sS -u admin:password -D "$h" -o "$b" -w '%{http_code}' ${1:+-H "If-None-Match: $1"} \
+    "$BASE/content/$ID/static/app.js")
+  ETAG=$(tr -d '\r' < "$h" | awk 'tolower($1) == "etag:" { print $2 }')
+  local cc
+  cc=$(tr -d '\r' < "$h" | awk 'tolower($1) == "cache-control:" { $1 = ""; print substr($0, 2) }')
+  BODY=$(cat "$b")
+  [ "$cc" = "no-cache" ] || fail "static file: Cache-Control is '$cc', not no-cache"
+  [ -n "$ETAG" ] || fail "static file: no ETag"
+}
+
 nothing_waiting() {
   "$SRV/helix-plugins.sh" status >/dev/null 2>&1
   local code=$?
@@ -219,6 +240,12 @@ nothing_waiting install
 [ -f "$SYSTEM/$ID/plugin.xml" ] || fail "install: no $ID folder in pentaho-solutions/system"
 make_analyst
 expect_hidden_for_permission install admin
+static_js
+[ "$CODE" = 200 ] || fail "install: app.js answered $CODE"
+[[ "$BODY" == *"$ID 1.0.0"* ]] || fail "install: app.js is not the 1.0.0 file: $BODY"
+OLD_ETAG=$ETAG
+static_js "$OLD_ETAG"
+[ "$CODE" = 304 ] || fail "install: asking again with the same ETag answered $CODE, not 304"
 mkdir -p "$SYSTEM/$ID-data" && echo "kept across remove" > "$SYSTEM/$ID-data/keep.txt"
 stop
 
@@ -230,6 +257,11 @@ clean_start "upgrade"
 registered || fail "upgrade: $ID is not registered"
 expect_plugin upgrade 1.1.0 running
 nothing_waiting upgrade
+# a browser that kept the 1.0.0 file asks with its ETag and gets the new one
+static_js "$OLD_ETAG"
+[ "$CODE" = 200 ] || fail "upgrade: a browser with the 1.0.0 app.js got $CODE, not the new file"
+[[ "$BODY" == *"$ID 1.1.0"* ]] || fail "upgrade: app.js is not the 1.1.0 file: $BODY"
+[ "$ETAG" != "$OLD_ETAG" ] || fail "upgrade: app.js kept the 1.0.0 ETag"
 stop
 
 # --- 3. an upgrade that can't load ----------------------------------------------------------------------------------
