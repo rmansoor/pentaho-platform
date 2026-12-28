@@ -27,8 +27,9 @@ import java.util.Set;
  *   that doesn't exist is skipped, not created, and recorded as skipped.</li>
  *   <li><b>Upgrade</b> (the plugin was here before its permission existed, it ships with the server, or this is the
  *   first start that keeps {@link PermissionRecord}) of a permission with {@code keepAccess}: every role holding Read
- *   Content or Schedule Content, so nobody loses what they could do. Audited with the reason {@code upgrade-seed}.
- *   Any other permission gets its {@code defaultRoles} then too (CWBA-1116), and none means administrators only.</li>
+ *   Content or Schedule Content, so nobody loses what they could do, and its {@code defaultRoles}. Recorded with the
+ *   reason {@code upgrade-seed}. Any other permission gets only its {@code defaultRoles} then (reason
+ *   {@code default-roles}, CWBA-1116), and none means administrators only.</li>
  *   <li><b>Administrators only</b> (CWBA-1192): a permission whose {@code defaultRoles} is empty goes to no role, on a
  *   first install and on an upgrade alike, so a plugin can add a permission for administrators later without every
  *   role that could use content getting it. Recorded with the reason {@code admins-only}; an administrator gives it to
@@ -147,14 +148,20 @@ public final class PermissionSeeder {
       List<String> missing = new ArrayList<>();
       Map<String, List<String>> bound = bindings.bound();
       List<String> targets;
+      Set<String> couldUseContent = new java.util.HashSet<>();
       if ( upgrade ) {
-        targets = new ArrayList<>();
         bound.forEach( ( role, ps ) -> {
           if ( ps != null && ps.stream().anyMatch( CONTENT_USE::contains ) ) {
-            targets.add( role );
+            couldUseContent.add( role );
           }
         } );
-        targets.sort( null );
+        // CWBA-1116: and the default roles too, so a role made for this plugin (e.g. Report Author, without Read
+        // Content on a stock server) doesn't lose it on the upgrade
+        java.util.TreeSet<String> union = new java.util.TreeSet<>( couldUseContent );
+        if ( !adminsOnly ) {
+          union.addAll( defaults );
+        }
+        targets = new ArrayList<>( union );
       } else if ( adminsOnly ) {
         targets = List.of();
         UserRoleDaoService.auditSecurity( "plugin " + a.getPluginId(), "permission " + id
@@ -178,13 +185,17 @@ public final class PermissionSeeder {
           held.add( id );
           bindings.set( role, held );
           UserRoleDaoService.auditSecurity( "role " + role, "permission " + id + " given by plugin " + a.getPluginId()
-            + ( upgrade ? " (upgrade-seed: the role could use content before)" : " (first install)" ) );
+            + ( couldUseContent.contains( role ) ? " (upgrade-seed: the role could use content before)"
+              : seenBefore ? " (default role)" : " (first install)" ) );
         }
         to.add( role );
         given.add( id + " -> " + role );
       }
-      record.put( new PermissionRecord.Entry( id, a.getPluginId(), now, adminsOnly ? PermissionRecord.ADMINS_ONLY
-        : upgrade ? PermissionRecord.UPGRADE_SEED : PermissionRecord.FIRST_INSTALL, List.copyOf( to ),
+      String reason = upgrade ? PermissionRecord.UPGRADE_SEED
+        : adminsOnly ? PermissionRecord.ADMINS_ONLY
+        : seenBefore ? PermissionRecord.DEFAULT_ROLES
+        : PermissionRecord.FIRST_INSTALL;
+      record.put( new PermissionRecord.Entry( id, a.getPluginId(), now, reason, List.copyOf( to ),
         List.copyOf( missing ), false ) );
     }
 

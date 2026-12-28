@@ -144,9 +144,10 @@ public class PermissionSeederTest {
     sys.installed( "pipes", manifest( "pipes", null, kept( "pipes.use", "Data Engineer" ) ) );
     PermissionSeeder.Result r = start( "pipes" );
 
-    assertEquals( List.of( "pipes.use -> Analyst", "pipes.use -> Scheduler" ), r.given() );
+    // the roles that could use content, and the default role too (CWBA-1116): it may have no Read Content
+    assertEquals( List.of( "pipes.use -> Analyst", "pipes.use -> Data Engineer", "pipes.use -> Scheduler" ), r.given() );
     assertEquals( List.of( READ, "pipes.use" ), bindings.bound.get( "Analyst" ) );
-    assertEquals( List.of(), bindings.bound.get( "Data Engineer" ) );
+    assertEquals( List.of( "pipes.use" ), bindings.bound.get( "Data Engineer" ) );
     assertEquals( List.of(), bindings.bound.get( "Nobody" ) );
     assertEquals( PermissionRecord.UPGRADE_SEED, sys.record().permissions().get( "pipes.use" ).reason() );
   }
@@ -159,8 +160,8 @@ public class PermissionSeederTest {
     sys.builtIn( "pipes", manifest( "pipes", null, kept( "pipes.use", "Data Engineer" ) ) );
     PermissionSeeder.Result r = start( "pipes" );
 
-    assertEquals( List.of( "pipes.use -> Analyst", "pipes.use -> Scheduler" ), r.given() );
-    assertEquals( List.of(), bindings.bound.get( "Data Engineer" ) );
+    assertEquals( List.of( "pipes.use -> Analyst", "pipes.use -> Data Engineer", "pipes.use -> Scheduler" ), r.given() );
+    assertEquals( List.of( "pipes.use" ), bindings.bound.get( "Data Engineer" ) );
     assertEquals( List.of(), bindings.bound.get( "Nobody" ) );
     assertEquals( PermissionRecord.UPGRADE_SEED, sys.record().permissions().get( "pipes.use" ).reason() );
     // and once only
@@ -186,7 +187,9 @@ public class PermissionSeederTest {
     assertEquals( List.of( READ ), bindings.bound.get( "Analyst" ) );
     assertEquals( List.of( SCHEDULE ), bindings.bound.get( "Scheduler" ) );
     assertEquals( List.of(), bindings.bound.get( "Administrator" ) );
-    assertEquals( PermissionRecord.FIRST_INSTALL, sys.record().permissions().get( "dataservices.admin" ).reason() );
+    // the same default-role path as a first install, recorded as such (CWBA-1116)
+    assertEquals( PermissionRecord.DEFAULT_ROLES, sys.record().permissions().get( "dataservices.admin" ).reason() );
+    assertEquals( PermissionRecord.DEFAULT_ROLES, sys.record().permissions().get( "dataservices.query" ).reason() );
   }
 
   @Test
@@ -195,9 +198,33 @@ public class PermissionSeederTest {
     sys.installed( "pipes", manifest( "pipes", null, kept( "pipes.use", "Data Engineer" ),
       permission( "pipes.admin", "Data Engineer" ) ) );
     PermissionSeeder.Result r = start( "pipes" );
-    assertEquals( List.of( "pipes.admin -> Data Engineer", "pipes.use -> Analyst", "pipes.use -> Scheduler" ),
-      r.given().stream().sorted().toList() );
+    assertEquals( List.of( "pipes.admin -> Data Engineer", "pipes.use -> Analyst", "pipes.use -> Data Engineer",
+      "pipes.use -> Scheduler" ), r.given().stream().sorted().toList() );
+    assertEquals( PermissionRecord.DEFAULT_ROLES, sys.record().permissions().get( "pipes.admin" ).reason() );
     assertEquals( List.of( READ, "pipes.use" ), bindings.bound.get( "Analyst" ) );
+  }
+
+  @Test
+  public void aKeepAccessUpgradeAlsoGivesADefaultRoleWithoutReadContent() throws Exception {
+    // a stock Report Author holds no Read Content: without its default role it would lose reports on the upgrade
+    knownServer( "base" );
+    bindings.role( "Report Author" );
+    sys.builtIn( "reporting", manifest( "reporting", null, kept( "reporting.use", "Report Author", "Missing Role" ) ) );
+    PermissionSeeder.Result r = start( "reporting" );
+    assertEquals( List.of( "reporting.use -> Analyst", "reporting.use -> Report Author", "reporting.use -> Scheduler" ),
+      r.given() );
+    assertEquals( List.of( "reporting.use -> Missing Role" ), r.skipped() );
+    PermissionRecord.Entry e = sys.record().permissions().get( "reporting.use" );
+    assertEquals( PermissionRecord.UPGRADE_SEED, e.reason() );
+    assertEquals( List.of( "Analyst", "Report Author", "Scheduler" ), e.roles() );
+  }
+
+  @Test
+  public void aKeepAccessPermissionWithoutDefaultRolesIsRecordedAsAnUpgradeSeed() throws Exception {
+    knownServer( "pipes" );
+    sys.installed( "pipes", manifest( "pipes", null, kept( "pipes.view" ) ) );
+    assertEquals( List.of( "pipes.view -> Analyst", "pipes.view -> Scheduler" ), start( "pipes" ).given() );
+    assertEquals( PermissionRecord.UPGRADE_SEED, sys.record().permissions().get( "pipes.view" ).reason() );
   }
 
   @Test
@@ -256,7 +283,7 @@ public class PermissionSeederTest {
   public void theFirstStartThatKeepsTheRecordTreatsEveryPluginAsAlreadyHere() throws Exception {
     sys.installed( "pipes", manifest( "pipes", null, kept( "pipes.use", "Data Engineer" ) ) );
     PermissionSeeder.Result r = start( "pipes" );
-    assertEquals( List.of( "pipes.use -> Analyst", "pipes.use -> Scheduler" ), r.given() );
+    assertEquals( List.of( "pipes.use -> Analyst", "pipes.use -> Data Engineer", "pipes.use -> Scheduler" ), r.given() );
     assertTrue( sys.record().read().exists() );
     // a plugin installed after that start is a first install
     sys.installed( "later", manifest( "later", null, kept( "later.use", "Data Engineer" ) ) );

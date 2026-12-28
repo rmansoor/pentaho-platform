@@ -43,6 +43,11 @@ public final class PermissionRecord {
   /** Why an id went to the roles it went to. */
   public static final String FIRST_INSTALL = "first-install";
   public static final String UPGRADE_SEED = "upgrade-seed";
+  /**
+   * A permission of a plugin that was here before (an upgrade, or one that ships with the server) without keepAccess:
+   * its default roles only, as on a first install (CWBA-1116).
+   */
+  public static final String DEFAULT_ROLES = "default-roles";
   /** A permission that names no default role: kept for administrators, on a first install and an upgrade alike. */
   public static final String ADMINS_ONLY = "admins-only";
 
