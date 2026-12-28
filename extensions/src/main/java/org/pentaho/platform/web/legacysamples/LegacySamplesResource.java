@@ -54,25 +54,35 @@ public class LegacySamplesResource {
 
   private final BooleanSupplier administrator;
   private final Supplier<LegacySamples> samples;
+  /** CWBA-1124: the second set, the 1.0 business samples: preview (false) or remove (true), dry run or not. */
+  private final java.util.function.BiFunction<Boolean, Boolean, LegacySamples.Report> businessSamples;
 
   public LegacySamplesResource() {
     this( LegacySamplesResource::canAdminister,
-      () -> new LegacySamples( new PlatformEnvironment(), LegacySamples.Manifest.shipped() ) );
+      () -> new LegacySamples( new PlatformEnvironment(), LegacySamples.Manifest.shipped() ),
+      ( remove, dryRun ) -> com.crosswalkdata.helix.samples.BusinessSamples.run( new PlatformEnvironment(),
+        com.crosswalkdata.helix.samples.BusinessSamples.shipped(), LegacySamplesResource::packageInstalled, remove, dryRun ) );
   }
 
-  LegacySamplesResource( BooleanSupplier administrator, Supplier<LegacySamples> samples ) {
+  LegacySamplesResource( BooleanSupplier administrator, Supplier<LegacySamples> samples,
+                         java.util.function.BiFunction<Boolean, Boolean, LegacySamples.Report> businessSamples ) {
     this.administrator = administrator;
     this.samples = samples;
+    this.businessSamples = businessSamples;
   }
 
+  /** {@code ?set=business-1.0}: the 1.0 business samples (CWBA-1124); without it, the old samples (CWBA-525). */
   @GET
   @Produces( APPLICATION_JSON )
   @Facet( name = "Unsupported" )
-  public Response preview() {
+  public Response preview( @jakarta.ws.rs.QueryParam( "set" ) String set ) {
     if ( !administrator.getAsBoolean() ) {
       return Response.status( Response.Status.FORBIDDEN ).build();
     }
-    return answer( samples.get().preview() );
+    if ( set != null && !set.isEmpty() && !com.crosswalkdata.helix.samples.BusinessSamples.SET.equals( set ) ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    }
+    return answer( com.crosswalkdata.helix.samples.BusinessSamples.SET.equals( set ) ? businessSamples.apply( false, true ) : samples.get().preview() );
   }
 
   /** Body {@code {"dryRun": true|false}}; an empty body is a real removal. */
@@ -80,9 +90,12 @@ public class LegacySamplesResource {
   @Consumes( APPLICATION_JSON )
   @Produces( APPLICATION_JSON )
   @Facet( name = "Unsupported" )
-  public Response remove( String body ) {
+  public Response remove( @jakarta.ws.rs.QueryParam( "set" ) String set, String body ) {
     if ( !administrator.getAsBoolean() ) {
       return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    if ( set != null && !set.isEmpty() && !com.crosswalkdata.helix.samples.BusinessSamples.SET.equals( set ) ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
     }
     boolean dryRun;
     try {
@@ -92,7 +105,8 @@ public class LegacySamplesResource {
       return Response.status( Response.Status.BAD_REQUEST ).build();
     }
     try {
-      return answer( samples.get().remove( dryRun ) );
+      return answer( com.crosswalkdata.helix.samples.BusinessSamples.SET.equals( set ) ? businessSamples.apply( true, dryRun )
+        : samples.get().remove( dryRun ) );
     } catch ( RuntimeException e ) {
       log.error( "Old samples clean-up stopped: {}", e.getMessage(), e );
       ObjectNode err = JSON.createObjectNode();
@@ -116,6 +130,20 @@ public class LegacySamplesResource {
     CacheControl none = new CacheControl();
     none.setNoStore( true );
     return Response.ok( out.toString(), APPLICATION_JSON ).cacheControl( none ).build();
+  }
+
+  /** A business's samples package is installed (the Plugin Manager has it) or has a record: the package looks after it. */
+  private static boolean packageInstalled( String id ) {
+    try {
+      java.nio.file.Path system = java.nio.file.Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) );
+      com.crosswalkdata.helix.samples.PlatformSamplesEnvironment env =
+        new com.crosswalkdata.helix.samples.PlatformSamplesEnvironment( system, null );
+      return env.isInstalled( id ) || env.readRecord( id ).isPresent();
+    } catch ( java.io.IOException | RuntimeException e ) {
+      // can't tell: treat it as installed, so the dialog never removes what a package may look after
+      log.warn( "Legacy samples: whether {} is installed can't be told ({}); its samples are left alone", id, e.toString() );
+      return true;
+    }
   }
 
   private static boolean canAdminister() {

@@ -22,7 +22,8 @@
   <version>11.1.0.0-SNAPSHOT</version>
   <packaging>pom</packaging>
 
-  <!-- CWBA-1118: besides samples.zip (the first-start import, until CWBA-1124 retires it), this module builds the
+  <!-- CWBA-1118: besides pentaho-samples-<version>.zip (all three as one export; since CWBA-1124 no server imports it
+       at its first start, and it isn't in the server zip), this module builds the
        samples packages, one per demo business (design: Confluence 7799913). src/main/tools/SamplePackages.java writes
        their layout from the samples and src/main/packages:
 

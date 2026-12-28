@@ -58,17 +58,7 @@
     </fileSet>
   </fileSets>
 
-  <dependencySets>
-    <dependencySet>
-      <outputDirectory>pentaho-solutions/system/default-content</outputDirectory>
-      <useTransitiveDependencies>false</useTransitiveDependencies>
-      <useProjectArtifact>false</useProjectArtifact>
-      <includes>
-        <include>pentaho:pentaho-samples:zip</include>
-      </includes>
-      <outputFileNameMapping>samples.${artifact.extension}</outputFileNameMapping>
-    </dependencySet>
-
-
-  </dependencySets>
+  <!-- CWBA-1124: no samples.zip in system/default-content any more. The business samples come as samples packages
+       (samples-meridian-health, samples-flowboard-saas, samples-retail; assemblies/pentaho-samples), installed with the
+       Plugin Manager; system/default-content stays for the plugins' default content (CWBA-773). -->
 </assembly>
