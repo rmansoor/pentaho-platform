@@ -9,6 +9,7 @@ history after that switch.
 Usage:
   scan.py --branch REF --t10 REF --pre REF --bsl SHA[,SHA...] --upstream-refs PATTERN[,PATTERN...]
           [--rebrand REF --post REF] [--json OUT]
+  scan.py --added-headers --branch REF --upstream-refs PATTERN[,PATTERN...] [--header-exceptions FILE] [--json OUT]
 
   --branch         the branch to check (for example HEAD)
   --t10            upstream's 10.1 branch (open licence)
@@ -29,9 +30,20 @@ Fails (exit 1) on:
                      --rebrand and carries upstream's post-switch changes under ours
 Warns on:
   content-only       a blob found only after the switch, but under another path (empty or boilerplate files)
+
+--added-headers checks only the files Helix added, and needs only --branch and --upstream-refs, so it also runs on
+our branches that are built on upstream after the switch (where upstream's own files carry upstream's header). A file
+Helix added is one that is in no upstream branch, neither now nor where our branch forked from it. Its header is its
+first {HEADER_LINES} lines. Fails on:
+  added-upstream-header  a file Helix added whose header is upstream's: "Business Source License", or upstream's
+                         file template (its copyright line names www.pentaho.com)
+  added-missing-header   a file Helix added, of a type with comments ({HEADER_TYPES}), whose
+                         header lacks "SPDX-License-Identifier: {HEADER_ID}"; the paths listed in
+                         --header-exceptions (one per line, then "#" and the reason) are exempt from this check only
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 
@@ -42,6 +54,16 @@ BSL_TEXT_SELF = frozenset({
     '.github/provenance/test_scan.py',
     '.github/workflows/provenance.yml',
 })
+
+# How far into a file its header is looked for, in lines.
+HEADER_LINES = 40
+# The licence identifier every file Helix added carries, and the file types that can carry it (they have comments).
+HEADER_ID = 'LicenseRef-CrossWalk-Proprietary'
+HEADER_TYPES = ('.java', '.js', '.ts', '.xml', '.sh', '.bat', '.cmd', '.yml', '.yaml', '.properties', '.service')
+UPSTREAM_HEADER = re.compile(r'Business Source License|https?://www\.pentaho\.com')
+__doc__ = (__doc__.replace('{HEADER_LINES}', str(HEADER_LINES)).replace('{HEADER_ID}', HEADER_ID)
+           .replace('{HEADER_TYPES}', ', '.join(t[1:] for t in HEADER_TYPES)))
+
 
 def git(*args, text=True, stdin=None):
     r = subprocess.run(['git', *args], capture_output=True, text=text, input=stdin)
@@ -148,14 +170,61 @@ def scan(a):
     return res
 
 
+def added_headers(a):
+    """Files that are in no upstream branch and carry upstream's licence name in their header."""
+    # A path is upstream's when an upstream branch has it now, or had it where our branch forked from that branch
+    # (upstream may have moved or removed a module since).
+    upstream_paths = set()
+    for r in refs_matching(a.upstream_refs.split(',')):
+        upstream_paths |= set(tree(r))
+        fork = subprocess.run(['git', 'merge-base', a.branch, r], capture_output=True, text=True).stdout.strip()
+        if fork:
+            upstream_paths |= set(tree(fork))
+    branch = tree(a.branch)
+    added = sorted(p for p in branch if p not in upstream_paths and p not in BSL_TEXT_SELF)
+    exempt = set()
+    if getattr(a, 'header_exceptions', None):
+        with open(a.header_exceptions) as f:
+            exempt = {l.split('#', 1)[0].strip() for l in f if l.split('#', 1)[0].strip()}
+    res = {'branch': a.branch, 'files': len(branch), 'added': len(added), 'added-upstream-header': [],
+           'added-missing-header': []}
+    for path in added:
+        data = git('cat-file', 'blob', branch[path], text=False)
+        if b'\0' in data[:8000]:
+            continue  # binary
+        head = b'\n'.join(data.split(b'\n')[:HEADER_LINES]).decode('utf-8', 'replace')
+        if UPSTREAM_HEADER.search(head):
+            res['added-upstream-header'].append(path)
+        if path.endswith(HEADER_TYPES) and 'SPDX-License-Identifier: ' + HEADER_ID not in head and path not in exempt:
+            res['added-missing-header'].append(path)
+    return res
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    for name in ('branch', 't10', 'pre', 'bsl', 'upstream-refs'):
+    ap.add_argument('--added-headers', action='store_true')
+    ap.add_argument('--header-exceptions')
+    for name in ('branch', 'upstream-refs'):
         ap.add_argument('--' + name, required=True)
+    for name in ('t10', 'pre', 'bsl'):
+        ap.add_argument('--' + name)
     ap.add_argument('--rebrand')
     ap.add_argument('--post')
     ap.add_argument('--json')
     a = ap.parse_args(argv)
+    if a.added_headers:
+        res = added_headers(a)
+        if a.json:
+            with open(a.json, 'w') as f:
+                json.dump(res, f, indent=1)
+        print(json.dumps({k: (len(v) if isinstance(v, list) else v) for k, v in res.items()}))
+        for k in ('added-upstream-header', 'added-missing-header'):
+            for item in res[k]:
+                print(f'FAIL {k}: {item}')
+        return 1 if res['added-upstream-header'] or res['added-missing-header'] else 0
+    missing = [n for n in ('t10', 'pre', 'bsl') if not getattr(a, n)]
+    if missing:
+        ap.error('the full scan needs --' + ', --'.join(missing))
     if bool(a.rebrand) != bool(a.post):
         ap.error('--rebrand and --post go together')
     res = scan(a)

@@ -24,6 +24,8 @@ import scan  # noqa: E402
 
 OPEN = '/* Licensed under the GNU Lesser General Public License 2.1 */\n'
 BSL = '/* Use of this software is governed by the Business Source License */\n'
+OURS = '/* SPDX-FileCopyrightText: 2026 CrossWalk Data\n * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */\n'
+TEMPLATE = '/* Copyright (C) 2026 by Upstream : http://www.pentaho.com\n * Licensed under the Apache License */\n'
 
 
 def run(*args, cwd):
@@ -134,6 +136,87 @@ class ScanTest(unittest.TestCase):
         res = scan.scan(scan_args(self))
         self.assertEqual(1, len(res['post-bsl-patch']))
         self.assertEqual(1, self.scan())
+
+    # --added-headers: files Helix added, on a branch built on upstream after the switch (rebrand)
+
+    def added_headers(self):
+        return scan.main(['--added-headers', '--branch', 'HEAD', '--upstream-refs', 'refs/heads/up/*'])
+
+    def test_added_file_with_upstream_header_fails(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        write(self.root, 'src/Ours.java', BSL + 'class Ours {}\n')
+        commit(self.root, 'ours, with the template header')
+        res = scan.added_headers(scan_ns(branch='HEAD'))
+        self.assertEqual(res['added-upstream-header'], ['src/Ours.java'])
+        self.assertEqual(self.added_headers(), 1)
+
+    def test_added_file_with_our_header_passes(self):
+        # upstream's own files on this branch carry upstream's header; only files Helix added are checked
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        write(self.root, 'src/Ours.java', OURS + 'class Ours {}\n')
+        commit(self.root, 'ours, with our header')
+        res = scan.added_headers(scan_ns(branch='HEAD'))
+        self.assertEqual(res['added'], 1)
+        self.assertEqual(res['added-upstream-header'], [])
+        self.assertEqual(self.added_headers(), 0)
+
+    def test_licence_name_below_the_header_passes(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        body = '# notes\n' + 'x\n' * scan.HEADER_LINES + '# Business Source License\n'
+        write(self.root, 'docs/notes.md', body)
+        commit(self.root, 'a note that names the licence further down')
+        self.assertEqual(self.added_headers(), 0)
+
+    def test_file_upstream_removed_after_our_fork_is_not_ours(self):
+        # upstream had src/Old.java where rebrand forked, then removed it: it stays upstream's file
+        run('git', 'checkout', '-q', 'up/master', cwd=self.root)
+        write(self.root, 'src/Old.java', BSL + 'class Old {}\n')
+        commit(self.root, 'upstream adds Old')
+        run('git', 'checkout', '-q', '-b', 'rebrand2', cwd=self.root)
+        run('git', 'checkout', '-q', 'up/master', cwd=self.root)
+        run('git', 'rm', '-q', 'src/Old.java', cwd=self.root)
+        commit(self.root, 'upstream removes Old')
+        run('git', 'checkout', '-q', 'rebrand2', cwd=self.root)
+        self.assertEqual(scan.added_headers(scan_ns(branch='HEAD'))['added-upstream-header'], [])
+
+    def test_added_file_without_our_header_fails(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        write(self.root, 'src/Bare.java', 'class Bare {}\n')
+        write(self.root, 'run.sh', '#!/bin/sh\necho hi\n')
+        write(self.root, 'README.md', 'no header needed for this type\n')
+        commit(self.root, 'ours, without a header')
+        res = scan.added_headers(scan_ns(branch='HEAD'))
+        self.assertEqual(res['added-missing-header'], ['run.sh', 'src/Bare.java'])
+        self.assertEqual(self.added_headers(), 1)
+
+    def test_added_file_with_upstream_template_fails(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        write(self.root, 'src/Tmpl.java', TEMPLATE + 'class Tmpl {}\n')
+        commit(self.root, 'ours, with the older template header')
+        res = scan.added_headers(scan_ns(branch='HEAD'))
+        self.assertEqual(res['added-upstream-header'], ['src/Tmpl.java'])
+
+    def test_exceptions_cover_only_a_missing_header(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        write(self.root, 'pom.xml', '<project/>\n')
+        write(self.root, 'src/Tmpl.java', TEMPLATE + 'class Tmpl {}\n')
+        commit(self.root, 'a copy of an upstream pom, and a template header')
+        exc = os.path.join(self.root, 'exceptions.txt')
+        with open(exc, 'w') as f:
+            f.write('pom.xml  # started as a copy of an upstream pom\nsrc/Tmpl.java  # listed, but still fails\n')
+        res = scan.added_headers(scan_ns(branch='HEAD', header_exceptions=exc))
+        self.assertEqual(res['added-missing-header'], [])
+        self.assertEqual(res['added-upstream-header'], ['src/Tmpl.java'])
+
+    def test_full_scan_still_needs_its_arguments(self):
+        with self.assertRaises(SystemExit):
+            scan.main(['--branch', 'HEAD', '--upstream-refs', 'refs/heads/up/*'])
+
+
+def scan_ns(**kw):
+    import argparse
+    return argparse.Namespace(upstream_refs='refs/heads/up/*', **kw)
+
 
 def scan_args(t, **extra):
     import argparse
