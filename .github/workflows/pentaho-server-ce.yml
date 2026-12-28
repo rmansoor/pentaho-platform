@@ -163,6 +163,10 @@ jobs:
       - name: Check that the zip has none of the old samples
         run: python3 .github/check-old-samples.py "${{ steps.zip.outputs.path }}"
 
+      # CWBA-1125: production carries no business samples; an administrator installs a samples package to get them
+      - name: Check that the zip has no business samples
+        run: python3 .github/check-no-business-samples.py "${{ steps.zip.outputs.path }}"
+
       - name: Find the Legacy dashboards layout
         id: legacy
         run: |
