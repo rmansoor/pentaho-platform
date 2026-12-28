@@ -5,7 +5,7 @@ import { ApiError, CONTEXT_ROOT, deleteApi, getApiJson, postApiJson, sendApiJson
 
 /*
  * Tray: the Carte worker registry. This plugin's TrayResource proxies /pentaho/plugin/helix-tray/api/* to Tray's
- * /api/v1 with an admin token (CWDI-173, CWDI-185); only users with Administer Security reach it. Shapes follow the Tray contract,
+ * /api/v1 with an admin token (CWDI-173, CWDI-185); only users with Administer Tray (tray.admin) reach it. Shapes follow the Tray contract,
  * https://github.com/rmansoor/kettle-tray/blob/main/api/openapi.yaml.
  *
  * Proxy errors carry a code: tray_disabled (503, not configured), tray_unreachable / tray_error (502),

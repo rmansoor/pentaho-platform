@@ -51,7 +51,8 @@ import java.util.regex.Pattern;
  * Proxies the Tray screen (the helix-tray plugin's page, shown as Administration > Tray in the Helix Console) to Tray, the Carte worker registry. Browser → Pentaho Server (session, CSRF on
  * writes) → Tray (admin service token from {@code tray.properties}). The browser never sees the token or talks to Tray.
  * <p>
- * Every call requires Administer Security. Reads pass through Tray's JSON; writes are limited to drain, resume,
+ * Every call requires the plugin's own permission {@value #PERMISSION} (CWBA-1191), which the server also checks for
+ * /plugin/helix-tray/api from the manifest's guard. Reads pass through Tray's JSON; writes are limited to drain, resume,
  * approve, ending a worker's rest after failed runs (CWDI-335), removing an offline worker and cancelling a job
  * (CWDI-191). Worker and job ids and query parameters are checked against the Tray contract
  * before anything is forwarded, so a request can't reach other Tray paths. Nothing is cached.
@@ -69,8 +70,11 @@ import java.util.regex.Pattern;
 @Path( "/helix-tray/api/" )
 public class TrayResource {
 
-  /** AdministerSecurityAction.NAME (pentaho-platform-repository), which the plugin doesn't depend on. */
-  static final String ADMINISTER_SECURITY = "org.pentaho.security.administerSecurity";
+  /**
+   * Administer Tray, declared in helix-plugin.json (CWBA-1191). Administrators hold it; on an upgrade the roles with
+   * Administer Security get it (keepAccessFrom), so nobody who used the Tray page loses it.
+   */
+  static final String PERMISSION = "tray.admin";
 
   private static final Log logger = LogFactory.getLog( TrayResource.class );
   /**
@@ -664,9 +668,9 @@ public class TrayResource {
   private boolean isAdmin() {
     try {
       IAuthorizationPolicy p = policy.get();
-      return p != null && p.isAllowed( ADMINISTER_SECURITY );
+      return p != null && p.isAllowed( PERMISSION );
     } catch ( RuntimeException e ) {
-      logger.warn( "Could not check Administer Security for the Tray proxy", e );
+      logger.warn( "Could not check " + PERMISSION + " for the Tray proxy", e );
       return false;
     }
   }
@@ -688,7 +692,7 @@ public class TrayResource {
   }
 
   private static Response forbidden() {
-    return error( 403, "forbidden", "Tray administration requires the Administer Security permission." );
+    return error( 403, "forbidden", "Tray administration requires the Administer Tray permission." );
   }
 
   private static Response error( int status, String code, String message ) {

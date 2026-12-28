@@ -138,7 +138,7 @@ jobs:
           upload-artifact: false
           dependency-snapshot: false
       - id: hpk
-        uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@009872db0b126a567a789e9b86fa83f09667df39
+        uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@383e931c0cccddd7d0de006cf9223bde9dec379c # hpc main with keepAccessFrom (CWBA-1191)
         with:
           manifest: helix-tray-plugin/helix-plugin.json
           version: 1.0.0-ci.${{ github.run_number }}
