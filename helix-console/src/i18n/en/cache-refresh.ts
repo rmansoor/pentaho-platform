@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /** The texts for clearing server caches. The command palette uses them too, so they are in the first download. */
 export const refresh = {
   title: 'Refresh caches',

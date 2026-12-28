@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@helix/ui';
 import type { EngineId } from '../../api/engines';

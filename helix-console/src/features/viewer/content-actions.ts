@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * What the content toolbar (CWBA-361) does to the plugin page in its frame, as the GWT console's
  * commands did: PrintCommand (frame.print()), the Edit button (editContentToggled(selected)) and

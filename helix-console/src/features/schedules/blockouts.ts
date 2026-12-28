@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { ScheduledJob } from '../../api/scheduler';
 import { t } from '../../i18n';
 import { browserTimeZone, buildTrigger, clockTime, cronFor, describeForm, recurrenceFromJob, recurrenceProblem, type Recurrence } from './schedule-form';

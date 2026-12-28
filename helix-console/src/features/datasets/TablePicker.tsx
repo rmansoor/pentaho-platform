@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useId, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Button, Checkbox, cn } from '@helix/ui';

@@ -1,15 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ******************************************************************************
- *
- * Pentaho
- *
- * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
- *
- * Use of this software is governed by the Business Source License included
- * in the LICENSE.TXT file.
- *
- * Change Date: 2030-06-15
- ******************************************************************************* -->
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <!--
   Helix SSO: OpenID Connect sign-in. Fills three platform slots (CWBA-287):
   the "authentication" filter slot, the "user-source" slot and the sign-in methods list.

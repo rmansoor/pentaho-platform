@@ -1,4 +1,5 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 /*
  * The sample pipelines (CWBA-525): one transformation per sample subject, made with the Kettle API so the files are what

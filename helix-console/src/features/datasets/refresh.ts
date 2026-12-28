@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { DatasetRefresh, DatasetSchedule } from '../../api/datasets';
 import type { ScheduledJob } from '../../api/scheduler';
 import { cronFor, describeForm, newScheduleForm, recurrenceFromJob, type Recurrence, type Repeat } from '../schedules/schedule-form';

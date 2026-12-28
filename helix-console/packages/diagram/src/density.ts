@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /**
  * How big a step is drawn (CWDI-215, the same rule as Studio Pipelines). Spoon draws 32 px icons with the name underneath, so its files often place steps
  * about 100 px apart, where the cards would lie on top of each other. The file's positions are never changed.

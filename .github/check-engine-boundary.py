@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """CWBA-1030 (engine plugins, rule 7): core reaches an engine only through its service interface.
 
 Fails when core code takes a new dependency on an engine. Today's dependencies are listed in

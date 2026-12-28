@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Writes ~/.m2/settings.xml for CI, the same way pentaho-server-ce.yml does: Maven Central, plus Pentaho's 11.1
 # artifacts (parent POMs, kettle, reporting, metadata, ...) from rmansoor's GitHub Packages Maven registry, plus the
 # three artifacts the registry refuses, from .mvn/ci-repository, plus crosswalk-license (Helix's license reader, CWBA-574)

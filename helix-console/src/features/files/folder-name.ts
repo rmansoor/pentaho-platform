@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { RESERVED_NAME_CHARACTERS } from '../../api/repo';
 import { t } from '../../i18n';
 

@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-661: the Jackrabbit 2 -> Oak migration tool is its own download, helix-repository-migration-<version>.zip, not
 # part of the server zip. Checks, against the server zip it goes with:
 #   1. the server zip has neither the tool nor Apache's oak-upgrade fat jar;

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * Bundle budget (CWBA-11): the JavaScript the browser must download before the console's first
  * screen, gzipped, against quality/budgets.json. Run after `vite build`.

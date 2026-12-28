@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { DatasetError } from '../datasets';
 import type { ConnectorConnection, ConnectorConnectionChange, ConnectorConnectionsApi, ConnectorTable } from '../connector-connections';
 import type { Connector } from '../datasources';

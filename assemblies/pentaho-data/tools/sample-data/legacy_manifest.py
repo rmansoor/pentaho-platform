@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Writes legacy-samples-manifest.json: what the old samples were (CWBA-525 step 5), for the clean-up on updated servers.
 
     python3 legacy_manifest.py          # from the git history of this checkout

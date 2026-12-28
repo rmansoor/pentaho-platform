@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { mkdirSync } from 'node:fs';
 import { REPORT } from '../e2e/support';
 import { ACCOUNTS, makePasswords, password, SEED_FOLDER } from './support/accounts';

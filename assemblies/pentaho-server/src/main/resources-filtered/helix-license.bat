@@ -1,5 +1,6 @@
 @echo off
-REM Copyright (c) 2026 CrossWalk Data. All rights reserved.
+REM SPDX-FileCopyrightText: 2026 CrossWalk Data
+REM SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 REM
 REM Install and renew this server's Helix license from the command line (CWBA-575): the same two steps as
 REM Administration > License, on the same license file, so a running server reads the result within seconds

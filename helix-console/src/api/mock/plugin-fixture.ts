@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { ApiError } from '../http';
 import { PluginRefusedError, PortalNotLinkedError, SCRIPT_ACCOUNT, SCRIPT_TOKEN_MAX_DAYS, type InstalledPlugins, type LegacyDashboards, type PluginActions, type PluginPreview, type PortalLink, type PortalOffers, type ScriptToken } from '../plugin-manager';
 

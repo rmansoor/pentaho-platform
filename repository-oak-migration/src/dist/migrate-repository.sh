@@ -1,16 +1,6 @@
 #!/bin/sh
-# ******************************************************************************
-#
-# Pentaho
-#
-# Copyright (C) 2024 - 2026 by Pentaho Canada Inc. : http://www.pentaho.com
-#
-# Use of this software is governed by the Business Source License included
-# in the LICENSE.TXT file.
-#
-# Change Date: 2030-06-15
-# ******************************************************************************
-#
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Moves this server's repository from Jackrabbit 2 to Oak (CWBA-282). Run it with the server stopped, after a
 # backup of pentaho-solutions/system/jackrabbit and the Jackrabbit 2 database (bundled server: tomcat/bin/data/hsqldb).
 #

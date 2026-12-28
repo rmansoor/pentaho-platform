@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Writes the starter Studio documents (.xview analyses, .xboard dashboards) for the healthcare, saas and retail sample
 data, and registers them and the sample reports (.prpt, listed in PRPTS) in the samples exportManifest.xml.
 

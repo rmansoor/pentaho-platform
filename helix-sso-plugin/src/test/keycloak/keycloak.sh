@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Test identity provider for the Helix SSO plugin: Keycloak in a container, realm "helix".
 #
 #   HELIX_URL=http://localhost:8080 ./keycloak.sh up     # start (and import the realm)

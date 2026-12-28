@@ -1,16 +1,6 @@
 @echo off
-REM ******************************************************************************
-REM
-REM Pentaho
-REM
-REM Copyright (C) 2024 - 2026 by Pentaho Canada Inc. : http://www.pentaho.com
-REM
-REM Use of this software is governed by the Business Source License included
-REM in the LICENSE.TXT file.
-REM
-REM Change Date: 2030-06-15
-REM ******************************************************************************
-REM
+REM SPDX-FileCopyrightText: 2026 CrossWalk Data
+REM SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 REM The Plugin Manager's command line for this server, offline mode (CWBA-564): it works on this server's
 REM pentaho-solutions\system, so run install, upgrade, remove and rollback with the server stopped (they apply at the
 REM next start); apply only while the server is stopped.

@@ -1,4 +1,6 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 package org.pentaho.platform.api.vfs;
 
 /** The answer of {@link IVfsConnectionService#checkOutput}: whether a user may send scheduled output to a folder. */

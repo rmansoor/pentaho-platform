@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 // Machine translation, 2026-12-22. Not reviewed (CWBA-54).
 /** The apply-to-children dialog's texts (CWBA-26, PRP-05): loaded with the dialog, not in the first download. */
 export const applyChildren = {

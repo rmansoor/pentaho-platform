@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 

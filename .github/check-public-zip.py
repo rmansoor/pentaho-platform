@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """CWBA-692: the public server zip ships no pre-installed Helix plugins.
 CWBA-877: and no Reporting engine in the web application (see engine_problems).
 

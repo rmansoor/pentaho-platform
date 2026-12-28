@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { z } from 'zod/mini';
 import { legacySession, sessionFromBootstrap, type Session } from './bootstrap';
 import { ApiError, getJson, getResponseWithErrors, getText, send, sendOk } from './http';

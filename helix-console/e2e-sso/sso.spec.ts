@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { expect, request as apiRequest, test, type APIRequestContext, type Page } from '@playwright/test';
 import { openAdmin, REPORT as SAMPLE } from '../e2e/support';
 import { read, save, type Settings } from './configure';

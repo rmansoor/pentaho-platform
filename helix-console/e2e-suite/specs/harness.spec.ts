@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { account, fileRow, openFolder, REPORT } from '../../e2e/support';
 import { ACCOUNTS, expect, test } from '../support/fixtures';
 import { SEED_FOLDER } from '../support/accounts';

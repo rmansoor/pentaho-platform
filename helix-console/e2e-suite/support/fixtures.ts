@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { test as base, type APIRequestContext, type Page, type PlaywrightTestOptions, type PlaywrightWorkerArgs } from '@playwright/test';
 import { csrfHeaders } from '../../e2e/support';
 import { ACCOUNTS, type Role } from './accounts';

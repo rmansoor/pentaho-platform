@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * What the console hides for the signed-in user (CWBA-1131, design 5a): the server's `hidden` block, from what the
  * plugins' manifests declare and from plugins that are not installed. It lists only what is hidden, so an item of a

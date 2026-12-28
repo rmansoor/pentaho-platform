@@ -1,5 +1,6 @@
 #!/bin/bash
-# Copyright (c) 2026 CrossWalk Data. All rights reserved.
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 #
 # CWBA-1118: writes ../packages/earlier-versions.txt, the SHA-256 of every version that git has of each file of the
 # three demo businesses' folders. SamplePackages.java puts a package's lines into its samples.json ("earlierVersions"),

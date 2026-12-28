@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { Catalog } from '.';
 
 /** Deutsch. Must mirror the English catalog key for key (the Catalog type checks it). */

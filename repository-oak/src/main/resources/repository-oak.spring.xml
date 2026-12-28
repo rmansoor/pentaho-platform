@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <!--
   Pentaho's repository on Jackrabbit Oak (CWBA-115). Load after repository.spring.xml: it replaces the beans that are
   Jackrabbit 2 specific and adds the Oak ones.

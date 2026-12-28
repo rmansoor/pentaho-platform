@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 export const admin = {
   title: 'Administration',
   tabs: { users: 'Users', roles: 'Roles', permissions: 'Permissions', settings: 'Settings', pdi: 'Pipeline runs', plugins: 'Plugins', mail: 'Mail server', sso: 'Single sign-on' },
