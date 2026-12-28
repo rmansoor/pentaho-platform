@@ -437,7 +437,7 @@ jobs:
           done
           ls -l smoke/plugins
       # CWBA-1125: the three samples packages of this commit, installed with the plugins through the Plugin Manager; the
-      # smoke test waits for their import (they adopt what samples.zip imported, until CWBA-1124 retires it)
+      # smoke test waits for their import (the zip has no samples.zip since CWBA-1124, so the packages bring them)
       - name: Build the samples packages
         run: bash .github/ci-sample-packages.sh smoke/zip/${{ needs.build.outputs.zip-name }} smoke/plugins
       - name: Start (backend ${{ matrix.backend }}) and check the plugins and the console
