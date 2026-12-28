@@ -23,6 +23,12 @@ final class TestSystem {
       + List.of( defaultRoles ).stream().map( r -> "\"" + r + "\"" ).collect( Collectors.joining( "," ) ) + "]}";
   }
 
+  /** A permission that keeps existing access (keepAccess, CWBA-1116): on an upgrade it goes to whoever used content. */
+  static String kept( String id, String... defaultRoles ) {
+    String p = permission( id, defaultRoles );
+    return p.substring( 0, p.length() - 1 ) + ",\"keepAccess\":true}";
+  }
+
   static String manifest( String id, String extra, String... permissions ) {
     return "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"name\":\"Plugin " + id + "\",\"version\":\"1.0.0\","
       + "\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"}" + ( extra == null ? "" : "," + extra )

@@ -25,9 +25,10 @@ import java.util.Set;
  * <ul>
  *   <li><b>First install</b> (the plugin is new on this server): the plugin's {@code defaultRoles} that exist. A role
  *   that doesn't exist is skipped, not created, and recorded as skipped.</li>
- *   <li><b>Upgrade</b> (the plugin was here before its permission existed, or this is the first start that keeps
- *   {@link PermissionRecord}): every role holding Read Content or Schedule Content, so nobody loses what they could
- *   do. Audited with the reason {@code upgrade-seed}.</li>
+ *   <li><b>Upgrade</b> (the plugin was here before its permission existed, it ships with the server, or this is the
+ *   first start that keeps {@link PermissionRecord}) of a permission with {@code keepAccess}: every role holding Read
+ *   Content or Schedule Content, so nobody loses what they could do. Audited with the reason {@code upgrade-seed}.
+ *   Any other permission gets its {@code defaultRoles} then too (CWBA-1116), and none means administrators only.</li>
  *   <li><b>Administrators only</b> (CWBA-1192): a permission whose {@code defaultRoles} is empty goes to no role, on a
  *   first install and on an upgrade alike, so a plugin can add a permission for administrators later without every
  *   role that could use content getting it. Recorded with the reason {@code admins-only}; an administrator gives it to
@@ -135,7 +136,10 @@ public final class PermissionSeeder {
       // a plugin that ships with the server was usable before its manifest named a permission (CWBA-1115): on a
       // server that had it before the record knew it, a first-install seed would take it away from everyone but the
       // default roles, which often don't exist
-      boolean upgrade = knownBefore.contains( a.getPluginId() ) || PluginPermissions.builtIn( system, a.getPluginId() );
+      boolean seenBefore = knownBefore.contains( a.getPluginId() ) || PluginPermissions.builtIn( system, a.getPluginId() );
+      // CWBA-1116: only a permission that says so (keepAccess) goes to everyone who could use content; any other one,
+      // such as an administration permission, gets its default roles also on an upgrade or for a built-in plugin
+      boolean upgrade = seenBefore && a.getPermission().keepAccess();
       // CWBA-1192: no default role means administrators only, also on an upgrade
       List<String> defaults = a.getPermission().defaultRoles();
       boolean adminsOnly = defaults == null || defaults.isEmpty();
@@ -143,11 +147,7 @@ public final class PermissionSeeder {
       List<String> missing = new ArrayList<>();
       Map<String, List<String>> bound = bindings.bound();
       List<String> targets;
-      if ( adminsOnly ) {
-        targets = List.of();
-        UserRoleDaoService.auditSecurity( "plugin " + a.getPluginId(), "permission " + id
-          + " kept for administrators: it names no default role" );
-      } else if ( upgrade ) {
+      if ( upgrade ) {
         targets = new ArrayList<>();
         bound.forEach( ( role, ps ) -> {
           if ( ps != null && ps.stream().anyMatch( CONTENT_USE::contains ) ) {
@@ -155,6 +155,10 @@ public final class PermissionSeeder {
           }
         } );
         targets.sort( null );
+      } else if ( adminsOnly ) {
+        targets = List.of();
+        UserRoleDaoService.auditSecurity( "plugin " + a.getPluginId(), "permission " + id
+          + " kept for administrators: it names no default role" );
       } else {
         targets = a.getPermission().defaultRoles();
       }

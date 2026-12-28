@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static com.crosswalkdata.platform.pluginmgr.permissions.TestSystem.manifest;
+import static com.crosswalkdata.platform.pluginmgr.permissions.TestSystem.kept;
 import static com.crosswalkdata.platform.pluginmgr.permissions.TestSystem.permission;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -140,7 +141,7 @@ public class PermissionSeederTest {
   @Test
   public void aNewPermissionOfAPluginAlreadyHereGoesToTheRolesThatCouldUseContent() throws Exception {
     knownServer( "pipes" );
-    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) );
+    sys.installed( "pipes", manifest( "pipes", null, kept( "pipes.use", "Data Engineer" ) ) );
     PermissionSeeder.Result r = start( "pipes" );
 
     assertEquals( List.of( "pipes.use -> Analyst", "pipes.use -> Scheduler" ), r.given() );
@@ -155,7 +156,7 @@ public class PermissionSeederTest {
     // CWBA-1115: Studio Pipelines ships in the server, without a manifest until it declared permissions, so the record
     // never saw it; a first-install seed would leave only its default roles (often missing) able to use it
     knownServer( "base" );
-    sys.builtIn( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) );
+    sys.builtIn( "pipes", manifest( "pipes", null, kept( "pipes.use", "Data Engineer" ) ) );
     PermissionSeeder.Result r = start( "pipes" );
 
     assertEquals( List.of( "pipes.use -> Analyst", "pipes.use -> Scheduler" ), r.given() );
@@ -168,15 +169,54 @@ public class PermissionSeederTest {
     assertEquals( List.of( READ ), bindings.bound.get( "Analyst" ) );
   }
 
+  // ---- CWBA-1116: only a permission with keepAccess goes to the roles that could use content ----
+
+  @Test
+  public void aBuiltInPluginsPermissionWithoutKeepAccessGoesToItsDefaultRolesOnly() throws Exception {
+    // a plugin copied into system/ (no Plugin Manager record) with a query and an administration permission: neither
+    // may become everyone's; each goes to its default roles, and the administration one (Administrator only) to nobody
+    knownServer( "base" );
+    bindings.role( "Business Analyst" );
+    sys.builtIn( "dataservices", manifest( "dataservices", null, permission( "dataservices.query", "Business Analyst" ),
+      permission( "dataservices.admin", "Administrator" ) ) );
+    PermissionSeeder.Result r = start( "dataservices" );
+
+    assertEquals( List.of( "dataservices.query -> Business Analyst" ), r.given() );
+    assertEquals( List.of( "dataservices.query" ), bindings.bound.get( "Business Analyst" ) );
+    assertEquals( List.of( READ ), bindings.bound.get( "Analyst" ) );
+    assertEquals( List.of( SCHEDULE ), bindings.bound.get( "Scheduler" ) );
+    assertEquals( List.of(), bindings.bound.get( "Administrator" ) );
+    assertEquals( PermissionRecord.FIRST_INSTALL, sys.record().permissions().get( "dataservices.admin" ).reason() );
+  }
+
+  @Test
+  public void aNewPermissionWithoutKeepAccessOfAPluginAlreadyHereGoesToItsDefaultRoles() throws Exception {
+    knownServer( "pipes" );
+    sys.installed( "pipes", manifest( "pipes", null, kept( "pipes.use", "Data Engineer" ),
+      permission( "pipes.admin", "Data Engineer" ) ) );
+    PermissionSeeder.Result r = start( "pipes" );
+    assertEquals( List.of( "pipes.admin -> Data Engineer", "pipes.use -> Analyst", "pipes.use -> Scheduler" ),
+      r.given().stream().sorted().toList() );
+    assertEquals( List.of( READ, "pipes.use" ), bindings.bound.get( "Analyst" ) );
+  }
+
+  @Test
+  public void aPluginManagerInstallWithKeepAccessStillGivesItsDefaultRoles() throws Exception {
+    knownServer( "base" );
+    sys.installed( "pipes", manifest( "pipes", null, kept( "pipes.use", "Data Engineer" ) ) );
+    assertEquals( List.of( "pipes.use -> Data Engineer" ), start( "pipes" ).given() );
+    assertEquals( List.of( READ ), bindings.bound.get( "Analyst" ) );
+  }
+
   // ---- CWBA-1192: a permission without default roles is for administrators only, also on an upgrade ----
 
   @Test
   public void aPermissionWithoutDefaultRolesAddedToABuiltInPluginGoesToNoRole() throws Exception {
     // Studio Pipelines adds pipelines.code later, with no default role: the roles that could use content must not get it
     knownServer( "base" );
-    sys.builtIn( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) );
+    sys.builtIn( "pipes", manifest( "pipes", null, kept( "pipes.use", "Data Engineer" ) ) );
     start( "pipes" );
-    sys.builtIn( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ), permission( "pipes.code" ) ) );
+    sys.builtIn( "pipes", manifest( "pipes", null, kept( "pipes.use", "Data Engineer" ), permission( "pipes.code" ) ) );
     PermissionSeeder.Result r = start( "pipes" );
 
     assertEquals( List.of(), r.given() );
@@ -214,13 +254,14 @@ public class PermissionSeederTest {
 
   @Test
   public void theFirstStartThatKeepsTheRecordTreatsEveryPluginAsAlreadyHere() throws Exception {
-    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) );
+    sys.installed( "pipes", manifest( "pipes", null, kept( "pipes.use", "Data Engineer" ) ) );
     PermissionSeeder.Result r = start( "pipes" );
     assertEquals( List.of( "pipes.use -> Analyst", "pipes.use -> Scheduler" ), r.given() );
     assertTrue( sys.record().read().exists() );
     // a plugin installed after that start is a first install
-    sys.installed( "later", manifest( "later", null, permission( "later.use", "Data Engineer" ) ) );
-    assertEquals( List.of( "later.use -> Data Engineer" ), start( "pipes", "later" ).given() );
+    sys.installed( "later", manifest( "later", null, kept( "later.use", "Data Engineer" ) ) );
+    assertEquals( "keepAccess doesn't matter on a first install", List.of( "later.use -> Data Engineer" ),
+      start( "pipes", "later" ).given() );
   }
 
   @Test
