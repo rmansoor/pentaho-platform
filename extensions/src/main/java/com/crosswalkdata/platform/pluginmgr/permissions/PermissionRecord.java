@@ -43,6 +43,8 @@ public final class PermissionRecord {
   /** Why an id went to the roles it went to. */
   public static final String FIRST_INSTALL = "first-install";
   public static final String UPGRADE_SEED = "upgrade-seed";
+  /** A permission that names no default role: kept for administrators, on a first install and an upgrade alike. */
+  public static final String ADMINS_ONLY = "admins-only";
 
   /** One recorded permission id. */
   public record Entry( String id, String plugin, String seededAt, String reason, List<String> roles,

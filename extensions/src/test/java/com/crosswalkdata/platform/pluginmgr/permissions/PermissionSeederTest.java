@@ -168,6 +168,40 @@ public class PermissionSeederTest {
     assertEquals( List.of( READ ), bindings.bound.get( "Analyst" ) );
   }
 
+  // ---- CWBA-1192: a permission without default roles is for administrators only, also on an upgrade ----
+
+  @Test
+  public void aPermissionWithoutDefaultRolesAddedToABuiltInPluginGoesToNoRole() throws Exception {
+    // Studio Pipelines adds pipelines.code later, with no default role: the roles that could use content must not get it
+    knownServer( "base" );
+    sys.builtIn( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ) ) );
+    start( "pipes" );
+    sys.builtIn( "pipes", manifest( "pipes", null, permission( "pipes.use", "Data Engineer" ), permission( "pipes.code" ) ) );
+    PermissionSeeder.Result r = start( "pipes" );
+
+    assertEquals( List.of(), r.given() );
+    assertEquals( List.of(), r.skipped() );
+    bindings.bound.forEach( ( role, held ) -> assertFalse( role, held.contains( "pipes.code" ) ) );
+    PermissionRecord.Entry e = sys.record().permissions().get( "pipes.code" );
+    assertEquals( PermissionRecord.ADMINS_ONLY, e.reason() );
+    assertEquals( List.of(), e.roles() );
+    // the plugin's other permission was seeded as before, and nothing is given at a later start either
+    assertEquals( List.of( READ, "pipes.use" ), bindings.bound.get( "Analyst" ) );
+    assertEquals( List.of(), start( "pipes" ).given() );
+  }
+
+  @Test
+  public void aPermissionWithoutDefaultRolesOfAPluginAlreadyHereOrNewGoesToNoRole() throws Exception {
+    knownServer( "known" );
+    sys.installed( "known", manifest( "known", null, permission( "known.admin" ) ) );
+    sys.installed( "fresh", manifest( "fresh", null, permission( "fresh.admin" ) ) );
+    PermissionSeeder.Result r = start( "known", "fresh" );
+    assertEquals( List.of(), r.given() );
+    assertEquals( PermissionRecord.ADMINS_ONLY, sys.record().permissions().get( "known.admin" ).reason() );
+    assertEquals( PermissionRecord.ADMINS_ONLY, sys.record().permissions().get( "fresh.admin" ).reason() );
+    bindings.bound.forEach( ( role, held ) -> assertTrue( role, held.stream().noneMatch( p -> p.endsWith( ".admin" ) ) ) );
+  }
+
   @Test
   public void aPluginInstalledThroughThePluginManagerStillSeedsItsDefaultRolesOnFirstInstall() throws Exception {
     knownServer( "base" );
