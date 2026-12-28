@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Fails when a Pentaho Server zip (or an unpacked server folder) ships a library jar without our fixes (CWBA-400), or
 the reporting plugin's stock web files instead of ours (CWBA-749).
 

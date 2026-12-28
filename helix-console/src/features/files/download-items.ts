@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { toast } from '@helix/ui';
 import { downloadItemsUrl, startDownload, type DownloadItemsCheck, type RepoSource } from '../../api/repo';
 import { t } from '../../i18n';

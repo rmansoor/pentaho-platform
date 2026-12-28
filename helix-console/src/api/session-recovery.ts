@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * Signing in again in place when the session ends (CWBA-364, SYS-S1). The GWT console opened its
  * sign-in dialog over the page; so does this one. A call that finds the session gone waits while the

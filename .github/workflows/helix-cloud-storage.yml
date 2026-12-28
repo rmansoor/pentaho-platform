@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Helix cloud storage CI (CWBA-573): the optional helix-cloud-storage plugin's tests, its plugin zip, and the plugin
 # package (.hpk) for the Plugin Manager, built as an artifact only (nothing is published, unsigned until signing is
 # set up).

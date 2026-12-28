@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { asConsole } from './plugin-modal';
 import { useNavigate } from '@tanstack/react-router';

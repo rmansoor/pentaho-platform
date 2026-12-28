@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-773: the optional Legacy dashboards packages (CDF, CDA, CGG and CDE) end to end on a fresh Pentaho Server CE,
 # headless, with the zip's own command line (helix-plugins.sh) and plain requests:
 #

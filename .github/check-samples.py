@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Checks that no sample transformation or job defines a database connection (CWDI-231, CWDI-339).
 
 The samples' connections have one definition, in exportManifest.xml. Transformations and jobs only name them.

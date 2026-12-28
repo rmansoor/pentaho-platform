@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useSession } from '../../api/repo-context';
 import { Blockable } from '../../shell/Blockable';
 import { usePluginAreas } from '../../api/plugin-menu';

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { act, render } from '@testing-library/react';
 import { App, AppProviders, createQueryClient } from '../App';
 import type { TraySource } from '../api/tray';

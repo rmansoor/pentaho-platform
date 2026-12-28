@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { cn, Toaster } from '@helix/ui';
 import { t } from '../i18n';

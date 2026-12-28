@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useRef, useState } from 'react';
 import { Blockable } from '../../shell/Blockable';
 import { ExternalLink } from 'lucide-react';

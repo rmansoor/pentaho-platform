@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { AboutDialog } from './AboutDialog';
 import { useLayoutStore } from './layout-store';
 import { lazySheet } from './lazy-sheet';

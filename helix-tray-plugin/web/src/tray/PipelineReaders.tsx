@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { Button, Card } from '@helix/ui';
 import { usePipelineReaders, useScanPipelineReaders, type ReaderEntry } from '../api/tray';
 import { QueryError } from '../ui/QueryError';

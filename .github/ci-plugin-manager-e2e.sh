@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-591: the Plugin Manager end to end on a fresh Pentaho Server CE, headless, with the zip's own command line
 # (helix-plugins.sh, CWBA-564) and the Plugin Manager API:
 #

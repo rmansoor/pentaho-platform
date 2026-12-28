@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-1125 (test servers): builds the three samples packages (samples-meridian-health, samples-flowboard-saas,
 # samples-retail) from this checkout, for a test server of the same run, with the server zip's own packer. The layout
 # comes from the CWBA-1118 tool (the JDK alone); the packer is helix-plugin-core's PackageWriter, in the zip's

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { Link } from '@tanstack/react-router';
 import { PanelLeftClose, PanelLeftOpen, Puzzle } from 'lucide-react';
 import { cn, HelixMark } from '@helix/ui';

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useContext } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { contextUrl, loadBundle, PluginMenuContext, resolveLabel, type Overlay, type PluginMenuSource } from './plugin-menu';

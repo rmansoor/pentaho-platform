@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { cn } from '@helix/ui';
 import { METRIC_RANGES, STEP_MS, useTrayMetrics, type MetricPoint, type MetricRange, type TrayWorker } from '../api/tray';

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * Native connector connections (CWBA-717, CWBA-627, CWBA-628): connections on connector plugins that aren't JDBC, kept by
  * data-access with sealed secrets and shared with roles and users for Read or Write.

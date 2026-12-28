@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /** The run panel's texts (CWDI-326): a transformation or job that runs on a worker. Loaded with the panel. */
 export const runs = {
   // The viewer's "Import as Helix dashboard" for an .xdash (CWBA-1018): loaded with the viewer, like the run panel

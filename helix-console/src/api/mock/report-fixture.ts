@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * A stand-in for the reporting plugin's POST /api/repos/{id}/parameter, answering in the live XML
  * shape so the fixture exercises the real parser:

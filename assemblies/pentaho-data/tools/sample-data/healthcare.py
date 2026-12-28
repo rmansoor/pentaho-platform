@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Meridian Health: a synthetic multi-state health system, 2022-01-01 to 2026-11-30.
 
 Patients, encounters (outpatient, telehealth, emergency, observation, inpatient), diagnoses (ICD-10-CM), procedures,

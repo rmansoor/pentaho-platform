@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <data-definition xmlns="http://reporting.pentaho.org/namespaces/engine/classic/bundle/data/1.0">
   <parameter-definition>
     <plain-parameter name="PARAMETER_TITLE" type="java.lang.String" mandatory="false">

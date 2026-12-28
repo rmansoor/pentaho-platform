@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { z } from 'zod';
 import { ApiError, getJson, getText, send, sendOk } from './http';
 import { parsePdiRun, pdiJobDetailsPath, pdiJobDetailsSchema, parsePdiStatus, PDI_STATUS_PATH, pdiRunActionPath, PdiRunRefused, pdiRunPath, PDI_RUN_STATES_PATH, pdiRunStatesSchema, refusalOf, withServerStates } from './pdi-status';

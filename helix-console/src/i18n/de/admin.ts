@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { Catalog } from '..';
 
 export const admin: Omit<Catalog['admin'], 'refresh'> = {

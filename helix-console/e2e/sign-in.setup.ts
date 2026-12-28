@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { expect, test as setup } from '@playwright/test';
 
 /** Signs in once through the server's own login page and keeps the session for the tests. */

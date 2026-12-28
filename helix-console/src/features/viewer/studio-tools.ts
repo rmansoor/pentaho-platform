@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /**
  * Studio tools (Analysis, Report, Dashboard, Model, Pipeline) draw their own title bar with Save,
  * Save as, View/Edit and Refresh. Around them the console shows no second set (CWBA-780): one Save set.

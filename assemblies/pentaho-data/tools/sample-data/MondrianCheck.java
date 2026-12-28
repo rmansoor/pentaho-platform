@@ -1,5 +1,5 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
-
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 /*
  * Checks a sample Mondrian schema against its seed script (CWBA-525): loads the script into an in-memory HSQLDB, then

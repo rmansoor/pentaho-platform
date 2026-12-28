@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { DiagramBadge, DiagramNode, HopKind } from './types';
 
 /** Every text the diagram shows or reads out. The package has no translation library of its own. */

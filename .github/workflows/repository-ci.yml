@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Repository CI (CWBA-115): unit tests, the repository and extensions ITs on Oak (both of its stores), and the
 # Jackrabbit 2 -> Oak migration tool. Oak is the only engine since CWBA-182; Jackrabbit 2 is only read by the migration
 # tool and its tests.

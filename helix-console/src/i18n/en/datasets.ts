@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 export const datasets = {
   title: 'Datasets',
   intro: 'Data from a file, a query or database tables, ready for reports and analysis.',

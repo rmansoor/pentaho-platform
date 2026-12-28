@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { FileAcl, Permission, RepoItem, RepoSource } from '../../api/repo';
 import { PERMISSIONS } from '../../api/repo';
 import type { MessageKey } from '../../i18n';

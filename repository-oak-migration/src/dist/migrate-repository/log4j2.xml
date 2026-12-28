@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <!--
   Logging for migrate-repository.sh/.bat (CWBA-282): warnings and the copy's progress; the tool prints its own report.
   More detail: set the root level to info. The tool logs through the server's own log4j 2 (tomcat/webapps/pentaho/

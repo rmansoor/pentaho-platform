@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { ApiError } from '../http';
 import { type SchedulerSource, type SchedulerStatus, type CloudOutputTarget } from '../scheduler';
 import { parseJobsResponse } from '../scheduler-http';

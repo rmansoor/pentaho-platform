@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * Hard-coded UI strings (CWBA-8): English written straight into the console's TSX instead of a catalog
  * (src/i18n), so it never gets translated. Flags

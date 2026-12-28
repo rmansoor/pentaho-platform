@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Builds Oak's oak-shaded-guava 2.8.0 with Guava 33.7.2 (CWBA-666) into ./jars/oak-shaded-guava.jar and .pom, the pom
 # carrying the Helix-owned groupId org.pentaho.helix.patched (artifactId, version and the jar are Oak's). Used by the
 # patched-libraries publish and dry-run jobs; run it from their working folder.

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Diff a fresh Phase-0 capture against the frozen baseline.
 #
 # PASS   = nothing that used to work is now broken:

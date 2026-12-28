@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 export const schedules = {
   title: 'Schedules',
   state: { active: 'Active', paused: 'Paused', complete: 'Finished', error: 'Error', blocked: 'Blocked', unknown: 'Unknown' },

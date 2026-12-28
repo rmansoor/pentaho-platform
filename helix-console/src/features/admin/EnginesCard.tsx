@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { Button, Card, cn } from '@helix/ui';
 import { useEngines, type EngineId } from '../../api/engines';
 import { t } from '../../i18n';

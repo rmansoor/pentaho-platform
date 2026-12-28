@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, useRef, useState } from 'react';
 import { Blockable } from '../../shell/Blockable';
 import { useQuery, useQueryClient } from '@tanstack/react-query';

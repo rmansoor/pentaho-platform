@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-281: start a fresh Pentaho Server CE with the plugins, and fail on a startup error or a plugin that is not
 # registered. By default on the zip's own repository settings, which must be Oak on its file store (backend=oak,
 # oak.store=segment, CWBA-181). PENTAHO_SMOKE_BACKEND=jackrabbit2 sets what an administrator staying on Jackrabbit 2
