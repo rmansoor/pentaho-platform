@@ -404,6 +404,14 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "Im Katalog des Portals",
       beta: "Vorabversionen einbeziehen (Beta)",
       catalogFailed: "Der Katalog des Portals kann nicht gelesen werden: {why}",
+      // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
+      refused: {
+        'portal-token-refused': "Das Portal hat das Verknüpfungstoken dieses Servers abgelehnt: Es wurde widerrufen, ist abgelaufen oder falsch. Verknüpfen Sie den Server erneut mit einem neuen Server-Verknüpfungstoken.",
+        'portal-forbidden': "Das Portal hat das Verknüpfungstoken dieses Servers für diese Anfrage abgelehnt.",
+        'portal-not-found': "Das Portal hat dieses Paket derzeit nicht, oder die Lizenz bzw. Testversion, mit der es heruntergeladen wird, ist abgelaufen.",
+        'portal-unavailable': "Das Portal kann den Katalog gerade nicht bereitstellen. Versuchen Sie es später erneut.",
+        'portal-error': "Das Portal hat mit einem Fehler geantwortet (HTTP {status}). Versuchen Sie es später erneut.",
+      },
       withdrawnTitle: "Eine verwendete Version wurde zurückgezogen",
       withdrawnLine: "{name} {version}: {reason}",
       noReason: "kein Grund angegeben",

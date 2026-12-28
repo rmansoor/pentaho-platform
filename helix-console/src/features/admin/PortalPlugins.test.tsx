@@ -7,7 +7,7 @@ import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
 import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { SAMPLE_PORTAL } from '../../api/mock/plugin-fixture';
-import { httpPluginActions, PortalNotLinkedError } from '../../api/plugin-manager';
+import { httpPluginActions, PortalNotLinkedError, PortalRefusedError } from '../../api/plugin-manager';
 import * as http from '../../api/http';
 
 afterEach(() => vi.restoreAllMocks());
@@ -128,6 +128,32 @@ describe('httpPluginActions portal', () => {
     get.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'the portal refused the link token: link again' }), { status: 502 }));
     await expect(httpPluginActions.portalOffers(true)).rejects.toThrow('link again');
     expect(get.mock.calls[1]![0]).toBe('/plugin-manager/v1/available?beta=true');
+
+    // CWBA-1233: a refusal with its code is a PortalRefusedError
+    get.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'the portal refused this token', code: 'portal-forbidden', portalStatus: 403 }), { status: 502 }));
+    const refused = await httpPluginActions.portalOffers(false).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(PortalRefusedError);
+    expect(refused).toMatchObject({ status: 502, code: 'portal-forbidden', portalStatus: 403 });
+  });
+
+  it("says why the portal refused the link token in the page's own words, never the portal's API text (CWBA-1233)", async () => {
+    const admin = createFixtureAdminSource({ portal: SAMPLE_PORTAL });
+    vi.spyOn(admin.pluginActions, 'portalOffers').mockRejectedValue(
+      new PortalRefusedError(502, '/plugin-manager/v1/available', 'the portal refused the link token (revoked, expired or wrong): link again with a new server link token', 'portal-token-refused', 401),
+    );
+    await open(admin);
+    const alert = await screen.findByText(/The portal refused this server's link token: it was revoked, has expired or is wrong\. Link again with a new server link token\./);
+    expect(alert.textContent).toContain("The portal's catalog can't be read:");
+    expect(document.body.textContent).not.toMatch(/Bearer|API token:/);
+  });
+
+  it('names the HTTP status for a refusal it has no words of its own for (CWBA-1233)', async () => {
+    const admin = createFixtureAdminSource({ portal: SAMPLE_PORTAL });
+    vi.spyOn(admin.pluginActions, 'portalOffers').mockRejectedValue(
+      new PortalRefusedError(502, '/plugin-manager/v1/available', 'the portal answered HTTP 500', 'portal-error', 500),
+    );
+    await open(admin);
+    expect(await screen.findByText(/The portal answered with an error \(HTTP 500\)\. Try again later\./)).toBeInTheDocument();
   });
   it('says a new connector from the portal is in use at once, and anything else waits for the next start (CWBA-1236)', async () => {
     const portal = structuredClone(SAMPLE_PORTAL);

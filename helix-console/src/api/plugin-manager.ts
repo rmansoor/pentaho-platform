@@ -235,6 +235,18 @@ export interface PortalOffers {
 }
 
 /** The server isn't linked to the portal (409). */
+/** The portal's refusal codes (CWBA-1233): the page says each in the user's language. */
+export const PORTAL_REFUSALS = ['portal-token-refused', 'portal-forbidden', 'portal-not-found', 'portal-unavailable', 'portal-error'] as const;
+export type PortalRefusalCode = (typeof PORTAL_REFUSALS)[number];
+
+/** The license portal refused a call the server made for this page; the portal's own text is in the server log. */
+export class PortalRefusedError extends ApiError {
+  constructor(status: number, url: string, message: string, readonly code: PortalRefusalCode, readonly portalStatus: number) {
+    super(status, url, message);
+    this.name = 'PortalRefusedError';
+  }
+}
+
 export class PortalNotLinkedError extends Error {
   constructor(message: string) {
     super(message);
@@ -398,7 +410,10 @@ async function ok(response: Response, path: string): Promise<Response> {
   }
   if (!response.ok) {
     // the portal calls answer {"error": "..."}: the reason is worth showing (CWBA-588)
-    const body = z.object({ error: z.string() }).safeParse(await response.clone().json().catch(() => null));
+    const json = await response.clone().json().catch(() => null);
+    const refused = z.object({ error: z.string(), code: z.enum(PORTAL_REFUSALS), portalStatus: z.number().int() }).safeParse(json);
+    if (refused.success) throw new PortalRefusedError(response.status, response.url || path, refused.data.error, refused.data.code, refused.data.portalStatus);
+    const body = z.object({ error: z.string() }).safeParse(json);
     if (response.status === 409 && body.success && path.endsWith('/available')) throw new PortalNotLinkedError(body.data.error);
     throw new ApiError(response.status, response.url || path, body.success ? body.data.error : `${response.status} ${response.statusText}`.trim());
   }
