@@ -112,6 +112,18 @@ public final class SamplePackages {
     /** True when the repository has a folder at that path. */
     boolean folderExists( String path ) throws IOException;
 
+    /**
+     * The content types the server serves (file extensions, lower case): those of the plugins' content types,
+     * registered from each plugin's {@code plugin.xml} (CWBA-1120).
+     */
+    Set<String> servedTypes() throws IOException;
+
+    /** Removes a repository file for good (an unchanged sample whose engine is gone). */
+    void deleteFile( String path ) throws IOException;
+
+    /** Removes a repository folder for good when it is there and empty; true when it removed it. */
+    boolean deleteFolderIfEmpty( String path ) throws IOException;
+
     /** The record {@code /etc/samples/<id>.json}; empty when there is none. */
     Optional<String> readRecord( String id ) throws IOException;
 
@@ -184,7 +196,7 @@ public final class SamplePackages {
       : record.putObject( "pieces" );
     Counts counts = new Counts();
     try {
-      importNew( env, p, pieces, counts );
+      importNew( env, p, record, pieces, counts );
       record.put( "failedStarts", 0 );
       record.remove( "lastFailure" );
       record.remove( "stopped" );
@@ -223,14 +235,15 @@ public final class SamplePackages {
     int imported;
     int adopted;
     int kept;
+    int removed;
 
     boolean changed() {
-      return imported + adopted + kept > 0;
+      return imported + adopted + kept + removed > 0;
     }
 
     @Override
     public String toString() {
-      return "imported=" + imported + " adopted=" + adopted + " kept=" + kept;
+      return "imported=" + imported + " adopted=" + adopted + " kept=" + kept + ( removed > 0 ? " removed=" + removed : "" );
     }
   }
 
@@ -245,7 +258,8 @@ public final class SamplePackages {
     }
   }
 
-  static void importNew( Environment env, Installed p, ObjectNode pieces, Counts counts ) throws Failure, IOException {
+  static void importNew( Environment env, Installed p, ObjectNode record, ObjectNode pieces, Counts counts )
+    throws Failure, IOException {
     Path samples = p.folder().resolve( "samples" );
     byte[] indexBytes = readPlain( samples.resolve( "samples.json" ) );
     Map<String, String> sums = env.installedChecksums( p.folder() ).orElseThrow( () -> new Failure(
@@ -270,6 +284,7 @@ public final class SamplePackages {
     } );
     Map<String, List<Piece>> byGroup = new LinkedHashMap<>();
     Map<String, String> zips = new LinkedHashMap<>();
+    Map<String, List<String>> needs = new LinkedHashMap<>();
     for ( JsonNode g : index.path( "groups" ) ) {
       String zip = g.path( "zip" ).asText();
       if ( !ZIP_NAME.matcher( zip ).matches() ) {
@@ -277,6 +292,9 @@ public final class SamplePackages {
       }
       zips.put( g.path( "id" ).asText(), zip );
       byGroup.put( g.path( "id" ).asText(), new ArrayList<>() );
+      List<String> types = new ArrayList<>();
+      g.path( "needs" ).forEach( t -> types.add( t.asText().toLowerCase( java.util.Locale.ROOT ) ) );
+      needs.put( g.path( "id" ).asText(), types );
     }
     for ( JsonNode n : index.path( "pieces" ) ) {
       String kind = n.path( "kind" ).asText();
@@ -307,8 +325,38 @@ public final class SamplePackages {
       }
     }
 
+    // CWBA-1120: a group is wanted when the server serves every content type it needs (shared needs none). One that
+    // isn't waits: it is imported at the first start after its engine arrives, as nothing of it is in the record
+    Set<String> served = new HashSet<>();
+    for ( String t : env.servedTypes() ) {
+      served.add( t.toLowerCase( java.util.Locale.ROOT ) );
+    }
+    ObjectNode waiting = JSON.createObjectNode();
+    for ( Map.Entry<String, List<String>> n : needs.entrySet() ) {
+      List<String> missing = n.getValue().stream().filter( t -> !served.contains( t ) ).sorted().toList();
+      if ( !missing.isEmpty() ) {
+        missing.forEach( waiting.putArray( n.getKey() )::add );
+      }
+    }
+    if ( !waiting.equals( record.path( "waiting" ) ) && !( waiting.isEmpty() && record.path( "waiting" ).isMissingNode() ) ) {
+      if ( waiting.isEmpty() ) {
+        log.info( "Samples package {} {}: every group's engine is there", p.id(), p.version() );
+      } else {
+        log.info( "Samples package {} {}: waiting for the content types {} (by group)", p.id(), p.version(), waiting );
+      }
+    }
+    if ( waiting.isEmpty() ) {
+      record.remove( "waiting" );
+    } else {
+      record.set( "waiting", waiting );
+    }
+
     // shared first (the folder, the data source, models and catalogs), then the others, in the index's order
     for ( Map.Entry<String, List<Piece>> group : byGroup.entrySet() ) {
+      if ( waiting.has( group.getKey() ) ) {
+        removeWithoutEngine( env, p, folder, group.getValue(), pieces, counts );
+        continue;
+      }
       List<Piece> toImport = new ArrayList<>();
       for ( Piece piece : group.getValue() ) {
         if ( pieces.has( piece.key() ) ) {
@@ -353,6 +401,48 @@ public final class SamplePackages {
         throw new Failure( group.getKey() + ": not in the repository after the import: " + String.join( ", ", missing ) );
       }
     }
+  }
+
+  /**
+   * A group whose engine is gone (CWBA-1120, with CWBA-1121's rules): each of its files the importer wrote is removed
+   * when it is unchanged (its state is what the record stored) and dropped from the record, so it comes back with
+   * the engine. One a user changed is kept ("kept user version"); one a user deleted stays deleted. Then the group's
+   * folders inside the package's folder go, when empty.
+   */
+  static void removeWithoutEngine( Environment env, Installed p, String packageFolder, List<Piece> group,
+                                   ObjectNode pieces, Counts counts ) throws IOException {
+    Set<String> folders = new java.util.TreeSet<>( java.util.Comparator.reverseOrder() );   // deepest first
+    for ( Piece piece : group ) {
+      JsonNode entry = pieces.path( piece.key() );
+      if ( !piece.kind().equals( "file" ) || !"owned".equals( entry.path( "state" ).asText() ) ) {
+        continue;                                      // never written, or kept: nothing to do
+      }
+      Optional<String> now = env.fileState( piece.name() );
+      if ( now.isEmpty() ) {
+        continue;                                      // deleted by a user: stays deleted, and stays in the record
+      }
+      if ( now.get().equals( entry.path( "stored" ).asText() ) ) {
+        env.deleteFile( piece.name() );
+        pieces.remove( piece.key() );
+        counts.removed++;
+        SamplesAudit.line( "removed", p.id(), p.version(), piece.key() + " (its engine is gone)" );
+        for ( String f = parent( piece.name() ); f.startsWith( packageFolder + "/" ); f = parent( f ) ) {
+          folders.add( f );
+        }
+      } else {
+        pieces.set( piece.key(), entry( piece, "kept", now.get(), "kept user version" ) );
+        counts.kept++;
+        SamplesAudit.line( "kept", p.id(), p.version(), piece.key() + " (kept user version; its engine is gone)" );
+      }
+    }
+    for ( String f : folders ) {
+      env.deleteFolderIfEmpty( f );
+    }
+  }
+
+  private static String parent( String path ) {
+    int slash = path.lastIndexOf( '/' );
+    return slash <= 0 ? "" : path.substring( 0, slash );
   }
 
   /** True when what is there is the package's version or one of its earlier ones (bytes only: never a node file). */

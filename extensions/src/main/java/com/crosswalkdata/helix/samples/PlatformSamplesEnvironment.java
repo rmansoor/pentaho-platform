@@ -25,6 +25,7 @@ import org.pentaho.helix.plugins.pkg.InstalledFiles;
 import org.pentaho.helix.plugins.stage.StateFile;
 import org.pentaho.metadata.repository.IMetadataDomainRepository;
 import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.api.engine.IPluginManager;
 import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
@@ -179,6 +180,36 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
   public boolean folderExists( String path ) {
     RepositoryFile f = repo().getFile( path );
     return f != null && f.isFolder();
+  }
+
+  @Override
+  public java.util.Set<String> servedTypes() throws IOException {
+    IPluginManager plugins = PentahoSystem.get( IPluginManager.class );
+    if ( plugins == null ) {
+      throw new IOException( "no plugin manager" );
+    }
+    java.util.Set<String> types = plugins.getContentTypes();
+    return types == null ? java.util.Set.of() : types;
+  }
+
+  @Override
+  public void deleteFile( String path ) {
+    IUnifiedRepository repo = repo();
+    RepositoryFile f = repo.getFile( path );
+    if ( f != null && !f.isFolder() ) {
+      repo.deleteFile( f.getId(), true, "Samples package: its engine is gone" );
+    }
+  }
+
+  @Override
+  public boolean deleteFolderIfEmpty( String path ) {
+    IUnifiedRepository repo = repo();
+    RepositoryFile f = repo.getFile( path );
+    if ( f == null || !f.isFolder() || !repo.getChildren( f.getId() ).isEmpty() ) {
+      return false;
+    }
+    repo.deleteFile( f.getId(), true, "Samples package: its engine is gone" );
+    return true;
   }
 
   @Override
