@@ -41,6 +41,8 @@ import { LicensePage } from './LicensePage';
 import { SsoTab } from './SsoTab';
 import { useEngines } from '../../api/engines';
 import { useHidden, useRefreshHidden } from '../../api/hidden';
+import { missingForPage } from './admin-permissions';
+import { NeedsPermission } from './NeedsPermission';
 import { EngineMissing } from '../files/EngineMissing';
 import { t } from '../../i18n';
 
@@ -109,6 +111,10 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
   const trayPanel = panels.find((p) => /helix-tray/.test(p.id) || /\/helix-tray\//.test(p.url));
   const panelOf = (id: PageId) => (id.startsWith('plugin:') ? panels.find((p) => `plugin:${p.id}` === id) : undefined);
   const entry = pages.find((p) => p.id === page);
+  // CWBA-1231: pages that need a permission the user lacks stay listed with a lock, and ask the server nothing
+  const permissions = useSession().data?.permissions;
+  const locked = useMemo(() => pages.filter((p) => missingForPage(permissions, p.id).length > 0).map((p) => p.id), [pages, permissions]);
+  const missingHere = missingForPage(permissions, page);
   const open = (next: PageId, wanted?: string) => {
     setCard(wanted ?? null);
     // A plugin panel that registered (mantle_registerSysAdminPanel) may keep the user, e.g. with unsaved changes.
@@ -131,9 +137,11 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
     <div className="flex flex-col gap-5 pt-1">
       <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('admin.title')}</h1>
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-7">
-        <AdminNav pages={pages} current={page} attention={danger ? ['pdi'] : []} onOpen={open} />
+        <AdminNav pages={pages} current={page} attention={danger ? ['pdi'] : []} locked={locked} onOpen={open} />
         <section ref={content} aria-label={entry?.label ?? t('admin.title')} className="min-w-0 flex-1">
-          {panelOf(page) ? (
+          {missingHere.length > 0 ? (
+            <NeedsPermission missing={missingHere} />
+          ) : panelOf(page) ? (
             <PluginPanelTab key={page} panel={panelOf(page)!} at={at} onAt={setAt} />
           ) : page.startsWith('plugin:') ? (
             // From an address: the panel isn't known yet, or its plugin isn't installed.

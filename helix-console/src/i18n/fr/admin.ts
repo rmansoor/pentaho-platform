@@ -28,6 +28,12 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     signInOn: 'Va directement chez le fournisseur',
     signInOff: 'Affiche la page de connexion',
   },
+  // CWBA-1231: a page or card that needs a permission the user lacks
+  locked: {
+    page: "{count, plural, one {Cette page nécessite l'autorisation {permissions}. Un administrateur peut la donner} other {Cette page nécessite les autorisations {permissions}. Un administrateur peut les donner}} à l'un de vos rôles dans Administration › Autorisations.",
+    card: "{count, plural, one {Ceci nécessite l'autorisation {permissions}. Un administrateur peut la donner} other {Ceci nécessite les autorisations {permissions}. Un administrateur peut les donner}} à l'un de vos rôles dans Administration › Autorisations.",
+    navLabel: "nécessite une autorisation que vous n'avez pas",
+  },
   license: {
     title: 'Licence',
     intro: 'La licence lue par ce serveur : pour qui elle est, quand elle se termine et ce qu’elle comprend. Rien n’est encore bloqué.',

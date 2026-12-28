@@ -11,6 +11,7 @@ import { FileConnectionAccessCard } from '../datasets/FileConnectionAccessCard';
 import { FormerCloudConnectionsCard } from '../datasets/FormerCloudConnectionsCard';
 import { ServerFoldersCard } from '../datasets/ServerFoldersCard';
 import { TransformationSettingsCard } from '../datasets/TransformationSettingsCard';
+import { GuardedCard } from './NeedsPermission';
 
 /*
  * The data settings that were all on Settings (CWBA-786): one job per page. Each card keeps its own Save.
@@ -32,7 +33,9 @@ export function ConnectionsPage() {
       <ServerFoldersCard />
       <VfsConnectionsCard />
       <FormerCloudConnectionsCard />
-      <ApiConnectionsCard />
+      <GuardedCard card="api-connections" title={t('datasets.apiConnections.title')}>
+        <ApiConnectionsCard />
+      </GuardedCard>
       <FileConnectionAccessCard />
     </div>
   );
@@ -44,7 +47,9 @@ export function StoragePage() {
   const pipelines = useEngines().state('pipelines').runtime;
   return (
     <div className="flex max-w-[720px] flex-col gap-5">
-      <StagingSettingsCard />
+      <GuardedCard card="staging" title={t('datasets.staging.title')}>
+        <StagingSettingsCard />
+      </GuardedCard>
       {pipelines && <TransformationSettingsCard />}
     </div>
   );

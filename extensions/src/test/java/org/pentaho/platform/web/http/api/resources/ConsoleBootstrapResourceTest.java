@@ -109,7 +109,7 @@ public class ConsoleBootstrapResourceTest {
     List<String> flags = new ArrayList<>();
     body.get( "permissions" ).fieldNames().forEachRemaining( flags::add );
     assertEquals( List.of( "canRead", "canCreate", "canEdit", "canPublish", "canAdminister", "canSchedule",
-      "canExecuteSchedules", "hasDataAccess" ), flags );
+      "canExecuteSchedules", "hasDataAccess", "canManagePlugins" ), flags );
   }
 
   /** CWBA-1032: every engine is listed, installed or not, with its file types; a designer needs its runtime. */
@@ -152,6 +152,18 @@ public class ConsoleBootstrapResourceTest {
     assertTrue( cacheControl, cacheControl.contains( "private" ) );
   }
 
+  /** CWBA-1231: Manage Plugins is told apart from Administer Security, so Administration can say which one is missing. */
+  @Test
+  public void managePluginsIsItsOwnPermission() throws Exception {
+    Stub stub = new Stub();
+    stub.allowed = Set.of( ConsoleBootstrapResource.ADMINISTER_SECURITY );
+    JsonNode admin = body( stub );
+    assertTrue( admin.at( "/permissions/canAdminister" ).asBoolean() );
+    assertFalse( admin.at( "/permissions/canManagePlugins" ).asBoolean() );
+    stub.allowed = Set.of( ConsoleBootstrapResource.ADMINISTER_SECURITY, ConsoleBootstrapResource.MANAGE_PLUGINS );
+    assertTrue( body( stub ).at( "/permissions/canManagePlugins" ).asBoolean() );
+  }
+
   @Test
   public void userAndPermissionsComeFromTheSession() throws Exception {
     JsonNode body = body( new Stub() );
@@ -164,6 +176,7 @@ public class ConsoleBootstrapResourceTest {
     assertFalse( body.at( "/permissions/canAdminister" ).asBoolean() );
     assertFalse( body.at( "/permissions/canSchedule" ).asBoolean() );
     assertFalse( body.at( "/permissions/hasDataAccess" ).asBoolean() );
+    assertFalse( body.at( "/permissions/canManagePlugins" ).asBoolean() );
     assertEquals( "en_US", body.get( "locale" ).asText() );
     assertEquals( "11.1.0.0-SNAPSHOT", body.get( "productVersion" ).asText() );
     assertEquals( "docs/", body.at( "/system/documentation-url" ).asText() );
@@ -177,7 +190,7 @@ public class ConsoleBootstrapResourceTest {
     admin.allowed = Set.of( ConsoleBootstrapResource.READ, ConsoleBootstrapResource.CREATE,
       ConsoleBootstrapResource.PUBLISH, ConsoleBootstrapResource.ADMINISTER_SECURITY,
       ConsoleBootstrapResource.SCHEDULE, ConsoleBootstrapResource.EXECUTE_SCHEDULES,
-      ConsoleBootstrapResource.MANAGE_DATA_SOURCES );
+      ConsoleBootstrapResource.MANAGE_DATA_SOURCES, ConsoleBootstrapResource.MANAGE_PLUGINS );
     JsonNode permissions = body( admin ).get( "permissions" );
     permissions.fields().forEachRemaining( e -> assertTrue( e.getKey(), e.getValue().asBoolean() ) );
   }

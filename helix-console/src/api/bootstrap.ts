@@ -19,6 +19,8 @@ const permissionsSchema = z.object({
   canSchedule: z.boolean(),
   canExecuteSchedules: z.boolean(),
   hasDataAccess: z.boolean(),
+  /** CWBA-1231: Manage Plugins; missing from older servers (then nothing is locked for it). */
+  canManagePlugins: z.optional(z.boolean()),
 });
 
 export type Permissions = z.infer<typeof permissionsSchema>;
