@@ -45,6 +45,9 @@ ALLOWED = [
     ('*/WEB-INF/lib/pentaho-platform-extensions-*.jar!/org/pentaho/platform/web/legacysamples/legacy-samples-manifest.json',
      "step 5's manifest of the old samples as shipped"),
     ('*/tomcat/webapps/pentaho/console/assets/admin-*.js', "the console's Old samples messages (the admin pages only)"),
+    # CWBA-1122: the samples packages' databases may never be named after the old one (a reserved name)
+    ('*/WEB-INF/lib/pentaho-platform-extensions-*.jar!/com/crosswalkdata/helix/samples/SampleDatabases.class',
+     "the sample databases' reserved names"),
     # --- libraries: their own names, not the server's samples
     # CWBA-899 took the Sample Data module out of the server; the engine's core still describes its settings, and the
     # Mondrian module keeps its own test database. Both are engine files, not data sources a report can use.
