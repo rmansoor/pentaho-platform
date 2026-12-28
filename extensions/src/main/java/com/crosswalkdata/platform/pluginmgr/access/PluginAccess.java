@@ -314,6 +314,11 @@ public class PluginAccess implements IPluginAccess {
     return Set.copyOf( hidden );
   }
 
+  /** What the console hides for the user (CWBA-1131): see {@link HiddenItems}. */
+  public java.util.Map<String, Object> hidden( Predicate<String> holds, Locale locale ) {
+    return HiddenItems.of( rules(), closed(), holds, locale );
+  }
+
   /** The signed-in user's permissions, as the authorization policy has them. */
   public static Predicate<String> currentUser() {
     IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
