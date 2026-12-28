@@ -64,7 +64,8 @@ HEADER_LINES = 40
 HEADER_ID = 'LicenseRef-CrossWalk-Proprietary'
 HEADER_TYPES = ('.java', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.css', '.scss', '.html', '.xml', '.py', '.sh', '.bat',
                 '.cmd', '.yml', '.yaml', '.properties', '.service')
-UPSTREAM_HEADER = re.compile(r'Business Source License|https?://www\.pentaho\.com')
+# upstream's file template names its site on the copyright line; the site alone also appears in XML namespaces
+UPSTREAM_HEADER = re.compile(r'Business Source License|Copyright.{0,80}https?://www\.pentaho\.com')
 __doc__ = (__doc__.replace('{HEADER_LINES}', str(HEADER_LINES)).replace('{HEADER_ID}', HEADER_ID)
            .replace('{HEADER_TYPES}', ', '.join(t[1:] for t in HEADER_TYPES)))
 

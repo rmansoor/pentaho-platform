@@ -196,6 +196,16 @@ class ScanTest(unittest.TestCase):
         res = scan.added_headers(scan_ns(branch='HEAD'))
         self.assertEqual(res['added-upstream-header'], ['src/Tmpl.java'])
 
+    def test_site_in_an_xml_namespace_is_not_upstreams_header(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        spring = ('<?xml version="1.0"?>\n<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data\n'
+                  '     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->\n'
+                  '<beans xmlns:pen="http://www.pentaho.com/schema/pentaho-system"/>\n')
+        write(self.root, 'plugin/plugin.spring.xml', spring)
+        commit(self.root, 'a plugin descriptor with the platform namespace')
+        res = scan.added_headers(scan_ns(branch='HEAD'))
+        self.assertEqual(res['added-upstream-header'], [])
+
     def test_exceptions_cover_only_a_missing_header(self):
         run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
         write(self.root, 'pom.xml', '<project/>\n')
