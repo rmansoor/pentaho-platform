@@ -69,6 +69,21 @@ installed (CWBA-1119; `com.crosswalkdata.helix.samples.SamplePackages`). The tes
   - ones a user deleted stay deleted.
 
   When the schedules can't be checked, nothing is deleted until a start that can check them.
+- **Upgrades and removal** (CWBA-1121). After an upgrade, the next start handles each sample the new version changed:
+  - unchanged ones are replaced;
+  - ones a user changed are kept;
+  - ones a user deleted stay deleted;
+  - a sample a schedule runs is replaced only in place, as the same file, and is kept when that isn't possible.
+
+  Samples the new version no longer has, and all samples of a package removed with the Plugin Manager, are handled
+  as follows:
+  - unchanged ones are removed;
+  - ones a user changed, or a schedule runs, are kept and are no longer the package's;
+  - then the empty folders go;
+  - then the catalogs, models and the connection go, each only when unchanged and when nothing left uses it.
+
+  A connection whose password was changed after the import is kept. The record holds only a salted hash of the
+  package's own sample password, never a user's. A package that is only turned off is left alone.
 - **Failures.** A package that fails never stops the others or the start. It is tried again at the next start. After 3
   failed starts in a row of the same version, it is stopped, and the log says so at every start. Install another
   version of the package to try again. A console action to clear a package's record is planned (CWBA-1193).
