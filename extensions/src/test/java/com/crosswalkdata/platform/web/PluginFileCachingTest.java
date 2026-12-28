@@ -31,4 +31,24 @@ public class PluginFileCachingTest {
     assertFalse( PluginFileCaching.notModified( null, tag ) );
     assertFalse( PluginFileCaching.notModified( "", tag ) );
   }
+
+  @Test
+  public void aCachedCopyIsHashedOnceAndANewCopyAgain() {
+    byte[] v1 = "console.log('1.0.0')".getBytes( java.nio.charset.StandardCharsets.UTF_8 );
+    int[] hashed = { 0 };
+    java.util.function.Supplier<byte[]> read = () -> {
+      hashed[ 0 ]++;
+      return v1;
+    };
+    String tag = PluginFileCaching.etag( v1, read );
+    for ( int i = 0; i < 100; i++ ) {
+      assertEquals( tag, PluginFileCaching.etag( v1, read ) );
+    }
+    assertEquals( 1, hashed[ 0 ] );
+    assertEquals( PluginFileCaching.etag( v1 ), tag );
+
+    // after an upgrade the server reads the file again: a new copy, its own tag
+    byte[] v2 = "console.log('1.1.0')".getBytes( java.nio.charset.StandardCharsets.UTF_8 );
+    assertNotEquals( tag, PluginFileCaching.etag( v2, () -> v2 ) );
+  }
 }

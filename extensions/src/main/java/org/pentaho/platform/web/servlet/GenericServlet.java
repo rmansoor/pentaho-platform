@@ -312,7 +312,7 @@ public class GenericServlet extends ServletBase {
           }
         }
 
-        writeStaticFile( request, response, pathInfo, byteStream.toByteArray() );
+        writeStaticFile( request, response, pathInfo, byteStream, cacheOn );
         return;
       }
 
@@ -421,9 +421,12 @@ public class GenericServlet extends ServletBase {
    * the browser already has these bytes (CWBA-1230). The plugin's settings/max-age no longer applies to these files: a
    * browser that kept a file for that long missed upgrades.
    */
-  void writeStaticFile( HttpServletRequest request, HttpServletResponse response, String pathInfo, byte[] bytes )
-    throws IOException {
-    String etag = com.crosswalkdata.platform.web.PluginFileCaching.etag( bytes );
+  void writeStaticFile( HttpServletRequest request, HttpServletResponse response, String pathInfo,
+                       ByteArrayOutputStream file, boolean cached ) throws IOException {
+    // a copy in the server's cache is hashed once; a file read for this request only is hashed with it
+    String etag = cached
+      ? com.crosswalkdata.platform.web.PluginFileCaching.etag( file, file::toByteArray )
+      : com.crosswalkdata.platform.web.PluginFileCaching.etag( file.toByteArray() );
     response.setHeader( "Cache-Control", com.crosswalkdata.platform.web.PluginFileCaching.CACHE_CONTROL );
     response.setHeader( "ETag", etag );
     if ( com.crosswalkdata.platform.web.PluginFileCaching.notModified( request.getHeader( "If-None-Match" ), etag ) ) {
@@ -434,7 +437,7 @@ public class GenericServlet extends ServletBase {
     if ( mimeType != null ) {
       response.setContentType( mimeType );
     }
-    IOUtils.write( bytes, response.getOutputStream() );
+    file.writeTo( response.getOutputStream() );
   }
 
   /** Not used for static files since CWBA-1230; kept for subclasses. */

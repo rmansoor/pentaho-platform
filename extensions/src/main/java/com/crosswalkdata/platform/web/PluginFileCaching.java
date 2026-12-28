@@ -5,7 +5,10 @@ package com.crosswalkdata.platform.web;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Collections;
 import java.util.HexFormat;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * How browsers may keep a plugin's static files (CWBA-1230). A plugin's files used to go out with
@@ -20,6 +23,14 @@ public final class PluginFileCaching {
 
   public static final String CACHE_CONTROL = "no-cache";
 
+  /**
+   * ETags of the server's cached copies of plugin files (the "file" cache region), by the copy itself: the bytes are
+   * hashed once per copy, not on every request. A copy is replaced only when the file is read again (after a restart,
+   * which is when an upgrade applies), and then gets its own tag. Weak keys: a copy the cache dropped is forgotten here
+   * too.
+   */
+  private static final Map<Object, String> TAGS = Collections.synchronizedMap( new WeakHashMap<>() );
+
   private PluginFileCaching() {
   }
 
@@ -31,6 +42,19 @@ public final class PluginFileCaching {
     } catch ( NoSuchAlgorithmException e ) {
       throw new IllegalStateException( "SHA-256 is missing from this Java", e );
     }
+  }
+
+  /**
+   * The ETag of a cached copy of a file: {@code copy} is the object the server's cache holds (a byte array or a
+   * ByteArrayOutputStream, compared by identity), {@code bytes} gives its contents and is called the first time only.
+   * The shipped ehcache.xml stores by reference, so a cached copy is the same object on every read. A cache that hands
+   * out a fresh copy each time only costs a hash per request, as a file that isn't cached does.
+   */
+  public static String etag( Object copy, java.util.function.Supplier<byte[]> bytes ) {
+    if ( copy == null ) {
+      return etag( bytes.get() );
+    }
+    return TAGS.computeIfAbsent( copy, c -> etag( bytes.get() ) );
   }
 
   /**

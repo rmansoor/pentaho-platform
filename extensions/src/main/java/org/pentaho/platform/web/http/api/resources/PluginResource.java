@@ -196,11 +196,20 @@ public class PluginResource {
     }
 
     if ( validate ) {
+      // the server's cached copy is hashed once (CWBA-1230); a file read for this request only is hashed with it
+      Object copy = useCache && cache != null ? cache.getFromRegionCache( CACHE_FILE, pluginId + "/" + path ) : null;
       byte[] bytes;
-      try ( InputStream in = isTmp ) {
-        bytes = IOUtils.toByteArray( in );
+      String etag;
+      if ( copy instanceof byte[] cached ) {
+        IOUtils.closeQuietly( isTmp ); // a stream over this same copy
+        bytes = cached;
+        etag = com.crosswalkdata.platform.web.PluginFileCaching.etag( cached, () -> cached );
+      } else {
+        try ( InputStream in = isTmp ) {
+          bytes = IOUtils.toByteArray( in );
+        }
+        etag = com.crosswalkdata.platform.web.PluginFileCaching.etag( bytes );
       }
-      String etag = com.crosswalkdata.platform.web.PluginFileCaching.etag( bytes );
       String ifNoneMatch = httpServletRequest == null ? null : httpServletRequest.getHeader( "If-None-Match" );
       Response.ResponseBuilder answer = com.crosswalkdata.platform.web.PluginFileCaching.notModified( ifNoneMatch, etag )
         ? Response.notModified() : Response.ok( bytes, mediaType );
