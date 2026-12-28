@@ -9,7 +9,8 @@ history after that switch.
 Usage:
   scan.py --branch REF --t10 REF --pre REF --bsl SHA[,SHA...] --upstream-refs PATTERN[,PATTERN...]
           [--rebrand REF --post REF] [--json OUT]
-  scan.py --added-headers --branch REF --upstream-refs PATTERN[,PATTERN...] [--header-exceptions FILE] [--json OUT]
+  scan.py --added-headers --branch REF (--upstream-refs PATTERN[,PATTERN...] | --no-upstream)
+          [--header-exceptions FILE] [--json OUT]
 
   --branch         the branch to check (for example HEAD)
   --t10            upstream's 10.1 branch (open licence)
@@ -34,7 +35,8 @@ Warns on:
 --added-headers checks only the files Helix added, and needs only --branch and --upstream-refs, so it also runs on
 our branches that are built on upstream after the switch (where upstream's own files carry upstream's header). A file
 Helix added is one that is in no upstream branch, neither now nor where our branch forked from it. Its header is its
-first {HEADER_LINES} lines. Fails on:
+first {HEADER_LINES} lines. In a repository that is wholly ours, --no-upstream counts every file as one Helix added.
+Fails on:
   added-upstream-header  a file Helix added whose header is upstream's: "Business Source License", or upstream's
                          file template (its copyright line names www.pentaho.com)
   added-missing-header   a file Helix added, of a type with comments ({HEADER_TYPES}), whose
@@ -59,7 +61,8 @@ BSL_TEXT_SELF = frozenset({
 HEADER_LINES = 40
 # The licence identifier every file Helix added carries, and the file types that can carry it (they have comments).
 HEADER_ID = 'LicenseRef-CrossWalk-Proprietary'
-HEADER_TYPES = ('.java', '.js', '.ts', '.xml', '.sh', '.bat', '.cmd', '.yml', '.yaml', '.properties', '.service')
+HEADER_TYPES = ('.java', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.css', '.scss', '.html', '.xml', '.py', '.sh', '.bat',
+                '.cmd', '.yml', '.yaml', '.properties', '.service')
 UPSTREAM_HEADER = re.compile(r'Business Source License|https?://www\.pentaho\.com')
 __doc__ = (__doc__.replace('{HEADER_LINES}', str(HEADER_LINES)).replace('{HEADER_ID}', HEADER_ID)
            .replace('{HEADER_TYPES}', ', '.join(t[1:] for t in HEADER_TYPES)))
@@ -175,7 +178,7 @@ def added_headers(a):
     # A path is upstream's when an upstream branch has it now, or had it where our branch forked from that branch
     # (upstream may have moved or removed a module since).
     upstream_paths = set()
-    for r in refs_matching(a.upstream_refs.split(',')):
+    for r in ([] if getattr(a, 'no_upstream', False) else refs_matching(a.upstream_refs.split(','))):
         upstream_paths |= set(tree(r))
         fork = subprocess.run(['git', 'merge-base', a.branch, r], capture_output=True, text=True).stdout.strip()
         if fork:
@@ -204,8 +207,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--added-headers', action='store_true')
     ap.add_argument('--header-exceptions')
-    for name in ('branch', 'upstream-refs'):
-        ap.add_argument('--' + name, required=True)
+    ap.add_argument('--branch', required=True)
+    ap.add_argument('--upstream-refs')
+    ap.add_argument('--no-upstream', action='store_true')
     for name in ('t10', 'pre', 'bsl'):
         ap.add_argument('--' + name)
     ap.add_argument('--rebrand')
@@ -213,6 +217,8 @@ def main(argv=None):
     ap.add_argument('--json')
     a = ap.parse_args(argv)
     if a.added_headers:
+        if bool(a.upstream_refs) == bool(a.no_upstream):
+            ap.error('--added-headers needs either --upstream-refs or --no-upstream')
         res = added_headers(a)
         if a.json:
             with open(a.json, 'w') as f:
@@ -222,7 +228,7 @@ def main(argv=None):
             for item in res[k]:
                 print(f'FAIL {k}: {item}')
         return 1 if res['added-upstream-header'] or res['added-missing-header'] else 0
-    missing = [n for n in ('t10', 'pre', 'bsl') if not getattr(a, n)]
+    missing = [n for n in ('t10', 'pre', 'bsl', 'upstream_refs') if not getattr(a, n)]
     if missing:
         ap.error('the full scan needs --' + ', --'.join(missing))
     if bool(a.rebrand) != bool(a.post):
