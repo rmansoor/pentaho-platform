@@ -173,7 +173,7 @@ public class PluginManagerV1ResourceTest {
       String line = lines.get( 0 );
       assertTrue( line, line.startsWith( "INFO action=refuse-check plugin=connector-duckdb version=2.0.0 user=admin " ) );
       assertTrue( line, line.contains( "reason=" + reason ) );
-      assertTrue( line, line.contains( "file=connector-duckdb-2.0.0.hpk" ) );
+      assertTrue( line, line.contains( "file=\"connector-duckdb-2.0.0.hpk\"" ) );
     } finally {
       lc.removeAppender( appender.getName() );
       lc.setLevel( level );

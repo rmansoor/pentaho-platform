@@ -32,7 +32,8 @@ import java.util.zip.ZipFile;
  * Every package the Plugin Manager refuses, on check, install, upgrade or from the portal (CWBA-1223):
  * <ul>
  *   <li>one audit line, {@code action=refuse-<what> plugin=<id> version=<v> user=<u> reason=<CODE>[,<CODE>]
- *   file=<name> why="..."};</li>
+ *   file="<name>" why="..."}; the file name, the id asked for and the messages are free text, so they are kept to one
+ *   line and {@link #TEXT_LIMIT} characters ({@link #safe}) and quoted;</li>
  *   <li>one {@code refused} event in the Plugin Manager's history (state.json), which the Plugins page lists until
  *   an administrator clears the list ({@code refusals-cleared}).</li>
  * </ul>
@@ -73,11 +74,14 @@ public final class RefusalLog {
   public static void refused( String what, Path upload, String fallback, String user, List<Refusal> refusals,
                               Path state, Clock clock ) {
     String[] idAndVersion = idAndVersion( upload );
-    String id = idAndVersion[ 0 ] != null ? idAndVersion[ 0 ] : fallback;
+    // the file name (from the upload), the id asked for and the messages are free text: one line, bounded, quoted
+    String file = fallback == null ? null : safe( fallback );
+    String id = idAndVersion[ 0 ] != null ? idAndVersion[ 0 ] : file;
     String reasons = codes( refusals );
-    String why = why( refusals );
-    PluginAudit.line( "refuse-" + what, id, idAndVersion[ 1 ], user, "reason=" + reasons + " file="
-      + ( fallback == null ? "-" : fallback.replace( ' ', '_' ) ) + " why=\"" + why.replace( '"', '\'' ) + "\"" );
+    String why = safe( why( refusals ) );
+    user = user == null ? null : safe( user );
+    PluginAudit.line( "refuse-" + what, id == null ? null : id.replace( ' ', '_' ), idAndVersion[ 1 ], user,
+      "reason=" + reasons + " file=" + quoted( file ) + " why=" + quoted( why ) );
     if ( state == null ) {
       return;
     }
@@ -87,7 +91,7 @@ public final class RefusalLog {
     event.put( "what", what );
     event.put( "id", id );
     event.put( "version", idAndVersion[ 1 ] );
-    event.put( "file", fallback );
+    event.put( "file", file );
     event.put( "by", user );
     event.put( "reasons", reasons );
     event.put( "message", why );
@@ -133,6 +137,33 @@ public final class RefusalLog {
     event.put( "by", user );
     new StateFile( state ).append( event );
     return true;
+  }
+
+  /** At most this many characters of a free-text field, in the log line and in the history. */
+  static final int TEXT_LIMIT = 256;
+
+  /**
+   * Free text made safe for one audit line and the history: every control character (ISO controls, line and
+   * paragraph separators) becomes {@code _}, and the text is cut at {@link #TEXT_LIMIT} characters.
+   */
+  static String safe( String s ) {
+    StringBuilder b = new StringBuilder( Math.min( s.length(), TEXT_LIMIT + 1 ) );
+    for ( int i = 0; i < s.length() && b.length() < TEXT_LIMIT; i++ ) {
+      char c = s.charAt( i );
+      int type = Character.getType( c );
+      boolean control = Character.isISOControl( c ) || type == Character.LINE_SEPARATOR
+        || type == Character.PARAGRAPH_SEPARATOR || type == Character.FORMAT;
+      b.append( control ? '_' : c );
+    }
+    if ( s.length() > TEXT_LIMIT ) {
+      b.append( '\u2026' );
+    }
+    return b.toString();
+  }
+
+  /** {@code "text"}, with quotes and backslashes in it escaped; {@code -} for none. */
+  static String quoted( String s ) {
+    return s == null ? "-" : "\"" + s.replace( "\\", "\\\\" ).replace( "\"", "\\\"" ) + "\"";
   }
 
   static String codes( List<Refusal> refusals ) {

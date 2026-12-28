@@ -5,7 +5,15 @@ package com.crosswalkdata.platform.pluginmgr;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.LoggerConfig;
+import org.apache.logging.log4j.core.config.Property;
 import org.pentaho.helix.plugins.Refusal;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -15,6 +23,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -45,6 +54,79 @@ public class RefusalLogTest {
 
   private static Clock at( int second ) {
     return Clock.fixed( Instant.parse( "2026-12-28T12:00:00Z" ).plusSeconds( second ), ZoneOffset.UTC );
+  }
+
+  /** The audit lines {@code body} writes, as formatted, one entry per log event. */
+  private static List<String> auditLines( ThrowingRunnable body ) throws Exception {
+    List<String> lines = new ArrayList<>();
+    LoggerContext ctx = (LoggerContext) LogManager.getContext( false );
+    LoggerConfig lc = ctx.getConfiguration().getLoggerConfig( PluginAudit.LOGGER );
+    Level level = lc.getLevel();
+    AbstractAppender appender = new AbstractAppender( "CWBA-1223-forge", null, null, true, Property.EMPTY_ARRAY ) {
+      @Override
+      public void append( LogEvent event ) {
+        if ( PluginAudit.LOGGER.equals( event.getLoggerName() ) ) {
+          lines.add( event.getMessage().getFormattedMessage() );
+        }
+      }
+    };
+    appender.start();
+    lc.addAppender( appender, Level.INFO, null );
+    lc.setLevel( Level.INFO );
+    ctx.updateLoggers();
+    try {
+      body.run();
+    } finally {
+      lc.removeAppender( appender.getName() );
+      lc.setLevel( level );
+      ctx.updateLoggers();
+      appender.stop();
+    }
+    return lines;
+  }
+
+  private interface ThrowingRunnable {
+    void run() throws Exception;
+  }
+
+  @Test
+  public void aFileNameWithLineBreaksCannotForgeAuditLines() throws Exception {
+    Path state = tmp.getRoot().toPath().resolve( "state.json" );
+    String evil = "evil.hpk\nINFO action=install plugin=x\r\n\u2028\u0085\t\"quoted\" \\end";
+    List<Refusal> evilWhy = List.of( new Refusal( Refusal.Reason.HELIX_VERSION, "bad\nINFO action=remove plugin=y" ) );
+    List<String> lines = auditLines( () -> RefusalLog.refused( "install", null, evil, "ad\nmin", evilWhy, state, at( 1 ) ) );
+
+    assertEquals( lines.toString(), 1, lines.size() );
+    String line = lines.get( 0 );
+    for ( char c : line.toCharArray() ) {
+      assertFalse( "control character " + (int) c + " in " + line, Character.isISOControl( c )
+        || Character.getType( c ) == Character.LINE_SEPARATOR );
+    }
+    assertTrue( line, line.startsWith( "action=refuse-install plugin=evil.hpk_INFO_action=install_plugin=x" ) );
+    assertTrue( line, line.contains( " user=ad_min " ) );
+    // the file name and the message are quoted, with their own quotes and backslashes escaped
+    assertTrue( line, line.contains( " file=\"evil.hpk_INFO action=install plugin=x_____\\\"quoted\\\" \\\\end\" " ) );
+    assertTrue( line, line.endsWith( " why=\"bad_INFO action=remove plugin=y\"" ) );
+
+    // what the Plugins page lists is cleaned the same way
+    RefusalLog.Refused listed = RefusalLog.recent( state ).get( 0 );
+    assertEquals( "evil.hpk_INFO action=install plugin=x_____\"quoted\" \\end", listed.file() );
+    assertEquals( "bad_INFO action=remove plugin=y", listed.message() );
+    assertEquals( "ad_min", listed.user() );
+  }
+
+  @Test
+  public void freeTextIsCutToTheLimit() throws Exception {
+    Path state = tmp.getRoot().toPath().resolve( "state.json" );
+    String longName = "a".repeat( 10_000 ) + ".hpk";
+    List<Refusal> longWhy = List.of( new Refusal( Refusal.Reason.HELIX_VERSION, "b".repeat( 10_000 ) ) );
+    List<String> lines = auditLines( () -> RefusalLog.refused( "check", null, longName, "admin", longWhy, state, at( 2 ) ) );
+    assertEquals( 1, lines.size() );
+    assertTrue( "line of " + lines.get( 0 ).length(), lines.get( 0 ).length() < 4 * RefusalLog.TEXT_LIMIT );
+    RefusalLog.Refused listed = RefusalLog.recent( state ).get( 0 );
+    assertEquals( RefusalLog.TEXT_LIMIT + 1, listed.file().length() );
+    assertTrue( listed.file().endsWith( "\u2026" ) );
+    assertEquals( RefusalLog.TEXT_LIMIT + 1, listed.message().length() );
   }
 
   @Test

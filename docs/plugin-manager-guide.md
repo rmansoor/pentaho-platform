@@ -613,7 +613,7 @@ A refused package is `refuse-check`, `refuse-install`, `refuse-upgrade` or `refu
 id and version from the package when it can be read (otherwise the file name), the reason codes and the message:
 
 ```
-INFO  [org.pentaho.helix.audit.plugins] action=refuse-check plugin=connector-duckdb version=2.0.0 user=admin reason=HELIX_VERSION file=connector-duckdb-2.0.0.hpk why="connector-duckdb 2.0.0 needs Helix >=12.0.0"
+INFO  [org.pentaho.helix.audit.plugins] action=refuse-check plugin=connector-duckdb version=2.0.0 user=admin reason=HELIX_VERSION file="connector-duckdb-2.0.0.hpk" why="connector-duckdb 2.0.0 needs Helix >=12.0.0"
 ```
 
 ## Troubleshooting and questions
