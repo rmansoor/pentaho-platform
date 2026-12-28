@@ -77,7 +77,10 @@ test.describe('with test packages', () => {
 
   test('A package for a newer Helix is refused with the reason', { tag: ['@PM-04'] }, async ({ page }) => {
     await choosePackage(page, `${ID}-9.0.0.hpk`);
-    await expect(page.getByText(new RegExp(`^${ID}-9\\.0\\.0\\.hpk can’t be installed: `))).toBeVisible();
+    // CWBA-1190: the refusal stays open in a dialog of its own, with the reason, until it is closed
+    const refused = page.getByRole('dialog', { name: `${ID}-9.0.0.hpk can’t be installed` });
+    await expect(refused).toBeVisible();
+    await expect(refused.getByRole('alert')).toContainText('needs Helix >=9.0.0');
     await expect(page.getByRole('dialog', { name: `Install ${NAME}?` })).toHaveCount(0);
   });
 });
