@@ -191,6 +191,12 @@ public final class GrantScans {
         String name = t.substring( from, to );
         if ( name.contains( "${" ) || name.contains( "%%" ) ) {
           asks.accept( "a vfsc:// connection is named by a variable" );
+          continue;
+        }
+        // the address carries the name URL-encoded (vfsc://Sales%20Lake/…), the worker asks for it decoded
+        name = decoded( name );
+        if ( name == null ) {
+          asks.accept( "a vfsc:// address can't be read: " + t.substring( from, to ) );
         } else if ( !name.isBlank() ) {
           GrantScope.Access a = here == null ? GrantScope.Access.WRITE : here;
           access.merge( name, a, ( x, y ) -> x == GrantScope.Access.WRITE ? x : y );
@@ -199,6 +205,18 @@ public final class GrantScans {
     }
     for ( Node c = n.getFirstChild(); c != null; c = c.getNextSibling() ) {
       vfscIn( c, here, access, asks );
+    }
+  }
+
+  /** A connection name with its %XX escapes decoded as UTF-8 ("+" stays as it is), or null when they are malformed. */
+  static String decoded( String name ) {
+    if ( name.indexOf( '%' ) < 0 ) {
+      return name;
+    }
+    try {
+      return java.net.URLDecoder.decode( name.replace( "+", "%2B" ), java.nio.charset.StandardCharsets.UTF_8 );
+    } catch ( IllegalArgumentException e ) {
+      return null;
     }
   }
 
