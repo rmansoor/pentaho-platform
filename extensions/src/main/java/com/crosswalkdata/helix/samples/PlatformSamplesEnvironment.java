@@ -231,7 +231,7 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
   public boolean deleteFolderIfEmpty( String path ) {
     IUnifiedRepository repo = repo();
     RepositoryFile f = repo.getFile( path );
-    if ( f == null || !f.isFolder() || !repo.getChildren( f.getId() ).isEmpty() ) {
+    if ( f == null || !f.isFolder() || !children( repo, path ).isEmpty() ) {
       return false;
     }
     repo.deleteFile( f.getId(), true, "Samples package: its engine is gone" );
@@ -294,7 +294,7 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
     if ( folder == null ) {
       return out;
     }
-    for ( RepositoryFile f : repo.getChildren( folder.getId() ) ) {
+    for ( RepositoryFile f : children( repo, RECORDS ) ) {
       String name = f.getName();
       if ( !f.isFolder() && name.endsWith( ".json" ) ) {
         String id = name.substring( 0, name.length() - ".json".length() );
@@ -406,6 +406,17 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
   public String passwordHash( String salt, String password ) {
     String plain = password == null ? "" : org.pentaho.di.core.encryption.Encr.decryptPasswordOptionallyEncrypted( password );
     return SamplePackages.sha256( ( salt + "\n" + ( plain == null ? "" : plain ) ).getBytes( StandardCharsets.UTF_8 ) );
+  }
+
+  /** A folder's children, hidden ones too: the records are hidden, and a folder holding only hidden files isn't empty. */
+  private static List<RepositoryFile> children( IUnifiedRepository repo, String path ) {
+    RepositoryFile folder = repo.getFile( path );
+    if ( folder == null ) {
+      return List.of();
+    }
+    // RepositoryRequest's "path" is the folder's id for getChildren (JcrRepositoryFileDao)
+    return repo.getChildren( new org.pentaho.platform.api.repository2.unified.RepositoryRequest(
+      folder.getId().toString(), true, 1, null ) );
   }
 
   private static IUnifiedRepository repo() {
