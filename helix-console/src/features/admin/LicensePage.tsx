@@ -43,11 +43,13 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function GrantRow({ grant }: { grant: LicenseGrant }) {
+/** A grant with no end of its own ends with the license (CWBA-1234); only when neither ends does it never end. */
+function GrantRow({ grant, licenseEndsAt }: { grant: LicenseGrant; licenseEndsAt: string | null }) {
+  const ends = grant.endsAt ?? licenseEndsAt;
   return (
     <tr className="border-t border-divider">
       <td className="py-2 pr-4 font-mono text-[13px]">{grant.id}</td>
-      <td className="py-2 pr-4">{grant.endsAt ? formatDate(day(grant.endsAt)) : t('admin.license.never')}</td>
+      <td className="py-2 pr-4">{ends ? formatDate(day(ends)) : t('admin.license.never')}</td>
       <td className="py-2 pr-4">{grant.count != null ? `${grant.count}${grant.unit ? ` ${grant.unit}` : ''}` : t('admin.license.unlimited')}</td>
       <td className="py-2">{grant.active ? t('admin.license.active') : t('admin.license.inactive')}</td>
     </tr>
@@ -123,7 +125,7 @@ export function LicensePage() {
                 </thead>
                 <tbody>
                   {l.grants.map((g) => (
-                    <GrantRow key={g.id} grant={g} />
+                    <GrantRow key={g.id} grant={g} licenseEndsAt={l.endsAt} />
                   ))}
                 </tbody>
               </table>

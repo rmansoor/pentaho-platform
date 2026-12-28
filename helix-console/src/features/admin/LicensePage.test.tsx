@@ -89,6 +89,29 @@ describe('License page (CWBA-574)', () => {
     expect(within(rows[1]!).getByText('helix.core')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('No limit')).toBeInTheDocument();
     expect(within(rows[2]!).getByText('10 users')).toBeInTheDocument();
+    // CWBA-1234: a grant with no end of its own ends with the license, not "Never"
+    const licenseEnd = rows[1]!.querySelectorAll('td')[1]!.textContent;
+    expect(licenseEnd).toMatch(/2027/);
+    expect(rows[2]!.querySelectorAll('td')[1]!.textContent).toBe(licenseEnd);
+    expect(within(screen.getByRole('table')).queryByText('Never')).toBeNull();
+  });
+
+  it("shows a grant's own end when it has one, and Never only when neither the grant nor the license ends (CWBA-1234)", async () => {
+    server({
+      ...licensed,
+      license: {
+        ...licensed.license,
+        endsAt: null,
+        grants: [
+          { id: 'helix.core', effectiveAt: '2026-01-01', endsAt: '2026-06-30', count: null, unit: null, active: true },
+          { id: 'helix.reports', effectiveAt: '2026-01-01', endsAt: null, count: 10, unit: 'users', active: true },
+        ],
+      },
+    });
+    renderPage();
+    const rows = within(await screen.findByRole('table')).getAllByRole('row');
+    expect(rows[1]!.querySelectorAll('td')[1]!.textContent).toMatch(/2026/);
+    expect(rows[1]!.querySelectorAll('td')[1]!.textContent).not.toBe('Never');
     expect(within(rows[2]!).getByText('Never')).toBeInTheDocument();
   });
 
