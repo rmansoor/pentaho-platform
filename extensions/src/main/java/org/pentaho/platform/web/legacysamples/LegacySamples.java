@@ -156,8 +156,62 @@ public class LegacySamples {
     }
   }
 
+  /**
+   * CWBA-1124: one business of the 1.0 samples that the first-start import (samples.zip) put on servers before the
+   * samples packages: its package's id and what it shipped, with the same rules as the old samples. No database (it stays
+   * with the server until CWBA-1122) and no users.
+   */
+  public record BusinessSet( String packageId, String business, Manifest manifest ) {
+
+    /** The sets of business-samples-1.0-manifest.json (written by .github/business-samples-manifest.py). */
+    public static List<BusinessSet> shipped() {
+      try ( InputStream in = LegacySamples.class.getResourceAsStream( "business-samples-1.0-manifest.json" ) ) {
+        if ( in == null ) {
+          throw new IllegalStateException( "business-samples-1.0-manifest.json is missing from the server" );
+        }
+        return parse( new ObjectMapper().readTree( in ) );
+      } catch ( IOException e ) {
+        throw new UncheckedIOException( e );
+      }
+    }
+
+    static List<BusinessSet> parse( JsonNode j ) {
+      List<BusinessSet> out = new ArrayList<>();
+      for ( JsonNode s : j.path( "sets" ) ) {
+        out.add( new BusinessSet( s.path( "package" ).asText(), s.path( "business" ).asText(), Manifest.parse( s ) ) );
+      }
+      return out;
+    }
+  }
+
+  /**
+   * The 1.0 business samples (CWBA-1124), business by business: one whose samples package is installed is left to the
+   * package (a single {@code package} item says so); the others by the old samples' rules. With {@code remove}, removes
+   * what goes, unless {@code dryRun}.
+   */
+  public static Report businessSamples( Environment env, List<BusinessSet> sets,
+                                        java.util.function.Predicate<String> packageInstalled, boolean remove,
+                                        boolean dryRun ) {
+    List<Item> items = new ArrayList<>();
+    boolean applied = false;
+    for ( BusinessSet s : sets ) {
+      if ( packageInstalled.test( s.packageId() ) ) {
+        items.add( new Item( "package", s.packageId(), false, PACKAGE_INSTALLED ) );
+        continue;
+      }
+      LegacySamples one = new LegacySamples( env, s.manifest() );
+      Report r = remove ? one.remove( dryRun ) : one.preview();
+      items.addAll( r.items() );
+      applied |= r.applied();
+    }
+    return new Report( items, !remove || dryRun, applied );
+  }
+
   /** The importer writes a transformation twice, a moment apart: a save seconds later is the import itself. */
   static final long IMPORT_SLACK_MS = 5_000;
+  /** CWBA-1124: the second set, the 1.0 business samples (Meridian Health, Flowboard SaaS, Retail). */
+  public static final String BUSINESS_SET = "business-1.0";
+  static final String PACKAGE_INSTALLED = "its samples package is installed, which looks after these samples: stays";
   static final String AS_SHIPPED = "as shipped";
   static final String NEVER_SAVED = "as imported, never saved since";
   static final String CHANGED = "changed since it was shipped: stays";
@@ -334,7 +388,8 @@ public class LegacySamples {
     }
 
     // the database: its files renamed once the connection is gone (or was gone already)
-    if ( !env.databaseFiles( manifest.database() ).isEmpty() ) {
+    // (none for the 1.0 business samples: their databases stay with the server until CWBA-1122)
+    if ( !manifest.database().isEmpty() && !env.databaseFiles( manifest.database() ).isEmpty() ) {
       boolean retire = connection == null || connectionGoes;
       items.add( new Item( "database", manifest.database(), retire, retire
         ? "files renamed to *.removed (not deleted); the next start doesn't serve it"

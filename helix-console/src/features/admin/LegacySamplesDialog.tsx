@@ -6,19 +6,29 @@ import {
   removeLegacySamples,
   splitLegacy,
   type LegacyItem,
+  type LegacySet,
 } from "../../api/legacy-samples";
-import { t } from "../../i18n";
+import { t, type MessageKey } from "../../i18n";
 
-export const legacyKeys = { preview: ["legacy-samples"] as const };
+export const legacyKeys = {
+  preview: (set?: LegacySet) => ["legacy-samples", set ?? "old"] as const,
+};
 
-/** The preview, for the Maintenance page's card (shown only while something of the old samples is left). */
-export const useLegacySamples = (enabled: boolean) =>
+/** The preview, for the Maintenance page's card (shown only while something of that set is left). */
+export const useLegacySamples = (enabled: boolean, set?: LegacySet) =>
   useQuery({
-    queryKey: legacyKeys.preview,
-    queryFn: ({ signal }) => fetchLegacySamples(signal),
+    queryKey: legacyKeys.preview(set),
+    queryFn: ({ signal }) => fetchLegacySamples(signal, set),
     enabled,
     retry: false,
   });
+
+/** The set's own texts: the old samples' (admin.legacy.*) or the 1.0 business samples' (admin.legacy.business.*). */
+const own = (
+  set: LegacySet | undefined,
+  key: "title" | "short" | "description" | "nothing" | "removed" | "restart",
+): MessageKey =>
+  set ? `admin.legacy.business.${key}` : `admin.legacy.${key}`;
 
 function ItemList({ items }: { items: LegacyItem[] }) {
   return (
@@ -40,26 +50,29 @@ function ItemList({ items }: { items: LegacyItem[] }) {
 
 /**
  * Administration > Server > Maintenance > Old samples (CWBA-525 step 5): the Steel Wheels samples and the SampleData
- * database on a server updated from a version that had them. The server's preview says what goes and what stays, with
- * the reason for each; nothing is removed until the administrator presses Remove here.
+ * database on a server updated from a version that had them. With `set` (CWBA-1124), the 1.0 business samples instead,
+ * each set in its own card and dialog, so one Remove never takes both. The server's preview says what goes and what
+ * stays, with the reason for each; nothing is removed until the administrator presses Remove here.
  */
 export function LegacySamplesDialog({
   open,
   onClose,
+  set,
 }: {
   open: boolean;
   onClose: () => void;
+  set?: LegacySet;
 }) {
   const queryClient = useQueryClient();
-  const preview = useLegacySamples(open);
+  const preview = useLegacySamples(open, set);
   const [done, setDone] = useState<number | null>(null);
   const remove = useMutation({
-    mutationFn: () => removeLegacySamples(false),
+    mutationFn: () => removeLegacySamples(false, set),
     onSuccess: (r) => {
       const count = r.items.filter((i) => i.remove).length;
       setDone(count);
-      toast(t("admin.legacy.removed", { count }));
-      void queryClient.invalidateQueries({ queryKey: legacyKeys.preview });
+      toast(t(own(set, "removed"), { count }));
+      void queryClient.invalidateQueries({ queryKey: legacyKeys.preview(set) });
     },
     onError: (e: Error) =>
       toast(t("admin.legacy.failed", { message: e.message }), {
@@ -77,8 +90,8 @@ export function LegacySamplesDialog({
     <Dialog
       open={open}
       onClose={close}
-      title={t("admin.legacy.title")}
-      description={t("admin.legacy.short")}
+      title={t(own(set, "title"))}
+      description={t(own(set, "short"))}
       wide
       actions={
         <>
@@ -100,7 +113,7 @@ export function LegacySamplesDialog({
         </>
       }
     >
-      <p className="m-0 mb-3">{t("admin.legacy.description")}</p>
+      <p className="m-0 mb-3">{t(own(set, "description"))}</p>
       {preview.isPending && (
         <p className="m-0 text-fg-muted">{t("admin.legacy.checking")}</p>
       )}
@@ -109,9 +122,9 @@ export function LegacySamplesDialog({
           {t("admin.legacy.failed", { message: preview.error.message })}
         </p>
       )}
-      {done !== null && <p className="m-0">{t("admin.legacy.restart")}</p>}
+      {done !== null && <p className="m-0">{t(own(set, "restart"))}</p>}
       {preview.data && going.length === 0 && staying.length === 0 && (
-        <p className="m-0 text-fg-muted">{t("admin.legacy.nothing")}</p>
+        <p className="m-0 text-fg-muted">{t(own(set, "nothing"))}</p>
       )}
       {done === null && going.length > 0 && (
         <section className="flex flex-col gap-2">

@@ -123,3 +123,89 @@ describe("Administration › Maintenance: Old samples (CWBA-525)", () => {
     expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
   });
 });
+
+describe("Administration › Maintenance: 1.0 business samples (CWBA-1124)", () => {
+  const BUSINESS: LegacyReport = {
+    dryRun: true,
+    applied: false,
+    items: [
+      {
+        kind: "package",
+        name: "samples-retail",
+        remove: false,
+        reason:
+          "its samples package is installed, which looks after these samples: stays",
+      },
+      {
+        kind: "file",
+        name: "/public/Meridian Health/Reports/Encounter Summary.prpt",
+        remove: true,
+        reason: "as shipped",
+      },
+    ],
+  };
+
+  function businessServer() {
+    const calls: { url: string; method: string; body?: unknown }[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/csrf/token"))
+        return new Response(null, { status: 204 });
+      const method = init?.method ?? "GET";
+      if (url.includes("/system/legacy-samples")) {
+        calls.push({
+          url,
+          method,
+          body: init?.body ? JSON.parse(String(init.body)) : undefined,
+        });
+        const answer =
+          method === "POST"
+            ? { ...BUSINESS, dryRun: false, applied: true }
+            : BUSINESS;
+        return new Response(JSON.stringify(answer), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response("{}", { status: 404 });
+    });
+    return { calls };
+  }
+
+  it("asks for the second set only, shows the package that looks after a business, and removes only that set", async () => {
+    const { calls } = businessServer();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <LegacySamplesDialog open onClose={() => {}} set="business-1.0" />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    const dialog = await screen.findByRole("dialog", {
+      name: "1.0 business samples",
+    });
+    expect(
+      await within(dialog).findByText(
+        "/public/Meridian Health/Reports/Encounter Summary.prpt",
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("samples-retail")).toBeInTheDocument();
+    expect(within(dialog).getByText("Samples package")).toBeInTheDocument();
+    expect(calls.every((c) => c.url.endsWith("?set=business-1.0"))).toBe(true);
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+
+    await user.click(within(dialog).getByRole("button", { name: "Remove 1 item" }));
+    expect(
+      await within(dialog).findByText(
+        "Done. The sample databases stay with the server.",
+      ),
+    ).toBeInTheDocument();
+    const post = calls.find((c) => c.method === "POST");
+    expect(post?.url.endsWith("/system/legacy-samples?set=business-1.0")).toBe(
+      true,
+    );
+    expect(post?.body).toEqual({ dryRun: false });
+  });
+});

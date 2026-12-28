@@ -575,7 +575,17 @@ export const admin = {
     removed: '{count, plural, one {Old samples: # item removed.} other {Old samples: # items removed.}}',
     failed: 'The clean-up stopped: {message}',
     restart: 'Done. If the database was renamed, it is no longer served after the next restart.',
-    kind: { file: 'File', folder: 'Folder', catalog: 'Analysis model', domain: 'Metadata model', connection: 'Connection', database: 'Database', user: 'User' },
+    kind: { file: 'File', folder: 'Folder', catalog: 'Analysis model', domain: 'Metadata model', connection: 'Connection', database: 'Database', user: 'User', package: 'Samples package' },
+    business: {
+      open: '1.0 business samples…',
+      title: '1.0 business samples',
+      intro: "This server has the Meridian Health, Flowboard SaaS or Retail samples that earlier versions imported at the first start, and their samples packages aren't installed. See what can go, then remove it.",
+      short: 'Meridian Health, Flowboard SaaS and Retail, from an earlier version',
+      description: 'Only what is still as shipped, and used by nothing that stays, is removed. Files go to the trash. The sample databases stay with the server. A business whose samples package is installed is left to the package. Nothing is removed until you press Remove.',
+      nothing: 'Nothing of the 1.0 business samples is left.',
+      removed: '{count, plural, one {1.0 business samples: # item removed.} other {1.0 business samples: # items removed.}}',
+      restart: 'Done. The sample databases stay with the server.',
+    },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {

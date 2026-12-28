@@ -35,14 +35,6 @@
     <!-- CWBA-834: the report prompt's libraries (execution helix-prompt-libs) -->
     <prompt.libs.directory>${project.build.directory}/dependency/prompt-libs</prompt.libs.directory>
   </properties>
-  <dependencies>
-    <dependency>
-      <groupId>pentaho</groupId>
-      <artifactId>pentaho-samples</artifactId>
-      <version>${project.version}</version>
-      <type>zip</type>
-    </dependency>
-  </dependencies>
   <build>
     <plugins>
       <plugin>

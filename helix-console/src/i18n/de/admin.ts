@@ -576,7 +576,17 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     removed: '{count, plural, one {Alte Beispiele: # Eintrag entfernt.} other {Alte Beispiele: # Einträge entfernt.}}',
     failed: 'Die Bereinigung wurde abgebrochen: {message}',
     restart: 'Fertig. Wurde die Datenbank umbenannt, wird sie nach dem nächsten Neustart nicht mehr bereitgestellt.',
-    kind: { file: 'Datei', folder: 'Ordner', catalog: 'Analysemodell', domain: 'Metadatenmodell', connection: 'Verbindung', database: 'Datenbank', user: 'Benutzer' },
+    kind: { file: 'Datei', folder: 'Ordner', catalog: 'Analysemodell', domain: 'Metadatenmodell', connection: 'Verbindung', database: 'Datenbank', user: 'Benutzer', package: 'Beispielpaket' },
+    business: {
+      open: 'Geschäftsbeispiele 1.0…',
+      title: 'Geschäftsbeispiele 1.0',
+      intro: 'Dieser Server hat die Beispiele Meridian Health, Flowboard SaaS oder Retail, die frühere Versionen beim ersten Start importiert haben, und ihre Beispielpakete sind nicht installiert. Sehen Sie, was entfernt werden kann, und entfernen Sie es dann.',
+      short: 'Meridian Health, Flowboard SaaS und Retail, aus einer früheren Version',
+      description: 'Entfernt wird nur, was noch wie ausgeliefert ist und von nichts verwendet wird, das bleibt. Dateien kommen in den Papierkorb. Die Beispieldatenbanken bleiben beim Server. Ein Bereich, dessen Beispielpaket installiert ist, bleibt dem Paket überlassen. Nichts wird entfernt, bevor Sie auf Entfernen klicken.',
+      nothing: 'Von den Geschäftsbeispielen 1.0 ist nichts mehr übrig.',
+      removed: '{count, plural, one {Geschäftsbeispiele 1.0: # Element entfernt.} other {Geschäftsbeispiele 1.0: # Elemente entfernt.}}',
+      restart: 'Fertig. Die Beispieldatenbanken bleiben beim Server.',
+    },
   },
   /** Beispielbenutzer (CWBA-525): von einem Administrator mit eigenen Passwörtern angelegt; der Server liefert keine mit. */
   samples: {

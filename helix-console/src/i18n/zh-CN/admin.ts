@@ -577,7 +577,17 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     removed: '{count, plural, other {旧示例：已删除 # 项。}}',
     failed: '清理已停止：{message}',
     restart: '完成。如果数据库已重命名，下次重启后将不再提供。',
-    kind: { file: '文件', folder: '文件夹', catalog: '分析模型', domain: '元数据模型', connection: '连接', database: '数据库', user: '用户' },
+    kind: { file: '文件', folder: '文件夹', catalog: '分析模型', domain: '元数据模型', connection: '连接', database: '数据库', user: '用户', package: '示例包' },
+    business: {
+      open: '1.0 业务示例…',
+      title: '1.0 业务示例',
+      intro: '此服务器有早期版本在首次启动时导入的 Meridian Health、Flowboard SaaS 或 Retail 示例，且未安装它们的示例包。查看可以删除的内容，然后删除。',
+      short: 'Meridian Health、Flowboard SaaS 和 Retail，来自早期版本',
+      description: '只删除仍与发布时相同、且不被任何保留内容使用的项目。文件会移到回收站。示例数据库保留在服务器上。已安装示例包的业务由该包管理。在您点击“删除”之前不会删除任何内容。',
+      nothing: '1.0 业务示例已全部删除。',
+      removed: '{count, plural, other {1.0 业务示例：已删除 # 项。}}',
+      restart: '完成。示例数据库保留在服务器上。',
+    },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {

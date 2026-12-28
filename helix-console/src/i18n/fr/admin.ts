@@ -577,7 +577,17 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     removed: '{count, plural, one {Anciens exemples : # élément retiré.} other {Anciens exemples : # éléments retirés.}}',
     failed: 'Le nettoyage s’est arrêté : {message}',
     restart: 'Terminé. Si la base a été renommée, elle n’est plus servie après le prochain redémarrage.',
-    kind: { file: 'Fichier', folder: 'Dossier', catalog: 'Modèle d’analyse', domain: 'Modèle de métadonnées', connection: 'Connexion', database: 'Base de données', user: 'Utilisateur' },
+    kind: { file: 'Fichier', folder: 'Dossier', catalog: 'Modèle d’analyse', domain: 'Modèle de métadonnées', connection: 'Connexion', database: 'Base de données', user: 'Utilisateur', package: 'Paquet d’exemples' },
+    business: {
+      open: 'Exemples métier 1.0…',
+      title: 'Exemples métier 1.0',
+      intro: 'Ce serveur contient les exemples Meridian Health, Flowboard SaaS ou Retail que des versions précédentes importaient au premier démarrage, et leurs paquets d’exemples ne sont pas installés. Voyez ce qui peut partir, puis supprimez-le.',
+      short: 'Meridian Health, Flowboard SaaS et Retail, d’une version précédente',
+      description: 'Seul ce qui est encore tel que livré, et utilisé par rien de ce qui reste, est supprimé. Les fichiers vont à la corbeille. Les bases d’exemple restent sur le serveur. Un métier dont le paquet d’exemples est installé est laissé au paquet. Rien n’est supprimé avant que vous cliquiez sur Supprimer.',
+      nothing: 'Il ne reste rien des exemples métier 1.0.',
+      removed: '{count, plural, one {Exemples métier 1.0 : # élément supprimé.} other {Exemples métier 1.0 : # éléments supprimés.}}',
+      restart: 'Terminé. Les bases d’exemple restent sur le serveur.',
+    },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {

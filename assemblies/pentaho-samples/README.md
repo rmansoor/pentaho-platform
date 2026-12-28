@@ -8,7 +8,7 @@ This module builds them in two forms:
 
 | Build | What | Used by |
 |---|---|---|
-| `pentaho-samples-<version>.zip` | all three as one export | the server's first-start import (`system/default-content/samples.zip`), until CWBA-1124 retires it |
+| `pentaho-samples-<version>.zip` | all three as one export | nothing in the server since CWBA-1124 (it was the first-start import, `system/default-content/samples.zip`); an administrator can still import it by hand |
 | `pentaho-samples-<version>-packages.zip` | the layout of the **samples packages**, one per business (CWBA-1118) | `.github/workflows/sample-packages.yml`, which makes `samples-<business>-<version>.hpk` of each |
 
 ## The samples packages
@@ -41,6 +41,9 @@ the tool's code.
 4. `java src/main/tools/SamplePackages.java src/main/resources/samples src/main/packages /tmp/layout` and
    `python3 .github/check-sample-packages.py /tmp/layout` check it in seconds; `mvn -pl assemblies/pentaho-samples
    package` builds both zips.
+5. Write the 1.0 business samples manifest again (CWBA-1124), which the Legacy samples dialog reads:
+   `python3 .github/business-samples-manifest.py /tmp/layout extensions/src/main/resources/org/pentaho/platform/web/legacysamples/business-samples-1.0-manifest.json`,
+   and commit it. CI fails when it is out of date.
 
 ## On a server: the samples importer (notes for administrators)
 
@@ -84,6 +87,10 @@ installed (CWBA-1119; `com.crosswalkdata.helix.samples.SamplePackages`). The tes
 
   A connection whose password was changed after the import is kept. The record holds only a salted hash of the
   package's own sample password, never a user's. A package that is only turned off is left alone.
+- **No samples at the first start** (CWBA-1124). A new server has no business samples until a samples package is
+  installed. A server that imported the 1.0 samples (`samples.zip`) keeps them. Installing the package adopts the
+  unchanged ones. Without the package, **Administration > Maintenance > 1.0 business samples** previews them and removes
+  the unchanged ones by the Old samples dialog's rules. The sample databases stay with the server until CWBA-1122.
 - **Failures.** A package that fails never stops the others or the start. It is tried again at the next start. After 3
   failed starts in a row of the same version, it is stopped, and the log says so at every start. Install another
   version of the package to try again. A console action to clear a package's record is planned (CWBA-1193).
