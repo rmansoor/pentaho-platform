@@ -28,6 +28,12 @@ export const admin = {
     signInOn: 'Goes straight to the provider',
     signInOff: 'Shows the sign-in page',
   },
+  // CWBA-1231: a page or card that needs a permission the user lacks
+  locked: {
+    page: "{count, plural, one {This page needs the {permissions} permission.} other {This page needs the {permissions} permissions.}} An administrator can give {count, plural, one {it} other {them}} to one of your roles under Administration › Permissions.",
+    card: "{count, plural, one {This needs the {permissions} permission.} other {This needs the {permissions} permissions.}} An administrator can give {count, plural, one {it} other {them}} to one of your roles under Administration › Permissions.",
+    navLabel: "needs a permission you don't have",
+  },
   license: {
     title: 'License',
     intro: 'The license this server has read: who it is for, when it ends and what it includes. Nothing is blocked yet.',
