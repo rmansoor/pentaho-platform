@@ -294,6 +294,41 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(res['added-upstream-header'], [])
         self.assertEqual(res['added-missing-header'], [])
 
+    # --notice-base: a third party's notice stays, on any file the branch changed
+    ASF = ('<!--\n  Licensed to the Apache Software Foundation (ASF) under one or more\n'
+           '  contributor license agreements.  See the NOTICE file distributed with\n'
+           '  this work for additional information regarding copyright ownership.\n-->\n')
+
+    def notices(self):
+        return scan.added_headers(scan_ns(branch='HEAD', notice_base='base-of-pr'))['removed-third-party-notice']
+
+    def test_removed_third_party_notice_fails(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        write(self.root, 'patched/pom.xml', '<?xml version="1.0"?>\n' + self.ASF + '<project/>\n')
+        write(self.root, 'lib/mit.js', '// Copyright (c) 2019 Jane Doe\n// Permission is hereby granted, free of charge\nvar a;\n')
+        write(self.root, 'src/Up.java', '/* Copyright (C) 2002-2017 by Hitachi Vantara : http://www.pentaho.com */\nclass Up {}\n')
+        commit(self.root, 'a patched third-party pom, an MIT file, an upstream file')
+        run('git', 'branch', 'base-of-pr', cwd=self.root)
+        # the PR replaces all three headers with ours
+        write(self.root, 'patched/pom.xml', '<?xml version="1.0"?>\n<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data\n'
+              '     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->\n<project/>\n')
+        write(self.root, 'lib/mit.js', OURS + 'var a;\n')
+        write(self.root, 'src/Up.java', OURS + 'class Up {}\n')
+        commit(self.root, 'headers replaced')
+        self.assertEqual(['lib/mit.js', 'patched/pom.xml'], self.notices())
+        self.assertEqual(1, scan.main(['--added-headers', '--branch', 'HEAD', '--upstream-refs', 'refs/heads/up/*',
+                                       '--notice-base', 'base-of-pr']))
+        # put back, with our lines added above: fine; an edited notice line still fails
+        write(self.root, 'patched/pom.xml', '<?xml version="1.0"?>\n<!-- Changed by CrossWalk Data: one version -->\n'
+              + self.ASF + '<project/>\n')
+        write(self.root, 'lib/mit.js', '// Copyright (c) 2019 Jane Doe\n// Permission is hereby granted\nvar a;\n')
+        commit(self.root, 'notices back, one shortened')
+        self.assertEqual(['lib/mit.js'], self.notices())
+
+    def test_no_notice_base_no_notice_check(self):
+        res = scan.added_headers(scan_ns(branch='HEAD'))
+        self.assertNotIn('removed-third-party-notice', res)
+
     def test_full_scan_still_needs_its_arguments(self):
         with self.assertRaises(SystemExit):
             scan.main(['--branch', 'HEAD', '--upstream-refs', 'refs/heads/up/*'])

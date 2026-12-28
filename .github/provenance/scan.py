@@ -10,7 +10,7 @@ Usage:
   scan.py --branch REF --t10 REF --pre REF --bsl SHA[,SHA...] --upstream-refs PATTERN[,PATTERN...]
           [--rebrand REF --post REF] [--json OUT]
   scan.py --added-headers --branch REF (--upstream-refs PATTERN[,PATTERN...] | --no-upstream)
-          [--header-id ID] [--header-exceptions FILE] [--upstream-files FILE] [--json OUT]
+          [--header-id ID] [--header-exceptions FILE] [--upstream-files FILE] [--notice-base REF] [--json OUT]
 
   --branch         the branch to check (for example HEAD)
   --t10            upstream's 10.1 branch (open licence)
@@ -47,6 +47,13 @@ Fails on:
 --upstream-files lists files under a path no upstream branch has that are upstream content all the same (a module
 split into a new one, captured output of an upstream server): one per line, then "#" and their upstream source. They
 are exempt from both checks. In both lists an entry that ends with "/" covers every file under that folder.
+--notice-base REF also checks every file the branch changed since REF (its merge base with REF), wherever it is and
+whatever the lists say. Fails on:
+  removed-third-party-notice  a file whose header at REF is a third party's notice (one that names no Pentaho,
+                         Hitachi, Webdetails or CrossWalk holder, or names the Apache Software Foundation, an MIT,
+                         BSD, EPL, MPL, CDDL, GPL or Creative Commons licence, or a copyright holder other than
+                         those), and that no longer has each line of that notice in its header (lines added around
+                         them are fine). A file deleted or renamed away is not checked.
 """
 import argparse
 import json
@@ -70,6 +77,14 @@ HEADER_TYPES = ('.java', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.css', '
                 '.cmd', '.yml', '.yaml', '.properties', '.service')
 # upstream's file template names its site on the copyright line; the site alone also appears in XML namespaces
 UPSTREAM_HEADER = re.compile(r'Business Source License|Copyright.{0,80}https?://www\.pentaho\.com')
+# Headers we may replace on files Helix added: upstream's own (Pentaho, Hitachi, Webdetails) and ours. Any other
+# notice is a third party's and stays (Apache-2.0 section 4, MIT, BSD and the rest require it).
+OWN_HOLDERS = re.compile(r'pentaho|hitachi|webdetails|crosswalk', re.I)
+NOTICE_WORDS = re.compile(r'licen[cs]e|copyright|\(c\)|\u00a9|SPDX-', re.I)
+THIRD_PARTY = re.compile(r'Apache Software Foundation|Permission is hereby granted|Redistribution and use in source|'
+                         r'Eclipse Public License|Mozilla Public License|GNU General Public License|\bBSD\b|MIT License|'
+                         r'Common Development and Distribution License|Creative Commons', re.I)
+COPYRIGHT_LINE = re.compile(r'(?:copyright|\(c\)|\u00a9)[^\n]*\d{4}[^\n]*', re.I)
 __doc__ = (__doc__.replace('{HEADER_LINES}', str(HEADER_LINES)).replace('{HEADER_ID}', HEADER_ID)
            .replace('{HEADER_TYPES}', ', '.join(t[1:] for t in HEADER_TYPES)))
 
@@ -202,6 +217,53 @@ def leading_comments(text):
     return '\n'.join(out)
 
 
+def third_party_notice(head):
+    """True when a header is a third party's notice: see OWN_HOLDERS."""
+    if not NOTICE_WORDS.search(head):
+        return False
+    if THIRD_PARTY.search(head) or not OWN_HOLDERS.search(head):
+        return True
+    return any(not OWN_HOLDERS.search(m.group(0)) for m in COPYRIGHT_LINE.finditer(head))
+
+
+def notice_lines(head):
+    """A header's lines of text, without comment markers or spacing, for comparing two headers."""
+    out = []
+    for line in head.split('\n'):
+        t = re.sub(r'^\s*(?:/\*+!?|\*+/?|//+|#+|;+|<!--|REM\b)', '', line, flags=re.I)
+        t = re.sub(r'(?:\*+/|-->)\s*$', '', t)
+        t = ' '.join(t.split())
+        if t.strip('*-=#/ '):
+            out.append(t)
+    return out
+
+
+def blob_text(sha):
+    data = git('cat-file', 'blob', sha, text=False)
+    return None if b'\0' in data[:8000] else data.decode('utf-8', 'replace')
+
+
+def removed_notices(branch, base):
+    """Files the branch changed since its merge base with `base` whose third-party notice lost a line."""
+    fork = git('merge-base', branch, base).strip()
+    out = []
+    for line in git('diff', '--no-renames', '--name-only', '--diff-filter=M', fork, branch).split('\n'):
+        path = line.strip()
+        if not path:
+            continue
+        old = blob_text(git('rev-parse', f'{fork}:{path}').strip())
+        new = blob_text(git('rev-parse', f'{branch}:{path}').strip())
+        if old is None or new is None:
+            continue
+        old_head = leading_comments(old)
+        if not third_party_notice(old_head):
+            continue
+        kept = set(notice_lines(leading_comments(new)))
+        if any(l not in kept for l in notice_lines(old_head)):
+            out.append(path)
+    return out
+
+
 def path_list(name, need_reason=False):
     """The paths of a list file: one per line, then "#" and why; an entry ending with "/" covers a folder."""
     out = set()
@@ -253,6 +315,8 @@ def added_headers(a):
             res['added-upstream-header'].append(path)
         if path.endswith(HEADER_TYPES) and 'SPDX-License-Identifier: ' + expected not in head and not listed(path, exempt):
             res['added-missing-header'].append(path)
+    if getattr(a, 'notice_base', None):
+        res['removed-third-party-notice'] = removed_notices(a.branch, a.notice_base)
     return res
 
 
@@ -262,6 +326,7 @@ def main(argv=None):
     ap.add_argument('--header-exceptions')
     ap.add_argument('--header-id')
     ap.add_argument('--upstream-files')
+    ap.add_argument('--notice-base')
     ap.add_argument('--branch', required=True)
     ap.add_argument('--upstream-refs')
     ap.add_argument('--no-upstream', action='store_true')
@@ -279,10 +344,11 @@ def main(argv=None):
             with open(a.json, 'w') as f:
                 json.dump(res, f, indent=1)
         print(json.dumps({k: (len(v) if isinstance(v, list) else v) for k, v in res.items()}))
-        for k in ('added-upstream-header', 'added-missing-header'):
-            for item in res[k]:
+        checks = ('added-upstream-header', 'added-missing-header', 'removed-third-party-notice')
+        for k in checks:
+            for item in res.get(k, []):
                 print(f'FAIL {k}: {item}')
-        return 1 if res['added-upstream-header'] or res['added-missing-header'] else 0
+        return 1 if any(res.get(k) for k in checks) else 0
     missing = [n for n in ('t10', 'pre', 'bsl', 'upstream_refs') if not getattr(a, n)]
     if missing:
         ap.error('the full scan needs --' + ', --'.join(missing))
