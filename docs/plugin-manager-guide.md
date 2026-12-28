@@ -621,6 +621,11 @@ first.
 **Roll back isn't offered.** There is no kept version, or the kept version is the same as the installed one (for
 example, after removing a plugin and installing the same version again).
 
+**After an upgrade, will browsers keep the old version's pages?** No. A plugin's files are sent with a tag made from
+their contents, and browsers ask each time whether the file changed (mostly answered with a short "not modified").
+After an upgrade and restart, the tag differs and the new file is sent; nobody has to clear the browser cache. The
+plugin's `settings/max-age` setting no longer applies to these files.
+
 **A plugin has no buttons.** Only plugins installed with the Plugin Manager can be changed on the page. A plugin that
 comes with Helix is upgraded with the server. One added by hand can be replaced by its package.
 
