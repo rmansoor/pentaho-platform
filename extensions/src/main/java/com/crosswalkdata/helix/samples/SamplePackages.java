@@ -103,8 +103,14 @@ public final class SamplePackages {
     /** {@code sha256:<hex>} of a Mondrian catalog's stored schema; empty when there is none. */
     Optional<String> catalogState( String catalog ) throws IOException;
 
-    /** True when a connection of that name exists. */
-    boolean connectionExists( String name ) throws IOException;
+    /**
+     * {@code sha256:<hex>} of a connection's identifying fields ({@link #connectionFields}), never its password or
+     * port; empty when there is none.
+     */
+    Optional<String> connectionState( String name ) throws IOException;
+
+    /** True when the repository has a folder at that path. */
+    boolean folderExists( String path ) throws IOException;
 
     /** The record {@code /etc/samples/<id>.json}; empty when there is none. */
     Optional<String> readRecord( String id ) throws IOException;
@@ -286,6 +292,20 @@ public final class SamplePackages {
       }
       list.add( piece );
     }
+    // a connection has no checksum in samples.json: the package's own is its group's data source, by its fields
+    for ( Map.Entry<String, List<Piece>> group : byGroup.entrySet() ) {
+      List<Piece> list = group.getValue();
+      for ( int i = 0; i < list.size(); i++ ) {
+        Piece piece = list.get( i );
+        if ( piece.kind().equals( "connection" ) && piece.sha256().isEmpty() ) {
+          String zip = zips.get( group.getKey() );
+          byte[] zipBytes = readPlain( samples.resolve( zip ) );
+          check( sums, "samples/" + zip, zipBytes );
+          list.set( i, new Piece( piece.group(), piece.kind(), piece.name(), packageConnection( zipBytes, piece.name() ),
+            piece.dataSource() ) );
+        }
+      }
+    }
 
     // shared first (the folder, the data source, models and catalogs), then the others, in the index's order
     for ( Map.Entry<String, List<Piece>> group : byGroup.entrySet() ) {
@@ -312,7 +332,7 @@ public final class SamplePackages {
       String zip = zips.get( group.getKey() );
       byte[] zipBytes = readPlain( samples.resolve( zip ) );
       check( sums, "samples/" + zip, zipBytes );
-      byte[] filtered = filter( zipBytes, toImport );
+      byte[] filtered = filter( zipBytes, toImport, env::folderExists );
       try {
         env.importZip( p.id() + "-" + zip, filtered );
       } catch ( Exception e ) {
@@ -356,7 +376,7 @@ public final class SamplePackages {
       case "catalog":
         return env.catalogState( piece.name() );
       case "connection":
-        return env.connectionExists( piece.name() ) ? Optional.of( "exists" ) : Optional.empty();
+        return env.connectionState( piece.name() );
       default:
         throw new Failure( "samples.json has a piece of kind '" + piece.kind() + "', which this server doesn't know" );
     }
@@ -376,12 +396,23 @@ public final class SamplePackages {
 
   // ------------------------------------------------------------------------------------------------ the zip
 
+  /** Whether a repository folder exists, for {@link #filter}. */
+  @FunctionalInterface
+  interface FolderCheck {
+    boolean exists( String path ) throws IOException;
+  }
+
   /**
-   * The group's zip with only the pieces to import: their manifest entries and files, the group's folders (entries and
-   * directory entries), and the information element. The data source, models and catalogs not to import are left out
-   * of the manifest, so the import doesn't touch them.
+   * The group's zip with only the pieces to import: their manifest entries and files, the group's folders that aren't
+   * there yet (entries and directory entries), and the information element. The data source, models and catalogs not
+   * to import are left out of the manifest, so the import doesn't touch them. A folder that is there is left out too:
+   * the importer never overwrites, and would only log that it exists.
    */
   static byte[] filter( byte[] zip, List<Piece> toImport ) throws Failure, IOException {
+    return filter( zip, toImport, path -> false );
+  }
+
+  static byte[] filter( byte[] zip, List<Piece> toImport, FolderCheck folders ) throws Failure, IOException {
     Map<String, byte[]> entries = new LinkedHashMap<>();
     try ( ZipInputStream in = new ZipInputStream( new ByteArrayInputStream( zip ), StandardCharsets.UTF_8 ) ) {
       for ( ZipEntry e; ( e = in.getNextEntry() ) != null; ) {
@@ -422,7 +453,11 @@ public final class SamplePackages {
         case "ExportManifestEntity": {
           String path = e.getAttribute( "path" );
           if ( isFolder( e ) ) {
-            keepFiles.add( path + "/" );
+            if ( folders.exists( "/" + path ) ) {
+              drop.add( e );
+            } else {
+              keepFiles.add( path + "/" );
+            }
           } else if ( files.contains( path ) ) {
             keepFiles.add( path );
           } else {
@@ -484,11 +519,70 @@ public final class SamplePackages {
 
   private static String text( Element e, String child ) {
     for ( Node n = e.getFirstChild(); n != null; n = n.getNextSibling() ) {
-      if ( n instanceof Element && ( (Element) n ).getTagName().equals( child ) ) {
+      if ( n instanceof Element && localName( (Element) n ).equals( child ) ) {
         return n.getTextContent().trim();
       }
     }
     return "";
+  }
+
+  private static Element childElement( Element e, String child ) {
+    for ( Node n = e.getFirstChild(); n != null; n = n.getNextSibling() ) {
+      if ( n instanceof Element && localName( (Element) n ).equals( child ) ) {
+        return (Element) n;
+      }
+    }
+    return null;
+  }
+
+  private static String localName( Element e ) {
+    String tag = e.getTagName();
+    return tag.substring( tag.indexOf( ':' ) + 1 );
+  }
+
+  /**
+   * What identifies a connection, the same on the package's side and the server's: its type, host, database, user and
+   * access, as {@code sha256:<hex>}. Never the password; never the port, which the server moves to its own HSQLDB port
+   * for the bundled databases.
+   */
+  public static String connectionFields( String type, String host, String database, String user, String access ) {
+    String joined = String.join( "\n", lower( type ), lower( host ), nz( database ), nz( user ), lower( access ) );
+    return "sha256:" + sha256( joined.getBytes( StandardCharsets.UTF_8 ) );
+  }
+
+  private static String nz( String s ) {
+    return s == null ? "" : s.trim();
+  }
+
+  private static String lower( String s ) {
+    return nz( s ).toLowerCase( java.util.Locale.ROOT );
+  }
+
+  /** The package's own connection {@code name}: from its group zip's manifest, as {@link #connectionFields}. */
+  static String packageConnection( byte[] zip, String name ) throws Failure, IOException {
+    byte[] manifest = null;
+    try ( ZipInputStream in = new ZipInputStream( new ByteArrayInputStream( zip ), StandardCharsets.UTF_8 ) ) {
+      for ( ZipEntry e; ( e = in.getNextEntry() ) != null; ) {
+        if ( e.getName().equals( "exportManifest.xml" ) ) {
+          manifest = in.readAllBytes();
+        }
+      }
+    }
+    if ( manifest == null ) {
+      throw new Failure( "a group zip has no exportManifest.xml" );
+    }
+    Element root = parseXml( manifest ).getDocumentElement();
+    for ( Node n = root.getFirstChild(); n != null; n = n.getNextSibling() ) {
+      if ( n instanceof Element && localName( (Element) n ).equals( "ExportManifestDatasource" )
+        && text( (Element) n, "name" ).equals( name ) ) {
+        Element ds = (Element) n;
+        Element type = childElement( ds, "databaseType" );
+        String access = text( ds, "accessTypeValue" ).isEmpty() ? text( ds, "accessType" ) : text( ds, "accessTypeValue" );
+        return connectionFields( type == null ? "" : text( type, "shortName" ), text( ds, "hostname" ),
+          text( ds, "databaseName" ), text( ds, "username" ), access ).substring( "sha256:".length() );
+      }
+    }
+    throw new Failure( "the group zip's manifest has no data source " + name );
   }
 
   static Document parseXml( byte[] xml ) throws Failure {
@@ -541,6 +635,8 @@ public final class SamplePackages {
 
   static void writeRecord( Environment env, String id, ObjectNode record ) throws IOException {
     env.writeRecord( id, JSON.writeValueAsString( record ) );
+    // the record is in /etc, which the repository's REST API doesn't serve: DEBUG shows it (no secret is in it)
+    log.debug( "Samples package {}: record {}", id, record );
   }
 
   /** A plain file of the package (no link), at most 64 MB. */

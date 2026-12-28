@@ -61,10 +61,13 @@ public class SamplePackagesTest {
     final Map<String, String> nodeVersions = new TreeMap<>();
     final Map<String, byte[]> domains = new TreeMap<>();
     final Map<String, byte[]> catalogs = new TreeMap<>();
-    final Set<String> connections = new TreeSet<>();
+    /** Connection name to its identifying fields, as {@link SamplePackages#connectionFields}. */
+    final Map<String, String> connections = new TreeMap<>();
+    final Set<String> folders = new TreeSet<>();
     final Map<String, String> records = new TreeMap<>();
     final List<String> importedZips = new ArrayList<>();
     final List<Set<String>> importedEntries = new ArrayList<>();
+    final List<byte[]> importedZipBytes = new ArrayList<>();
     /** Pieces the fake importer drops, as the real one does when one file fails. */
     final Set<String> dropOnImport = new TreeSet<>();
     boolean listFails;
@@ -101,8 +104,13 @@ public class SamplePackagesTest {
     }
 
     @Override
-    public boolean connectionExists( String name ) {
-      return connections.contains( name );
+    public Optional<String> connectionState( String name ) {
+      return Optional.ofNullable( connections.get( name ) );
+    }
+
+    @Override
+    public boolean folderExists( String path ) {
+      return folders.contains( path );
     }
 
     @Override
@@ -119,12 +127,17 @@ public class SamplePackagesTest {
     @Override
     public void importZip( String name, byte[] zip ) throws Exception {
       importedZips.add( name );
+      importedZipBytes.add( zip );
       Map<String, byte[]> entries = unzip( zip );
       importedEntries.add( new TreeSet<>( entries.keySet() ) );
       String manifest = new String( entries.get( "exportManifest.xml" ), StandardCharsets.UTF_8 );
       for ( Map.Entry<String, byte[]> e : entries.entrySet() ) {
         String path = "/" + e.getKey();
-        if ( e.getKey().equals( "exportManifest.xml" ) || e.getKey().endsWith( "/" ) || !e.getKey().startsWith( "public/" )
+        if ( e.getKey().endsWith( "/" ) && e.getKey().startsWith( "public/" ) ) {
+          folders.add( path.substring( 0, path.length() - 1 ) );
+          continue;
+        }
+        if ( e.getKey().equals( "exportManifest.xml" ) || !e.getKey().startsWith( "public/" )
           || dropOnImport.contains( path ) ) {
           continue;
         }
@@ -141,7 +154,7 @@ public class SamplePackagesTest {
         catalogs.putIfAbsent( "Retail", entries.get( "Retail.mondrian.xml" ) );
       }
       if ( manifest.contains( "<name>Retail</name>" ) ) {
-        connections.add( "Retail" );
+        connections.putIfAbsent( "Retail", "sha256:" + SamplePackages.packageConnection( zip, "Retail" ) );
       }
     }
   }
@@ -251,7 +264,7 @@ public class SamplePackagesTest {
     List<String> lines = SamplePackages.run( env );
     assertEquals( List.of( "samples-retail 1.0.0: imported=6 adopted=0 kept=0" ), lines );
     assertEquals( REPORT_BYTES.length, env.files.get( REPORT ).length );
-    assertTrue( env.connections.contains( "Retail" ) );
+    assertTrue( env.connections.containsKey( "Retail" ) );
     assertTrue( env.domains.containsKey( "retail" ) );
     assertTrue( env.catalogs.containsKey( "Retail" ) );
     assertEquals( "1.0", env.nodeVersions.get( PIPELINE ) );
@@ -303,7 +316,7 @@ public class SamplePackagesTest {
     byte[] edited = "my own report".getBytes( StandardCharsets.UTF_8 );
     env.files.put( REPORT, edited );
     env.domains.put( "retail", "<my-model/>".getBytes( StandardCharsets.UTF_8 ) );
-    env.connections.add( "Retail" );
+    env.connections.put( "Retail", SamplePackages.connectionFields( "MYSQL", "db.example.com", "shop", "me", "NATIVE" ) );
     env.nodeVersions.put( PIPELINE, "3.1" );                 // a pipeline is there: its content can't be compared
     List<String> lines = SamplePackages.run( env );
     assertEquals( List.of( "samples-retail 1.0.0: imported=2 adopted=0 kept=4" ), lines );
@@ -453,6 +466,43 @@ public class SamplePackagesTest {
     assertFalse( m.contains( "path=\"" + REPORT.substring( 1 ) + "\"" ) );
     assertTrue( m.contains( "path=\"public/Retail/Reports\"" ) );
     assertTrue( m.contains( "ExportManifestInformation" ) );
+  }
+
+  @Test
+  public void theSameConnectionAlreadyThereIsAdopted() throws Exception {
+    // as the server's samples.zip made it: the same type, host, database, user and access (the port may differ)
+    env.connections.put( "Retail", SamplePackages.connectionFields( "", "", "retail", "", "" ) );
+    SamplePackages.run( env );
+    assertEquals( "owned", state( "connection:Retail" ) );
+    assertEquals( "adopted", record().path( "pieces" ).path( "connection:Retail" ).path( "how" ).asText() );
+    String sharedManifest = new String( unzip( env.importedZipBytes.get( 0 ) ).get( "exportManifest.xml" ), StandardCharsets.UTF_8 );
+    assertFalse( sharedManifest.contains( "ExportManifestDatasource" ) );
+  }
+
+  @Test
+  public void aFolderAlreadyThereIsLeftOutOfTheImport() throws Exception {
+    env.folders.add( FOLDER );
+    env.folders.add( FOLDER + "/Reports" );
+    SamplePackages.run( env );
+    Map<String, byte[]> reports = unzip( env.importedZipBytes.get( 1 ) );
+    assertFalse( reports.containsKey( "public/Retail/Reports/" ) );
+    String m = new String( reports.get( "exportManifest.xml" ), StandardCharsets.UTF_8 );
+    assertFalse( m.contains( "path=\"public/Retail/Reports\"" ) );
+    assertTrue( m.contains( "path=\"" + REPORT.substring( 1 ) + "\"" ) );
+    assertTrue( reports.containsKey( REPORT.substring( 1 ) ) );
+    // the pipelines folder isn't there: it stays in its zip
+    assertTrue( unzip( env.importedZipBytes.get( 2 ) ).containsKey( "public/Retail/Pipelines/" ) );
+  }
+
+  @Test
+  public void theConnectionFieldsLeaveOutThePortAndThePassword() throws Exception {
+    Path shared = env.installed.get( 0 ).folder().resolve( "samples" ).resolve( "shared.zip" );
+    assertEquals( SamplePackages.connectionFields( "", "", "retail", "", "" ),
+      "sha256:" + SamplePackages.packageConnection( Files.readAllBytes( shared ), "Retail" ) );
+    assertEquals( SamplePackages.connectionFields( "HYPERSONIC", "LocalHost", "retail", "u", "NATIVE" ),
+      SamplePackages.connectionFields( "hypersonic", "localhost", "retail", "u", "native" ) );
+    assertFalse( SamplePackages.connectionFields( "HYPERSONIC", "localhost", "retail", "u", "NATIVE" ).equals(
+      SamplePackages.connectionFields( "HYPERSONIC", "localhost", "retail", "other", "NATIVE" ) ) );
   }
 
   @Test

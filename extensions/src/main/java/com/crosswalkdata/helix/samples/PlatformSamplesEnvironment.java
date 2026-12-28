@@ -19,6 +19,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.pentaho.database.model.IDatabaseConnection;
 import org.pentaho.helix.plugins.manifest.Manifest;
 import org.pentaho.helix.plugins.pkg.InstalledFiles;
 import org.pentaho.helix.plugins.stage.StateFile;
@@ -107,12 +108,23 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
     if ( !( domains instanceof IPentahoMetadataDomainRepositoryExporter ) ) {
       throw new IOException( "the metadata repository can't give a model's stored file" );
     }
-    if ( domains.getDomainIds() == null || !( domains.getDomainIds().contains( domainId )
-      || domains.getDomainIds().contains( domainId + ".xmi" ) ) ) {
+    // not getDomainIds(): the server's repository (SessionCachingMetadataDomainRepository) caches the ids per session,
+    // so a model imported a moment ago isn't listed; getDomainFilesData reads the repository. The importer stores a
+    // model as <id>.xmi (SolutionImportHandler); an older one may be stored without it
+    IPentahoMetadataDomainRepositoryExporter exporter = (IPentahoMetadataDomainRepositoryExporter) domains;
+    String stored = null;
+    Map<String, InputStream> files = null;
+    for ( String id : domainId.endsWith( ".xmi" ) ? List.of( domainId ) : List.of( domainId + ".xmi", domainId ) ) {
+      files = exporter.getDomainFilesData( id );
+      if ( files != null && !files.isEmpty() ) {
+        stored = id;
+        break;
+      }
+    }
+    if ( stored == null ) {
       return Optional.empty();
     }
-    Map<String, InputStream> files = ( (IPentahoMetadataDomainRepositoryExporter) domains ).getDomainFilesData( domainId );
-    InputStream xmi = files == null ? null : files.get( domainId.endsWith( ".xmi" ) ? domainId : domainId + ".xmi" );
+    InputStream xmi = files.get( stored.endsWith( ".xmi" ) ? stored : stored + ".xmi" );
     if ( xmi == null ) {
       return Optional.empty();
     }
@@ -143,16 +155,30 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
   }
 
   @Override
-  public boolean connectionExists( String name ) throws IOException {
+  public Optional<String> connectionState( String name ) throws IOException {
     IDatasourceMgmtService connections = PentahoSystem.get( IDatasourceMgmtService.class );
     if ( connections == null ) {
       throw new IOException( "no connection service" );
     }
+    IDatabaseConnection c;
     try {
-      return connections.getDatasourceByName( name ) != null;
+      c = connections.getDatasourceByName( name );
     } catch ( Exception e ) {
       throw new IOException( "can't look up the connection " + name + ": " + e.getMessage(), e );
     }
+    if ( c == null ) {
+      return Optional.empty();
+    }
+    String type = c.getDatabaseType() == null ? "" : c.getDatabaseType().getShortName();
+    String access = c.getAccessType() == null ? "" : c.getAccessType().name();
+    return Optional.of( SamplePackages.connectionFields( type, c.getHostname(), c.getDatabaseName(), c.getUsername(),
+      access ) );
+  }
+
+  @Override
+  public boolean folderExists( String path ) {
+    RepositoryFile f = repo().getFile( path );
+    return f != null && f.isFolder();
   }
 
   @Override
