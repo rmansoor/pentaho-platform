@@ -216,8 +216,12 @@ test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
       await page.getByRole('menuitem', { name: 'Keep only Web' }).click();
       await expect(page.getByRole('main').getByRole('button', { name: 'Channel is Web' })).toBeVisible();
       await expect(page.getByRole('main')).toContainText(/(^|\D)1 row ×/, { timeout: 60_000 });
-      await expect.poll(async () => [...(await rows(table)).keys()], { timeout: 60_000 }).toEqual(['Web', 'Grand total']);
-      expect((await rows(table)).get('Grand total')).toEqual(tiers);
+      // CWBA-1242: one change sends several queries, and the table is drawn after each answer: the grand total row can
+      // show 0 for a moment before the last one. Wait for the rows and the total together, not one read.
+      await expect.poll(async () => {
+        const r = await rows(table);
+        return [[...r.keys()], r.get('Grand total')];
+      }, { timeout: 60_000 }).toEqual([['Web', 'Grand total'], tiers]);
 
       // a column chart
       await page.getByRole('button', { name: 'Chart', exact: true }).click();
@@ -246,7 +250,7 @@ test.describe('Studio Analysis', { tag: ['@CWBA-981'] }, () => {
       await expect(zones.getByRole('button', { name: 'Channel is Web', exact: true })).toBeVisible();
       await expect.poll(() => chartDrawn(again), { timeout: 30_000 }).toBe(true);
       await again.getByRole('button', { name: 'Table', exact: true }).click();
-      expect((await rows(pivot(again))).get('Web')).toEqual(tiers);
+      await expect.poll(async () => (await rows(pivot(again))).get('Web'), { timeout: 60_000 }).toEqual(tiers);
       await again.close();
     } finally {
       await admin.server.deleteFile(file);
