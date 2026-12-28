@@ -344,6 +344,31 @@ public class PluginManagerV1Resource {
     return new PortalCatalog( folders(), Clock.systemUTC() );
   }
 
+  /**
+   * A call to the portal that failed (CWBA-1233): when the portal refused it, the answer has Helix's own sentence and a
+   * {@code code} the Plugins page translates; the portal's own API text is logged at INFO and never sent on.
+   */
+  private static Response portalError( int status, String what, IOException e ) {
+    java.util.Optional<com.crosswalkdata.platform.pluginmgr.PortalRefusal> refused =
+      com.crosswalkdata.platform.pluginmgr.PortalRefusal.of( e.getMessage() );
+    if ( refused.isEmpty() ) {
+      log.warn( "Plugin Manager: {}: {}", what, e.getMessage() );
+      return error( status, e.getMessage() );
+    }
+    com.crosswalkdata.platform.pluginmgr.PortalRefusal r = refused.get();
+    log.info( "Plugin Manager: {}: the portal answered HTTP {} ({}); the portal said: {}", what, r.status(), r.code(),
+      r.portalTextForLog() );
+    try {
+      Map<String, Object> body = new java.util.LinkedHashMap<>();
+      body.put( "error", r.message() );
+      body.put( "code", r.code() );
+      body.put( "portalStatus", r.status() );
+      return Response.status( status ).type( APPLICATION_JSON ).entity( JSON.writeValueAsString( body ) ).build();
+    } catch ( IOException json ) {
+      return Response.status( status ).build();
+    }
+  }
+
   private static Response error( int status, String message ) {
     try {
       return Response.status( status ).type( APPLICATION_JSON )
@@ -392,7 +417,7 @@ public class PluginManagerV1Resource {
       return Response.ok( JSON.writeValueAsString( catalog.status() ), APPLICATION_JSON ).build();
     } catch ( IOException e ) {
       // a wrong address or token: the message says which, and never repeats the token
-      return error( 400, e.getMessage() );
+      return portalError( 400, "the server could not be linked to the portal", e );
     }
   }
 
@@ -436,8 +461,7 @@ public class PluginManagerV1Resource {
     } catch ( PackageRefusedException e ) {
       return refusedResponse( e.refusals() );
     } catch ( IOException e ) {
-      log.warn( "Plugin Manager: the portal's catalog can't be read: {}", e.getMessage() );
-      return error( 502, e.getMessage() );
+      return portalError( 502, "the portal's catalog can't be read", e );
     }
   }
 
@@ -479,8 +503,7 @@ public class PluginManagerV1Resource {
     } catch ( PackageRefusedException e ) {
       return refuse( "portal-install", file, id, e.refusals() );
     } catch ( IOException e ) {
-      log.warn( "Plugin Manager: {} could not be downloaded from the portal or its mirror: {}", id, e.getMessage() );
-      return error( 502, e.getMessage() );
+      return portalError( 502, id + " could not be downloaded from the portal or its mirror", e );
     } finally {
       if ( file != null ) {
         try {

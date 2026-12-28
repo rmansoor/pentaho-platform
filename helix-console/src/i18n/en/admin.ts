@@ -402,6 +402,14 @@ export const admin = {
       catalogTitle: "In the portal's catalog",
       beta: "Include pre-releases (beta)",
       catalogFailed: "The portal's catalog can't be read: {why}",
+      // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
+      refused: {
+        'portal-token-refused': "The portal refused this server's link token: it was revoked, has expired or is wrong. Link again with a new server link token.",
+        'portal-forbidden': "The portal refused this server's link token for this request.",
+        'portal-not-found': "The portal has no such package now, or the license or trial that downloads it has ended.",
+        'portal-unavailable': "The portal can't serve the catalog right now. Try again later.",
+        'portal-error': "The portal answered with an error (HTTP {status}). Try again later.",
+      },
       withdrawnTitle: "A version in use has been withdrawn",
       withdrawnLine: "{name} {version}: {reason}",
       noReason: "no reason given",
