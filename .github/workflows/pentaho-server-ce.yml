@@ -816,9 +816,14 @@ jobs:
       - name: Install the e2e tests
         working-directory: helix-console
         run: npm ci --no-audit --no-fund
+      # CWBA-1122: the sample databases come only with the samples packages: the upgraded server gets them, as an
+      # administrator updating would, so the baseline's samples keep working for the @smoke tests
+      - name: Build the samples packages
+        run: bash .github/ci-sample-packages.sh upgrade/new/${{ needs.build.outputs.zip-name }} upgrade/samples
       - name: Upgrade the baseline with saved connections to this build
         env:
           PENTAHO_UPGRADE_KEEP: '1'
+          SAMPLES_PACKAGES: upgrade/samples
           PENTAHO_UPGRADE_PREPARE: ${{ github.workspace }}/helix-console/e2e-suite/harness/prepare-server.sh
         run: |
           bash .github/ci-connections-upgrade.sh upgrade/baseline/pentaho-server-ce-*.zip \
