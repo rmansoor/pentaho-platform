@@ -40,6 +40,7 @@ export const common: Catalog['common'] = {
     generic: 'Laden fehlgeschlagen',
     serverUnreachable: 'Der Helix-Server ist nicht erreichbar.',
     notSignedIn: 'Nicht angemeldet.',
+    permissionRequired: 'Dafür brauchen Sie die Berechtigung „{permission}“.',
     scheduleRefused: 'Der Server hat den Zeitplan abgelehnt ({status}).',
     blockoutCheck: 'Der Server konnte die Sperrzeiten nicht prüfen ({status}).',
     backgroundFailed: 'Der Bericht konnte nicht in den Hintergrund verschoben werden ({status}).',

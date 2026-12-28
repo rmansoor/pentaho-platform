@@ -39,6 +39,7 @@ export const common = {
     generic: "Couldn't load this",
     serverUnreachable: 'Could not reach the Helix server.',
     notSignedIn: 'Not signed in.',
+    permissionRequired: 'You need the {permission} permission.',
     scheduleRefused: 'The server refused the schedule ({status}).',
     blockoutCheck: "The server couldn't check blockouts ({status}).",
     backgroundFailed: 'The report could not be moved to the background ({status}).',

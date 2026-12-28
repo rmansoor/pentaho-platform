@@ -29,6 +29,7 @@ import { t } from '../../i18n';
 import { usePluginNewItems } from '../../api/plugin-menu';
 import { hasRequired } from '../../shell/new-actions';
 import { useEngines } from '../../api/engines';
+import { useHidden } from '../../api/hidden';
 import { EngineMissing } from '../files/EngineMissing';
 
 export interface ViewerPageProps {
@@ -97,7 +98,9 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   const [reportValues, setReportValues] = useState<Record<string, string[]> | undefined>(undefined);
   const schedulable = useSchedulableExtensions();
   const session = useSession();
-  const maySchedule = session.data?.permissions.canSchedule !== false;
+  // CWBA-1131: what the plugins' permissions leave the user (the server refuses the same)
+  const hidden = useHidden();
+  const maySchedule = session.data?.permissions.canSchedule !== false && hidden.canRun(path);
   // Run in background (CWBA-31) needs the right to run schedules.
   const mayRunInBackground = session.data?.permissions.canExecuteSchedules !== false;
   const recorded = useRef<string | null>(null);
@@ -130,7 +133,7 @@ export function ViewerPage({ path, title: givenTitle, startEditing = false, link
   // CWBA-1032: a missing engine: its files can't run, view or schedule here; without its designer, no Edit.
   const engines = useEngines();
   const missing = engines.missingRuntime(path);
-  const mayEdit = access.data?.write === true && engines.canEdit(path);
+  const mayEdit = access.data?.write === true && engines.canEdit(path) && hidden.canEdit(path);
   const inEditor = editing && mayEdit;
   // Edit shows the type's editor (CDE's wcdf.edit, Studio's xboard.edit, xview, xtable, ktr/kjb) in the same frame.
   const url = perspective || editPerspective ? openUrl(path, inEditor && editPerspective ? editPerspective : (perspective ?? editPerspective!)) : undefined;

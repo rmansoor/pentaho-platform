@@ -1,3 +1,4 @@
+import { hiddenSchema, type Hidden } from './hidden';
 import { z } from 'zod/mini';
 
 /**
@@ -51,6 +52,8 @@ export const bootstrapSchema = z.object({
   engines: z.nullish(
     z.array(z.object({ id: z.string(), runtime: z.boolean(), designer: z.boolean(), fileTypes: z.array(z.string()) })),
   ),
+  /** CWBA-1131: what the console hides for this user; missing from older servers (then nothing is hidden). */
+  hidden: z.nullish(hiddenSchema),
   userSettings: z.record(z.string(), z.nullish(z.string())),
   /** A few system settings (pentaho.xml): documentation-url, startup-perspective, show-only-perspective. */
   system: z.nullish(z.record(z.string(), z.nullish(z.string()))),
@@ -94,6 +97,8 @@ export interface Session {
    * the server doesn't say (one before CWBA-1032): then every engine counts as installed, as before.
    */
   engines?: EngineState[];
+  /** What the console hides for this user (CWBA-1131); absent from older servers: then nothing is hidden. */
+  hidden?: Hidden;
 }
 
 export interface EngineState {
@@ -117,6 +122,7 @@ export function sessionFromBootstrap(json: unknown): Session {
     productVersion: b.productVersion,
     documentationUrl: b.system?.['documentation-url'] ?? '',
     csrfEnforced: b.system?.['csrf-enforce'] === 'true',
+    ...(b.hidden ? { hidden: b.hidden } : {}),
     ...(b.engines ? { engines: b.engines.map((e) => ({ ...e, designer: e.runtime && e.designer, fileTypes: e.fileTypes.map((x) => x.toLowerCase()) })) } : {}),
     perspectives: b.perspectives
       .filter((p) => !!p.contentUrl?.trim())

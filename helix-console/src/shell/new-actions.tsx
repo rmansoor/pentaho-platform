@@ -5,6 +5,7 @@ import { newItemCantSendCsrf } from '../api/csrf-legacy';
 import { useSession } from '../api/repo-context';
 import type { Permissions } from '../api/bootstrap';
 import { useLayoutStore } from './layout-store';
+import { useHidden } from '../api/hidden';
 import { hasRequired } from './has-required';
 import { t } from '../i18n';
 
@@ -75,6 +76,7 @@ export function useNewActions(target: string): NewActionItem[] {
   const navigate = useNavigate();
   const setAction = useLayoutStore((s) => s.setNewAction);
   const pluginItems = usePluginNewItems().data ?? [];
+  const hidden = useHidden();
   if (!session) return [];
   const p = session.permissions;
   return groupNewActions([
@@ -92,7 +94,11 @@ export function useNewActions(target: string): NewActionItem[] {
     // Plugins' New items stay as their plugins declare them, offered only with the permissions they say they need
     // (helix-requires); the plugin still checks on its own page. While the server checks
     // for the CSRF token, editors that can't send it are left out (CWBA-746).
-    ...pluginItems.filter((item) => !(session.csrfEnforced && newItemCantSendCsrf(item.url)) && hasRequired(p, item.requires)).map((item) => ({
+    // CWBA-1131: and not when the plugin's own guards leave the user out (or the plugin is not installed); an item whose
+    // plugin declares no guard stays, and the server still refuses what the user may not do.
+    ...pluginItems
+      .filter((item) => !(session.csrfEnforced && newItemCantSendCsrf(item.url)) && hasRequired(p, item.requires) && !hidden.newItem(item.url))
+      .map((item) => ({
       id: `plugin:${item.url}`,
       label: item.label,
       ...pluginKind(item.url),
