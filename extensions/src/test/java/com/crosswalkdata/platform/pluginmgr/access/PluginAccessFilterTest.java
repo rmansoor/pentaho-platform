@@ -27,6 +27,8 @@ import java.util.function.Predicate;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class PluginAccessFilterTest {
 
@@ -255,6 +257,179 @@ public class PluginAccessFilterTest {
       assertEquals( uri, 400, resp.getStatus() );
       assertNull( uri, chain.getRequest() );
     }
+  }
+
+  /** CWBA-1116: the runtime declares reporting.use; the designer requires it and guards its API with it. */
+  static Manifest reportingRuntime() throws Exception {
+    return read( "{\"manifestVersion\":1,\"id\":\"reporting\",\"name\":\"Reporting\",\"version\":\"1.0.0\","
+      + "\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"},"
+      + "\"provides\":{\"contentTypes\":[{\"id\":\"prpt\",\"guards\":{\"view\":\"reporting.use\"}}]},"
+      + "\"permissions\":[{\"id\":\"reporting.use\",\"name\":\"Use reports\",\"defaultRoles\":[],"
+      + "\"labels\":{\"de\":\"Berichte verwenden\"}}]}" );
+  }
+
+  static Manifest reportingDesigner() throws Exception {
+    return read( "{\"manifestVersion\":1,\"id\":\"studio-reporting\",\"name\":\"Studio Reporting\",\"version\":\"1.0.0\","
+      + "\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\","
+      + "\"plugins\":[{\"id\":\"reporting\",\"permissions\":[\"reporting.use\"]}]},"
+      + "\"provides\":{\"contentTypes\":[{\"id\":\"xtable\",\"guards\":{\"view\":\"reporting.use\"}}],"
+      + "\"restPaths\":[{\"path\":\"/plugin/studio-reporting/api\",\"guards\":{\"view\":\"reporting.use\"}}]}}" );
+  }
+
+  static Manifest read( String json ) throws Exception {
+    return ManifestReader.read( new ByteArrayInputStream( json.getBytes( StandardCharsets.UTF_8 ) ) );
+  }
+
+  /** A request by a user holding {@code held}, with these plugins loaded. */
+  private static MockHttpServletResponse with( List<Manifest> loaded, Predicate<String> held, String uri,
+                                               MockFilterChain chain ) throws Exception {
+    signIn();
+    MockHttpServletRequest req = new MockHttpServletRequest( "GET", "/pentaho" + uri );
+    req.setContextPath( "/pentaho" );
+    req.addPreferredLocale( Locale.GERMAN );
+    MockHttpServletResponse resp = new MockHttpServletResponse();
+    new PluginAccessFilter( () -> ALL_ENGINES, () -> new PluginAccess( () -> loaded ), () -> held )
+      .doFilter( req, resp, chain );
+    return resp;
+  }
+
+  @Test
+  public void aGuardUsingARequiredPluginsPermissionFollowsThatPermission() throws Exception {
+    List<Manifest> both = List.of( reportingRuntime(), reportingDesigner() );
+    MockFilterChain passed = new MockFilterChain();
+    with( both, Set.of( "reporting.use" )::contains, "/plugin/studio-reporting/api/report", passed );
+    assertNotNull( passed.getRequest() );
+
+    MockFilterChain refused = new MockFilterChain();
+    MockHttpServletResponse resp = with( both, p -> false, "/plugin/studio-reporting/api/report", refused );
+    assertEquals( 403, resp.getStatus() );
+    assertNull( refused.getRequest() );
+    JsonNode body = JSON.readTree( resp.getContentAsString() );
+    assertEquals( "studio-reporting", body.get( "plugin" ).asText() );
+    assertEquals( "reporting.use", body.get( "permission" ).asText() );
+    assertEquals( "the label comes from the plugin that declares it", "Berichte verwenden", body.get( "label" ).asText() );
+  }
+
+  @Test
+  public void withTheDeclaringPluginMissingTheGuardRefusesEveryoneAdministratorsToo() throws Exception {
+    // the runtime is removed or turned off: its permission isn't registered, so no role holds it. An administrator
+    // holds every registered permission, which here is none of the designer's
+    List<Manifest> designerOnly = List.of( reportingDesigner() );
+    Set<String> registered = new java.util.HashSet<>();
+    designerOnly.forEach( m -> m.permissions().forEach( p -> registered.add( p.id() ) ) );
+    MockFilterChain chain = new MockFilterChain();
+    MockHttpServletResponse resp = with( designerOnly, registered::contains, "/plugin/studio-reporting/api/report", chain );
+    assertEquals( 403, resp.getStatus() );
+    assertNull( chain.getRequest() );
+    JsonNode body = JSON.readTree( resp.getContentAsString() );
+    assertEquals( "reporting.use", body.get( "permission" ).asText() );
+    assertEquals( "an undeclared permission shows its id", "reporting.use", body.get( "label" ).asText() );
+  }
+
+  // CWBA-1116, fail closed: a file type whose plugin is out is refused to everyone; an administrator may still manage it
+
+  static final String ADMIN = PluginAccess.ADMINISTRATOR;
+
+  private static MockHttpServletResponse closedCall( List<Manifest> loaded, List<Manifest> absent,
+                                                     List<Engines.State> engines, Predicate<String> held,
+                                                     String method, String uri, MockFilterChain chain )
+    throws Exception {
+    signIn();
+    MockHttpServletRequest req = new MockHttpServletRequest( method, "/pentaho" + uri );
+    req.setContextPath( "/pentaho" );
+    MockHttpServletResponse resp = new MockHttpServletResponse();
+    PluginAccess access = new PluginAccess( () -> loaded, () -> absent, () -> engines,
+      new PluginRoutes( PluginAccess.NO_LOOKUP ) );
+    new PluginAccessFilter( () -> engines, () -> access, () -> held ).doFilter( req, resp, chain );
+    return resp;
+  }
+
+  private static void refused( MockHttpServletResponse resp, MockFilterChain chain, String code, String what ) throws Exception {
+    assertEquals( what, 404, resp.getStatus() );
+    assertNull( what, chain.getRequest() );
+    assertEquals( what, code, JSON.readTree( resp.getContentAsString() ).get( "code" ).asText() );
+  }
+
+  @Test
+  public void theFilesOfAPluginThatIsTurnedOffAreRefusedToEveryone() throws Exception {
+    // studio-reporting is on the server but didn't load: .xtable falls back to nothing
+    List<Manifest> absent = List.of( reportingDesigner() );
+    for ( Predicate<String> who : List.<Predicate<String>>of( p -> false, Set.of( "reporting.use" )::contains,
+      Set.of( ADMIN, "reporting.use" )::contains ) ) {
+      for ( String[] c : new String[][] { { "GET", "/api/repo/files/:public:a.xtable" },
+        { "GET", "/api/repo/files/:public:a.xtable/download" }, { "PUT", "/api/repo/files/:public:a.xtable" },
+        { "GET", "/api/repos/:public:a.xtable/viewer" }, { "GET", "/api/repos/:public:a.xtable/content" } } ) {
+        MockFilterChain chain = new MockFilterChain();
+        MockHttpServletResponse resp = closedCall( List.of(), absent, ALL_ENGINES, who, c[0], c[1], chain );
+        refused( resp, chain, PluginAccessFilter.PLUGIN_UNAVAILABLE, c[0] + " " + c[1] );
+        assertEquals( "studio-reporting", JSON.readTree( resp.getContentAsString() ).get( "plugin" ).asText() );
+      }
+    }
+  }
+
+  @Test
+  public void anAdministratorMayStillManageTheFilesOfAPluginThatIsOut() throws Exception {
+    List<Manifest> absent = List.of( reportingDesigner() );
+    Predicate<String> admin = Set.of( ADMIN )::contains;
+    for ( String[] c : new String[][] { { "PUT", "/api/repo/files/:public:a.xtable/rename" },
+      { "PUT", "/api/repo/files/:public:a.xtable/move" }, { "GET", "/api/repo/files/:public:a.xtable/properties" },
+      { "GET", "/api/repo/files/:public:a.xtable/acl" }, { "PUT", "/api/repo/files/delete" },
+      { "GET", "/api/repo/files/:public/download" } } ) {
+      MockFilterChain chain = new MockFilterChain();
+      closedCall( List.of(), absent, ALL_ENGINES, admin, c[0], c[1], chain );
+      assertNotNull( c[0] + " " + c[1], chain.getRequest() );
+    }
+    // the same operations are refused to anyone else, who doesn't see the files at all
+    MockFilterChain chain = new MockFilterChain();
+    refused( closedCall( List.of(), absent, ALL_ENGINES, Set.of( "reporting.use" )::contains, "PUT",
+      "/api/repo/files/:public:a.xtable/rename", chain ), chain, PluginAccessFilter.PLUGIN_UNAVAILABLE, "rename" );
+    PluginAccess access = new PluginAccess( List::of, () -> absent, () -> ALL_ENGINES,
+      new PluginRoutes( PluginAccess.NO_LOOKUP ) );
+    assertTrue( access.hiddenTypes( p -> false ).contains( "xtable" ) );
+    assertFalse( "an administrator still sees them", access.hiddenTypes( admin ).contains( "xtable" ) );
+    assertTrue( "listings ask about them", access.guardedTypes().contains( "xtable" ) );
+    assertEquals( "plugin:studio-reporting",
+      access.missingToRunOrFail( "anyone", "/public/a.xtable" ).orElseThrow().permission() );
+  }
+
+  @Test
+  public void aTypeAnotherLoadedPluginServesStaysOpen() throws Exception {
+    // a plugin that is out doesn't close a type a loaded plugin declares too
+    MockFilterChain chain = new MockFilterChain();
+    closedCall( List.of( reportingRuntime() ), List.of( read( "{\"manifestVersion\":1,\"id\":\"old-viewer\","
+      + "\"name\":\"Old\",\"version\":\"1.0.0\",\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\","
+      + "\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"},\"provides\":{\"contentTypes\":[\"prpt\"]}}" ) ),
+      ALL_ENGINES, Set.of( "reporting.use" )::contains, "GET", "/api/repo/files/:public:a.prpt/download", chain );
+    assertNotNull( chain.getRequest() );
+  }
+
+  @Test
+  public void withTheEngineFolderGoneItsFilesAreRefusedToEveryone() throws Exception {
+    // the reporting runtime's folder is gone: .prpt and .xtable are closed, even though the designer's manifest is there
+    List<Engines.State> noRuntime = Engines.states( List.of( "studio-reporting", "pdi-platform-plugin",
+      "studio-pipelines", "analytics-studio" ) );
+    for ( Predicate<String> who : List.<Predicate<String>>of( p -> false, Set.of( ADMIN, "reporting.use" )::contains ) ) {
+      for ( String uri : List.of( "/api/repo/files/:public:a.prpt/download", "/api/repo/files/:public:b.xtable",
+        "/api/repos/:public:a.prpt/viewer" ) ) {
+        MockFilterChain chain = new MockFilterChain();
+        MockHttpServletResponse resp = closedCall( List.of(), List.of( reportingDesigner() ), noRuntime, who, "GET",
+          uri, chain );
+        refused( resp, chain, PluginAccessFilter.NOT_INSTALLED, uri );
+        assertEquals( "reporting", JSON.readTree( resp.getContentAsString() ).get( "engine" ).asText() );
+      }
+    }
+    MockFilterChain chain = new MockFilterChain();
+    closedCall( List.of(), List.of(), noRuntime, Set.of( ADMIN )::contains, "PUT",
+      "/api/repo/files/:public:a.prpt/rename", chain );
+    assertNotNull( "an administrator may still rename it", chain.getRequest() );
+    PluginAccess access = new PluginAccess( List::of, List::of, () -> noRuntime,
+      new PluginRoutes( PluginAccess.NO_LOOKUP ) );
+    assertEquals( Set.of( "prpt", "prpti", "xtable" ), access.hiddenTypes( p -> false ) );
+    assertEquals( Set.of(), access.hiddenTypes( Set.of( ADMIN )::contains ) );
+    // other engines' files are untouched
+    MockFilterChain ktr = new MockFilterChain();
+    closedCall( List.of(), List.of(), noRuntime, p -> false, "GET", "/api/repo/files/:public:a.ktr/download", ktr );
+    assertNotNull( ktr.getRequest() );
   }
 
   @Test

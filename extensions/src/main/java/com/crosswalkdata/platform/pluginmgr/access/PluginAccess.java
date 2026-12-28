@@ -33,6 +33,8 @@ public class PluginAccess implements IPluginAccess {
   private static final Logger log = LoggerFactory.getLogger( PluginAccess.class );
 
   private final Supplier<List<Manifest>> loaded;
+  private final Supplier<List<Manifest>> absent;
+  private final Supplier<List<org.pentaho.platform.engine.core.system.Engines.State>> engines;
   private final PluginRoutes routes;
   private volatile List<Manifest> builtFrom;
   private volatile AccessRules rules = AccessRules.NONE;
@@ -42,7 +44,10 @@ public class PluginAccess implements IPluginAccess {
     this( () -> {
       PluginPermissionRegistrar registrar = PentahoSystem.get( PluginPermissionRegistrar.class );
       return registrar == null ? List.of() : registrar.present();
-    }, new PluginRoutes( PluginRoutes.onThisServer() ) );
+    }, () -> {
+      PluginPermissionRegistrar registrar = PentahoSystem.get( PluginPermissionRegistrar.class );
+      return registrar == null ? List.of() : registrar.absent();
+    }, org.pentaho.platform.engine.core.system.Engines::states, new PluginRoutes( PluginRoutes.onThisServer() ) );
   }
 
   /** With no other routes into plugins than {@code /plugin/} (tests). */
@@ -51,8 +56,123 @@ public class PluginAccess implements IPluginAccess {
   }
 
   public PluginAccess( Supplier<List<Manifest>> loaded, PluginRoutes routes ) {
+    this( loaded, List::of, List::of, routes );
+  }
+
+  /**
+   * @param absent  the manifests of the server plugins on this server that didn't load (turned off or refused)
+   * @param engines the engines' states: an engine without its runtime closes its file types
+   */
+  public PluginAccess( Supplier<List<Manifest>> loaded, Supplier<List<Manifest>> absent,
+                       Supplier<List<org.pentaho.platform.engine.core.system.Engines.State>> engines,
+                       PluginRoutes routes ) {
     this.loaded = loaded;
+    this.absent = absent;
+    this.engines = engines;
     this.routes = routes;
+  }
+
+  /** The permission that makes a user an administrator here: Administer Security. */
+  static final String ADMINISTRATOR = "org.pentaho.security.administerSecurity";
+
+  /**
+   * A file type whose plugin isn't there (CWBA-1116, fail closed): its content is refused to everyone, administrators
+   * too, so a guard never falls back to plain repository rights while the plugin that declares its permission is out.
+   *
+   * @param plugin        the plugin (or, for an engine, the engine) that is missing
+   * @param name          its name, for messages
+   * @param engineMissing true when the engine's runtime is gone; false when a plugin on the server didn't load
+   */
+  public record Closed( String type, String plugin, String name, boolean engineMissing ) {
+  }
+
+  /**
+   * The closed file types by type (lower case, no dot):
+   * <ul>
+   *   <li>every type of an engine whose runtime isn't installed (its folder is gone), even when its designer still
+   *   declares it;</li>
+   *   <li>every content type of a server plugin on this server that didn't load (turned off, or refused at load), unless
+   *   a loaded plugin declares the type too.</li>
+   * </ul>
+   */
+  public java.util.Map<String, Closed> closed() {
+    java.util.Map<String, Closed> out = new java.util.TreeMap<>();
+    for ( org.pentaho.platform.engine.core.system.Engines.State s : engines.get() ) {
+      if ( !s.runtime() ) {
+        String id = s.engine().id();
+        String name = id.substring( 0, 1 ).toUpperCase( Locale.ROOT ) + id.substring( 1 );
+        for ( String t : s.engine().fileTypes() ) {
+          out.putIfAbsent( t.toLowerCase( Locale.ROOT ), new Closed( t.toLowerCase( Locale.ROOT ), id, name, true ) );
+        }
+      }
+    }
+    List<Manifest> out1 = absent.get();
+    if ( !out1.isEmpty() ) {
+      Set<String> served = new HashSet<>();
+      for ( Manifest m : loaded.get() ) {
+        m.provides().contentTypes().forEach( t -> served.add( AccessRules.extension( "x." + t ) ) );
+      }
+      for ( Manifest m : out1 ) {
+        for ( String t : m.provides().contentTypes() ) {
+          String type = AccessRules.extension( "x." + t );
+          if ( !served.contains( type ) ) {
+            out.putIfAbsent( type, new Closed( type, m.id(), m.name(), false ) );
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * What an administrator may still do with a file of a closed type, through {@code /api/repo/files/<file>/<what>}: its
+   * properties and permissions, and moving or renaming it, so content of a plugin that is out can be cleaned up or
+   * moved. Deleting goes through {@code /api/repo/files/delete} and exporting a folder through the folder's address,
+   * neither of which names the file. Its content (open, download, run, change) stays refused.
+   */
+  static final Set<String> ADMIN_FILE_OPERATIONS = Set.of( "properties", "acl", "metadata", "move", "rename",
+    "inheritedacl", "localeproperties", "locales" );
+
+  /**
+   * The closed file type a request at this (normalised) path reaches, if it may not: the file's content through the
+   * repository API or a content generator, or an xaction servlet's file. An administrator may still manage the file
+   * ({@link #ADMIN_FILE_OPERATIONS}); everything else is refused, to everyone.
+   */
+  public Optional<Closed> unavailable( String path, String method, java.util.function.Function<String, String> parameter,
+                                       Predicate<String> holds ) {
+    java.util.Map<String, Closed> c = closed();
+    if ( c.isEmpty() ) {
+      return Optional.empty();
+    }
+    String lower = path.toLowerCase( Locale.ROOT );
+    String file = null;
+    String what = null;
+    if ( lower.startsWith( "/api/repos/" ) ) {
+      String rest = lower.substring( "/api/repos/".length() );
+      int slash = rest.indexOf( '/' );
+      file = slash <= 0 ? null : rest.substring( 0, slash );
+    } else if ( lower.startsWith( "/api/repo/files/" ) ) {
+      String rest = lower.substring( "/api/repo/files/".length() );
+      int slash = rest.indexOf( '/' );
+      String f = slash < 0 ? rest : rest.substring( 0, slash );
+      if ( f.startsWith( ":" ) ) {
+        file = f;
+        what = slash < 0 ? "" : rest.substring( slash + 1 );
+      }
+    } else if ( ACTION_SERVLETS.contains( lower ) ) {
+      file = actionFile( parameter );
+    }
+    if ( file == null ) {
+      return Optional.empty();
+    }
+    Closed closed = c.get( AccessRules.extension( file ) );
+    if ( closed == null ) {
+      return Optional.empty();
+    }
+    if ( what != null && ADMIN_FILE_OPERATIONS.contains( what ) && holds.test( ADMINISTRATOR ) ) {
+      return Optional.empty();
+    }
+    return Optional.of( closed );
   }
 
   static final PluginRoutes.Lookup NO_LOOKUP = new PluginRoutes.Lookup() {
@@ -185,6 +305,9 @@ public class PluginAccess implements IPluginAccess {
   public Set<String> hiddenTypes( Predicate<String> holds ) {
     AccessRules r = rules();
     Set<String> hidden = new HashSet<>();
+    if ( !holds.test( ADMINISTRATOR ) ) {
+      hidden.addAll( closed().keySet() ); // an administrator still sees them, to clean up or move them
+    }
     for ( String type : r.guardedTypes() ) {
       r.forFile( "x." + type, Action.VIEW ).flatMap( n -> missing( r, n, holds ) ).ifPresent( d -> hidden.add( type ) );
     }
@@ -208,6 +331,10 @@ public class PluginAccess implements IPluginAccess {
 
   @Override
   public Optional<Missing> missingToRunOrFail( String userName, String filePath ) {
+    Closed closed = filePath == null ? null : closed().get( AccessRules.extension( filePath ) );
+    if ( closed != null ) {
+      return Optional.of( unavailableAsMissing( closed ) ); // nobody runs content of a plugin that is out
+    }
     AccessRules r = rules();
     Optional<AccessRules.Need> need = r.forFile( filePath, Action.RUN );
     if ( need.isEmpty() ) {
@@ -222,18 +349,37 @@ public class PluginAccess implements IPluginAccess {
 
   @Override
   public Set<String> guardedTypes() {
-    return rules().guardedTypes();
+    java.util.Map<String, Closed> c = closed();
+    if ( c.isEmpty() ) {
+      return rules().guardedTypes();
+    }
+    Set<String> all = new HashSet<>( rules().guardedTypes() );
+    all.addAll( c.keySet() );
+    return Set.copyOf( all );
   }
 
   @Override
   public Set<String> hiddenTypesForCurrentUser() {
-    return rules().isEmpty() ? Set.of() : hiddenTypes( currentUser() );
+    return rules().isEmpty() && closed().isEmpty() ? Set.of() : hiddenTypes( currentUser() );
+  }
+
+  /** A closed type as a missing "permission", for callers that only know permissions: the plugin that is out. */
+  static Missing unavailableAsMissing( Closed c ) {
+    return new Missing( "plugin:" + c.plugin(), "the " + c.name() + " plugin", c.plugin() );
   }
 
   @Override
   public Optional<Missing> missingForCurrentUser( String filePath, String action ) {
+    if ( filePath == null ) {
+      return Optional.empty();
+    }
+    Closed closed = closed().get( AccessRules.extension( filePath ) );
+    if ( closed != null ) {
+      // the repository's own services: an administrator may still manage (list, move, remove, export) such a file
+      return currentUser().test( ADMINISTRATOR ) ? Optional.empty() : Optional.of( unavailableAsMissing( closed ) );
+    }
     AccessRules r = rules();
-    if ( r.isEmpty() || filePath == null ) {
+    if ( r.isEmpty() ) {
       return Optional.empty();
     }
     Action a = Action.valueOf( action.toUpperCase( Locale.ROOT ) );

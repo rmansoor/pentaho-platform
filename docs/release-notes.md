@@ -6,9 +6,11 @@
 
 - **Plugins can declare their own permissions (CWBA-1114).** They show on **Administration > Permissions** in a group
   named after the plugin. A plugin installed for the first time gives its permissions to the roles it names. **After
-  upgrading, review the Permissions page:** when a plugin that was already installed gains a permission (and on the
-  first start of this version, for every installed plugin's permissions), each role that had Read Content or Execute
-  Schedules gets it, so nobody loses access. Each permission given this way is in the audit log as "upgrade-seed".
+  upgrading, review the Permissions page:** when a plugin that was already installed, or ships with the server, gains
+  a permission that guards content people could already use (marked `keepAccess` in its manifest, such as Use reports
+  or Design analyses), each role that had Read Content or Execute Schedules gets it, so nobody loses access. Each
+  permission given this way is in the audit log as "upgrade-seed". Any other permission, such as an administration
+  permission, goes only to the roles the plugin names, also on an upgrade (CWBA-1116).
 - **Permissions for administrators only (CWBA-1192).** A plugin permission that names no default role goes to no role,
   on a first install and on an upgrade alike: only administrators have it until an administrator gives it to a role. It
   is recorded as "admins-only". Studio Pipelines' **Run code steps on workers** is such a permission.

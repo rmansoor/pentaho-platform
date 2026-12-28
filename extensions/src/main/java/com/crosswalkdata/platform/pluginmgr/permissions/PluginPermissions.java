@@ -171,6 +171,23 @@ public final class PluginPermissions {
   }
 
   /**
+   * The manifests of the plugins with a server part that are on this server but didn't load: turned off, or refused
+   * at load (for example because a plugin they require is missing). Sorted by plugin id. Their file types stay closed
+   * while they are out (CWBA-1116): nothing of theirs is served, and nothing falls back to plain repository rights.
+   */
+  public static List<Manifest> notLoaded( Path system, Collection<String> loaded ) {
+    Set<String> running = new HashSet<>();
+    loaded( system, loaded ).forEach( m -> running.add( m.id() ) );
+    List<Manifest> out = new ArrayList<>();
+    for ( Manifest m : manifests( system ).values() ) {
+      if ( m.kind() != null && m.kind().hasServerPart() && !running.contains( m.id() ) ) {
+        out.add( m );
+      }
+    }
+    return out;
+  }
+
+  /**
    * Why {@code m} may not declare the permissions it declares, if it may not: an id that is a permission of the server
    * itself ({@code builtIn}), an id another plugin declares (installed or built-in), or an id kept for another
    * plugin's role assignments that {@code m} doesn't {@code replaces}. Whether {@code m} may use {@code replaces} at
