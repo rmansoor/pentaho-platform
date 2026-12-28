@@ -43,6 +43,13 @@ export class Server {
     if (roles.length > 0) await this.put(`/userroledao/assignRoleToUser?userName=${name}&roleNames=${encodeURIComponent(roles.join('\t'))}`);
   }
 
+  /** A role holding these permissions (logical role ids), made again if a cut-off run left it. */
+  async createRole(name: string, permissions: string[]) {
+    await this.deleteRole(name);
+    await this.put(`/userroledao/createRole?roleName=${encodeURIComponent(name)}`);
+    await this.put('/userroledao/roleAssignments', { data: { assignments: [{ roleName: name, logicalRoles: permissions }] } });
+  }
+
   async names(kind: 'users' | 'roles'): Promise<string[]> {
     const response = await this.request.get(`${API}/userroledao/${kind}`, { headers: { Accept: 'application/json' } });
     expect(response.ok(), `GET ${kind}: ${response.status()}`).toBe(true);

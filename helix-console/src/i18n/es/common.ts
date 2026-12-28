@@ -42,6 +42,7 @@ export const common: Catalog['common'] = {
     generic: 'No se pudo cargar',
     serverUnreachable: 'No se pudo conectar con el servidor Helix.',
     notSignedIn: 'No ha iniciado sesión.',
+    permissionRequired: 'Necesita el permiso «{permission}».',
     scheduleRefused: 'El servidor rechazó la programación ({status}).',
     blockoutCheck: 'El servidor no pudo comprobar los bloqueos ({status}).',
     backgroundFailed: 'No se pudo pasar el informe a segundo plano ({status}).',

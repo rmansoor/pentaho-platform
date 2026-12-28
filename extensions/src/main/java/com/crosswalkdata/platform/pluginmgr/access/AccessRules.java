@@ -31,16 +31,22 @@ public final class AccessRules {
   record Route( String path, String plugin, Guarded guarded ) {
   }
 
+  /** A guarded console item of a plugin: a menu entry or an Administration tab (CWBA-1131). */
+  public record Item( ItemKind kind, String id, String plugin, Guarded guarded ) {
+  }
+
   public static final AccessRules NONE = new AccessRules( List.of() );
 
   private final List<Route> routes;
   private final Map<String, Route> contentTypes;
   private final Map<String, Manifest.Permission> permissions;
+  private final List<Item> items;
 
   public AccessRules( Collection<Manifest> loaded ) {
     List<Route> r = new ArrayList<>();
     Map<String, Route> types = new HashMap<>();
     Map<String, Manifest.Permission> n = new HashMap<>();
+    List<Item> it = new ArrayList<>();
     for ( Manifest m : loaded ) {
       m.permissions().forEach( p -> n.putIfAbsent( p.id(), p ) );
       for ( Guarded g : m.provides().guarded() ) {
@@ -54,6 +60,8 @@ public final class AccessRules {
           }
         } else if ( g.kind() == ItemKind.CONTENT_TYPE ) {
           types.putIfAbsent( type( g.id() ), new Route( g.id(), m.id(), g ) );
+        } else if ( g.kind() == ItemKind.MENU || g.kind() == ItemKind.ADMIN_TAB ) {
+          it.add( new Item( g.kind(), g.id(), m.id(), g ) );
         }
       }
     }
@@ -62,6 +70,32 @@ public final class AccessRules {
     this.routes = List.copyOf( r );
     this.contentTypes = Map.copyOf( types );
     this.permissions = Map.copyOf( n );
+    this.items = List.copyOf( it );
+  }
+
+  /** The guarded menu entries and Administration tabs, in manifest order. */
+  public List<Item> items() {
+    return items;
+  }
+
+  /** What doing {@code action} with a guarded console item needs; empty when nothing. */
+  public Optional<Need> forItem( Item item, Action action ) {
+    Set<String> needed = item.guarded().required( action );
+    return needed.isEmpty() ? Optional.empty() : Optional.of( new Need( item.plugin(), needed, action ) );
+  }
+
+  /** The plugins that guard a file type, by type (lower case, no dot). */
+  public Map<String, String> typeOwners() {
+    Map<String, String> out = new java.util.TreeMap<>();
+    contentTypes.forEach( ( type, route ) -> out.put( type, route.plugin() ) );
+    return out;
+  }
+
+  /** The plugins that guard a REST path. */
+  public Set<String> routePlugins() {
+    Set<String> out = new java.util.TreeSet<>();
+    routes.forEach( r -> out.add( r.plugin() ) );
+    return out;
   }
 
   /** The English name of a permission of a loaded plugin; its id when unknown. */
@@ -126,7 +160,7 @@ public final class AccessRules {
 
   /** True when nothing is guarded: the checks can be skipped. */
   public boolean isEmpty() {
-    return routes.isEmpty() && contentTypes.isEmpty();
+    return routes.isEmpty() && contentTypes.isEmpty() && items.isEmpty();
   }
 
   /** A file's type: what follows its last dot, lower case; "" for none. */

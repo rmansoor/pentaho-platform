@@ -38,6 +38,9 @@ public class ConsoleBootstrapResourceTest {
     List<XulOverlay> overlays = List.of();
     List<IUserSetting> settings = List.of();
     List<String> plugins = List.of();
+    java.util.function.Supplier<java.util.Map<String, Object>> hidden = java.util.Map::of;
+
+    @Override public java.util.Map<String, Object> hidden() { return hidden.get(); }
 
     @Override public String userName() { return name; }
     @Override public List<String> roles() { return List.of( "Authenticated", "Power User" ); }
@@ -65,6 +68,34 @@ public class ConsoleBootstrapResourceTest {
    * The contract: these top-level fields, in this order. Removing a field or changing what one means needs a new
    * CONTRACT_VERSION; a new field (engines, CWBA-1032) doesn't, since the console ignores fields it doesn't know.
    */
+  /** CWBA-1131: the hidden block as PluginAccess has it, also served alone. */
+  @Test
+  public void theHiddenBlockIsInTheBootstrapAndServedAlone() throws Exception {
+    Stub stub = new Stub();
+    stub.hidden = () -> java.util.Map.of( "menus", List.of( java.util.Map.of( "id", "admin.perspective.overlay.x",
+      "reason", "permission" ) ), "newItems", List.of(), "adminTabs", List.of(), "contentTypes", java.util.Map.of() );
+    JsonNode body = body( stub );
+    assertEquals( "admin.perspective.overlay.x", body.get( "hidden" ).get( "menus" ).get( 0 ).get( "id" ).asText() );
+    jakarta.ws.rs.core.Response r = new ConsoleBootstrapResource( stub ).getHidden();
+    JsonNode alone = new com.fasterxml.jackson.databind.ObjectMapper().readTree( (String) r.getEntity() );
+    assertEquals( "permission", alone.get( "menus" ).get( 0 ).get( "reason" ).asText() );
+    assertTrue( r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+  }
+
+  /** When the hidden items can't be read the console hides nothing; the server still refuses. */
+  @Test
+  public void aHiddenBlockThatCantBeReadHidesNothing() throws Exception {
+    Stub stub = new Stub();
+    stub.hidden = () -> {
+      throw new IllegalStateException( "no access rules" );
+    };
+    JsonNode hidden = body( stub ).get( "hidden" );
+    assertEquals( 0, hidden.get( "menus" ).size() );
+    assertEquals( 0, hidden.get( "newItems" ).size() );
+    assertEquals( 0, hidden.get( "adminTabs" ).size() );
+    assertEquals( 0, hidden.get( "contentTypes" ).size() );
+  }
+
   @Test
   public void contractFields() throws Exception {
     JsonNode body = body( new Stub() );
@@ -73,7 +104,7 @@ public class ConsoleBootstrapResourceTest {
       fields.add( it.next() );
     }
     assertEquals( List.of( "contract", "user", "permissions", "authentication", "locale", "productVersion",
-      "executableTypes", "perspectives", "engines", "overlays", "userSettings", "system" ), fields );
+      "executableTypes", "perspectives", "engines", "hidden", "overlays", "userSettings", "system" ), fields );
     assertEquals( ConsoleBootstrapResource.CONTRACT_VERSION, body.get( "contract" ).asInt() );
     List<String> flags = new ArrayList<>();
     body.get( "permissions" ).fieldNames().forEachRemaining( flags::add );

@@ -112,6 +112,11 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     default String systemProperty( String name ) {
       return "";
     }
+
+    /** What the console hides for this user (CWBA-1131); empty when nothing is. */
+    default Map<String, Object> hidden() {
+      return Collections.emptyMap();
+    }
   }
 
   private final Sources sources;
@@ -135,6 +140,38 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     return Response.ok( JSON.writeValueAsString( bootstrap() ), MediaType.APPLICATION_JSON )
       .cacheControl( noStore )
       .build();
+  }
+
+  /**
+   * What the console hides for the signed-in user (CWBA-1131), as in the bootstrap's {@code hidden}: to refresh after a
+   * role or plugin change without reloading the console.
+   */
+  @GET
+  @Path( "/hidden" )
+  @Produces( MediaType.APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response getHidden() throws JsonProcessingException {
+    CacheControl noStore = new CacheControl();
+    noStore.setNoStore( true );
+    noStore.setPrivate( true );
+    return Response.ok( JSON.writeValueAsString( hidden() ), MediaType.APPLICATION_JSON ).cacheControl( noStore ).build();
+  }
+
+  /**
+   * The hidden block. When it can't be read the console hides nothing: its hiding is only for comfort, the server
+   * still refuses what the user may not do.
+   */
+  Map<String, Object> hidden() {
+    Map<String, Object> h = read( "hidden items", sources::hidden, Collections.<String, Object>emptyMap() );
+    if ( h.isEmpty() ) {
+      Map<String, Object> none = new LinkedHashMap<>();
+      none.put( "menus", Collections.emptyList() );
+      none.put( "newItems", Collections.emptyList() );
+      none.put( "adminTabs", Collections.emptyList() );
+      none.put( "contentTypes", Collections.emptyMap() );
+      return none;
+    }
+    return h;
   }
 
   Map<String, Object> bootstrap() {
@@ -161,6 +198,7 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     out.put( "executableTypes", executableTypes() );
     out.put( "perspectives", perspectives() );
     out.put( "engines", engines() );
+    out.put( "hidden", hidden() );
     out.put( "overlays", overlays() );
     out.put( "userSettings", userSettings() );
     out.put( "system", system() );
@@ -389,6 +427,14 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     @Override
     public String locale() {
       return LocaleHelper.getLocale().toString();
+    }
+
+    @Override
+    public Map<String, Object> hidden() {
+      com.crosswalkdata.platform.pluginmgr.access.PluginAccess access =
+        com.crosswalkdata.platform.pluginmgr.access.PluginAccess.get();
+      return access.hidden( com.crosswalkdata.platform.pluginmgr.access.PluginAccess.currentUser(),
+        LocaleHelper.getLocale() );
     }
 
     @Override
