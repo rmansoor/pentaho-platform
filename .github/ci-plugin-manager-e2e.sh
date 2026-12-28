@@ -229,11 +229,27 @@ nothing_waiting() {
   [ "$code" = 2 ] || fail "$1: the Plugin Manager still has changes waiting or failed (status exit $code)"
 }
 
+# CWBA-1125: a server with no samples package (production) starts clean with no business samples, and the samples
+# importer has nothing to do: core needs no sample content at start
+no_business_samples() {
+  local public
+  public=$(curl -sS --fail -u admin:password -H 'Accept: application/json' "$BASE/api/repo/files/:public/children") \
+    || fail "$1: the /public listing failed"
+  for b in "Meridian Health" "Flowboard SaaS" "Retail"; do
+    ! jq -e --arg b "$b" '[.repositoryFileDto[]?.name] | index($b)' <<< "$public" >/dev/null \
+      || fail "$1: /public/$b is there, with no samples package installed"
+  done
+  ! grep -q "SamplePackages\] Samples package" "$LOGS/pentaho.log" \
+    || fail "$1: the samples importer did something with no samples package installed"
+  echo "$1: no business samples, and the samples importer had nothing to do"
+}
+
 # --- 1. install -----------------------------------------------------------------------------------------------------
 step "1. install $ID 1.0.0"
 stage install --yes "$PKGS/$ID-1.0.0.hpk"
 start
 clean_start "install"
+no_business_samples "install"
 registered || fail "install: $ID is not registered"
 expect_plugin install 1.0.0 running
 nothing_waiting install
