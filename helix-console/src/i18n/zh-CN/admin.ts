@@ -349,6 +349,16 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: '检查并继续',
       tooMany: '检查失败次数过多。请在 15 分钟后重试。',
     },
+    refusals: {
+      title: '被拒绝的包',
+      note: '最新的在前。每次拒绝也会写入服务器日志。',
+      clear: '清空列表',
+      cleared: '被拒绝的包列表已清空。',
+      copy: '复制',
+      copied: '原因已复制。',
+      copyFailed: '无法复制。请选中文本自行复制。',
+      what: { check: '检查', install: '安装', upgrade: '升级', 'portal-install': '来自门户' },
+    },
     failed: {
       title: '上次启动时有些更改无法应用',
       next: '每项更改都已撤销，服务器在没有它的情况下启动。请修复原因后重新安装该包。',

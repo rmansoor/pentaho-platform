@@ -83,4 +83,31 @@ test.describe('with test packages', () => {
     await expect(refused.getByRole('alert')).toContainText('needs Helix >=9.0.0');
     await expect(page.getByRole('dialog', { name: `Install ${NAME}?` })).toHaveCount(0);
   });
+
+  test('A refusal stays until closed and is listed under Refused packages until cleared', { tag: ['@PM-06'] }, async ({ page }) => {
+    await choosePackage(page, `${ID}-9.0.0.hpk`);
+    // CWBA-1223: the reason doesn't go away by itself
+    const refused = page.getByRole('dialog', { name: `${ID}-9.0.0.hpk can’t be installed` });
+    await expect(refused).toBeVisible();
+    await page.waitForTimeout(6_000);
+    await expect(refused.getByRole('alert')).toContainText('needs Helix >=9.0.0');
+    await expect(refused.getByRole('button', { name: 'Copy' })).toBeVisible();
+    await refused.getByRole('button', { name: 'Close' }).click();
+    await expect(refused).toHaveCount(0);
+
+    // the server kept it, with the plugin's id and version from the package
+    const list = page.getByRole('region', { name: 'Refused packages' });
+    const newest = list.getByRole('listitem').first();
+    await expect(newest).toContainText(`${ID} 9.0.0`);
+    await expect(newest).toContainText('checked');
+    await expect(newest).toContainText('needs Helix >=9.0.0');
+
+    // and after a reload too
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Refused packages' }).getByRole('listitem').first()).toContainText(`${ID} 9.0.0`);
+
+    await page.getByRole('region', { name: 'Refused packages' }).getByRole('button', { name: 'Clear list' }).click();
+    await expect(page.getByText('The list of refused packages is cleared.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Refused packages' })).toHaveCount(0);
+  });
 });

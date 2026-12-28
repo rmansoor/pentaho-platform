@@ -348,6 +348,16 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: 'Prüfen und fortfahren',
       tooMany: 'Zu viele fehlgeschlagene Prüfungen. Versuchen Sie es in 15 Minuten erneut.',
     },
+    refusals: {
+      title: 'Abgelehnte Pakete',
+      note: 'Neueste zuerst. Jede Ablehnung steht auch im Serverprotokoll.',
+      clear: 'Liste leeren',
+      cleared: 'Die Liste der abgelehnten Pakete ist geleert.',
+      copy: 'Kopieren',
+      copied: 'Der Grund ist kopiert.',
+      copyFailed: 'Kopieren nicht möglich. Markieren Sie den Text und kopieren Sie ihn selbst.',
+      what: { check: 'geprüft', install: 'Installation', upgrade: 'Aktualisierung', 'portal-install': 'aus dem Portal' },
+    },
     failed: {
       title: 'Einige Änderungen konnten beim letzten Start nicht angewendet werden',
       next: 'Jede wurde rückgängig gemacht, und der Server ist ohne sie gestartet. Beheben Sie die Ursache und installieren Sie das Paket erneut.',
