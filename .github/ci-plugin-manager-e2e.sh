@@ -241,7 +241,15 @@ no_business_samples() {
   done
   ! grep -q "SamplePackages\] Samples package" "$LOGS/pentaho.log" \
     || fail "$1: the samples importer did something with no samples package installed"
-  echo "$1: no business samples, and the samples importer had nothing to do"
+  # CWBA-1122: the sample databases come with their packages: only the server's own databases are served
+  ! grep -h -E "HsqldbStartupListener: (Processing database (healthcare|saas|retail) |sample database )" \
+      "$LOGS/pentaho.log" "$LOGS/catalina.out" 2>/dev/null \
+    || fail "$1: a business sample database is served with no samples package installed"
+  ! ls "$SRV"/tomcat/bin/data/hsqldb/{healthcare,saas,retail}db.* >/dev/null 2>&1 \
+    || fail "$1: a business sample database has files with no samples package installed"
+  grep -q "HsqldbStartupListener: Processing database datasets " "$LOGS/pentaho.log" "$LOGS/catalina.out" 2>/dev/null \
+    || fail "$1: the log doesn't show the server's own databases starting (the check above would pass for nothing)"
+  echo "$1: no business samples or sample databases, and the samples importer had nothing to do"
 }
 
 # --- 1. install -----------------------------------------------------------------------------------------------------

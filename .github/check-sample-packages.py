@@ -15,6 +15,7 @@ For each package (server/<id>/samples and manifests/<id>/helix-plugin.json in a 
   - with the samples: the files of the package's folder are exactly its pieces, byte for byte, and its models, schemas and
     data sources are the samples' own.
 """
+import gzip, re
 import hashlib
 import io
 import json
@@ -60,7 +61,30 @@ def check_package(pid, read, names, manifest_json, samples):
             fail(f"{pid}: group {g['id']} names {g['zip']}, which is not in the package")
             continue
         zips[g["id"]] = zipfile.ZipFile(io.BytesIO(read(g["zip"])))
-    for extra in sorted(set(names) - {"samples.json"} - {g["zip"] for g in idx["groups"]}):
+    # CWBA-1122: the package's sample database: its gzipped seed, with the SHA-256 samples.json gives, and (against the
+    # samples) the same rows as src/main/packages/<id>/database/<name>.script
+    db = idx.get("database")
+    known = {"samples.json"} | {g["zip"] for g in idx["groups"]}
+    if db is not None:
+        name, seed = db.get("name", ""), db.get("seed", "")
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", name) or seed != f"database/{name}.script.gz":
+            fail(f"{pid}: samples.json's database is {db}, not a name and database/<name>.script.gz")
+        elif seed not in names and "database" not in names:
+            fail(f"{pid}: samples.json names the seed {seed}, which is not in the package")
+        else:
+            data = read(seed)
+            if sha(data) != db.get("sha256"):
+                fail(f"{pid}: {seed} doesn't have the SHA-256 samples.json gives")
+            elif samples is not None:
+                src = samples.parent.parent / "packages" / pid / "database" / f"{name}.script"
+                try:
+                    same = src.is_file() and gzip.decompress(data) == src.read_bytes()
+                except (OSError, EOFError):
+                    same = False
+                if not same:
+                    fail(f"{pid}: {seed} is not {src}, gzipped")
+        known |= {seed, "database"}
+    for extra in sorted(set(names) - known):
         fail(f"{pid}: {extra} is in the package but in no group")
     seen = set()
     for gid, z in zips.items():

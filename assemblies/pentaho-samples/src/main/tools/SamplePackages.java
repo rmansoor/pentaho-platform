@@ -73,6 +73,8 @@ public final class SamplePackages {
   /** The time every zip entry carries: the bytes don't depend on when or where the build ran. */
   static final LocalDateTime ENTRY_TIME = LocalDateTime.of(2026, 1, 1, 0, 0);
   static final String SAMPLES_JSON_FORMAT = "1";
+  /** CWBA-1122: a samples database name, as the server takes it (SampleDatabases). */
+  static final java.util.regex.Pattern DATABASE = java.util.regex.Pattern.compile("[a-z][a-z0-9_]{0,30}");
 
   private SamplePackages() {
   }
@@ -104,7 +106,7 @@ public final class SamplePackages {
   }
 
   /** One package of packages.properties. */
-  record Pkg(String id, String business, String folder, List<String> connections, List<String> domains) {
+  record Pkg(String id, String business, String folder, List<String> connections, List<String> domains, String database) {
   }
 
   static List<String> build(Path samples, Path packagesDir, Path out) throws Exception {
@@ -118,8 +120,16 @@ public final class SamplePackages {
       if (folder.endsWith("/") || folder.startsWith("/")) {
         throw new Problem(id + ".folder must be a repository path such as public/Retail");
       }
+      // CWBA-1122: the package's HSQLDB sample database, its seed in src/main/packages/<id>/database/<name>.script
+      String database = p.getProperty(id + ".database", "").trim();
+      if (!database.isEmpty() && !DATABASE.matcher(database).matches()) {
+        throw new Problem(id + ".database must be a database name such as retail (letters, digits, _)");
+      }
+      if (!database.isEmpty() && !Files.isRegularFile(packagesDir.resolve(id).resolve("database").resolve(database + ".script"))) {
+        throw new Problem(id + ".database is " + database + ", but " + id + "/database/" + database + ".script is missing");
+      }
       pkgs.add(new Pkg(id, required(p, id + ".business"), folder, list(required(p, id + ".connections")),
-          list(p.getProperty(id + ".domains", ""))));
+          list(p.getProperty(id + ".domains", "")), database));
     }
     if (pkgs.isEmpty()) {
       throw new Problem("packages.properties names no package");
@@ -300,7 +310,21 @@ public final class SamplePackages {
         report.add(k.id() + "/" + zip + ": " + (files.size() - 1 - folders) + " files, " + folders + " folders, "
             + (own.size() + extra.size()) + " manifest entries");
       }
-      Files.writeString(dir.resolve("samples.json"), samplesJson(k, groupRows, pieces, earlierHere), StandardCharsets.UTF_8);
+      // CWBA-1122: the seed of the package's database, gzipped the same way every time (no time or name in the header)
+      String[] db = null;
+      if (!k.database().isEmpty()) {
+        Path seed = packagesDir.resolve(k.id()).resolve("database").resolve(k.database() + ".script");
+        java.io.ByteArrayOutputStream gz = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.GZIPOutputStream z = new java.util.zip.GZIPOutputStream(gz)) {
+          Files.copy(seed, z);
+        }
+        byte[] bytes = gz.toByteArray();
+        Files.createDirectories(dir.resolve("database"));
+        Files.write(dir.resolve("database").resolve(k.database() + ".script.gz"), bytes);
+        db = new String[] {k.database(), "database/" + k.database() + ".script.gz", sha256(bytes)};
+        report.add(k.id() + "/database/" + k.database() + ".script.gz: " + Files.size(seed) + " bytes, " + bytes.length + " gzipped");
+      }
+      Files.writeString(dir.resolve("samples.json"), samplesJson(k, groupRows, pieces, earlierHere, db), StandardCharsets.UTF_8);
       // a bare plugin.xml, as the connector-only packages have: the server registers the plugin (with nothing in it),
       // so the Plugin Manager's health check sees it load, lists it, and can turn it off and on
       Files.writeString(out.resolve("server").resolve(k.id()).resolve("plugin.xml"), barePluginXml(k), StandardCharsets.UTF_8);
@@ -560,12 +584,17 @@ public final class SamplePackages {
     return b.append('"').toString();
   }
 
-  static String samplesJson(Pkg k, List<String[]> groups, List<String[]> pieces, Map<String, List<String>> earlier) {
+  static String samplesJson(Pkg k, List<String[]> groups, List<String[]> pieces, Map<String, List<String>> earlier,
+      String[] database) {
     StringBuilder b = new StringBuilder();
     b.append("{\n  \"formatVersion\": ").append(SAMPLES_JSON_FORMAT).append(",\n");
     b.append("  \"id\": ").append(json(k.id())).append(",\n");
     b.append("  \"business\": ").append(json(k.business())).append(",\n");
     b.append("  \"folder\": ").append(json("/" + k.folder())).append(",\n");
+    if (database != null) {
+      b.append("  \"database\": { \"name\": ").append(json(database[0])).append(", \"seed\": ").append(json(database[1]))
+          .append(", \"sha256\": ").append(json(database[2])).append(" },\n");
+    }
     b.append("  \"groups\": [\n");
     for (int i = 0; i < groups.size(); i++) {
       String[] g = groups.get(i);

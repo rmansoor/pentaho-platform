@@ -180,10 +180,10 @@ public class SeedScriptTest {
     assertEquals( 1, SeedScript.rows( "INSERT INTO T SELECT * FROM U" ) );
   }
 
-  /** A bundled sample database, as shipped (retail, CWBA-525): every table keeps its count over two starts. */
+  /** A sample database, as its package ships it (retail, CWBA-525, CWBA-1122): every table keeps its count over two starts. */
   @Test
   public void theBundledSampleDataKeepsItsCounts() throws Exception {
-    Path seed = Paths.get( "../assemblies/pentaho-data/src/main/resources/data/hsqldb/retail.script" );
+    Path seed = Paths.get( "../assemblies/pentaho-samples/src/main/packages/samples-retail/database/retail.script" );
     org.junit.Assume.assumeTrue( "sample data script not in this checkout", Files.exists( seed ) );
     String script = new String( Files.readAllBytes( seed ), StandardCharsets.UTF_8 );
     File dir = tmp.newFolder();

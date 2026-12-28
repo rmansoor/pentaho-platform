@@ -14,9 +14,11 @@
 
 package org.pentaho.platform.web.http.context;
 
+import com.crosswalkdata.helix.samples.SampleDatabases;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.pentaho.platform.web.http.PentahoHttpSessionHelper;
 import org.pentaho.platform.web.hsqldb.BundledHsqldb;
 import org.pentaho.platform.web.hsqldb.HsqlDatabaseStarterBean;
 import org.pentaho.platform.web.hsqldb.messages.Messages;
@@ -30,6 +32,9 @@ import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.Clock;
 import javax.naming.Binding;
 import javax.naming.InitialContext;
 import javax.naming.NamingEnumeration;
@@ -54,6 +59,10 @@ public class HsqldbStartupListener implements ServletContextListener {
   /** The legacy databases served on this server (hsqldb-legacy-databases): no seed script ships for them. */
   private final Set<String> legacyDatabases = new HashSet<>();
   private int dbPort = 9001; // default
+  /** The databases served this start, once known: the stop checkpoints these, not a new scan. */
+  private Map<String, String> served;
+  /** CWBA-1122: the installed samples packages' databases started this start. */
+  private List<SampleDatabases.Started> sampleDatabases = List.of();
 
   /**
    * Points each data source whose URL reaches the bundled server on another port at the configured one. The
@@ -106,8 +115,9 @@ public class HsqldbStartupListener implements ServletContextListener {
     if ( obj != null ) {
       logger.debug( "Context listener stopping Embedded HSQLDB" ); //$NON-NLS-1$
       
-      // Issue CHECKPOINT on all databases to flush all changes to disk before shutdown
-      Map<String, String> databases = getDatabases( ctx );
+      // Issue CHECKPOINT on all databases to flush all changes to disk before shutdown: those served this start
+      Map<String, String> databases = served != null ? served
+        : parseDatabases( ctx.getInitParameter( "hsqldb-databases" ) ); //$NON-NLS-1$
       for ( Map.Entry<String, String> entry : databases.entrySet() ) {
         String dbName = entry.getKey();
         String dbUrl = entry.getValue();
@@ -132,10 +142,29 @@ public class HsqldbStartupListener implements ServletContextListener {
 
   private Map<String, String> getDatabases( ServletContext ctx ) {
     Map<String, String> map = parseDatabases( ctx.getInitParameter( "hsqldb-databases" ) ); //$NON-NLS-1$
+    // CWBA-1122: the databases of the installed samples packages, then the legacy ones; a name the server's own list
+    // has is never a package's (SampleDatabases.RESERVED keeps them apart)
+    SampleDatabases.Result samples = sampleDatabases( ctx );
+    List<SampleDatabases.Started> startedNow = new ArrayList<>();
+    for ( SampleDatabases.Started s : samples.started() ) {
+      if ( map.containsKey( s.name() ) ) {
+        logger.warn( String.format( "HsqldbStartupListener: %s's database %s is not served: hsqldb-databases has it", //$NON-NLS-1$
+          s.pkg(), s.name() ) );
+        continue;
+      }
+      map.put( s.name(), s.url() );
+      startedNow.add( s );
+    }
+    sampleDatabases = List.copyOf( startedNow );
     // CWBA-525: a database no build ships any more is served only where its files exist already (a server updated
     // from a build that had it), so its old content keeps working. A new server has no such files.
     for ( Map.Entry<String, String> legacy : parseDatabases( ctx.getInitParameter( "hsqldb-legacy-databases" ) ).entrySet() ) { //$NON-NLS-1$
       if ( map.containsKey( legacy.getKey() ) ) {
+        continue;
+      }
+      if ( samples.withheld().contains( legacy.getKey() ) ) {
+        logger.debug( String.format( "HsqldbStartupListener: legacy database %s is not served: its package is turned " //$NON-NLS-1$
+          + "off or refused", legacy.getKey() ) );
         continue;
       }
       if ( hasDatabaseFiles( legacy.getValue() ) ) {
@@ -148,7 +177,33 @@ public class HsqldbStartupListener implements ServletContextListener {
           legacy.getKey(), legacy.getValue() ) );
       }
     }
+    served = map;
     return map;
+  }
+
+  /**
+   * CWBA-1122: the installed samples packages' databases. The seeds go to the hsqldb-init-script folder, where the
+   * seeding below looks; the record and the renames are in ./data/hsqldb, where HSQLDB keeps the files.
+   */
+  private static SampleDatabases.Result sampleDatabases( ServletContext ctx ) {
+    SampleDatabases.Result none = new SampleDatabases.Result( List.of(), Set.of(), List.of() );
+    try {
+      String solutions = PentahoHttpSessionHelper.getSolutionPath( ctx );
+      String webapp = ctx.getRealPath( "/" ); //$NON-NLS-1$
+      String init = ctx.getInitParameter( "hsqldb-init-script" ); //$NON-NLS-1$
+      if ( solutions == null || webapp == null || init == null ) {
+        logger.warn( "HsqldbStartupListener: the solution or seed folder is unknown, so no samples package's database " //$NON-NLS-1$
+          + "is served" );
+        return none;
+      }
+      Path seeds = Paths.get( webapp ).resolve( init ).normalize();
+      Path data = Paths.get( "data", "hsqldb" ).toAbsolutePath().normalize(); //$NON-NLS-1$ //$NON-NLS-2$
+      return SampleDatabases.atStart( Paths.get( solutions, "system" ), seeds, data, Clock.systemUTC() ); //$NON-NLS-1$
+    } catch ( RuntimeException e ) {
+      // never stop the start: the server's own databases are served without them
+      logger.error( "HsqldbStartupListener: the samples packages' databases can't be read, so none is served", e ); //$NON-NLS-1$
+      return none;
+    }
   }
 
   /** "name@url,name@url" as name to url, in order; a malformed entry is logged and left out. */
@@ -343,6 +398,10 @@ public class HsqldbStartupListener implements ServletContextListener {
 
     if ( starterBean.start() ) {
       ctx.setAttribute( "hsqldb-starter-bean", starterBean ); //$NON-NLS-1$
+      for ( SampleDatabases.Started s : sampleDatabases ) {
+        logger.info( String.format( "HsqldbStartupListener: sample database %s started, from package %s %s (%s)", //$NON-NLS-1$
+          s.name(), s.pkg(), s.version(), s.url() ) );
+      }
 
       // Give the server a moment to fully initialize and bind to the port
       try {

@@ -335,7 +335,6 @@ public class LegacySamples {
     }
 
     // the database: its files renamed once the connection is gone (or was gone already)
-    // (none for the 1.0 business samples: their databases stay with the server until CWBA-1122)
     if ( !manifest.database().isEmpty() && !env.databaseFiles( manifest.database() ).isEmpty() ) {
       boolean retire = connection == null || connectionGoes;
       items.add( new Item( "database", manifest.database(), retire, retire

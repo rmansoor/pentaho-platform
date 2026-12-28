@@ -15,8 +15,8 @@ import org.pentaho.platform.web.legacysamples.LegacySamples;
 /**
  * The Legacy samples dialog's second set (CWBA-1124): the 1.0 business samples (Meridian Health, Flowboard SaaS, Retail)
  * that the first-start import (samples.zip) put on servers before the samples packages. Business by business, with the
- * old samples' rules ({@link LegacySamples}); a business whose samples package is installed is left to the package. No
- * database (the sample databases stay with the server until CWBA-1122) and no users.
+ * old samples' rules ({@link LegacySamples}); a business whose samples package is installed is left to the package. Each
+ * names its database (CWBA-1122), served as a legacy database where its files exist; no users.
  */
 public final class BusinessSamples {
 

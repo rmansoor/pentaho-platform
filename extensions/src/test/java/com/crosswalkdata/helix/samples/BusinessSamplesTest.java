@@ -86,7 +86,9 @@ public class BusinessSamplesTest {
     assertEquals( List.of( "samples-flowboard-saas", "samples-meridian-health", "samples-retail" ),
       sets.stream().map( BusinessSamples.Business::packageId ).toList() );
     for ( BusinessSamples.Business s : sets ) {
-      assertEquals( s.packageId(), "", s.manifest().database() );
+      // CWBA-1122: each names the database its package declares
+      assertEquals( s.packageId(), Map.of( "samples-flowboard-saas", "saas", "samples-meridian-health", "healthcare",
+        "samples-retail", "retail" ).get( s.packageId() ), s.manifest().database() );
       assertTrue( s.packageId(), s.manifest().users().isEmpty() );
       assertFalse( s.packageId(), s.manifest().files().isEmpty() );
       assertTrue( s.packageId(), s.manifest().domains().stream().allMatch( d -> d.endsWith( ".xmi" ) ) );

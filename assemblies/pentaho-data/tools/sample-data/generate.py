@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generates the healthcare, saas and retail sample databases (HSQLDB seed scripts, optionally CSV).
 
-    python3 generate.py                      # writes ../../src/main/resources/data/hsqldb/{healthcare,saas,retail}.script
+    python3 generate.py                      # writes each seed into its samples package (CWBA-1122):
+                                             # pentaho-samples/src/main/packages/<package>/database/<name>.script
     python3 generate.py --csv /tmp/samples   # also writes one CSV per table
     python3 generate.py --patients 8000      # bigger healthcare data set
 
@@ -21,12 +22,14 @@ import saas  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RETAIL_MAX_BYTES = 6 * 1000 * 1000   # CWBA-525: the third sample subject stays small
-DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "src", "main", "resources", "data", "hsqldb"))
+# CWBA-1122: each seed is in the samples package that serves its database
+PACKAGES = os.path.normpath(os.path.join(HERE, "..", "..", "..", "pentaho-samples", "src", "main", "packages"))
+PACKAGE_OF = {"healthcare": "samples-meridian-health", "saas": "samples-flowboard-saas", "retail": "samples-retail"}
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", default=DEFAULT_OUT, help="folder for the .script files")
+    ap.add_argument("--out", help="one folder for all the .script files (default: each in its samples package)")
     ap.add_argument("--csv", help="also write CSV files under this folder (one subfolder per database)")
     ap.add_argument("--seed", type=int, default=20261204)
     ap.add_argument("--patients", type=int, default=3000)
@@ -35,14 +38,15 @@ def main():
     ap.add_argument("--only", choices=["healthcare", "saas", "retail"])
     args = ap.parse_args()
 
-    os.makedirs(args.out, exist_ok=True)
     for name, build in [("healthcare", lambda rng: healthcare.build(rng, args.patients)),
                         ("saas", lambda rng: saas.build(rng, args.trials)),
                         ("retail", lambda rng: retail.build(rng, args.orders))]:
         if args.only and args.only != name:
             continue
         script = build(random.Random("%s-%d" % (name, args.seed)))
-        path = os.path.join(args.out, name + ".script")
+        out = args.out or os.path.join(PACKAGES, PACKAGE_OF[name], "database")
+        os.makedirs(out, exist_ok=True)
+        path = os.path.join(out, name + ".script")
         script.write(path)
         print("%s: %s (%.1f MB)" % (name, path, os.path.getsize(path) / 1e6))
         if name == "retail" and os.path.getsize(path) > RETAIL_MAX_BYTES:
