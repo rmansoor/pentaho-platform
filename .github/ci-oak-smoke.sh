@@ -305,6 +305,28 @@ if [ ${#MANAGED_IDS[@]} -gt 0 ]; then
   managed="; installed through the Plugin Manager: ${MANAGED_IDS[*]}"
 fi
 
+# CWBA-1125: samples packages (samples-*.hpk) are imported at the start, after the default content. Wait for each
+# one's line from the importer, so that tests that follow find its samples; a failure fails the smoke test.
+samples=""
+SAMPLE_IDS=()
+for p in ${PACKAGES[@]+"${PACKAGES[@]}"}; do
+  id=$(basename "${p%-[0-9]*.hpk}")
+  case "$id" in samples-*) SAMPLE_IDS+=( "$id" ) ;; esac
+done
+for id in ${SAMPLE_IDS[@]+"${SAMPLE_IDS[@]}"}; do
+  for (( i = 0; i < 300; i += 2 )); do
+    line=$(grep -h -E "Samples package $id [^ ]+: (imported=|stopped|will be tried again)" "$LOGS"/pentaho.log* 2>/dev/null | tail -1 || true)
+    [ -z "$line" ] || break
+    sleep 2
+  done
+  [ -n "$line" ] || fail "the samples package $id wasn't imported within 300s (no line from the importer in pentaho.log)"
+  case "$line" in
+    *"imported="*) echo "Samples: ${line#*Samples package }" ;;
+    *) fail "the samples package $id failed: ${line#*Samples package }" ;;
+  esac
+done
+[ ${#SAMPLE_IDS[@]} -eq 0 ] || samples="; samples packages imported: ${SAMPLE_IDS[*]}"
+
 # CWBA-571: a second start with the plugins in place must be as clean as the first.
 restarted=""
 if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
@@ -333,7 +355,7 @@ if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
   restarted="; restarted cleanly"
 fi
 
-echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$managed$restarted"
+echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$managed$samples$restarted"
 if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
   # The sample content is imported in the background, for about a minute after the start. The importer renames each
   # zip when it is done with it, also after an error.

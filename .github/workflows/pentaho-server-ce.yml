@@ -342,7 +342,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: .github
+          # CWBA-1125: the samples, for the samples packages built below
+          sparse-checkout: |
+            .github
+            assemblies/pentaho-samples
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -356,7 +359,12 @@ jobs:
           pattern: legacy-dashboards-hpk-*
           merge-multiple: true
           path: e2e/hpk
+      # CWBA-1125: the test uses a Meridian Health report; the server gets it from the samples packages of this commit
+      - name: Build the samples packages
+        run: bash .github/ci-sample-packages.sh e2e/zip/${{ needs.build.outputs.zip-name }} e2e/samples
       - name: Without them, installed, removed
+        env:
+          SAMPLES_PACKAGES: e2e/samples
         run: bash .github/ci-legacy-dashboards-e2e.sh e2e/zip/${{ needs.build.outputs.zip-name }} e2e/hpk "$RUNNER_TEMP/legacy-e2e"
       - name: Server logs
         if: always()
@@ -387,7 +395,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: .github
+          # CWBA-1125: the samples, for the samples packages built below
+          sparse-checkout: |
+            .github
+            assemblies/pentaho-samples
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -419,6 +430,10 @@ jobs:
             fi
           done
           ls -l smoke/plugins
+      # CWBA-1125: the three samples packages of this commit, installed with the plugins through the Plugin Manager; the
+      # smoke test waits for their import (they adopt what samples.zip imported, until CWBA-1124 retires it)
+      - name: Build the samples packages
+        run: bash .github/ci-sample-packages.sh smoke/zip/${{ needs.build.outputs.zip-name }} smoke/plugins
       - name: Start (backend ${{ matrix.backend }}) and check the plugins and the console
         env:
           PENTAHO_SMOKE_CONSOLE: '1'
