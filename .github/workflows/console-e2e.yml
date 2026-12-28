@@ -93,6 +93,8 @@ jobs:
             extensions/src/test/resources/PdiJobEntriesResourceTest
             # the sign-in page, put on the server for a pull request (LOG-01..03)
             assemblies/pentaho-war/src/main/webapp/jsp
+            # CWBA-1125: the samples the tests use (Retail), installed as the samples packages of the same commit
+            assemblies/pentaho-samples
 
       - name: Download the plugins
         run: |
@@ -121,6 +123,11 @@ jobs:
         with:
           node-version: '26.7.0'
           package-manager-cache: false
+
+      # CWBA-1125: the tests use the Retail samples; the server gets them as packages built from this commit's samples,
+      # with its own packer. ci-oak-smoke.sh installs the .hpk files with the plugins and waits for their import.
+      - name: Build the samples packages
+        run: bash .github/ci-sample-packages.sh "$(ls "$WORK"/zip/pentaho-server-ce-*.zip | head -1)" "$WORK/plugins"
 
       - name: Install the tests
         working-directory: helix-console
