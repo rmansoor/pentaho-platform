@@ -346,6 +346,16 @@ export const admin = {
       check: 'Check and continue',
       tooMany: 'Too many failed checks. Try again in 15 minutes.',
     },
+    refusals: {
+      title: 'Refused packages',
+      note: 'Newest first. Each refusal is also written to the server log.',
+      clear: 'Clear list',
+      cleared: 'The list of refused packages is cleared.',
+      copy: 'Copy',
+      copied: 'The reason is copied.',
+      copyFailed: 'Could not copy. Select the text and copy it yourself.',
+      what: { check: 'checked', install: 'install', upgrade: 'upgrade', 'portal-install': 'from the portal' },
+    },
     failed: {
       title: "Some changes couldn't be applied at the last start",
       next: 'Each was undone and the server started without it. Fix the cause and install the package again.',

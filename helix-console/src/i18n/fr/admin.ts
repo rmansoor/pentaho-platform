@@ -349,6 +349,16 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: 'Vérifier et continuer',
       tooMany: 'Trop de vérifications échouées. Réessayez dans 15 minutes.',
     },
+    refusals: {
+      title: 'Paquets refusés',
+      note: 'Les plus récents d’abord. Chaque refus est aussi écrit dans le journal du serveur.',
+      clear: 'Vider la liste',
+      cleared: 'La liste des paquets refusés est vidée.',
+      copy: 'Copier',
+      copied: 'La raison est copiée.',
+      copyFailed: 'Impossible de copier. Sélectionnez le texte et copiez-le vous-même.',
+      what: { check: 'vérifié', install: 'installation', upgrade: 'mise à jour', 'portal-install': 'depuis le portail' },
+    },
     failed: {
       title: 'Certaines modifications n’ont pas pu être appliquées au dernier démarrage',
       next: 'Chacune a été annulée et le serveur a démarré sans elle. Corrigez la cause et installez à nouveau le paquet.',

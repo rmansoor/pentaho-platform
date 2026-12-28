@@ -246,6 +246,11 @@ public class PluginInventory {
     return out;
   }
 
+  /** Packages refused since an administrator last cleared the list, newest first (CWBA-1223). */
+  public List<com.crosswalkdata.platform.pluginmgr.RefusalLog.Refused> refusals() {
+    return com.crosswalkdata.platform.pluginmgr.RefusalLog.recent( folders.state() );
+  }
+
   /** Staged changes that could not be applied at a start and haven't been dismissed, newest first (CWBA-839). */
   public List<FailedChanges.Failed> failedChanges() {
     return FailedChanges.list( folders.system() );

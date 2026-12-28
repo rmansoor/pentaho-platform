@@ -126,6 +126,86 @@ public class PluginManagerV1ResourceTest {
     }
   }
 
+  /** A package whose manifest names it, but that is refused all the same (no checksums, no signature). */
+  static byte[] refusedPackage( String id, String version ) throws java.io.IOException {
+    java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+    try ( java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream( bytes ) ) {
+      zip.putNextEntry( new java.util.zip.ZipEntry( "helix-plugin.json" ) );
+      zip.write( ( "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"version\":\"" + version
+        + "\",\"requires\":{\"helix\":\">=9.0.0\"}}" ).getBytes( java.nio.charset.StandardCharsets.UTF_8 ) );
+      zip.closeEntry();
+    }
+    return bytes.toByteArray();
+  }
+
+  @Test
+  public void aRefusedCheckIsLoggedWithIdVersionAndReasonAndListedUntilCleared() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system-refused" ).toPath();
+    PluginManagerV1Resource r = uploader( system );
+    List<String> lines = new java.util.ArrayList<>();
+    org.apache.logging.log4j.core.LoggerContext ctx =
+      (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext( false );
+    org.apache.logging.log4j.core.config.LoggerConfig lc = ctx.getConfiguration()
+      .getLoggerConfig( org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit.LOGGER );
+    org.apache.logging.log4j.Level level = lc.getLevel();
+    org.apache.logging.log4j.core.appender.AbstractAppender appender =
+      new org.apache.logging.log4j.core.appender.AbstractAppender( "CWBA-1223", null, null, true,
+        org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY ) {
+        @Override
+        public void append( org.apache.logging.log4j.core.LogEvent event ) {
+          if ( org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit.LOGGER.equals( event.getLoggerName() ) ) {
+            lines.add( event.getLevel() + " " + event.getMessage().getFormattedMessage() );
+          }
+        }
+      };
+    appender.start();
+    lc.addAppender( appender, org.apache.logging.log4j.Level.INFO, null );
+    lc.setLevel( org.apache.logging.log4j.Level.INFO );
+    ctx.updateLoggers();
+    try {
+      Response refused = r.check( new ByteArrayInputStream( refusedPackage( "connector-duckdb", "2.0.0" ) ),
+        file( "connector-duckdb-2.0.0.hpk" ) );
+      assertEquals( 422, refused.getStatus() );
+      String reason = new ObjectMapper().readTree( (String) refused.getEntity() ).get( "refusals" ).get( 0 )
+        .get( "reason" ).asText();
+
+      assertEquals( lines.toString(), 1, lines.size() );
+      String line = lines.get( 0 );
+      assertTrue( line, line.startsWith( "INFO action=refuse-check plugin=connector-duckdb version=2.0.0 user=admin " ) );
+      assertTrue( line, line.contains( "reason=" + reason ) );
+      assertTrue( line, line.contains( "file=\"connector-duckdb-2.0.0.hpk\"" ) );
+    } finally {
+      lc.removeAppender( appender.getName() );
+      lc.setLevel( level );
+      ctx.updateLoggers();
+      appender.stop();
+    }
+
+    // and the Plugins page lists it until an administrator clears the list
+    JsonNode listed = new ObjectMapper().readTree( (String) r.installed().getEntity() ).get( "refusals" );
+    assertEquals( 1, listed.size() );
+    assertEquals( "connector-duckdb", listed.get( 0 ).get( "id" ).asText() );
+    assertEquals( "2.0.0", listed.get( 0 ).get( "version" ).asText() );
+    assertEquals( "check", listed.get( 0 ).get( "what" ).asText() );
+    assertEquals( "admin", listed.get( 0 ).get( "user" ).asText() );
+    assertFalse( listed.get( 0 ).get( "message" ).asText().isEmpty() );
+    assertEquals( 204, r.clearRefusals().getStatus() );
+    assertEquals( 0, new ObjectMapper().readTree( (String) r.installed().getEntity() ).get( "refusals" ).size() );
+    assertEquals( "nothing left to clear", 404, r.clearRefusals().getStatus() );
+  }
+
+  @Test
+  public void aPackageThatIsNotAZipIsLoggedByItsFileName() throws Exception {
+    java.nio.file.Path system = tmp.newFolder( "system-notzip" ).toPath();
+    PluginManagerV1Resource r = uploader( system );
+    assertEquals( 422, r.install( new ByteArrayInputStream( "not a zip".getBytes() ), file( "odd file.hpk" ) )
+      .getStatus() );
+    JsonNode listed = new ObjectMapper().readTree( (String) r.installed().getEntity() ).get( "refusals" );
+    assertEquals( "odd file.hpk", listed.get( 0 ).get( "id" ).asText() );
+    assertEquals( "install", listed.get( 0 ).get( "what" ).asText() );
+    assertTrue( listed.get( 0 ).get( "version" ).isNull() );
+  }
+
   @Test
   public void noFileIsARefusal() throws Exception {
     Response r = uploader( tmp.newFolder( "system3" ).toPath() ).upgrade( null, null );

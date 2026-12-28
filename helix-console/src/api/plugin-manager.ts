@@ -79,11 +79,29 @@ const failedChangeSchema = z.object({
   part: z.string().nullish(),
 });
 
+/** A package the Plugin Manager refused (CWBA-1223), listed until an administrator clears the list. */
+const refusedPackageSchema = z.object({
+  at: z.string().nullish(),
+  /** check, install, upgrade or portal-install */
+  what: z.string().nullish(),
+  /** The plugin's id, or the file name when the package didn't say. */
+  id: z.string().nullish(),
+  version: z.string().nullish(),
+  file: z.string().nullish(),
+  user: z.string().nullish(),
+  /** Reason codes, comma-separated. */
+  reasons: z.string().nullish(),
+  message: z.string().nullish(),
+});
+
+export type RefusedPackage = z.infer<typeof refusedPackageSchema>;
+
 export const installedPluginsSchema = z.object({
   restartNeeded: z.boolean(),
   plugins: z.array(pluginSchema),
   pending: z.array(pendingSchema).nullish(),
   failedChanges: z.array(failedChangeSchema).nullish(),
+  refusals: z.array(refusedPackageSchema).nullish(),
   wanted: wantedSchema.nullish(),
 });
 
@@ -152,6 +170,8 @@ export interface PluginActions {
   cancel(id: string): Promise<void>;
   /** Stops listing a change the last start couldn't apply (CWBA-839). */
   dismissFailed(id: string): Promise<void>;
+  /** Clears the list of refused packages (CWBA-1223); the server's history keeps them. */
+  clearRefusals(): Promise<void>;
   setEnabled(id: string, enabled: boolean, ticket?: string): Promise<void>;
   /** removeData also removes the data folders; the server wants the id repeated as confirmation. */
   remove(id: string, removeData: boolean, ticket?: string): Promise<void>;
@@ -419,6 +439,10 @@ export const httpPluginActions: PluginActions = {
   },
   async dismissFailed(id) {
     const path = `${PLUGIN_MANAGER_ROOT}/failed-changes/${encodeURIComponent(id)}`;
+    await ok(await send('DELETE', path), path);
+  },
+  async clearRefusals() {
+    const path = `${PLUGIN_MANAGER_ROOT}/refusals`;
     await ok(await send('DELETE', path), path);
   },
   async setEnabled(id, enabled, ticket) {

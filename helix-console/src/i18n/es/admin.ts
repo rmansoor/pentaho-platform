@@ -349,6 +349,16 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: 'Comprobar y continuar',
       tooMany: 'Demasiadas comprobaciones fallidas. Vuelva a intentarlo en 15 minutos.',
     },
+    refusals: {
+      title: 'Paquetes rechazados',
+      note: 'Los más recientes primero. Cada rechazo también se escribe en el registro del servidor.',
+      clear: 'Vaciar la lista',
+      cleared: 'La lista de paquetes rechazados está vacía.',
+      copy: 'Copiar',
+      copied: 'El motivo se ha copiado.',
+      copyFailed: 'No se pudo copiar. Seleccione el texto y cópielo usted.',
+      what: { check: 'comprobado', install: 'instalación', upgrade: 'actualización', 'portal-install': 'desde el portal' },
+    },
     failed: {
       title: 'Algunos cambios no se pudieron aplicar en el último inicio',
       next: 'Cada uno se deshizo y el servidor se inició sin él. Corrija la causa e instale el paquete de nuevo.',

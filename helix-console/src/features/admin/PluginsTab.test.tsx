@@ -341,6 +341,51 @@ describe('Plugins tab', () => {
     expect(after).not.toHaveTextContent('lanea-two');
   });
 
+  it('lists refused packages with why, until the list is cleared (CWBA-1223)', async () => {
+    const refusals = [
+      { at: '2026-12-28T10:00:00Z', what: 'check', id: 'connector-duckdb', version: '2.0.0', file: 'connector-duckdb-2.0.0.hpk', user: 'admin', reasons: 'HELIX_VERSION', message: 'needs Helix >=99.0.0' },
+      { at: '2026-12-28T09:00:00Z', what: 'install', id: 'odd file.hpk', version: null, file: 'odd file.hpk', user: 'suzy', reasons: 'NOT_A_PACKAGE', message: 'odd file.hpk is not a zip file' },
+    ];
+    const admin = createFixtureAdminSource({ plugins: { ...structuredClone(SAMPLE_INSTALLED_PLUGINS), refusals } });
+    const user = await openPluginsTab(admin);
+    const list = await screen.findByRole('region', { name: 'Refused packages' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('connector-duckdb 2.0.0');
+    expect(items[0]).toHaveTextContent('checked · admin');
+    expect(items[0]).toHaveTextContent('needs Helix >=99.0.0');
+    expect(items[1]).toHaveTextContent('odd file.hpk');
+    expect(items[1]).toHaveTextContent('install · suzy');
+
+    await user.click(within(list).getByRole('button', { name: 'Clear list' }));
+    expect(await screen.findByText('The list of refused packages is cleared.')).toBeInTheDocument();
+    expect(admin.pluginActions.calls).toEqual(['clearRefusals']);
+    expect(screen.queryByRole('region', { name: 'Refused packages' })).not.toBeInTheDocument();
+  });
+
+  it('shows no refused packages from an older server', async () => {
+    await openPluginsTab(createFixtureAdminSource());
+    await screen.findByRole('table', { name: 'Installed plugins' });
+    expect(screen.queryByRole('region', { name: 'Refused packages' })).not.toBeInTheDocument();
+  });
+
+  it('copies the reason a package was refused (CWBA-1223)', async () => {
+    const admin = createFixtureAdminSource();
+    vi.spyOn(admin.pluginActions, 'check').mockRejectedValue(
+      new PluginRefusedError([{ reason: 'HELIX_VERSION', message: 'needs Helix >=99.0.0' }]),
+    );
+    const user = await openPluginsTab(admin);
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    await user.upload(await screen.findByLabelText('Plugin package (.hpk)'), new File(['x'], 'connector-duckdb-2.0.0.hpk'));
+    const dialog = await screen.findByRole('dialog', { name: 'connector-duckdb-2.0.0.hpk can’t be installed' });
+    await user.click(within(dialog).getByRole('button', { name: 'Copy' }));
+    expect(writeText).toHaveBeenCalledWith(
+      'connector-duckdb-2.0.0.hpk can’t be installed\nneeds Helix >=99.0.0\nGet a version of the plugin for this Helix version.',
+    );
+    expect(await screen.findByText('The reason is copied.')).toBeInTheDocument();
+    // copying leaves the reason on screen
+    expect(screen.getByRole('dialog', { name: 'connector-duckdb-2.0.0.hpk can’t be installed' })).toBeInTheDocument();
+  });
+
   it('shows no failed-changes banner when nothing failed, also from an older server', async () => {
     await openPluginsTab(createFixtureAdminSource({ plugins: { ...structuredClone(SAMPLE_INSTALLED_PLUGINS), failedChanges: [] } }));
     await screen.findByRole('table', { name: 'Installed plugins' });
