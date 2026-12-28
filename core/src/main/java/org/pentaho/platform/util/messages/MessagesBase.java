@@ -42,10 +42,19 @@ public class MessagesBase {
   public ResourceBundle getBundle( Locale locale ) {
     ResourceBundle bundle = locales.get( locale );
     if ( bundle == null ) {
-      bundle = ResourceBundle.getBundle( bundleName, locale );
+      // CWBA-1200: through the class loader of the class that owns the bundle. Without one, ResourceBundle uses this
+      // class's loader (WEB-INF/lib), which can't see a plugin's own messages: a plugin whose jar is in its lib folder
+      // (the reporting plugin since CWBA-877) showed "!key!" for every text.
+      bundle = ResourceBundle.getBundle( bundleName, locale, bundleLoader() );
       locales.put( locale, bundle );
     }
     return bundle;
+  }
+
+  /** The class loader the bundle is read through: the one of the subclass, which sits next to its messages. */
+  protected ClassLoader bundleLoader() {
+    ClassLoader loader = getClass().getClassLoader();
+    return loader != null ? loader : ClassLoader.getSystemClassLoader();
   }
 
   public String getEncodedString( final String rawValue ) {
