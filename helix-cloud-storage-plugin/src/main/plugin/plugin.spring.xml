@@ -1,15 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ******************************************************************************
- *
- * Pentaho
- *
- * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
- *
- * Use of this software is governed by the Business Source License included
- * in the LICENSE.TXT file.
- *
- * Change Date: 2030-06-15
- ******************************************************************************* -->
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <!--
   Helix cloud storage (CWBA-573): publishes the VFS connections service and the scheduled output target in
   PentahoSystem, unless they are registered already (an older data-access that still has them).

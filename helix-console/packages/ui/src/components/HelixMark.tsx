@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /** The Helix double-strand mark from the Atlas style tile. Decorative: pair it with the word "Helix". */
 export function HelixMark({ size = 28 }: { size?: number }) {
   return (

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { Overlay, PluginMenuSource } from '../plugin-menu';
 
 /** What an 11.1 server with CDE and Analytics Studio declares (GET /api/plugin-manager/overlays), trimmed. */

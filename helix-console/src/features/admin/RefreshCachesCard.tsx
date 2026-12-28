@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { RefreshCw } from 'lucide-react';
 import { Button, Card } from '@helix/ui';
 import { useCacheRefresh, useLastRefreshed } from './cache-refresh';

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 // Machine translation, 2026-12-22. Not reviewed (CWBA-54).
 import type { Catalog } from '..';
 
@@ -405,6 +408,14 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "门户目录中的内容",
       beta: "包含预发布版本（测试版）",
       catalogFailed: "无法读取门户目录：{why}",
+      // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
+      refused: {
+        'portal-token-refused': "门户拒绝了此服务器的关联令牌：令牌已被撤销、已过期或不正确。请使用新的服务器关联令牌重新关联。",
+        'portal-forbidden': "门户拒绝了此服务器的关联令牌用于此请求。",
+        'portal-not-found': "门户目前没有此软件包，或用于下载它的许可证或试用已结束。",
+        'portal-unavailable': "门户暂时无法提供目录。请稍后重试。",
+        'portal-error': "门户返回了错误（HTTP {status}）。请稍后重试。",
+      },
       withdrawnTitle: "正在使用的某个版本已被撤回",
       withdrawnLine: "{name} {version}：{reason}",
       noReason: "未说明原因",

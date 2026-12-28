@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 CrossWalk Data. All rights reserved.
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Checks the samples packages (CWBA-1118) against the samples they come from, independently of the code that built them.
 
   check-sample-packages.py <layout dir or zip> [<samples dir>]     (default: assemblies/pentaho-samples/src/main/resources/samples)

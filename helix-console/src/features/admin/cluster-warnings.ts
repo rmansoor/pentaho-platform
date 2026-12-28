@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { ClusterHealth, HoldReason } from '../../api/scheduler';
 import { formatDateTime } from '../files/format';
 import { currentLocale, t } from '../../i18n';

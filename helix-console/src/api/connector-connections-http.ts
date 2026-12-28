@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { z } from 'zod';
 import { ApiError, PLUGIN_ROOT, getResponse, send } from './http';
 import { DatasetError } from './datasets';

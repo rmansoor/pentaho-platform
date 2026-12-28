@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useMemo } from 'react';
 import { DIAGRAM_LABELS_DE, DIAGRAM_LABELS_EN, RunDiagram, type DiagramBadge, type DiagramNode } from '@helix/diagram';
 import '@helix/diagram/diagram.css';

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Input, Select } from '@helix/ui';

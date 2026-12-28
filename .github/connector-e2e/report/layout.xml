@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <layout xmlns="http://reporting.pentaho.org/namespaces/engine/classic/bundle/layout/1.0" 
         xmlns:xml="http://www.w3.org/XML/1998/namespace" 
         xmlns:style="http://reporting.pentaho.org/namespaces/engine/classic/bundle/style/1.0" 

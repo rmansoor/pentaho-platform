@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, useId, type ReactNode } from 'react';
 import { cn, Switch } from '@helix/ui';
 import { API_ROOT } from '../../api/http';

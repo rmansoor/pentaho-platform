@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 // Machine translation, 2026-12-22. Not reviewed (CWBA-54).
 import type { Catalog } from '..';
 
@@ -405,6 +408,14 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "En el catálogo del portal",
       beta: "Incluir versiones preliminares (beta)",
       catalogFailed: "No se puede leer el catálogo del portal: {why}",
+      // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
+      refused: {
+        'portal-token-refused': "El portal rechazó el token de vinculación de este servidor: se revocó, caducó o es incorrecto. Vuelva a vincularlo con un nuevo token de vinculación de servidor.",
+        'portal-forbidden': "El portal rechazó el token de vinculación de este servidor para esta solicitud.",
+        'portal-not-found': "El portal no tiene ese paquete ahora, o la licencia o la prueba con la que se descarga ha terminado.",
+        'portal-unavailable': "El portal no puede servir el catálogo en este momento. Inténtelo de nuevo más tarde.",
+        'portal-error': "El portal respondió con un error (HTTP {status}). Inténtelo de nuevo más tarde.",
+      },
       withdrawnTitle: "Se ha retirado una versión en uso",
       withdrawnLine: "{name} {version}: {reason}",
       noReason: "sin motivo indicado",

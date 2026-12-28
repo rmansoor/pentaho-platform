@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { hiddenSchema, type Hidden } from './hidden';
 import { z } from 'zod/mini';
 

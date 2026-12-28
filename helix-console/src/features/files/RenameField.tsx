@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, useRef, useState } from 'react';
 import type { RepoItem } from '../../api/repo';
 import { folderNameProblem } from './folder-name';

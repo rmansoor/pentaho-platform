@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { Page } from '@playwright/test';
 import { chooseFor, openFolder, REPORT } from '../../e2e/support';
 import { ACCOUNTS } from '../support/accounts';

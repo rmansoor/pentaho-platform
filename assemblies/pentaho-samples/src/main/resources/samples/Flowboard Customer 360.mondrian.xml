@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <Schema name="Flowboard Customer 360">
   <Dimension name="Account">
     <Hierarchy hasAll="true" primaryKey="ACCOUNT_ID">

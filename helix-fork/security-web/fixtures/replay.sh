@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Replays fixtures/SPEC.md against a running Helix server and prints one status line per row.
 #
 #   replay.sh [BASE_URL] [ALT_HOST]

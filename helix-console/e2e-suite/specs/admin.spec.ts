@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { randomBytes } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { account, adminPage, openAdmin, sendLogin } from '../../e2e/support';

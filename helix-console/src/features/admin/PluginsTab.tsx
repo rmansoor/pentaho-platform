@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { lazy, Suspense, useId, useRef, useState, type FormEvent } from 'react';
 import { Copy, Ellipsis, Power, RefreshCw, Trash2, Undo2, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -7,6 +10,7 @@ import { ApiError } from '../../api/http';
 import {
   PluginForbiddenError,
   PluginRefusedError,
+  PortalRefusedError,
   type FailedPluginChange,
   type InstalledPlugin,
   type PendingPluginChange,
@@ -40,7 +44,9 @@ const STATUS_TONE: Record<PluginStatus, string> = {
 type Change<R = unknown> = { run: (ticket?: string) => Promise<R>; done: string | ((result: R) => string) };
 
 export const errorText = (e: unknown) =>
-  e instanceof PluginRefusedError
+  e instanceof PortalRefusedError
+    ? t(`admin.plugins.portal.refused.${e.code}` as never, { status: e.portalStatus })
+    : e instanceof PluginRefusedError
     ? e.message
     : e instanceof PluginForbiddenError && e.why === 'token'
       ? t('admin.plugins.tokenRefused')

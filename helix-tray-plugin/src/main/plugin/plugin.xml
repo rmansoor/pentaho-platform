@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <!-- Helix Tray: the Carte workers registered with Tray (CWDI-168). Optional, not part of Helix CE. Install: unzip
      helix-tray-plugin-<version>.zip into pentaho-solutions/system/, set helix-tray/tray.properties, restart. -->
 <plugin title="Helix Tray" loader="DEFAULT" name="helix-tray">

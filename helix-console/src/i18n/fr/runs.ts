@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 // Machine translation, 2026-12-23. Not reviewed (CWBA-54).
 /** The run panel's texts (CWDI-326): a transformation or job that runs on a worker. Loaded with the panel. */
 export const runs = {

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """CWBA-1125: the production server zip carries no business samples.
 
   check-no-business-samples.py <pentaho-server-ce zip>

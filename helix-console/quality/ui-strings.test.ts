@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- a plain .mjs script, run by node in CI
 import { scan, uiStrings } from './ui-strings.mjs';

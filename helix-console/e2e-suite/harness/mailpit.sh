@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-977: a throwaway mail catcher (Mailpit) for the schedule e-mail tests, in Docker.
 #   eval "$(e2e-suite/harness/mailpit.sh up)"   starts it and prints E2E_SMTP_HOST, E2E_SMTP_PORT and E2E_MAILPIT_URL
 #   e2e-suite/harness/mailpit.sh down           stops and removes it

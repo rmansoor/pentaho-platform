@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """CWBA-631: the server zip ships no JDBC driver for customer data.
 
     check-drivers.py <pentaho-server-ce zip>

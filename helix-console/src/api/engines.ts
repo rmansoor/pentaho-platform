@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * The optional engines (engine-plugins design rule 8, CWBA-1032): Reporting, Pipelines and Analysis come as plugins,
  * and the server says in its bootstrap which are installed. Every screen asks here instead of deciding on its own:

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 name: helix-tray
 
 # The optional Helix Tray plugin (helix-tray-plugin/): the Tray page's typecheck, tests and production build, and the

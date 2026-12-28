@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Generates the healthcare, saas and retail sample databases (HSQLDB seed scripts, optionally CSV).
 
     python3 generate.py                      # writes each seed into its samples package (CWBA-1122):

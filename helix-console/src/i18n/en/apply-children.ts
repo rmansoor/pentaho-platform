@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /** The apply-to-children dialog's texts (CWBA-26, PRP-05): loaded with the dialog, not in the first download. */
 export const applyChildren = {
   title: 'Apply the permissions of "{name}" to everything inside',

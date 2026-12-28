@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+# Files Helix added that keep what they have: generated files and test data the tests read as it is. The
+# source-headers check exempts them from "every file carries the CrossWalk Data header" only.
+.github/engine-boundary-kettle-base.txt                                                                    # generated
+assemblies/pentaho-data/src/main/resources/data/hsqldb/healthcare.script                                   # generated
+assemblies/pentaho-data/src/main/resources/data/hsqldb/retail.script                                       # generated
+assemblies/pentaho-data/src/main/resources/data/hsqldb/saas.script                                         # generated
+assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/helix-license/README.txt          # generated
+extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json           # generated
+extensions/src/test/resources/xmla-details/cube.xml                                                        # test data, read by the tests
+helix-security-web/src/test/resources/org/pentaho/platform/security/web/spring/namespace-test-context.xml  # test data, read by the tests
+repository-jackrabbit2/src/main/java/org/apache/jackrabbit/core/security/user/PentahoUserManagerImpl.java  # generated
+repository/src/test/resources/backend-loader/context.spring.xml                                            # test data, read by the tests

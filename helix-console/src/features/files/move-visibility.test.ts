@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { describe, expect, it } from 'vitest';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import type { AclEntry, FileAcl, RepoItem } from '../../api/repo';

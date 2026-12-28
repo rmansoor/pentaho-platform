@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { Boxes, ChartColumn, Database, FilePlus2, FileText, FolderPlus, LayoutDashboard, Shuffle, Table2, Upload, type LucideIcon } from 'lucide-react';
 import { usePluginNewItems } from '../api/plugin-menu';

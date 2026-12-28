@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './http';
 import { environmentSchema, findRun, heartbeatLate, httpTraySource, trayErrorCode, usesSharedLogin, workerDetailSchema, workerSchema, type TrayRun, type TraySource } from './tray';

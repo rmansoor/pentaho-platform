@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 name: patched-libraries
 
 # Publishes the jars we patch to this repository's GitHub Packages Maven registry, which the server and plugin builds

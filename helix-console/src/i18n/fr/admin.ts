@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 // Machine translation, 2026-12-22. Not reviewed (CWBA-54).
 import type { Catalog } from '..';
 
@@ -405,6 +408,14 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "Dans le catalogue du portail",
       beta: "Inclure les préversions (bêta)",
       catalogFailed: "Le catalogue du portail ne peut pas être lu : {why}",
+      // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
+      refused: {
+        'portal-token-refused': "Le portail a refusé le jeton de liaison de ce serveur : il a été révoqué, a expiré ou est incorrect. Liez de nouveau le serveur avec un nouveau jeton de liaison.",
+        'portal-forbidden': "Le portail a refusé le jeton de liaison de ce serveur pour cette demande.",
+        'portal-not-found': "Le portail n'a pas ce paquet pour l'instant, ou la licence ou l'essai qui permet de le télécharger a pris fin.",
+        'portal-unavailable': "Le portail ne peut pas fournir le catalogue pour le moment. Réessayez plus tard.",
+        'portal-error': "Le portail a répondu par une erreur (HTTP {status}). Réessayez plus tard.",
+      },
       withdrawnTitle: "Une version utilisée a été retirée",
       withdrawnLine: "{name} {version} : {reason}",
       noReason: "aucun motif indiqué",

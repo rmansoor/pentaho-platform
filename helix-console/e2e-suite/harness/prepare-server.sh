@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-982: settings the e2e suite needs on a fresh server, run with the server folder before the start.
 # Used by server.sh (local) and helix-e2e.yml (CI). E2E_ALSO_PREPARE: another such command to run after this one
 # (the single sign-on variant's e2e-sso/prepare-server.sh).

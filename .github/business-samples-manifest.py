@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """CWBA-1124: the 1.0 business samples, as the Legacy samples dialog's second set reads them.
 
   business-samples-manifest.py <samples packages layout> <out json>

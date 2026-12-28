@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { cn } from '@helix/ui';
 import { isActiveRun, isUnreachable, type RunState, type TrayRun, type TrayWorker } from '../api/tray';
 import { t } from '../i18n';

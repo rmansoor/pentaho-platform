@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { API_ROOT } from '../../api/http';
 import { toPathId } from '../../api/repo';

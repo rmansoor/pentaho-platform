@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { Catalog } from '..';
 
 /** Files texts that load with their screens (CWBA-1058): the report viewer, the upload dialog and Trash. */
