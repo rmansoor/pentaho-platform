@@ -34,6 +34,7 @@ const SERVER_DIR = process.env.HELIX_SERVER_DIR ?? fileURLToPath(new URL('../.ru
 const HAS_SERVER = existsSync(join(SERVER_DIR, 'plugin-manager/lib/helix-plugins.jar'));
 const PORT = Number(process.env.HELIX_E2E_MIRROR_PORT ?? 8968);
 const MIRROR = `http://127.0.0.1:${PORT}/m`;
+const HAS_H2 = !!process.env.HELIX_E2E_H2_JAR && existsSync(process.env.HELIX_E2E_H2_JAR);
 const PM_DIR = join(SERVER_DIR, 'pentaho-solutions/system/.plugin-manager');
 const NAME = 'E2E mirror demo';
 const TAMPERED = 'E2E tampered package';
@@ -58,8 +59,8 @@ function buildPackages(dir: string, id: string, name: string, versions: Version[
 }
 
 /**
- * A connector-only plugin (CWBA-1236), like the live connector test's below: H2's driver as a connector, from
- * HELIX_E2E_H2_JAR. Without it the plugin is still added at once, and its connector is named as unusable.
+ * A connector-only plugin (CWBA-1236), like the live connector test's below: H2's driver (HELIX_E2E_H2_JAR) as a
+ * connector. A package must bundle its driver, so without that jar there is no such plugin and its test skips.
  */
 function buildConnector(dir: string, id: string, connector: string, name: string, v: Version) {
   const jar = join(SERVER_DIR, 'plugin-manager/lib/helix-plugins.jar');
@@ -69,10 +70,14 @@ function buildConnector(dir: string, id: string, connector: string, name: string
   writeFileSync(join(src, 'server/connectors', connector, 'connector.json'), JSON.stringify({
     descriptorVersion: 1, id: connector, name, category: 'database', kind: 'jdbc',
     jdbc: { driverClass: 'org.h2.Driver', urlTemplate: 'jdbc:h2:tcp://{host}:{port}/mem:{database}', urlPrefixes: ['jdbc:h2:tcp:'], validationQuery: 'SELECT 1' },
-    properties: [{ name: 'host', label: 'Host', type: 'string', required: true }, { name: 'database', label: 'Database', type: 'string', required: true }],
+    properties: [
+      { name: 'host', label: 'Host', type: 'string', required: true },
+      { name: 'port', label: 'Port', type: 'int', required: true },
+      { name: 'database', label: 'Database', type: 'string', required: true },
+    ],
     capabilities: ['read', 'test'],
   }));
-  if (H2_JAR && existsSync(H2_JAR)) copyFileSync(H2_JAR, join(lib, 'h2.jar'));
+  copyFileSync(H2_JAR!, join(lib, 'h2.jar'));
   writeFileSync(join(src, 'server/plugin.xml'), `<plugin name="${id}" title="${name}"/>\n`);
   writeFileSync(join(src, 'helix-plugin.json'), JSON.stringify({
     manifestVersion: 1, id, name, version: v.version, vendor: 'Helix', kind: 'server', license: 'none',
@@ -137,14 +142,14 @@ test.describe('Plugins from a catalog mirror', { tag: ['@CWBA-986'] }, () => {
     const tampered: Version = { version: '1.0.0', file: 'e2e-tampered-1.0.0.hpk', helix: '>=1.0.0 <2.0.0' };
     buildPackages(work, 'e2e-mirror', NAME, mirror);
     buildPackages(work, 'e2e-tampered', TAMPERED, [tampered]);
-    buildConnector(work, CONNECTOR_ID, `e2e${run}`, CONNECTOR_NAME, connector);
+    if (HAS_H2) buildConnector(work, CONNECTOR_ID, `e2e${run}`, CONNECTOR_NAME, connector);
     const catalog = Buffer.from(JSON.stringify({
       catalogVersion: 1, generatedAt: new Date().toISOString(), publisher: MIRROR,
       plugins: [
         { id: 'e2e-mirror', name: NAME, kind: 'server', license: 'none', versions: mirror.map((v) => entry(work, v)) },
         // the catalog promises other bytes than the mirror serves
         { id: 'e2e-tampered', name: TAMPERED, kind: 'server', license: 'none', versions: [entry(work, tampered, '0'.repeat(64))] },
-        { id: CONNECTOR_ID, name: CONNECTOR_NAME, kind: 'server', license: 'none', versions: [entry(work, connector)] },
+        ...(HAS_H2 ? [{ id: CONNECTOR_ID, name: CONNECTOR_NAME, kind: 'server', license: 'none', versions: [entry(work, connector)] }] : []),
       ],
     }));
     writeFileSync(join(work, 'catalog.json'), catalog);
@@ -219,6 +224,7 @@ test.describe('Plugins from a catalog mirror', { tag: ['@CWBA-986'] }, () => {
   });
 
   test('a new connector from the catalog is in use at once and says so; it waits for no restart (CWBA-1236)', async ({ adminPage: page }) => {
+    test.skip(!HAS_H2, 'needs H2 (HELIX_E2E_H2_JAR) to bundle in the connector package');
     const region = await catalogPage(page);
     await region.getByRole('button', { name: `Install ${CONNECTOR_NAME} 1.0.0` }).click();
     // in use, possibly with its connector named as unusable when the server has no H2 driver to bundle
