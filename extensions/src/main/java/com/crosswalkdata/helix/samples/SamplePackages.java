@@ -138,6 +138,53 @@ public final class SamplePackages {
     /** Imports a repository export zip; never overwrites what is there. */
     void importZip( String name, byte[] zip ) throws Exception;
 
+    // ---------------------------------------------------------------------------------------------- CWBA-1121
+
+    /** The ids of the records in {@code /etc/samples}. */
+    List<String> recordIds() throws IOException;
+
+    /**
+     * True when the Plugin Manager still has the package, enabled or not (a turned-off package is left alone; only one
+     * that was removed has its samples removed).
+     */
+    boolean isInstalled( String id ) throws IOException;
+
+    void deleteRecord( String id ) throws IOException;
+
+    /** Imports a repository export zip over what is there: only ever given the pieces to replace. */
+    void replaceZip( String name, byte[] zip ) throws Exception;
+
+    /** The repository file's id; empty when there is none. */
+    Optional<String> fileId( String path ) throws IOException;
+
+    /** True when replacing the file keeps it (same path, same id), as a schedule needs. */
+    boolean replacesInPlace( String path ) throws IOException;
+
+    /** The repository files whose content names each of {@code names} (outside {@code except} and the records). */
+    Map<String, List<String>> uses( java.util.Collection<String> names, Set<String> except ) throws IOException;
+
+    /** The catalogs and models, other than those given, whose data source is the connection. */
+    List<String> modelsUsing( String connection, java.util.Collection<String> exceptCatalogs,
+                              java.util.Collection<String> exceptDomains ) throws IOException;
+
+    /** The repository files (transformations, jobs) that refer to the connection. */
+    List<String> referrers( String connection ) throws IOException;
+
+    void deleteCatalog( String name ) throws IOException;
+
+    void deleteDomain( String id ) throws IOException;
+
+    void deleteConnection( String name ) throws IOException;
+
+    /**
+     * {@code sha256} of the salt and the connection's password as stored now (decrypted in memory, never kept, logged
+     * or returned); empty when there is no such connection.
+     */
+    Optional<String> connectionPasswordHash( String name, String salt ) throws IOException;
+
+    /** {@code sha256} of the salt and a password as a package's manifest has it (plain, or encrypted). */
+    String passwordHash( String salt, String password );
+
     default Instant now() {
       return Instant.now();
     }
@@ -182,6 +229,29 @@ public final class SamplePackages {
         lines.add( p.id() + ": " + e );
       }
     }
+    // CWBA-1121: a record whose package the Plugin Manager hasn't any more (removed, not turned off): its samples go
+    Set<String> handled = new HashSet<>();
+    packages.forEach( p -> handled.add( p.id() ) );
+    List<String> records;
+    try {
+      records = env.recordIds();
+    } catch ( IOException | RuntimeException e ) {
+      log.error( "Samples packages: can't list the records: {}", e.toString() );
+      return lines;
+    }
+    for ( String id : records ) {
+      if ( handled.contains( id ) ) {
+        continue;
+      }
+      try {
+        if ( !env.isInstalled( id ) ) {
+          lines.add( SampleRemovals.removePackage( env, id ) );
+        }
+      } catch ( IOException | RuntimeException | LinkageError e ) {
+        log.error( "Samples package {}: its removal failed, and is tried again at the next start: {}", id, e.toString(), e );
+        lines.add( id + ": removal failed (" + e + ")" );
+      }
+    }
     return lines;
   }
 
@@ -198,6 +268,7 @@ public final class SamplePackages {
     record.put( "formatVersion", RECORD_FORMAT );
     record.put( "id", p.id() );
     record.put( "version", p.version() );
+    record.remove( "removing" );                       // installed again before its removal ended
     ObjectNode pieces = record.has( "pieces" ) && record.get( "pieces" ).isObject() ? (ObjectNode) record.get( "pieces" )
       : record.putObject( "pieces" );
     Counts counts = new Counts();
@@ -242,14 +313,16 @@ public final class SamplePackages {
     int adopted;
     int kept;
     int removed;
+    int replaced;
 
     boolean changed() {
-      return imported + adopted + kept + removed > 0;
+      return imported + adopted + kept + removed + replaced > 0;
     }
 
     @Override
     public String toString() {
-      return "imported=" + imported + " adopted=" + adopted + " kept=" + kept + ( removed > 0 ? " removed=" + removed : "" );
+      return "imported=" + imported + " adopted=" + adopted + " kept=" + kept + ( replaced > 0 ? " replaced=" + replaced : "" )
+        + ( removed > 0 ? " removed=" + removed : "" );
     }
   }
 
@@ -282,6 +355,7 @@ public final class SamplePackages {
     if ( !folder.startsWith( "/public/" ) || folder.contains( ".." ) || folder.contains( "\\" ) || folder.endsWith( "/" ) ) {
       throw new Failure( "samples.json names the folder '" + folder + "', which isn't a folder under /public" );
     }
+    record.put( "folder", folder );                     // for the removal, when samples.json is gone with the package
     Map<String, List<String>> earlier = new TreeMap<>();
     index.path( "earlierVersions" ).fields().forEachRemaining( e -> {
       List<String> l = new ArrayList<>();
@@ -316,7 +390,9 @@ public final class SamplePackages {
       }
       list.add( piece );
     }
-    // a connection has no checksum in samples.json: the package's own is its group's data source, by its fields
+    // a connection has no checksum in samples.json: the package's own is its group's data source, by its fields; its
+    // password is kept in memory only, to tell whether a user changed the server's (never stored, logged or returned)
+    Map<String, String> passwords = new LinkedHashMap<>();
     for ( Map.Entry<String, List<Piece>> group : byGroup.entrySet() ) {
       List<Piece> list = group.getValue();
       for ( int i = 0; i < list.size(); i++ ) {
@@ -327,6 +403,7 @@ public final class SamplePackages {
           check( sums, "samples/" + zip, zipBytes );
           list.set( i, new Piece( piece.group(), piece.kind(), piece.name(), packageConnection( zipBytes, piece.name() ),
             piece.dataSource() ) );
+          passwords.put( piece.name(), packageConnectionPassword( zipBytes, piece.name() ) );
         }
       }
     }
@@ -364,21 +441,32 @@ public final class SamplePackages {
         continue;
       }
       List<Piece> toImport = new ArrayList<>();
+      List<Piece> toReplace = new ArrayList<>();
       for ( Piece piece : group.getValue() ) {
         if ( pieces.has( piece.key() ) ) {
-          continue;                                    // handled at an earlier start: never touched again here
+          // handled at an earlier start: only an upgrade (CWBA-1121) touches it again
+          upgrade( env, p, piece, (ObjectNode) pieces.get( piece.key() ), passwords, pieces, toReplace, counts );
+          continue;
         }
         Optional<String> now = state( env, piece );
         if ( now.isEmpty() ) {
           toImport.add( piece );
-        } else if ( ours( piece, now.get(), earlier ) ) {
-          pieces.set( piece.key(), entry( piece, "owned", now.get(), "adopted" ) );
+        } else if ( ours( piece, now.get(), earlier ) && !passwordChanged( env, piece, passwords ) ) {
+          ObjectNode adopted = entry( piece, "owned", now.get(), "adopted" );
+          passwordCheck( env, piece, passwords, adopted );
+          pieces.set( piece.key(), adopted );
           counts.adopted++;
         } else {
           pieces.set( piece.key(), entry( piece, "kept", now.get(), "kept user version" ) );
           counts.kept++;
           SamplesAudit.line( "kept", p.id(), p.version(), piece.key() + " (kept user version)" );
         }
+      }
+      if ( !toReplace.isEmpty() ) {
+        String zip = zips.get( group.getKey() );
+        byte[] zipBytes = readPlain( samples.resolve( zip ) );
+        check( sums, "samples/" + zip, zipBytes );
+        SampleRemovals.replace( env, p, group.getKey(), zip, zipBytes, toReplace, pieces, counts );
       }
       if ( toImport.isEmpty() ) {
         continue;
@@ -397,7 +485,9 @@ public final class SamplePackages {
       for ( Piece piece : toImport ) {
         Optional<String> now = state( env, piece );
         if ( now.isPresent() ) {
-          pieces.set( piece.key(), entry( piece, "owned", now.get(), "imported" ) );
+          ObjectNode imported = entry( piece, "owned", now.get(), "imported" );
+          passwordCheck( env, piece, passwords, imported );
+          pieces.set( piece.key(), imported );
           counts.imported++;
         } else {
           missing.add( piece.key() );
@@ -407,6 +497,105 @@ public final class SamplePackages {
         throw new Failure( group.getKey() + ": not in the repository after the import: " + String.join( ", ", missing ) );
       }
     }
+
+    // CWBA-1121: what the record has and this version hasn't any more goes as on a removal of the package
+    Set<String> inIndex = new HashSet<>();
+    byGroup.values().forEach( l -> l.forEach( pc -> inIndex.add( pc.key() ) ) );
+    List<String> gone = new ArrayList<>();
+    pieces.fieldNames().forEachRemaining( k -> {
+      if ( !inIndex.contains( k ) ) {
+        gone.add( k );
+      }
+    } );
+    if ( !gone.isEmpty() ) {
+      SampleRemovals.remove( env, p.id(), p.version(), folder, gone, pieces, counts, false );
+    }
+  }
+
+  /**
+   * A piece the record has, at a later start (CWBA-1121). When the package's version of it changed (an upgrade):
+   * unchanged in the repository, it is replaced; changed by a user, it is kept; deleted by a user, it stays deleted.
+   * A connection is never replaced: one whose password a user changed is kept as edited.
+   */
+  static void upgrade( Environment env, Installed p, Piece piece, ObjectNode entry, Map<String, String> passwords,
+                       ObjectNode pieces, List<Piece> toReplace, Counts counts ) throws IOException, Failure {
+    if ( !"owned".equals( entry.path( "state" ).asText() ) ) {
+      return;                                          // kept: never touched again
+    }
+    if ( piece.kind().equals( "connection" ) ) {
+      if ( passwordChanged( env, piece, passwords, entry ) ) {
+        Optional<String> now = state( env, piece );
+        pieces.set( piece.key(), entry( piece, "kept", now.orElse( entry.path( "stored" ).asText() ), "kept user version" ) );
+        counts.kept++;
+        SamplesAudit.line( "kept", p.id(), p.version(), piece.key() + " (kept user version: its password was changed)" );
+      } else if ( !entry.has( "passwordCheck" ) ) {
+        passwordCheck( env, piece, passwords, entry );  // a record from before CWBA-1121
+      }
+      if ( !piece.sha256().equals( entry.path( "packageSha256" ).asText() ) && pieces.path( piece.key() ).path( "state" )
+        .asText().equals( "owned" ) ) {
+        log.info( "Samples package {} {}: the package's connection {} changed; the server's isn't replaced", p.id(),
+          p.version(), piece.name() );
+        entry.put( "packageSha256", piece.sha256() );
+      }
+      return;
+    }
+    if ( piece.sha256().isEmpty() || piece.sha256().equals( entry.path( "packageSha256" ).asText() ) ) {
+      return;                                          // the same in this version
+    }
+    Optional<String> now = state( env, piece );
+    if ( now.isEmpty() ) {
+      return;                                          // deleted by a user: stays deleted, also after an upgrade (Q4)
+    }
+    if ( now.get().equals( entry.path( "stored" ).asText() ) ) {
+      toReplace.add( piece );
+    } else {
+      pieces.set( piece.key(), entry( piece, "kept", now.get(), "kept user version" ) );
+      counts.kept++;
+      SamplesAudit.line( "kept", p.id(), p.version(), piece.key() + " (kept, edited: not replaced by the new version)" );
+    }
+  }
+
+  /** Puts in the entry a salted hash of the package's connection password (a sample's, from the package). */
+  static void passwordCheck( Environment env, Piece piece, Map<String, String> passwords, ObjectNode entry ) {
+    if ( !piece.kind().equals( "connection" ) || !passwords.containsKey( piece.name() ) ) {
+      return;
+    }
+    String salt = salt();
+    entry.put( "passwordCheck", salt + ":" + env.passwordHash( salt, passwords.get( piece.name() ) ) );
+  }
+
+  /** True when the server's connection has a password other than the package's (a user set it). */
+  static boolean passwordChanged( Environment env, Piece piece, Map<String, String> passwords ) throws IOException {
+    if ( !piece.kind().equals( "connection" ) || !passwords.containsKey( piece.name() ) ) {
+      return false;
+    }
+    String salt = salt();
+    Optional<String> now = env.connectionPasswordHash( piece.name(), salt );
+    return now.isPresent() && !now.get().equals( env.passwordHash( salt, passwords.get( piece.name() ) ) );
+  }
+
+  /** As above, against the entry's check when it has one. */
+  static boolean passwordChanged( Environment env, Piece piece, Map<String, String> passwords, JsonNode entry )
+    throws IOException {
+    Optional<Boolean> byCheck = passwordChangedByRecord( env, piece.name(), entry );
+    return byCheck.orElse( passwordChanged( env, piece, passwords ) );
+  }
+
+  /** From the entry's salted hash: changed or not; empty when the entry has no check, or the connection is gone. */
+  static Optional<Boolean> passwordChangedByRecord( Environment env, String connection, JsonNode entry ) throws IOException {
+    String check = entry.path( "passwordCheck" ).asText( "" );
+    int colon = check.indexOf( ':' );
+    if ( colon <= 0 ) {
+      return Optional.empty();
+    }
+    Optional<String> now = env.connectionPasswordHash( connection, check.substring( 0, colon ) );
+    return now.map( h -> !h.equals( check.substring( colon + 1 ) ) );
+  }
+
+  private static String salt() {
+    byte[] b = new byte[16];
+    new java.security.SecureRandom().nextBytes( b );
+    return HexFormat.of().formatHex( b );
   }
 
   /**
@@ -462,7 +651,7 @@ public final class SamplePackages {
     }
   }
 
-  private static String parent( String path ) {
+  static String parent( String path ) {
     int slash = path.lastIndexOf( '/' );
     return slash <= 0 ? "" : path.substring( 0, slash );
   }
@@ -670,8 +859,13 @@ public final class SamplePackages {
     return nz( s ).toLowerCase( java.util.Locale.ROOT );
   }
 
-  /** The package's own connection {@code name}: from its group zip's manifest, as {@link #connectionFields}. */
-  static String packageConnection( byte[] zip, String name ) throws Failure, IOException {
+  /** The password the package's connection {@code name} has in its group zip's manifest (a sample's). */
+  static String packageConnectionPassword( byte[] zip, String name ) throws Failure, IOException {
+    Element ds = packageDatasource( zip, name );
+    return text( ds, "password" );
+  }
+
+  private static Element packageDatasource( byte[] zip, String name ) throws Failure, IOException {
     byte[] manifest = null;
     try ( ZipInputStream in = new ZipInputStream( new ByteArrayInputStream( zip ), StandardCharsets.UTF_8 ) ) {
       for ( ZipEntry e; ( e = in.getNextEntry() ) != null; ) {
@@ -687,14 +881,19 @@ public final class SamplePackages {
     for ( Node n = root.getFirstChild(); n != null; n = n.getNextSibling() ) {
       if ( n instanceof Element && localName( (Element) n ).equals( "ExportManifestDatasource" )
         && text( (Element) n, "name" ).equals( name ) ) {
-        Element ds = (Element) n;
-        Element type = childElement( ds, "databaseType" );
-        String access = text( ds, "accessTypeValue" ).isEmpty() ? text( ds, "accessType" ) : text( ds, "accessTypeValue" );
-        return connectionFields( type == null ? "" : text( type, "shortName" ), text( ds, "hostname" ),
-          text( ds, "databaseName" ), text( ds, "username" ), access ).substring( "sha256:".length() );
+        return (Element) n;
       }
     }
     throw new Failure( "the group zip's manifest has no data source " + name );
+  }
+
+  /** The package's own connection {@code name}: from its group zip's manifest, as {@link #connectionFields}. */
+  static String packageConnection( byte[] zip, String name ) throws Failure, IOException {
+    Element ds = packageDatasource( zip, name );
+    Element type = childElement( ds, "databaseType" );
+    String access = text( ds, "accessTypeValue" ).isEmpty() ? text( ds, "accessType" ) : text( ds, "accessTypeValue" );
+    return connectionFields( type == null ? "" : text( type, "shortName" ), text( ds, "hostname" ),
+      text( ds, "databaseName" ), text( ds, "username" ), access ).substring( "sha256:".length() );
   }
 
   static Document parseXml( byte[] xml ) throws Failure {

@@ -99,6 +99,23 @@ public class ArchiveLoader {
     }
   }
 
+  /**
+   * Imports one archive held in memory over what is in the repository: the files are updated in place (the same path
+   * and id), the models and catalogs replaced (CWBA-1121, the samples packages' upgrades). The caller gives only the
+   * pieces to replace. Errors are thrown, not logged.
+   *
+   * @param name the archive's name, for the importer's logs
+   * @param zip  the archive
+   */
+  public void loadReplacing( String name, byte[] zip ) throws Exception {
+    ImportSession.getSession().setAclProperties( true, true, false );
+    try {
+      importer.importFile( createBundle( new java.io.ByteArrayInputStream( zip ), name, true ) );
+    } finally {
+      ImportSession.clearSession();
+    }
+  }
+
   private IPlatformImportBundle createBundle( File file ) throws FileNotFoundException {
     return createBundle( createInputStream( file ), file.getName(), true );
   }

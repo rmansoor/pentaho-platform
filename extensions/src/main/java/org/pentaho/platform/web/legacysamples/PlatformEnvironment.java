@@ -72,7 +72,7 @@ import java.util.zip.ZipInputStream;
  * connections, the scheduler, the users (as the signed-in administrator), and the bundled HSQLDB's legacy database
  * (web.xml {@code hsqldb-legacy-databases}).
  */
-class PlatformEnvironment implements LegacySamples.Environment {
+public class PlatformEnvironment implements LegacySamples.Environment {
 
   static final String AUDIT = "org.pentaho.helix.audit.legacy-samples";
   private static final Logger audit = LoggerFactory.getLogger( AUDIT );
@@ -89,7 +89,8 @@ class PlatformEnvironment implements LegacySamples.Environment {
    * The models' own storage, asked through their services instead, and data-access's lineage index: a list derived
    * from the files it scanned (rebuilt by the next scan), not a user of anything.
    */
-  private static final List<String> NOT_SEARCHED = List.of( "/etc/metadata", "/etc/mondrian", "/etc/pdi",
+  // /etc/samples: the samples packages' records name what the packages wrote; they never use it (CWBA-1121)
+  private static final List<String> NOT_SEARCHED = List.of( "/etc/samples", "/etc/metadata", "/etc/mondrian", "/etc/pdi",
     "/etc/olap-servers", "/etc/metastore", "/etc/datasets/lineage.json" );
   private static final long LARGEST = 32L * 1024 * 1024;
 
