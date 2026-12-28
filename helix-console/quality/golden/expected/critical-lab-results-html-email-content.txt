@@ -59,8 +59,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 10, 2024</td>
@@ -68,8 +68,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">7.98</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Bayou Medical Center</td>
@@ -81,8 +81,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 29, 2026</td>
@@ -90,8 +90,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.74</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 29, 2026</td>
@@ -99,8 +99,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">9.36</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 24, 2026</td>
@@ -108,8 +108,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 17, 2026</td>
@@ -117,8 +117,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">425.48</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Nov 8, 2024</td>
@@ -126,8 +126,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">521.26</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 10, 2024</td>
@@ -135,8 +135,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">664.72</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jun 7, 2024</td>
@@ -144,8 +144,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Creatinine</td>
 <td valign="top" style="#14">9.53</td>
 <td valign="top" style="#13">mg/dL</td>
-<td valign="top" style="#14">$0.60</td>
-<td colspan="2" valign="top" style="#14">$1.30</td>
+<td valign="top" style="#14">0.60</td>
+<td colspan="2" valign="top" style="#14">1.30</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 1, 2024</td>
@@ -153,8 +153,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jan 9, 2024</td>
@@ -162,8 +162,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,188.73</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 10, 2023</td>
@@ -171,8 +171,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">9.48</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 4, 2023</td>
@@ -180,8 +180,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">884.77</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Apr 28, 2023</td>
@@ -189,8 +189,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.77</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 5, 2023</td>
@@ -198,8 +198,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">540.96</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 4, 2023</td>
@@ -207,8 +207,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">503.39</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 25, 2023</td>
@@ -216,8 +216,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,364.61</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Dec 15, 2022</td>
@@ -225,8 +225,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.86</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 24, 2022</td>
@@ -234,8 +234,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">751.00</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Biscayne Hospital</td>
@@ -247,8 +247,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.11</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 22, 2026</td>
@@ -256,8 +256,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 5, 2025</td>
@@ -265,8 +265,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 1, 2025</td>
@@ -274,8 +274,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 22, 2025</td>
@@ -283,8 +283,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">308.22</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 5, 2024</td>
@@ -292,8 +292,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">9.15</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Oct 17, 2024</td>
@@ -301,8 +301,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.17</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 18, 2024</td>
@@ -310,8 +310,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">979.15</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jul 22, 2024</td>
@@ -319,8 +319,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.51</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 20, 2024</td>
@@ -328,8 +328,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">644.33</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 17, 2024</td>
@@ -337,8 +337,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">878.21</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">May 13, 2024</td>
@@ -346,8 +346,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.59</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 19, 2023</td>
@@ -355,8 +355,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">658.99</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 19, 2023</td>
@@ -364,8 +364,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,399.13</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 5, 2023</td>
@@ -373,8 +373,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">7.04</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jan 6, 2023</td>
@@ -382,8 +382,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">563.66</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 25, 2022</td>
@@ -391,8 +391,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,563.85</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 23, 2022</td>
@@ -400,8 +400,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">799.36</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 20, 2022</td>
@@ -409,8 +409,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">961.12</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 3, 2022</td>
@@ -418,8 +418,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">7.18</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Cumberland Hospital</td>
@@ -431,8 +431,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">562.33</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jun 15, 2026</td>
@@ -440,8 +440,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.91</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 9, 2026</td>
@@ -449,8 +449,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,484.55</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Feb 1, 2024</td>
@@ -458,8 +458,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">7.55</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Cuyahoga Hospital</td>
@@ -471,8 +471,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">520.10</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 12, 2025</td>
@@ -480,8 +480,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">615.86</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">May 8, 2025</td>
@@ -489,8 +489,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.77</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 1, 2025</td>
@@ -498,8 +498,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">528.46</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jun 21, 2024</td>
@@ -507,8 +507,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">NT-proBNP</td>
 <td valign="top" style="#14">20,112.49</td>
 <td valign="top" style="#13">pg/mL</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$300.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">300.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 16, 2024</td>
@@ -516,8 +516,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">2,208.92</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 30, 2024</td>
@@ -525,8 +525,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">620.40</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 28, 2024</td>
@@ -534,8 +534,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">517.18</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 11, 2024</td>
@@ -543,8 +543,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.06</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 24, 2023</td>
@@ -552,8 +552,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.84</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 24, 2023</td>
@@ -561,8 +561,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">599.53</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 22, 2023</td>
@@ -570,8 +570,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">503.71</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 30, 2023</td>
@@ -579,8 +579,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">983.60</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 30, 2023</td>
@@ -588,8 +588,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">2,045.93</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 7, 2023</td>
@@ -597,8 +597,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">585.54</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Sep 4, 2022</td>
@@ -606,8 +606,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.81</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 31, 2022</td>
@@ -615,8 +615,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.34</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Front Range Hospital</td>
@@ -628,8 +628,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">11.00</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 14, 2026</td>
@@ -637,8 +637,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,342.41</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 11, 2025</td>
@@ -646,8 +646,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Creatinine</td>
 <td valign="top" style="#14">9.78</td>
 <td valign="top" style="#13">mg/dL</td>
-<td valign="top" style="#14">$0.60</td>
-<td colspan="2" valign="top" style="#14">$1.30</td>
+<td valign="top" style="#14">0.60</td>
+<td colspan="2" valign="top" style="#14">1.30</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 14, 2025</td>
@@ -655,8 +655,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.02</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 17, 2024</td>
@@ -664,8 +664,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">671.95</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 3, 2024</td>
@@ -673,8 +673,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">8.56</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 22, 2024</td>
@@ -682,8 +682,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">525.54</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 22, 2024</td>
@@ -691,8 +691,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">632.40</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 22, 2024</td>
@@ -700,8 +700,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">931.18</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 28, 2024</td>
@@ -709,8 +709,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">310.83</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Dec 31, 2023</td>
@@ -718,8 +718,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.14</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Nov 25, 2023</td>
@@ -727,8 +727,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">7.03</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 3, 2023</td>
@@ -736,8 +736,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.21</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jul 30, 2023</td>
@@ -745,8 +745,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.13</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 14, 2023</td>
@@ -754,8 +754,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">7.32</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 4, 2022</td>
@@ -763,8 +763,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">742.06</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 3, 2022</td>
@@ -772,8 +772,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">837.08</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 2, 2022</td>
@@ -781,8 +781,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">591.51</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Feb 19, 2022</td>
@@ -790,8 +790,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.46</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Gateway Urgent Care</td>
@@ -803,8 +803,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Creatinine</td>
 <td valign="top" style="#14">8.04</td>
 <td valign="top" style="#13">mg/dL</td>
-<td valign="top" style="#14">$0.60</td>
-<td colspan="2" valign="top" style="#14">$1.30</td>
+<td valign="top" style="#14">0.60</td>
+<td colspan="2" valign="top" style="#14">1.30</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 21, 2025</td>
@@ -812,8 +812,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">8.79</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Harbor Medical Center</td>
@@ -825,8 +825,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">727.94</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 7, 2026</td>
@@ -834,8 +834,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">815.12</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 2, 2026</td>
@@ -843,8 +843,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">May 20, 2026</td>
@@ -852,8 +852,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.59</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 5, 2026</td>
@@ -861,8 +861,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">352.02</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 3, 2026</td>
@@ -870,8 +870,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,826.77</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 1, 2026</td>
@@ -879,8 +879,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,142.80</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Nov 24, 2025</td>
@@ -888,8 +888,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.60</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jun 17, 2025</td>
@@ -897,8 +897,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Creatinine</td>
 <td valign="top" style="#14">8.44</td>
 <td valign="top" style="#13">mg/dL</td>
-<td valign="top" style="#14">$0.60</td>
-<td colspan="2" valign="top" style="#14">$1.30</td>
+<td valign="top" style="#14">0.60</td>
+<td colspan="2" valign="top" style="#14">1.30</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jan 23, 2025</td>
@@ -906,8 +906,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.90</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jan 23, 2025</td>
@@ -915,8 +915,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">846.10</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jan 22, 2025</td>
@@ -924,8 +924,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,626.33</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Dec 25, 2024</td>
@@ -933,8 +933,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">6.56</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Nov 30, 2024</td>
@@ -942,8 +942,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">569.81</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 30, 2024</td>
@@ -951,8 +951,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.75</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 5, 2023</td>
@@ -960,8 +960,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,277.09</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 4, 2023</td>
@@ -969,8 +969,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,423.55</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 27, 2023</td>
@@ -978,8 +978,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">324.02</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Nov 12, 2022</td>
@@ -987,8 +987,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.74</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Hill Country Hospital</td>
@@ -1000,8 +1000,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.48</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Sep 11, 2026</td>
@@ -1009,8 +1009,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">NT-proBNP</td>
 <td valign="top" style="#14">20,406.70</td>
 <td valign="top" style="#13">pg/mL</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$300.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">300.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jan 12, 2026</td>
@@ -1018,8 +1018,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 19, 2025</td>
@@ -1027,8 +1027,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">8.71</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 9, 2024</td>
@@ -1036,8 +1036,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">9.91</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Nov 16, 2024</td>
@@ -1045,8 +1045,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.74</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Nov 1, 2024</td>
@@ -1054,8 +1054,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">733.74</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Sep 12, 2024</td>
@@ -1063,8 +1063,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.54</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jun 29, 2024</td>
@@ -1072,8 +1072,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.04</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jun 24, 2024</td>
@@ -1081,8 +1081,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.92</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 23, 2024</td>
@@ -1090,8 +1090,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">625.87</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Oct 10, 2023</td>
@@ -1099,8 +1099,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">7.97</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 8, 2023</td>
@@ -1108,8 +1108,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.03</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 23, 2023</td>
@@ -1117,8 +1117,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">683.09</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 11, 2022</td>
@@ -1126,8 +1126,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">532.73</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Hudson Valley Hospital</td>
@@ -1139,8 +1139,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">576.99</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Aug 3, 2026</td>
@@ -1148,8 +1148,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">7.30</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 1, 2026</td>
@@ -1157,8 +1157,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,246.04</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Feb 1, 2026</td>
@@ -1166,8 +1166,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.69</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 14, 2025</td>
@@ -1175,8 +1175,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,168.62</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 27, 2025</td>
@@ -1184,8 +1184,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">982.56</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 9, 2025</td>
@@ -1193,8 +1193,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,163.65</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 7, 2025</td>
@@ -1202,8 +1202,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.74</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 27, 2024</td>
@@ -1211,8 +1211,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">2,859.88</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 25, 2024</td>
@@ -1220,8 +1220,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">846.21</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 5, 2024</td>
@@ -1229,8 +1229,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">705.77</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 2, 2024</td>
@@ -1238,8 +1238,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">9.22</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 30, 2023</td>
@@ -1247,8 +1247,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">620.37</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 30, 2023</td>
@@ -1256,8 +1256,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">805.46</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jun 3, 2023</td>
@@ -1265,8 +1265,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.33</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 22, 2022</td>
@@ -1274,8 +1274,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.85</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jan 28, 2022</td>
@@ -1283,8 +1283,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">501.46</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Lakeshore Hospital</td>
@@ -1296,8 +1296,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.09</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 2, 2026</td>
@@ -1305,8 +1305,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,516.74</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 30, 2026</td>
@@ -1314,8 +1314,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,449.26</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 19, 2026</td>
@@ -1323,8 +1323,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">2,674.10</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 19, 2026</td>
@@ -1332,8 +1332,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.77</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 16, 2026</td>
@@ -1341,8 +1341,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.91</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Feb 1, 2026</td>
@@ -1350,8 +1350,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">6.44</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jan 31, 2026</td>
@@ -1359,8 +1359,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.25</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 8, 2025</td>
@@ -1368,8 +1368,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">305.05</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Sep 1, 2025</td>
@@ -1377,8 +1377,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.80</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">May 21, 2025</td>
@@ -1386,8 +1386,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">7.60</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">May 18, 2025</td>
@@ -1395,8 +1395,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.36</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 10, 2025</td>
@@ -1404,8 +1404,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,722.59</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 20, 2025</td>
@@ -1413,8 +1413,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">847.14</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 14, 2025</td>
@@ -1422,8 +1422,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">702.91</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 12, 2025</td>
@@ -1431,8 +1431,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,281.84</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 12, 2025</td>
@@ -1440,8 +1440,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">703.81</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 10, 2025</td>
@@ -1449,8 +1449,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,227.06</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Nov 8, 2024</td>
@@ -1458,8 +1458,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">4,431.55</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jul 3, 2024</td>
@@ -1467,8 +1467,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">6.27</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 22, 2024</td>
@@ -1476,8 +1476,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,111.68</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jun 16, 2024</td>
@@ -1485,8 +1485,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.73</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 29, 2024</td>
@@ -1494,8 +1494,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">859.50</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 29, 2024</td>
@@ -1503,8 +1503,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">2,143.73</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 29, 2023</td>
@@ -1512,8 +1512,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">9.08</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Sep 10, 2023</td>
@@ -1521,8 +1521,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.44</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jul 22, 2023</td>
@@ -1530,8 +1530,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.14</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 18, 2022</td>
@@ -1539,8 +1539,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,724.80</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Mission Bay Surgery Center</td>
@@ -1552,8 +1552,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.35</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian North Star Hospital</td>
@@ -1565,8 +1565,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.40</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 4, 2026</td>
@@ -1574,8 +1574,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">307.33</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 24, 2026</td>
@@ -1583,8 +1583,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">584.17</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 8, 2026</td>
@@ -1592,8 +1592,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Feb 27, 2026</td>
@@ -1601,8 +1601,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">7.01</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 5, 2025</td>
@@ -1610,8 +1610,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,638.63</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 4, 2025</td>
@@ -1619,8 +1619,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">586.62</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 18, 2025</td>
@@ -1628,8 +1628,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.55</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Feb 25, 2025</td>
@@ -1637,8 +1637,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">10.75</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 15, 2024</td>
@@ -1646,8 +1646,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,959.22</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Jun 6, 2024</td>
@@ -1655,8 +1655,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.41</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 20, 2022</td>
@@ -1664,8 +1664,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">732.05</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 18, 2022</td>
@@ -1673,8 +1673,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,028.36</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 18, 2022</td>
@@ -1682,8 +1682,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,908.13</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 8, 2022</td>
@@ -1691,8 +1691,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,702.74</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Pacific Medical Center</td>
@@ -1704,8 +1704,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">566.63</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Nov 14, 2026</td>
@@ -1713,8 +1713,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">524.12</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Sep 10, 2026</td>
@@ -1722,8 +1722,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">6.86</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 20, 2026</td>
@@ -1731,8 +1731,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,120.24</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 14, 2026</td>
@@ -1740,8 +1740,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">739.57</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jul 12, 2026</td>
@@ -1749,8 +1749,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">632.78</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">May 11, 2026</td>
@@ -1758,8 +1758,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.69</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 21, 2026</td>
@@ -1767,8 +1767,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">882.32</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 20, 2026</td>
@@ -1776,8 +1776,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">966.42</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 19, 2026</td>
@@ -1785,8 +1785,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">519.09</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 18, 2026</td>
@@ -1794,8 +1794,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Creatinine</td>
 <td valign="top" style="#14">8.28</td>
 <td valign="top" style="#13">mg/dL</td>
-<td valign="top" style="#14">$0.60</td>
-<td colspan="2" valign="top" style="#14">$1.30</td>
+<td valign="top" style="#14">0.60</td>
+<td colspan="2" valign="top" style="#14">1.30</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 13, 2026</td>
@@ -1803,8 +1803,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,240.82</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Feb 14, 2026</td>
@@ -1812,8 +1812,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,593.50</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Aug 28, 2025</td>
@@ -1821,8 +1821,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">750.21</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Aug 13, 2025</td>
@@ -1830,8 +1830,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">887.65</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Apr 20, 2025</td>
@@ -1839,8 +1839,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">6.06</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Apr 12, 2025</td>
@@ -1848,8 +1848,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.80</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 17, 2024</td>
@@ -1857,8 +1857,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">7.05</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Feb 11, 2024</td>
@@ -1866,8 +1866,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.68</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 7, 2022</td>
@@ -1875,8 +1875,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">726.35</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Peachtree Hospital</td>
@@ -1888,8 +1888,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">617.45</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Nov 18, 2026</td>
@@ -1897,8 +1897,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">518.27</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Sep 29, 2026</td>
@@ -1906,8 +1906,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">10.16</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 6, 2026</td>
@@ -1915,8 +1915,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.03</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 9, 2026</td>
@@ -1924,8 +1924,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.15</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Nov 30, 2024</td>
@@ -1933,8 +1933,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">9.76</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 6, 2024</td>
@@ -1942,8 +1942,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">695.74</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 6, 2024</td>
@@ -1951,8 +1951,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">874.23</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 16, 2024</td>
@@ -1960,8 +1960,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">7.55</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 8, 2024</td>
@@ -1969,8 +1969,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">562.03</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 19, 2024</td>
@@ -1978,8 +1978,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">9.90</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Nov 11, 2023</td>
@@ -1987,8 +1987,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">692.57</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 22, 2022</td>
@@ -1996,8 +1996,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">2,548.28</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 22, 2022</td>
@@ -2005,8 +2005,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">318.14</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 10, 2022</td>
@@ -2014,8 +2014,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">7.89</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Piedmont Urgent Care</td>
@@ -2027,8 +2027,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,192.81</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 10, 2025</td>
@@ -2036,8 +2036,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">8.48</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Nov 12, 2022</td>
@@ -2045,8 +2045,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Hemoglobin</td>
 <td valign="top" style="#14">6.75</td>
 <td valign="top" style="#13">g/dL</td>
-<td valign="top" style="#14">$12.00</td>
-<td colspan="2" valign="top" style="#14">$17.50</td>
+<td valign="top" style="#14">12.00</td>
+<td colspan="2" valign="top" style="#14">17.50</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Nov 12, 2022</td>
@@ -2054,8 +2054,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,038.82</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Puget Sound Hospital</td>
@@ -2067,8 +2067,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.42</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Sep 6, 2026</td>
@@ -2076,8 +2076,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">6.57</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 24, 2026</td>
@@ -2085,8 +2085,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">6.12</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 7, 2026</td>
@@ -2094,8 +2094,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.66</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Aug 7, 2026</td>
@@ -2103,8 +2103,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,749.79</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 17, 2026</td>
@@ -2112,8 +2112,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">7.26</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 17, 2026</td>
@@ -2121,8 +2121,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.42</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 24, 2025</td>
@@ -2130,8 +2130,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">8.47</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Nov 28, 2025</td>
@@ -2139,8 +2139,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.21</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Nov 18, 2025</td>
@@ -2148,8 +2148,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.15</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 10, 2025</td>
@@ -2157,8 +2157,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Aug 4, 2025</td>
@@ -2166,8 +2166,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">eGFR</td>
 <td valign="top" style="#14">13.96</td>
 <td valign="top" style="#13">mL/min/1.73m2</td>
-<td valign="top" style="#14">$60.00</td>
-<td colspan="2" valign="top" style="#14">$130.00</td>
+<td valign="top" style="#14">60.00</td>
+<td colspan="2" valign="top" style="#14">130.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 6, 2024</td>
@@ -2175,8 +2175,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">664.14</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 26, 2024</td>
@@ -2184,8 +2184,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.14</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 20, 2024</td>
@@ -2193,8 +2193,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.46</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 11, 2024</td>
@@ -2202,8 +2202,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">584.63</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 11, 2024</td>
@@ -2211,8 +2211,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">675.13</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 10, 2024</td>
@@ -2220,8 +2220,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">526.27</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 22, 2023</td>
@@ -2229,8 +2229,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">971.35</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 21, 2023</td>
@@ -2238,8 +2238,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">634.13</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Sep 25, 2023</td>
@@ -2247,8 +2247,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">White blood cell count</td>
 <td valign="top" style="#14">32.06</td>
 <td valign="top" style="#13">10^3/uL</td>
-<td valign="top" style="#14">$4.00</td>
-<td colspan="2" valign="top" style="#14">$11.00</td>
+<td valign="top" style="#14">4.00</td>
+<td colspan="2" valign="top" style="#14">11.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 8, 2022</td>
@@ -2256,8 +2256,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">660.86</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 6, 2022</td>
@@ -2265,8 +2265,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">541.54</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Apr 7, 2022</td>
@@ -2274,8 +2274,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.47</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 21, 2022</td>
@@ -2283,8 +2283,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.74</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Mar 18, 2022</td>
@@ -2292,8 +2292,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">4.24</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Schuylkill Hospital</td>
@@ -2305,8 +2305,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Potassium</td>
 <td valign="top" style="#14">2.75</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$3.50</td>
-<td colspan="2" valign="top" style="#14">$5.10</td>
+<td valign="top" style="#14">3.50</td>
+<td colspan="2" valign="top" style="#14">5.10</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 8, 2026</td>
@@ -2314,8 +2314,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">795.30</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">May 7, 2026</td>
@@ -2323,8 +2323,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">628.10</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jan 6, 2026</td>
@@ -2332,8 +2332,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,526.44</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jan 4, 2026</td>
@@ -2341,8 +2341,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,476.93</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Oct 5, 2025</td>
@@ -2350,8 +2350,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">NT-proBNP</td>
 <td valign="top" style="#14">19,812.56</td>
 <td valign="top" style="#13">pg/mL</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$300.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">300.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jun 25, 2025</td>
@@ -2359,8 +2359,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">1,057.60</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">May 9, 2025</td>
@@ -2368,8 +2368,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">5.76</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 7, 2025</td>
@@ -2377,8 +2377,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">671.86</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 31, 2023</td>
@@ -2386,8 +2386,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">9.18</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Sep 28, 2022</td>
@@ -2395,8 +2395,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Lactate</td>
 <td valign="top" style="#14">6.23</td>
 <td valign="top" style="#13">mmol/L</td>
-<td valign="top" style="#14">$0.50</td>
-<td colspan="2" valign="top" style="#14">$2.00</td>
+<td valign="top" style="#14">0.50</td>
+<td colspan="2" valign="top" style="#14">2.00</td>
 </tr>
 <tr style="#15">
 <td valign="top" style="#13">Apr 12, 2022</td>
@@ -2404,8 +2404,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Creatinine</td>
 <td valign="top" style="#14">9.01</td>
 <td valign="top" style="#13">mg/dL</td>
-<td valign="top" style="#14">$0.60</td>
-<td colspan="2" valign="top" style="#14">$1.30</td>
+<td valign="top" style="#14">0.60</td>
+<td colspan="2" valign="top" style="#14">1.30</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Scioto Clinic</td>
@@ -2417,8 +2417,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">eGFR</td>
 <td valign="top" style="#14">8.00</td>
 <td valign="top" style="#13">mL/min/1.73m2</td>
-<td valign="top" style="#14">$60.00</td>
-<td colspan="2" valign="top" style="#14">$130.00</td>
+<td valign="top" style="#14">60.00</td>
+<td colspan="2" valign="top" style="#14">130.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Apr 28, 2022</td>
@@ -2426,8 +2426,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Mar 10, 2022</td>
@@ -2435,8 +2435,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">7.73</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Three Rivers Urgent Care</td>
@@ -2448,8 +2448,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Oct 26, 2025</td>
@@ -2457,8 +2457,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Troponin I, high sensitivity</td>
 <td valign="top" style="#14">579.22</td>
 <td valign="top" style="#13">ng/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$34.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">34.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 25, 2024</td>
@@ -2466,8 +2466,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 6, 2022</td>
@@ -2475,8 +2475,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">C-reactive protein</td>
 <td valign="top" style="#14">310.82</td>
 <td valign="top" style="#13">mg/L</td>
-<td valign="top" style="#14">$0.00</td>
-<td colspan="2" valign="top" style="#14">$10.00</td>
+<td valign="top" style="#14">0.00</td>
+<td colspan="2" valign="top" style="#14">10.00</td>
 </tr>
 <tr style="#10">
 <td colspan="7" valign="top" style="#11">Facility: Meridian Trinity Clinic</td>
@@ -2488,8 +2488,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">8.45</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Jan 21, 2025</td>
@@ -2497,8 +2497,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 <tr style="#12">
 <td valign="top" style="#13">Dec 20, 2023</td>
@@ -2506,8 +2506,8 @@ PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
 <td valign="top" style="#13">Vitamin D, 25-hydroxy</td>
 <td valign="top" style="#14">6.00</td>
 <td valign="top" style="#13">ng/mL</td>
-<td valign="top" style="#14">$30.00</td>
-<td colspan="2" valign="top" style="#14">$100.00</td>
+<td valign="top" style="#14">30.00</td>
+<td colspan="2" valign="top" style="#14">100.00</td>
 </tr>
 </table>
 </body>
