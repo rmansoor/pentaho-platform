@@ -92,6 +92,8 @@ jobs:
             .github
             helix-console
             extensions/src/test/resources/PdiJobEntriesResourceTest
+            # CWBA-1125: the samples the suite uses (Retail), installed as the samples packages of the same commit
+            assemblies/pentaho-samples
 
       - name: Download the plugins
         run: |
@@ -123,6 +125,11 @@ jobs:
       - name: Install the tests
         working-directory: helix-console
         run: npm ci --no-audit --no-fund
+
+      # CWBA-1125: core-only's seed uses the Retail samples (Top Products, the Retail catalog); since CWBA-1124 a server
+      # has none until their package is installed. ci-oak-smoke.sh installs the .hpk files and waits for their import.
+      - name: Build the samples packages
+        run: bash .github/ci-sample-packages.sh "$(ls "$WORK"/zip/pentaho-server-ce-*.zip | head -1)" "$WORK/plugins"
 
       - name: Start A, with the engines
         run: bash .github/ci-core-only.sh start-a "$WORK"/zip/pentaho-server-ce-*.zip "$WORK/plugins" "$WORK/run"

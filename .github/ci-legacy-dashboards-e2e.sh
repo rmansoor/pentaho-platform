@@ -149,6 +149,16 @@ stage() {
   [ "$code" = 3 ] || fail "helix-plugins.sh $* exited $code, not 3 (staged)"
 }
 
+# CWBA-1125: the samples the test uses (Meridian Health's report) come with the samples packages of the same commit,
+# built by ci-sample-packages.sh and named by SAMPLES_PACKAGES; installed before the first start, as an administrator would
+if [ -n "${SAMPLES_PACKAGES:-}" ]; then
+  case "$SAMPLES_PACKAGES" in /*) ;; *) SAMPLES_PACKAGES="$PWD/$SAMPLES_PACKAGES" ;; esac
+  compgen -G "$SAMPLES_PACKAGES/samples-*.hpk" >/dev/null || fail "no samples-*.hpk in $SAMPLES_PACKAGES"
+  for p in "$SAMPLES_PACKAGES"/samples-*.hpk; do
+    stage install --yes "$p"
+  done
+fi
+
 # --- 1. without the packages ------------------------------------------------------------------------------------------
 step "1. a server without the Legacy dashboards"
 start

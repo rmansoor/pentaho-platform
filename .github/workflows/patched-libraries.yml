@@ -115,8 +115,16 @@ jobs:
           # half-published state is never silent (the pur 422 on 2026-12-20 left five jars out with no such line).
           published=''
           for a in classic-core classic-extensions-olap4j classic-extensions-xpath classic-extensions-kettle legacy-charts libdocbundle pentaho-metadata mondrian kettle-core kettle-engine kettle-ui-swt pdi-pur-plugin-core pentaho-scheduler-core classic-core-platform-plugin; do
+            # CWBA-1203: kettle-core's tests jar goes in the same deploy, so it shares the jar's snapshot timestamp and
+            # the metadata lists jar/tests for it (pentaho-platform-repository tests with it). A deploy of its own
+            # would make a snapshot of its own, with no jar.
+            attached=()
+            if [ "$a" = kettle-core ]; then
+              attached=(-Dfiles="$PWD/jars/kettle-core-tests.jar" -Dclassifiers=tests -Dtypes=jar)
+            fi
             if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
-                -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/$a.jar" -DpomFile="$PWD/jars/$a.pom"; then
+                -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/$a.jar" -DpomFile="$PWD/jars/$a.pom" \
+                ${attached[@]+"${attached[@]}"}; then
               echo "::error::deploy of $a failed; already published this run:${published:- (none)}"
               exit 1
             fi
@@ -202,6 +210,15 @@ jobs:
               echo "::error::The registry serves another $a than the one published"; fail=1
             fi
           done
+          # CWBA-1203: kettle-core's tests jar resolves as a build asks for it, and is the one published
+          "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+            -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="pentaho-kettle:kettle-core:$VERSION:jar:tests" -Dtransitive=false
+          served=$(find "$RUNNER_TEMP/check" -name "kettle-core-$VERSION-tests.jar" -path "*/kettle-core/*")
+          if [ -n "$served" ] && cmp "$served" jars/kettle-core-tests.jar; then
+            echo "- pentaho-kettle:kettle-core:$VERSION:jar:tests \`$(sha256sum < jars/kettle-core-tests.jar | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::The registry serves no kettle-core tests jar, or another one than the one published"; fail=1
+          fi
           "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
             -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.helix.patched:oak-shaded-guava:2.8.0" -Dtransitive=false
           served=$(find "$RUNNER_TEMP/check" -name "oak-shaded-guava-2.8.0.jar" -path "*/org/pentaho/helix/patched/*")

@@ -93,6 +93,8 @@ jobs:
             extensions/src/test/resources/PdiJobEntriesResourceTest
             # the sign-in page, put on the server for a pull request (LOG-01..03)
             assemblies/pentaho-war/src/main/webapp/jsp
+            # CWBA-1125: the samples the tests use (Retail), installed as the samples packages of the same commit
+            assemblies/pentaho-samples
 
       - name: Download the plugins
         run: |
@@ -112,6 +114,52 @@ jobs:
           done
           ls -l "$WORK/plugins"
 
+      # CWBA-1131: a built-in test plugin for e2e/hidden-items.spec.ts. One permission, held by Administrator from the
+      # first start, guards its perspective, its Administration panel and its API (which its New item uses).
+      - name: Add the guarded test plugin
+        run: |
+          dir="$WORK/guarded/e2e-guarded"
+          mkdir -p "$dir/resources"
+          echo '<html><body>E2E guarded</body></html>' > "$dir/resources/index.html"
+          cat > "$dir/plugin.xml" <<'XML'
+          <plugin title="e2e-guarded" name="e2e-guarded">
+            <perspective id="e2e.guarded.area" title="E2E guarded area" layout-priority="900"
+                         content-url="content/e2e-guarded/resources/index.html"/>
+            <overlays>
+              <overlay id="admin.perspective.overlay.e2e-guarded" priority="900">
+                <treechildren id="adminCatTreeChildren">
+                  <treeitem id="e2e-guarded-panel" container="false"
+                            command="mantleXulHandler.loadAdminContent('e2e-guarded-panel', 'content/e2e-guarded/resources/index.html')">
+                    <treerow><treecell label="E2E guarded panel"/></treerow>
+                  </treeitem>
+                </treechildren>
+              </overlay>
+              <overlay id="startup.e2e-guarded" priority="900">
+                <menubar id="newmenu">
+                  <menuitem id="e2e-guarded-new" label="E2E guarded item"
+                            command="mantleXulHandler.openUrl('E2E guarded item','E2E guarded item','plugin/e2e-guarded/api/new')"/>
+                </menubar>
+              </overlay>
+            </overlays>
+            <static-paths>
+              <static-path url="/e2e-guarded/resources" localFolder="resources"/>
+            </static-paths>
+          </plugin>
+          XML
+          cat > "$dir/helix-plugin.json" <<'JSON'
+          {"manifestVersion": 1, "id": "e2e-guarded", "name": "E2E guarded", "version": "1.0.0", "vendor": "Helix",
+           "kind": "server", "license": "none", "requires": {"helix": ">=1.0.0", "java": 17},
+           "permissions": [{"id": "e2e.guarded.use", "name": "Use the E2E guarded plugin", "defaultRoles": ["Administrator"],
+             "labels": {"de": "Das E2E-Schutz-Plugin verwenden", "es": "Usar el plugin protegido E2E",
+                        "fr": "Utiliser le plugin protégé E2E", "zh-CN": "使用 E2E 受保护插件"}}],
+           "provides": {
+             "menus": [{"id": "e2e.guarded.area", "guards": {"view": "e2e.guarded.use"}},
+                       {"id": "admin.perspective.overlay.e2e-guarded", "guards": {"view": "e2e.guarded.use"}}],
+             "restPaths": [{"path": "/plugin/e2e-guarded/api", "guards": {"view": "e2e.guarded.use"}}]}}
+          JSON
+          (cd "$WORK/guarded" && zip -qr "$WORK/plugins/e2e-guarded.zip" e2e-guarded)
+          echo "HELIX_E2E_GUARDED=1" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -121,6 +169,11 @@ jobs:
         with:
           node-version: '26.7.0'
           package-manager-cache: false
+
+      # CWBA-1125: the tests use the Retail samples; the server gets them as packages built from this commit's samples,
+      # with its own packer. ci-oak-smoke.sh installs the .hpk files with the plugins and waits for their import.
+      - name: Build the samples packages
+        run: bash .github/ci-sample-packages.sh "$(ls "$WORK"/zip/pentaho-server-ce-*.zip | head -1)" "$WORK/plugins"
 
       - name: Install the tests
         working-directory: helix-console

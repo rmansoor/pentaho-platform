@@ -305,6 +305,28 @@ if [ ${#MANAGED_IDS[@]} -gt 0 ]; then
   managed="; installed through the Plugin Manager: ${MANAGED_IDS[*]}"
 fi
 
+# CWBA-1125: samples packages (samples-*.hpk) are imported at the start, after the default content. Wait for each
+# one's line from the importer, so that tests that follow find its samples; a failure fails the smoke test.
+samples=""
+SAMPLE_IDS=()
+for p in ${PACKAGES[@]+"${PACKAGES[@]}"}; do
+  id=$(basename "${p%-[0-9]*.hpk}")
+  case "$id" in samples-*) SAMPLE_IDS+=( "$id" ) ;; esac
+done
+for id in ${SAMPLE_IDS[@]+"${SAMPLE_IDS[@]}"}; do
+  for (( i = 0; i < 300; i += 2 )); do
+    line=$(grep -h -E "Samples package $id [^ ]+: (imported=|stopped|will be tried again)" "$LOGS"/pentaho.log* 2>/dev/null | tail -1 || true)
+    [ -z "$line" ] || break
+    sleep 2
+  done
+  [ -n "$line" ] || fail "the samples package $id wasn't imported within 300s (no line from the importer in pentaho.log)"
+  case "$line" in
+    *"imported="*) echo "Samples: ${line#*Samples package }" ;;
+    *) fail "the samples package $id failed: ${line#*Samples package }" ;;
+  esac
+done
+[ ${#SAMPLE_IDS[@]} -eq 0 ] || samples="; samples packages imported: ${SAMPLE_IDS[*]}"
+
 # CWBA-571: a second start with the plugins in place must be as clean as the first.
 restarted=""
 if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
@@ -333,7 +355,7 @@ if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
   restarted="; restarted cleanly"
 fi
 
-echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$managed$restarted"
+echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$managed$samples$restarted"
 if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
   # The sample content is imported in the background, for about a minute after the start. The importer renames each
   # zip when it is done with it, also after an error.
@@ -344,8 +366,11 @@ if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
   done
   ! compgen -G "$CONTENT/*.zip" >/dev/null || fail "the sample content was not imported within 300s: $(ls "$CONTENT")"
   echo "Sample content: $(ls "$CONTENT" | tr '\n' ' ') (${i}s after the checks)"
-  # CWBA-1088: a renamed zip only says the importer finished with it; one of its files must really be in the repository
+  # CWBA-1088: a renamed zip only says the importer finished with it; one of its files must really be in the repository.
+  # Only at the start that imported it: a server started again (PENTAHO_SMOKE_REUSE) imported its zips earlier, and their
+  # content may have changed since, e.g. a samples package removed what an engine taken out no longer serves (CWBA-1120)
   for done_zip in "$CONTENT"/*.zip?*; do
+    [ "${PENTAHO_SMOKE_REUSE:-0}" != 1 ] || break
     [ -f "$done_zip" ] || continue
     # a file the importer keeps in the repository tree, under public/. Models at the zip's root (.xmi, .mondrian.xml)
     # go to the metadata and analysis services instead, so they are never found there (CWBA-1093).

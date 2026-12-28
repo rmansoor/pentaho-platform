@@ -40,6 +40,7 @@ import { MaintenancePage } from './MaintenancePage';
 import { LicensePage } from './LicensePage';
 import { SsoTab } from './SsoTab';
 import { useEngines } from '../../api/engines';
+import { useHidden, useRefreshHidden } from '../../api/hidden';
 import { EngineMissing } from '../files/EngineMissing';
 import { t } from '../../i18n';
 
@@ -88,15 +89,21 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
   const ssoLoading = extensions.isPending || (!!ssoTab && sso.isPending);
   // Panels from plugins' admin overlays, e.g. the helix-tray plugin's Tray.
   const pluginPanels = usePluginAdminPanels();
-  const panels = useMemo(() => pluginPanels.data ?? [], [pluginPanels.data]);
+  // CWBA-1131: a plugin's panel whose menu entry or tab the user may not see is left out (the server refuses it too)
+  const hidden = useHidden();
+  const panels = useMemo(
+    () => (pluginPanels.data ?? []).filter((p) => !(p.overlay && hidden.menu(p.overlay)) && !hidden.adminTab(p.id)),
+    [pluginPanels.data, hidden],
+  );
   const source = useAdminSource();
   const { editable: usersEditable } = useUsersEditable();
   const danger = useClusterDanger();
   // CWBA-1034: PDI status and the Transformations card need the Pipelines engine
   const pipelines = useEngines().state('pipelines').runtime;
   const pages = useMemo(
-    () => adminPages({ panels, sso: showSso, drivers: !!source.connectorDrivers, usersEditable, pipelines }),
-    [panels, showSso, source.connectorDrivers, usersEditable, pipelines],
+    () =>
+      adminPages({ panels, sso: showSso, drivers: !!source.connectorDrivers, usersEditable, pipelines }).filter((p) => !hidden.adminTab(p.id)),
+    [panels, showSso, source.connectorDrivers, usersEditable, pipelines, hidden],
   );
   // CWBA-169: PDI status points to Tray's own page for runs on Tray workers
   const trayPanel = panels.find((p) => /helix-tray/.test(p.id) || /\/helix-tray\//.test(p.url));
@@ -204,9 +211,14 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
 
 function useAdminMutation<T>(fn: (vars: T) => Promise<void>, success: (vars: T) => string) {
   const queryClient = useQueryClient();
+  const refreshHidden = useRefreshHidden();
   return useMutation({
     mutationFn: fn,
-    onSuccess: (_, vars) => toast(success(vars)),
+    // CWBA-1131: a change to roles may change what the console hides for the signed-in user
+    onSuccess: (_, vars) => {
+      toast(success(vars));
+      void refreshHidden();
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: adminKeys.all }),
     onError: (e: Error) => toast(e.message, { tone: 'danger' }),
   });
