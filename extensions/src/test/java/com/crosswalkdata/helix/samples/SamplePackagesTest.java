@@ -74,6 +74,13 @@ public class SamplePackagesTest {
     /** The content types the server serves; both engines by default. */
     final Set<String> served = new TreeSet<>( Set.of( "prpt", "ktr" ) );
     final List<String> deleted = new ArrayList<>();
+    final Set<String> scheduled = new TreeSet<>();
+    boolean schedulesFail;
+
+    @Override
+    public Optional<Set<String>> scheduledFiles() {
+      return schedulesFail ? Optional.empty() : Optional.of( scheduled );
+    }
 
     @Override
     public Set<String> servedTypes() {
@@ -613,6 +620,33 @@ public class SamplePackagesTest {
     SamplePackages.run( env );
     assertFalse( env.files.containsKey( REPORT ) );
     assertTrue( env.files.containsKey( OTHER_REPORT ) );
+  }
+
+  @Test
+  public void anUnchangedSampleAScheduleRunsIsKeptWhenItsEngineGoes() throws Exception {
+    SamplePackages.run( env );
+    env.scheduled.add( OTHER_REPORT );
+    env.served.remove( "prpt" );
+    assertEquals( List.of( "samples-retail 1.0.0: imported=0 adopted=0 kept=1 removed=1" ), SamplePackages.run( env ) );
+    assertTrue( env.files.containsKey( OTHER_REPORT ) );
+    assertEquals( "kept", state( "file:" + OTHER_REPORT ) );
+    assertEquals( "kept: scheduled", record().path( "pieces" ).path( "file:" + OTHER_REPORT ).path( "how" ).asText() );
+    assertFalse( env.files.containsKey( REPORT ) );                           // not scheduled: removed
+    assertTrue( env.folders.contains( FOLDER + "/Reports" ) );                // the scheduled one is in it
+  }
+
+  @Test
+  public void whenTheSchedulesCantBeCheckedNothingIsRemovedUntilTheyCan() throws Exception {
+    SamplePackages.run( env );
+    env.schedulesFail = true;
+    env.served.remove( "prpt" );
+    assertEquals( List.of( "samples-retail 1.0.0: imported=0 adopted=0 kept=0" ), SamplePackages.run( env ) );
+    assertTrue( env.files.containsKey( REPORT ) );
+    assertTrue( env.files.containsKey( OTHER_REPORT ) );
+    assertEquals( "owned", state( "file:" + REPORT ) );
+    env.schedulesFail = false;
+    assertEquals( List.of( "samples-retail 1.0.0: imported=0 adopted=0 kept=0 removed=2" ), SamplePackages.run( env ) );
+    assertFalse( env.files.containsKey( REPORT ) );
   }
 
   @Test

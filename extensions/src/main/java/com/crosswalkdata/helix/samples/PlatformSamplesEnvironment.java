@@ -30,6 +30,8 @@ import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.data.simple.SimpleRepositoryFileData;
+import org.pentaho.platform.api.scheduler2.IJob;
+import org.pentaho.platform.api.scheduler2.IScheduler;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.action.mondrian.catalog.IMondrianCatalogService;
@@ -190,6 +192,30 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
     }
     java.util.Set<String> types = plugins.getContentTypes();
     return types == null ? java.util.Set.of() : types;
+  }
+
+  @Override
+  public Optional<java.util.Set<String>> scheduledFiles() {
+    IScheduler scheduler = PentahoSystem.get( IScheduler.class, "IScheduler2", PentahoSessionHolder.getSession() );
+    if ( scheduler == null ) {
+      return Optional.empty();
+    }
+    try {
+      java.util.Set<String> out = new java.util.HashSet<>();
+      for ( IJob j : scheduler.getJobs( null ) ) {
+        // as the legacy samples' check (LegacySamples): the file a schedule runs is its stream provider's input
+        Object input = j.getJobParams() == null ? null
+          : j.getJobParams().get( "ActionAdapterQuartzJob-StreamProvider-InputFile" );
+        if ( input != null ) {
+          out.add( input.toString() );
+        }
+      }
+      return Optional.of( out );
+    } catch ( Exception e ) {
+      org.slf4j.LoggerFactory.getLogger( PlatformSamplesEnvironment.class )
+        .warn( "Samples packages: the schedules can't be listed: {}", e.toString() );
+      return Optional.empty();
+    }
   }
 
   @Override

@@ -118,6 +118,12 @@ public final class SamplePackages {
      */
     Set<String> servedTypes() throws IOException;
 
+    /**
+     * The repository paths that schedules run (each schedule's input file); empty when the scheduler can't be asked.
+     * An unchanged sample a schedule runs is never removed: the schedule would break.
+     */
+    Optional<Set<String>> scheduledFiles() throws IOException;
+
     /** Removes a repository file for good (an unchanged sample whose engine is gone). */
     void deleteFile( String path ) throws IOException;
 
@@ -412,6 +418,7 @@ public final class SamplePackages {
   static void removeWithoutEngine( Environment env, Installed p, String packageFolder, List<Piece> group,
                                    ObjectNode pieces, Counts counts ) throws IOException {
     Set<String> folders = new java.util.TreeSet<>( java.util.Comparator.reverseOrder() );   // deepest first
+    Optional<Set<String>> scheduled = null;           // asked once, when there is something to remove
     for ( Piece piece : group ) {
       JsonNode entry = pieces.path( piece.key() );
       if ( !piece.kind().equals( "file" ) || !"owned".equals( entry.path( "state" ).asText() ) ) {
@@ -422,6 +429,21 @@ public final class SamplePackages {
         continue;                                      // deleted by a user: stays deleted, and stays in the record
       }
       if ( now.get().equals( entry.path( "stored" ).asText() ) ) {
+        if ( scheduled == null ) {
+          scheduled = env.scheduledFiles();
+        }
+        if ( scheduled.isEmpty() ) {
+          // nothing is removed without knowing: the record stays as it is, and the next start asks again
+          log.warn( "Samples package {} {}: {} isn't removed, as the schedules can't be checked", p.id(), p.version(),
+            piece.name() );
+          continue;
+        }
+        if ( scheduled.get().contains( piece.name() ) ) {
+          pieces.set( piece.key(), entry( piece, "kept", now.get(), "kept: scheduled" ) );
+          counts.kept++;
+          SamplesAudit.line( "kept", p.id(), p.version(), piece.key() + " (kept: scheduled; its engine is gone)" );
+          continue;
+        }
         env.deleteFile( piece.name() );
         pieces.remove( piece.key() );
         counts.removed++;

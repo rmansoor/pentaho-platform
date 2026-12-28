@@ -59,6 +59,16 @@ installed (CWBA-1119; `com.crosswalkdata.helix.samples.SamplePackages`). The tes
 - **Deleted samples stay deleted.** Each package has a record, `/etc/samples/<id>.json`, of what it wrote. A piece in
   the record is never touched again. The repository's REST API doesn't serve `/etc`. With the logger
   `com.crosswalkdata.helix.samples` at `DEBUG`, each start logs the record. It holds no secret.
+- **Only with their engine** (CWBA-1120). A group of samples (reports, analyses, dashboards, pipelines) is imported
+  only when the server serves its content type (`prpt`, `xview`, `xboard`, `ktr`). The record's `waiting` lists what a
+  group waits for. A group is imported at the first start after its engine is installed. When an engine is turned off
+  or removed, the next start handles that group's samples as follows:
+  - unchanged ones are deleted, and come back with the engine;
+  - ones a user changed are kept, as "kept user version";
+  - ones a schedule runs are kept, as "kept: scheduled", so the schedule doesn't break;
+  - ones a user deleted stay deleted.
+
+  When the schedules can't be checked, nothing is deleted until a start that can check them.
 - **Failures.** A package that fails never stops the others or the start. It is tried again at the next start. After 3
   failed starts in a row of the same version, it is stopped, and the log says so at every start. Install another
   version of the package to try again. A console action to clear a package's record is planned (CWBA-1193).
