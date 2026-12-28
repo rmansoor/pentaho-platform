@@ -29,6 +29,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.concurrent.Callable;
 
+import com.crosswalkdata.helix.samples.PlatformSamplesEnvironment;
+import com.crosswalkdata.helix.samples.SamplePackages;
+
 public class DefaultContentSystemListener implements IPentahoSystemListener {
 
   private static final String DEFAULT_CONTENT_FOLDER = "system/default-content";
@@ -72,6 +75,15 @@ public class DefaultContentSystemListener implements IPentahoSystemListener {
                 Path system = Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) );
                 PluginDefaultContent.importNew( system, plugins.getRegisteredPlugins(),
                   zip -> archiveLoader.loadOne( zip.toFile() ) );
+              }
+
+              // CWBA-1119: then the samples packages the Plugin Manager installed, each on its own: a failure is
+              // logged and tried again at the next start, and never stops the others or the start
+              try {
+                Path system = Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) );
+                SamplePackages.run( new PlatformSamplesEnvironment( system, archiveLoader ) );
+              } catch ( Exception | LinkageError e ) {
+                Logger.error( DefaultContentSystemListener.class.getName(), "Samples packages: " + e, e );
               }
               return null;
             }

@@ -174,6 +174,10 @@
         <!-- [helix] CWBA-877: the count of reports whose title was read after the Reporting plugin came back ("n read, m dropped,
              k still pending"), and the warning for each entry dropped. Root ERROR would drop both. -->
         <Logger name="com.crosswalkdata.helix.reporting.pending" level="INFO"/>
+        <!-- [helix] CWBA-1119: the samples packages at start-up: what each imported, adopted or kept, and a package that
+             failed (and is tried again at the next start) or stopped after three failed starts. Root ERROR would drop the
+             line and the warning. Their audit lines are helix.audit.samples (above). -->
+        <Logger name="com.crosswalkdata.helix.samples" level="INFO"/>
         <!-- [helix] Audit loggers named before helix.audit.* existed; kept by their exact names (CWBA-1102).
              New plugins should log under helix.audit.* instead of adding lines here. -->
         <Logger name="org.pentaho.platform.scheduler.connector.audit" level="INFO"/>

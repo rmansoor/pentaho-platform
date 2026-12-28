@@ -43,8 +43,12 @@ public class SharedConnectionPasswordsTest {
   private final IAuthorizationPolicy policy = mock( IAuthorizationPolicy.class );
   private DefaultUnifiedRepositoryWebService service;
 
+  /** CWBA-1155: the plugin access the server always publishes, guarding nothing here. */
+  private org.pentaho.platform.api.engine.IPentahoObjectRegistration nothingGuarded;
+
   @Before
   public void setUp() {
+    nothingGuarded = com.crosswalkdata.platform.repository.NothingGuarded.register();
     PentahoSystem.registerObject( policy );
     service = new DefaultUnifiedRepositoryWebService( repository, null );
     file( CONNECTION, "/etc/pdi/databases/warehouse.kdb" );
@@ -58,6 +62,7 @@ public class SharedConnectionPasswordsTest {
 
   @After
   public void tearDown() {
+    nothingGuarded.remove();
     PentahoSystem.clearObjectFactory();
   }
 

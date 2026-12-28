@@ -30,7 +30,7 @@
     plugin (pentaho-solutions/system/reporting/lib), and the server starts without them.</description>
 
   <properties>
-    <helix-plugin-core.version>0.3.0-SNAPSHOT</helix-plugin-core.version>
+    <helix-plugin-core.version>0.5.0-SNAPSHOT</helix-plugin-core.version>
     <pentaho-reporting.version>11.1.0.0-SNAPSHOT</pentaho-reporting.version>
     <pentaho-report-wizard-core.version>11.1.0.0-SNAPSHOT</pentaho-report-wizard-core.version>
     <license.header.file>${basedir}/../license/templates/LGPL-2.1.txt</license.header.file>

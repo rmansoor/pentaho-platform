@@ -10,7 +10,7 @@
  *
  * Change Date: 2030-06-15
  ******************************************************************************* -->
-<!-- Helix Tray: the proxy the Tray page calls. REST under /plugin/helix-tray/api (Administer Security only);
+<!-- Helix Tray: the proxy the Tray page calls. REST under /plugin/helix-tray/api (the Administer Tray permission, tray.admin);
      settings in system/helix-tray/tray.properties, re-read when the file changes. -->
 <beans xmlns="http://www.springframework.org/schema/beans"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"

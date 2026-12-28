@@ -142,6 +142,15 @@ public final class PluginPermissions {
   }
 
   /** True when the plugin's folder is in system/, with its plugin.xml, and not turned off. */
+  /**
+   * A plugin that ships with the server (CWBA-1115): its manifest is in its own folder, and the Plugin Manager didn't
+   * install it. Its folder was there before its manifest named any permission, so it seeds like an upgrade.
+   */
+  public static boolean builtIn( Path system, String id ) {
+    return !Files.isDirectory( new PluginManagerFolders( system ).root().resolve( "installed" ).resolve( id ) )
+      && Files.isRegularFile( system.resolve( id ).resolve( "helix-plugin.json" ) );
+  }
+
   public static boolean turnedOn( Path system, String id ) {
     Path dir = system.resolve( id );
     return Files.isRegularFile( dir.resolve( "plugin.xml" ) )
@@ -155,6 +164,23 @@ public final class PluginPermissions {
     for ( Manifest m : manifests( system ).values() ) {
       Path dir = system.resolve( m.id() );
       if ( Files.isRegularFile( dir.resolve( "plugin.xml" ) ) && running.contains( PluginInventory.platformId( dir ) ) ) {
+        out.add( m );
+      }
+    }
+    return out;
+  }
+
+  /**
+   * The manifests of the plugins with a server part that are on this server but didn't load: turned off, or refused
+   * at load (for example because a plugin they require is missing). Sorted by plugin id. Their file types stay closed
+   * while they are out (CWBA-1116): nothing of theirs is served, and nothing falls back to plain repository rights.
+   */
+  public static List<Manifest> notLoaded( Path system, Collection<String> loaded ) {
+    Set<String> running = new HashSet<>();
+    loaded( system, loaded ).forEach( m -> running.add( m.id() ) );
+    List<Manifest> out = new ArrayList<>();
+    for ( Manifest m : manifests( system ).values() ) {
+      if ( m.kind() != null && m.kind().hasServerPart() && !running.contains( m.id() ) ) {
         out.add( m );
       }
     }

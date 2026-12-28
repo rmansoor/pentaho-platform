@@ -13,7 +13,7 @@ export const en = {
       unreachable: "Couldn't reach the Pentaho Server",
       unreachableHint: 'Check that the server is running, then try again.',
       forbidden: "You can't see Tray",
-      forbiddenHint: 'Tray administration needs the Administer Security permission.',
+      forbiddenHint: 'Tray administration needs the Administer Tray permission.',
       generic: "Couldn't load this",
       serverUnreachable: 'Could not reach the Pentaho Server.',
       notSignedIn: 'Not signed in.',

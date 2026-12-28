@@ -25,9 +25,16 @@ import java.util.Set;
  * <ul>
  *   <li><b>First install</b> (the plugin is new on this server): the plugin's {@code defaultRoles} that exist. A role
  *   that doesn't exist is skipped, not created, and recorded as skipped.</li>
- *   <li><b>Upgrade</b> (the plugin was here before its permission existed, or this is the first start that keeps
- *   {@link PermissionRecord}): every role holding Read Content or Schedule Content, so nobody loses what they could
- *   do. Audited with the reason {@code upgrade-seed}.</li>
+ *   <li><b>Upgrade</b> (the plugin was here before its permission existed, it ships with the server, or this is the
+ *   first start that keeps {@link PermissionRecord}) of a permission with {@code keepAccess}: every role holding one of
+ *   its {@code keepAccessFrom} server permissions (by default Read Content or Schedule Content; CWBA-1191), so nobody
+ *   loses what they could do, and its {@code defaultRoles}. Recorded with the reason {@code upgrade-seed}; each role's
+ *   audit line names the permission it held. Any other permission gets only its {@code defaultRoles} then (reason
+ *   {@code default-roles}, CWBA-1116), and none means administrators only.</li>
+ *   <li><b>Administrators only</b> (CWBA-1192): a permission whose {@code defaultRoles} is empty goes to no role, on a
+ *   first install and on an upgrade alike, so a plugin can add a permission for administrators later without every
+ *   role that could use content getting it. Recorded with the reason {@code admins-only}; an administrator gives it to
+ *   roles by hand.</li>
  *   <li>An id already recorded is never seeded again: a reinstall, or turning the plugin off and on, adds nothing,
  *   and a binding an administrator took away stays away. The immutable roles (Administrator) hold every permission
  *   already.</li>
@@ -38,7 +45,10 @@ public final class PermissionSeeder {
 
   private static final Logger log = LoggerFactory.getLogger( PermissionSeeder.class );
 
-  /** The content permissions whose holders get a plugin's new permission on an upgrade. */
+  /**
+   * The content permissions whose holders get a plugin's new permission on an upgrade when it names no keepAccessFrom
+   * (the same as {@code Manifest.Permission.CONTENT_USE}).
+   */
   public static final Set<String> CONTENT_USE = Set.of( "org.pentaho.repository.read", "org.pentaho.scheduler.execute" );
 
   /** The role bindings, as far as seeding needs them. */
@@ -128,19 +138,41 @@ public final class PermissionSeeder {
       if ( c.permissions().containsKey( id ) ) {
         continue;
       }
-      boolean upgrade = knownBefore.contains( a.getPluginId() );
+      // a plugin that ships with the server was usable before its manifest named a permission (CWBA-1115): on a
+      // server that had it before the record knew it, a first-install seed would take it away from everyone but the
+      // default roles, which often don't exist
+      boolean seenBefore = knownBefore.contains( a.getPluginId() ) || PluginPermissions.builtIn( system, a.getPluginId() );
+      // CWBA-1116: only a permission that says so (keepAccess) goes to everyone who could use content; any other one,
+      // such as an administration permission, gets its default roles also on an upgrade or for a built-in plugin
+      boolean upgrade = seenBefore && a.getPermission().keepAccess();
+      // CWBA-1192: no default role means administrators only, also on an upgrade
+      List<String> defaults = a.getPermission().defaultRoles();
+      boolean adminsOnly = defaults == null || defaults.isEmpty();
       List<String> to = new ArrayList<>();
       List<String> missing = new ArrayList<>();
       Map<String, List<String>> bound = bindings.bound();
       List<String> targets;
+      // role -> the server permission it held that keeps it access (keepAccessFrom, default Read Content or Schedule
+      // Content; CWBA-1191)
+      Map<String, String> keptBy = new java.util.HashMap<>();
       if ( upgrade ) {
-        targets = new ArrayList<>();
+        List<String> from = a.getPermission().keptFrom();
         bound.forEach( ( role, ps ) -> {
-          if ( ps != null && ps.stream().anyMatch( CONTENT_USE::contains ) ) {
-            targets.add( role );
+          if ( ps != null ) {
+            from.stream().filter( ps::contains ).findFirst().ifPresent( f -> keptBy.put( role, f ) );
           }
         } );
-        targets.sort( null );
+        // CWBA-1116: and the default roles too, so a role made for this plugin (e.g. Report Author, without Read
+        // Content on a stock server) doesn't lose it on the upgrade
+        java.util.TreeSet<String> union = new java.util.TreeSet<>( keptBy.keySet() );
+        if ( !adminsOnly ) {
+          union.addAll( defaults );
+        }
+        targets = new ArrayList<>( union );
+      } else if ( adminsOnly ) {
+        targets = List.of();
+        UserRoleDaoService.auditSecurity( "plugin " + a.getPluginId(), "permission " + id
+          + " kept for administrators: it names no default role" );
       } else {
         targets = a.getPermission().defaultRoles();
       }
@@ -160,13 +192,17 @@ public final class PermissionSeeder {
           held.add( id );
           bindings.set( role, held );
           UserRoleDaoService.auditSecurity( "role " + role, "permission " + id + " given by plugin " + a.getPluginId()
-            + ( upgrade ? " (upgrade-seed: the role could use content before)" : " (first install)" ) );
+            + ( keptBy.containsKey( role ) ? " (upgrade-seed: the role held " + keptBy.get( role ) + ")"
+              : seenBefore ? " (default role)" : " (first install)" ) );
         }
         to.add( role );
         given.add( id + " -> " + role );
       }
-      record.put( new PermissionRecord.Entry( id, a.getPluginId(), now,
-        upgrade ? PermissionRecord.UPGRADE_SEED : PermissionRecord.FIRST_INSTALL, List.copyOf( to ),
+      String reason = upgrade ? PermissionRecord.UPGRADE_SEED
+        : adminsOnly ? PermissionRecord.ADMINS_ONLY
+        : seenBefore ? PermissionRecord.DEFAULT_ROLES
+        : PermissionRecord.FIRST_INSTALL;
+      record.put( new PermissionRecord.Entry( id, a.getPluginId(), now, reason, List.copyOf( to ),
         List.copyOf( missing ), false ) );
     }
 

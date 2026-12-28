@@ -51,6 +51,13 @@ public class RepositoryAuditTest {
       protected DataSourceFiles dataSourceFiles() {
         return checks;
       }
+
+      @Override
+      protected com.crosswalkdata.platform.repository.PluginFileTypes pluginTypes() {
+        // CWBA-1155: a server's plugin access, guarding nothing (PentahoSystem is mocked here)
+        return new com.crosswalkdata.platform.repository.PluginFileTypes( repo,
+          (com.crosswalkdata.platform.api.permissions.IPluginAccess) ( u, f ) -> java.util.Optional.empty(), () -> false );
+      }
     };
   }
 

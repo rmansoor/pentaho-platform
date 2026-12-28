@@ -38,6 +38,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryRequest;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryAccessDeniedException;
 import org.pentaho.platform.api.repository2.unified.VersionSummary;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
+import com.crosswalkdata.platform.repository.PluginFileTypes;
 import org.pentaho.platform.repository2.unified.DataSourceFiles;
 import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileAclDto;
 import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileDto;
@@ -136,6 +137,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public NodeRepositoryFileDataDto getDataAsNodeForRead( final String fileId ) {
     dataSourceFiles().checkTreeReadById( fileId );
+    pluginTypes().checkViewById( fileId );
     NodeRepositoryFileData fileData = repo.getDataForRead( fileId, NodeRepositoryFileData.class );
     return fileData != null ? passwords().out( fileId, nodeRepositoryFileDataAdapter.marshal( fileData ) ) : null;
   }
@@ -150,6 +152,8 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public List<NodeRepositoryFileDataDto> getDataAsNodeForReadInBatch( final List<RepositoryFileDto> files ) {
     files.forEach( file -> dataSourceFiles().checkTreeReadById( file.getId() ) );
+    PluginFileTypes types = pluginTypes();
+    files.forEach( file -> types.checkViewById( file.getId() ) );
     List<NodeRepositoryFileDataDto> data = new ArrayList<NodeRepositoryFileDataDto>( files.size() );
     for ( RepositoryFileDto f : files ) {
       if ( f.getVersionId() == null ) {
@@ -206,6 +210,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
     RepositoryFileTree tree = repo.getTree( repositoryRequest );
     if ( tree != null ) {
       tree = withoutClosedDataSources( tree, dataSourceFiles().listed() );
+      tree = withoutHiddenTypes( tree, pluginTypes().listed() );
     }
 
     if ( tree != null ) {
@@ -218,8 +223,9 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   protected List<RepositoryFileDto> marshalFiles( List<RepositoryFile> files ) {
     ArrayList<RepositoryFileDto> fileDtos = new ArrayList<RepositoryFileDto>();
     Predicate<String> listed = dataSourceFiles().listed();
+    Predicate<String> pluginListed = pluginTypes().listed();
     for ( RepositoryFile file : files ) {
-      if ( listed.test( file.getPath() ) ) {
+      if ( listed.test( file.getPath() ) && shown( file, pluginListed ) ) {
         fileDtos.add( repositoryFileAdapter.marshal( file ) );
       }
     }
@@ -230,8 +236,9 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
     ArrayList<RepositoryFileDto> fileDtos = new ArrayList<RepositoryFileDto>();
     RepositoryFileAdapter filteringRepositoryFileAdapter = new RepositoryFileAdapter( repositoryRequest );
     Predicate<String> listed = dataSourceFiles().listed();
+    Predicate<String> pluginListed = pluginTypes().listed();
     for ( RepositoryFile file : files ) {
-      if ( listed.test( file.getPath() ) ) {
+      if ( listed.test( file.getPath() ) && shown( file, pluginListed ) ) {
         fileDtos.add( filteringRepositoryFileAdapter.marshal( file ) );
       }
     }
@@ -264,6 +271,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public void deleteFile( String fileId, String versionMessage ) {
     dataSourceFiles().checkTreeChangeById( fileId );
+    pluginTypes().checkEditById( fileId );
     String path = pathOf( fileId );
     repo.deleteFile( fileId, versionMessage );
     audit( AuditEvent.DELETE, path, "moved to the trash" );
@@ -271,11 +279,13 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public void deleteFileAtVersion( String fileId, String versionId ) {
     dataSourceFiles().checkTreeChangeById( fileId );
+    pluginTypes().checkEditById( fileId );
     repo.deleteFileAtVersion( fileId, versionId );
   }
 
   public void deleteFileWithPermanentFlag( String fileId, boolean permanent, String versionMessage ) {
     dataSourceFiles().checkTreeChangeById( fileId );
+    pluginTypes().checkEditById( fileId );
     String path = pathOf( fileId );
     repo.deleteFile( fileId, permanent, versionMessage );
     audit( AuditEvent.DELETE, path, permanent ? "deleted for good" : "moved to the trash" );
@@ -295,12 +305,15 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public void lockFile( String fileId, String message ) {
     dataSourceFiles().checkFileChangeById( fileId );
+    pluginTypes().checkEditById( fileId );
     repo.lockFile( fileId, message );
   }
 
   public void moveFile( String fileId, String destAbsPath, String versionMessage ) {
     dataSourceFiles().checkTreeChangeById( fileId );
+    pluginTypes().checkEditById( fileId );
     dataSourceFiles().checkDestination( fileId, destAbsPath );
+    pluginTypes().checkDestination( fileId, destAbsPath ); // CWBA-1155: a new name can give a guarded type
     // Validate MIME only for files (not folders) being moved, and only if not to /etc child or existing folder
     if ( isFile( fileId ) && !isEtcChildPath( destAbsPath ) && !isExistingFolderPath( destAbsPath ) ) {
       validateMimeTypeForWriteOperation( destAbsPath );
@@ -310,7 +323,10 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public void copyFile( String fileId, String destAbsPath, String versionMessage ) {
     dataSourceFiles().checkTreeReadById( fileId );
+    pluginTypes().checkViewById( fileId );
+    pluginTypes().checkEditById( fileId ); // CWBA-1155: a copy is a new file of the same type
     dataSourceFiles().checkDestination( fileId, destAbsPath );
+    pluginTypes().checkDestination( fileId, destAbsPath ); // CWBA-1155: a new name can give a guarded type
     // Validate MIME only for files (not folders) being copied, and only if not to /etc child or existing folder
     if ( isFile( fileId ) && !isEtcChildPath( destAbsPath ) && !isExistingFolderPath( destAbsPath ) ) {
       validateMimeTypeForWriteOperation( destAbsPath );
@@ -320,6 +336,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public void undeleteFile( String fileId, String versionMessage ) {
     dataSourceFiles().checkUndelete( fileId );
+    pluginTypes().checkEditById( fileId ); // CWBA-1155
     repo.undeleteFile( fileId, versionMessage );
     audit( AuditEvent.DELETE, pathOf( fileId ), "restored from the trash" );
   }
@@ -357,6 +374,10 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public RepositoryFileDto updateFile( RepositoryFileDto file, NodeRepositoryFileDataDto data, String versionMessage ) {
     dataSourceFiles().checkFileChangeById( file.getId() );
+    pluginTypes().checkEditById( file.getId() );
+    if ( !file.isFolder() ) {
+      pluginTypes().checkEdit( file.getName() ); // CWBA-1155: a save can rename the file to a guarded type
+    }
     NodeRepositoryFileDataDto kept = passwords().in( file.getId(), data );
     RepositoryFileDto saved = repositoryFileAdapter.marshal( repo.updateFile( repositoryFileAdapter.unmarshal( file ),
         nodeRepositoryFileDataAdapter.unmarshal( kept ), versionMessage ) );
@@ -374,37 +395,44 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
       return null;
     }
     dataSourceFiles().checkListed( fileId );
+    pluginTypes().checkViewById( fileId );
     return repositoryFileAclAdapter.marshal( repo.getAcl( fileId ) );
   }
 
   public NodeRepositoryFileDataDto getDataAsNodeForReadAtVersion( String fileId, String versionId ) {
     dataSourceFiles().checkTreeReadById( fileId );
+    pluginTypes().checkViewById( fileId );
     return passwords().out( fileId, nodeRepositoryFileDataAdapter.marshal( repo.getDataAtVersionForRead( fileId,
         versionId, NodeRepositoryFileData.class ) ) );
   }
 
   public List<RepositoryFileAclAceDto> getEffectiveAces( String fileId ) {
     dataSourceFiles().checkListed( fileId );
+    pluginTypes().checkViewById( fileId );
     return marshalAces( repo.getEffectiveAces( fileId ) );
   }
 
   public List<RepositoryFileAclAceDto> getEffectiveAcesWithForceFlag( String fileId, boolean forceEntriesInheriting ) {
     dataSourceFiles().checkListed( fileId );
+    pluginTypes().checkViewById( fileId );
     return marshalAces( repo.getEffectiveAces( fileId, forceEntriesInheriting ) );
   }
 
   public RepositoryFileDto getFileAtVersion( String fileId, String versionId ) {
     dataSourceFiles().checkListed( fileId );
+    pluginTypes().checkViewById( fileId );
     return repositoryFileAdapter.marshal( repo.getFileAtVersion( fileId, versionId ) );
   }
 
   public void restoreFileAtVersion( String fileId, String versionId, String versionMessage ) {
     dataSourceFiles().checkFileChangeById( fileId );
+    pluginTypes().checkEditById( fileId );
     repo.restoreFileAtVersion( fileId, versionId, versionMessage );
   }
 
   public RepositoryFileAclDto updateAcl( RepositoryFileAclDto acl ) {
     dataSourceFiles().checkTreeChangeById( acl.getId() );
+    pluginTypes().checkEditById( acl.getId() );
     RepositoryFileAcl before = auditing() ? repo.getAcl( acl.getId() ) : null;
     RepositoryFileAcl after = repo.updateAcl( repositoryFileAclAdapter.unmarshal( acl ) );
     if ( auditing() ) {
@@ -446,6 +474,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public List<VersionSummaryDto> getVersionSummaries( String fileId ) {
     dataSourceFiles().checkListed( fileId );
+    pluginTypes().checkViewById( fileId );
     return marshalVersionSummaries( repo.getVersionSummaries( fileId ) );
   }
 
@@ -459,6 +488,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   public VersionSummaryDto getVersionSummary( String fileId, String versionId ) {
     dataSourceFiles().checkListed( fileId );
+    pluginTypes().checkViewById( fileId );
     return versionSummaryAdapter.marshal( repo.getVersionSummary( fileId, versionId ) );
   }
 
@@ -466,6 +496,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
     List<VersionSummaryDto> versions = new ArrayList<VersionSummaryDto>( files.size() );
     for ( RepositoryFileDto file : files ) {
       dataSourceFiles().checkListed( file.getId() );
+      pluginTypes().checkViewById( file.getId() );
       versions.add( versionSummaryAdapter.marshal( repo.getVersionSummary( file.getId(), file.getVersionId() ) ) );
     }
     return versions;
@@ -478,8 +509,11 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   public List<RepositoryFileDto> getReferrers( String fileId ) {
     List<RepositoryFileDto> fileList = new ArrayList<RepositoryFileDto>();
 
+    Predicate<String> pluginListed = pluginTypes().listed(); // CWBA-1155
     for ( RepositoryFile file : repo.getReferrers( fileId ) ) {
-      fileList.add( repositoryFileAdapter.marshal( file ) );
+      if ( shown( file, pluginListed ) ) {
+        fileList.add( repositoryFileAdapter.marshal( file ) );
+      }
     }
     return fileList;
   }
@@ -487,6 +521,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   @Override
   public void setFileMetadata( final String fileId, final List<StringKeyStringValueDto> fileMetadataMap ) {
     dataSourceFiles().checkFileChangeById( fileId );
+    pluginTypes().checkEditById( fileId );
     Map<String, Serializable> metadataMap = new HashMap<String, Serializable>( fileMetadataMap.size() );
     for ( final StringKeyStringValueDto dto : fileMetadataMap ) {
       metadataMap.put( dto.getKey(), dto.getValue() );
@@ -497,6 +532,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   @Override
   public List<StringKeyStringValueDto> getFileMetadata( final String fileId ) {
     dataSourceFiles().checkListed( fileId );
+    pluginTypes().checkViewById( fileId );
     final Map<String, Serializable> metadataMap = repo.getFileMetadata( fileId );
     final List<StringKeyStringValueDto> fileMetadataMap = new ArrayList<StringKeyStringValueDto>( metadataMap.size() );
     for ( final String key : metadataMap.keySet() ) {
@@ -511,7 +547,8 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   }
 
   private boolean isListed( RepositoryFile file ) {
-    return file != null && dataSourceFiles().listed().test( file.getPath() );
+    return file != null && dataSourceFiles().listed().test( file.getPath() )
+      && shown( file, pluginTypes().listed() );
   }
 
   /** Leaves out the data sources that the user may not read. Nothing else in the tree is looked at. */
@@ -539,10 +576,42 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
     return new DataSourceFiles( repo );
   }
 
+  /**
+   * CWBA-1155: the file types plugins guard, for the signed-in user. This service is also the PDI client's repository
+   * connection, so it sees what the REST API sees (CWBA-1130): no listing or reading of a type without its view
+   * permission, no saving, moving or removing one without its edit permission.
+   */
+  protected PluginFileTypes pluginTypes() {
+    return PluginFileTypes.onThisServer( repo );
+  }
+
+  /** The files a listing keeps: folders always, files whose type the user may view. */
+  private static boolean shown( RepositoryFile file, Predicate<String> pluginListed ) {
+    return file.isFolder() || pluginListed.test( file.getName() );
+  }
+
+  /** CWBA-1155: takes the files of hidden types out of a tree, at every depth; folders stay. */
+  private static RepositoryFileTree withoutHiddenTypes( RepositoryFileTree tree, Predicate<String> pluginListed ) {
+    if ( tree.getChildren() == null ) {
+      return tree;
+    }
+    List<RepositoryFileTree> kept = new ArrayList<RepositoryFileTree>();
+    for ( RepositoryFileTree child : tree.getChildren() ) {
+      if ( child.getFile() != null && !shown( child.getFile(), pluginListed ) ) {
+        continue;
+      }
+      kept.add( withoutHiddenTypes( child, pluginListed ) );
+    }
+    return new RepositoryFileTree( tree.getFile(), kept );
+  }
+
   protected void checkNewFile( String parentFolderId, RepositoryFileDto file ) {
     RepositoryFile parent = repo.getFileById( parentFolderId );
     if ( parent != null ) {
       dataSourceFiles().checkFileChange( parent.getPath() + RepositoryFile.SEPARATOR + file.getName() );
+    }
+    if ( !file.isFolder() ) {
+      pluginTypes().checkEdit( file.getName() ); // CWBA-1155
     }
   }
 
@@ -606,6 +675,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   @Override
   public List<PentahoLocale> getAvailableLocalesForFileById( String fileId ) {
     dataSourceFiles().checkListed( fileId );
+    pluginTypes().checkViewById( fileId );
     List<PentahoLocale> pentahoLocales = new ArrayList<PentahoLocale>();
     List<Locale> locales = repo.getAvailableLocalesForFileById( fileId );
     if ( locales != null && !locales.isEmpty() ) {
@@ -619,24 +689,28 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
   @Override
   public PropertiesWrapper getLocalePropertiesForFileById( String fileId, String locale ) {
     dataSourceFiles().checkListed( fileId );
+    pluginTypes().checkViewById( fileId );
     return new PropertiesWrapper( repo.getLocalePropertiesForFileById( fileId, locale ) );
   }
 
   @Override
   public void setLocalePropertiesForFileByFileId( String fileId, String locale, Properties properties ) {
     dataSourceFiles().checkFileChangeById( fileId );
+    pluginTypes().checkEditById( fileId );
     repo.setLocalePropertiesForFileById( fileId, locale, properties );
   }
 
   @Override
   public void deleteLocalePropertiesForFile( String fileId, String locale ) {
     dataSourceFiles().checkFileChangeById( fileId );
+    pluginTypes().checkEditById( fileId );
     repo.deleteLocalePropertiesForFile( repo.getFileById( fileId ), locale );
   }
 
   @Override
   public RepositoryFileDto updateFolder( RepositoryFileDto folder, String versionMessage ) {
     dataSourceFiles().checkFileChangeById( folder.getId() );
+    pluginTypes().checkEditById( folder.getId() );
     // TODO Auto-generated method stub
     return repositoryFileAdapter
         .marshal( repo.updateFolder( repositoryFileAdapter.unmarshal( folder ), versionMessage ) );

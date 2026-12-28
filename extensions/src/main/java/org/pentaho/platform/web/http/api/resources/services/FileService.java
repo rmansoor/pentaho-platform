@@ -1096,6 +1096,10 @@ public class FileService {
     for ( String sourceFileId : sourceFileIds ) {
       dataSourceFiles().checkTreeReadById( sourceFileId );
       dataSourceFiles().checkDestination( sourceFileId, path );
+      // CWBA-1155: a copy is a new file of the same type: it needs the type's view and edit permissions
+      com.crosswalkdata.platform.repository.PluginFileTypes types = pluginFileTypes();
+      types.checkViewById( sourceFileId );
+      types.checkEditById( sourceFileId );
     }
 
     CopyFilesOperation copyFilesOperation =
@@ -2618,6 +2622,11 @@ public class FileService {
    * the user lacks (design 9043970, section 5c). Browse and search leave their files out; opening one is refused by
    * PluginAccessFilter. Empty when nothing is guarded.
    */
+  /** CWBA-1155: the plugin-guarded file types, for the signed-in user (tests may replace it). */
+  protected com.crosswalkdata.platform.repository.PluginFileTypes pluginFileTypes() {
+    return com.crosswalkdata.platform.repository.PluginFileTypes.onThisServer( getRepository() );
+  }
+
   protected Set<String> hiddenTypes() {
     try {
       com.crosswalkdata.platform.pluginmgr.access.PluginAccess access =

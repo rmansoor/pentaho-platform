@@ -89,13 +89,19 @@ jobs:
       - name: Launcher tests
         run: mvn $MAVEN_ARGS -pl helix-tray-launcher test
 
-  # CWBA-570: the plugin, with its page, as a Helix plugin package (.hpk) for the Plugin Manager. Built as an artifact
-  # only; nothing is published, and it is unsigned until the signing key service is set up (sign-hpk, decision A5).
+  # CWBA-570: the plugin, with its page, as a Helix plugin package (.hpk) for the Plugin Manager. Pull requests build it
+  # unsigned, as an artifact only. A push to helix-rebrand signs it with the production key in AWS KMS (decision A5,
+  # the same role and variables as helix-connectors' releases: AWS_SIGNING_ROLE_ARN, AWS_SIGNING_KEY, AWS_REGION; the
+  # role trusts only this branch), checks the signature against the key servers trust, and replaces the package on the
+  # pre-release "helix-tray-snapshot", so a server can install it from Administration > Plugins.
   # Server part only for now: the Carte worker plugin (the PDI part, kind "both") is built in pentaho-kettle.
   package:
     name: Tray package
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
     env:
       PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
       MAVEN_ARGS: -B -ntp
@@ -132,15 +138,75 @@ jobs:
           upload-artifact: false
           dependency-snapshot: false
       - id: hpk
-        uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@009872db0b126a567a789e9b86fa83f09667df39
+        uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@383e931c0cccddd7d0de006cf9223bde9dec379c # hpc main with keepAccessFrom (CWBA-1191)
         with:
           manifest: helix-tray-plugin/helix-plugin.json
           version: 1.0.0-ci.${{ github.run_number }}
           server: ${{ steps.parts.outputs.server }}
           sbom: ${{ runner.temp }}/bom.json
           out: helix-tray-plugin/target/hpk
+      - name: Signing set up?
+        id: signing
+        env:
+          ROLE: ${{ vars.AWS_SIGNING_ROLE_ARN }}
+          KEY: ${{ vars.AWS_SIGNING_KEY }}
+          REGION: ${{ vars.AWS_REGION }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != push ] || [ "$REF" != refs/heads/helix-rebrand ]; then
+            echo "sign=false" >> "$GITHUB_OUTPUT"; echo "Only a push to helix-rebrand signs and publishes"; exit 0
+          fi
+          if [ -z "$ROLE" ] || [ -z "$KEY" ] || [ -z "$REGION" ]; then
+            echo "sign=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing isn't set up (AWS_SIGNING_ROLE_ARN, AWS_SIGNING_KEY, AWS_REGION): nothing is published"
+            exit 0
+          fi
+          echo "sign=true" >> "$GITHUB_OUTPUT"
+      - name: Sign in to AWS (OIDC)
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_SIGNING_ROLE_ARN }}
+          role-session-name: helix-tray-snapshot-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Sign
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        uses: rmansoor/helix-plugin-core/.github/actions/sign-hpk@main
+        with:
+          package: ${{ steps.hpk.outputs.package }}
+          key: awskms:///${{ vars.AWS_SIGNING_KEY }}
+      - name: Check the signature with the key servers trust
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        env:
+          HPK: ${{ steps.hpk.outputs.package }}
+          TRUSTED: assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/.plugin-manager/trusted-keys.json
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+          unzip -q "$HPK" SHA256SUMS SHA256SUMS.sig -d "$work"
+          python3 -c 'import json,sys; ks=json.load(open(sys.argv[1])); ks=ks.get("keys", ks) if isinstance(ks, dict) else ks; print(ks[0]["publicKey"])' "$TRUSTED" > "$work/key.pub"
+          cosign verify-blob --insecure-ignore-tlog --key "$work/key.pub" --signature "$work/SHA256SUMS.sig" "$work/SHA256SUMS"
       - uses: actions/upload-artifact@v4
         with:
           name: helix-tray-hpk
           path: ${{ steps.hpk.outputs.package }}
           if-no-files-found: error
+      - name: Publish to helix-tray-snapshot
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HPK: ${{ steps.hpk.outputs.package }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tag=helix-tray-snapshot
+          ( cd "$(dirname "$HPK")" && sha256sum "$(basename "$HPK")" > "$(basename "$HPK").sha256" )
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --prerelease --target "$SHA" --title "Helix Tray plugin (snapshot)" \
+              --notes "The Tray page for the Helix console, signed, built from helix-rebrand. Install it from Administration > Plugins > Install or upgrade."
+          fi
+          old=$(gh release view "$tag" --json assets -q '.assets[].name' | grep -E '^helix-tray-.*\.hpk(\.sha256)?$' || true)
+          gh release upload "$tag" "$HPK" "$HPK.sha256" --clobber
+          for a in $old; do [ "$a" = "$(basename "$HPK")" ] || [ "$a" = "$(basename "$HPK").sha256" ] || gh release delete-asset "$tag" "$a" -y; done

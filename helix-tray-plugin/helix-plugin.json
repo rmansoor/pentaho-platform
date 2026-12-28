@@ -11,10 +11,57 @@
     "helix": ">=1.0.0 <2.0.0",
     "java": 17
   },
+  "permissions": [
+    {
+      "id": "tray.admin",
+      "name": "Administer Tray",
+      "description": "See and manage the Tray page: workers, runs, queues and settings. Roles with Administer Security keep it on an upgrade.",
+      "labels": {
+        "de": "Tray verwalten",
+        "es": "Administrar Tray",
+        "fr": "Administrer Tray",
+        "zh-CN": "管理 Tray"
+      },
+      "descriptions": {
+        "de": "Die Tray-Seite sehen und verwalten: Worker, Läufe, Warteschlangen und Einstellungen. Rollen mit „Sicherheit verwalten“ behalten sie bei einem Upgrade.",
+        "es": "Ver y administrar la página Tray: workers, ejecuciones, colas y ajustes. Los roles con Administrar seguridad la conservan al actualizar.",
+        "fr": "Voir et gérer la page Tray : workers, exécutions, files et paramètres. Les rôles disposant d’Administrer la sécurité la conservent lors d’une mise à niveau.",
+        "zh-CN": "查看和管理 Tray 页面：工作节点、运行、队列和设置。拥有“管理安全”权限的角色在升级时保留此权限。"
+      },
+      "defaultRoles": [],
+      "keepAccess": true,
+      "keepAccessFrom": [
+        "org.pentaho.security.administerSecurity"
+      ]
+    }
+  ],
   "provides": {
-    "menus": ["admin.perspective.overlay.helix-tray"],
-    "adminTabs": ["tray"],
-    "restPaths": ["/plugin/helix-tray/api"]
+    "menus": [
+      {
+        "id": "admin.perspective.overlay.helix-tray",
+        "guards": {
+          "view": "tray.admin"
+        }
+      }
+    ],
+    "adminTabs": [
+      {
+        "id": "tray",
+        "guards": {
+          "view": "tray.admin"
+        }
+      }
+    ],
+    "restPaths": [
+      {
+        "path": "/plugin/helix-tray/api",
+        "guards": {
+          "view": "tray.admin"
+        }
+      }
+    ]
   },
-  "settings": ["tray.properties"]
+  "settings": [
+    "tray.properties"
+  ]
 }

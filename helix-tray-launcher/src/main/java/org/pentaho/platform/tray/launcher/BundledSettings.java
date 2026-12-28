@@ -16,11 +16,20 @@ import java.util.Properties;
  * tray/bundled.properties: whether Tray and the worker start with the server, and how big they are.
  *
  * @param mode bundled (start them), external (an existing Tray is used; nothing starts here) or off
+ * @param scanMaxRows the most rows one data service scan may read (Tray's tray.scans.max-rows, CWDI-513)
+ * @param scanMaxBytes the most bytes one scan may read (tray.scans.max-bytes)
+ * @param scanMaxSeconds the most time one scan may take (tray.scans.max-seconds)
  */
 record BundledSettings( Mode mode, int trayPort, int workerPort, String trayHeap, String workerHeap, int workerSlots,
                         int workerStopWaitSeconds, int trayStartWaitSeconds, int workerConnectorRescanSeconds,
                         String databaseUrl,
-                        String databaseUser, List<String> problems ) {
+                        String databaseUser, long scanMaxRows, long scanMaxBytes, int scanMaxSeconds,
+                        List<String> problems ) {
+
+  /** Helix Data Services' own defaults (scan.maxRows, scan.maxBytes, scan.maxSeconds), and Tray's bounds. */
+  static final long SCAN_MAX_ROWS = 1_000_000L;
+  static final long SCAN_MAX_BYTES = 1L << 30;
+  static final int SCAN_MAX_SECONDS = 600;
 
   enum Mode { BUNDLED, EXTERNAL, OFF }
 
@@ -63,6 +72,9 @@ record BundledSettings( Mode mode, int trayPort, int workerPort, String trayHeap
       number( p, "tray.start-wait-seconds", 30, 5, 600, problems ),
       number( p, "worker.connector-rescan-seconds", 30, 0, 3600, problems ),
       p.getProperty( "tray.database.url", "" ).trim(), p.getProperty( "tray.database.username", "" ).trim(),
+      longNumber( p, "tray.scans.max-rows", SCAN_MAX_ROWS, 1, 10_000_000L, problems ),
+      longNumber( p, "tray.scans.max-bytes", SCAN_MAX_BYTES, 1, 2L << 30, problems ),
+      number( p, "tray.scans.max-seconds", SCAN_MAX_SECONDS, 1, 3600, problems ),
       List.copyOf( problems ) );
   }
 
@@ -73,6 +85,23 @@ record BundledSettings( Mode mode, int trayPort, int workerPort, String trayHeap
     }
     try {
       int n = Integer.parseInt( v.trim() );
+      if ( n >= min && n <= max ) {
+        return n;
+      }
+    } catch ( NumberFormatException e ) {
+      // below
+    }
+    problems.add( key + " must be a number from " + min + " to " + max );
+    return fallback;
+  }
+
+  private static long longNumber( Properties p, String key, long fallback, long min, long max, List<String> problems ) {
+    String v = p.getProperty( key );
+    if ( v == null || v.isBlank() ) {
+      return fallback;
+    }
+    try {
+      long n = Long.parseLong( v.trim() );
       if ( n >= min && n <= max ) {
         return n;
       }

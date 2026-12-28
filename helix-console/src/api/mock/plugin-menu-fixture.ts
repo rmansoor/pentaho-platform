@@ -121,5 +121,15 @@ export const MODELS_EXTENSION_OVERLAY: Overlay = {
     </overlay>`,
 };
 
+/** helix-data-services' console declaration (its plugin.xml, CWDI-515): the connect page in the account menu. */
+export const DATA_SERVICES_EXTENSION_OVERLAY: Overlay = {
+  id: 'helix.console.helix-data-services',
+  resourceBundleUri: 'content/helix-data-services/resources/messages',
+  source: `<overlay id="helix.console.helix-data-services">
+      <user-link label="\${console.connect}" url="plugin/helix-data-services/api/v1/connect"
+                 access="plugin/helix-data-services/api/v1/connection"/>
+    </overlay>`,
+};
+
 /** The declarations of the plugins a sample server has installed (helix-sso, studio-models). */
 export const EXTENSION_OVERLAYS: Overlay[] = [SSO_EXTENSION_OVERLAY, MODELS_EXTENSION_OVERLAY];

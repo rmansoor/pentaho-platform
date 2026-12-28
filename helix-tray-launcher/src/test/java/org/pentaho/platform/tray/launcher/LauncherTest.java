@@ -287,4 +287,43 @@ public class LauncherTest {
       + "or lower worker.slots in bundled.properties.", Supervisor.endLine( "worker", 3, "worker.heap", "2g" ) );
     assertEquals( "worker stopped by itself (exit code 1).", Supervisor.endLine( "worker", 1, "worker.heap", "2g" ) );
   }
+
+  /**
+   * CWDI-513: Tray gets data service scan limits of its own (Helix Data Services' defaults), and only Studio
+   * Pipelines' token, besides the admin token, may name the person a run or scan is for. Tray's own tests show that
+   * any other token naming someone still counts as itself.
+   */
+  @Test
+  public void trayGetsScanLimitsAndOnlyStudioPipelinesActsForOthers() throws Exception {
+    Supervisor sup = new Supervisor( l, BundledSettings.from( new Properties() ) );
+    java.util.List<String> cmd = sup.trayCommand();
+    assertTrue( cmd.toString(), cmd.contains( "--tray.fairness.submit-on-behalf=admin,studio-pipelines" ) );
+    assertEquals( 1, cmd.stream().filter( a -> a.startsWith( "--tray.fairness.submit-on-behalf=" ) ).count() );
+    assertTrue( cmd.toString(), cmd.stream().anyMatch( a -> a.startsWith( "--tray.server-runs.servers.studio-pipelines=" ) ) );
+    assertTrue( cmd.toString(), cmd.contains( "--tray.scans.max-rows=1000000" ) );
+    assertTrue( cmd.toString(), cmd.contains( "--tray.scans.max-bytes=1073741824" ) );
+    assertTrue( cmd.toString(), cmd.contains( "--tray.scans.max-seconds=600" ) );
+    assertTrue( cmd.toString(), cmd.stream().noneMatch( a -> a.startsWith( "--tray.rows.max-" ) ) );
+
+    Properties p = new Properties();
+    p.setProperty( "tray.scans.max-rows", "5000000" );
+    p.setProperty( "tray.scans.max-bytes", "2147483648" );
+    p.setProperty( "tray.scans.max-seconds", "1200" );
+    BundledSettings more = BundledSettings.from( p );
+    assertTrue( more.problems().toString(), more.problems().isEmpty() );
+    java.util.List<String> raised = new Supervisor( l, more ).trayCommand();
+    assertTrue( raised.toString(), raised.contains( "--tray.scans.max-rows=5000000" ) );
+    assertTrue( raised.toString(), raised.contains( "--tray.scans.max-bytes=2147483648" ) );
+    assertTrue( raised.toString(), raised.contains( "--tray.scans.max-seconds=1200" ) );
+
+    p.setProperty( "tray.scans.max-rows", "20000000" );
+    p.setProperty( "tray.scans.max-bytes", "lots" );
+    p.setProperty( "tray.scans.max-seconds", "0" );
+    BundledSettings bad = BundledSettings.from( p );
+    assertEquals( bad.problems().toString(), 3, bad.problems().size() );
+    assertTrue( bad.problems().get( 0 ).startsWith( "tray.scans.max-rows must be a number from 1 to 10000000" ) );
+    assertEquals( BundledSettings.SCAN_MAX_ROWS, bad.scanMaxRows() );
+    assertEquals( BundledSettings.SCAN_MAX_BYTES, bad.scanMaxBytes() );
+    assertEquals( BundledSettings.SCAN_MAX_SECONDS, bad.scanMaxSeconds() );
+  }
 }

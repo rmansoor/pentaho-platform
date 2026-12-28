@@ -50,7 +50,14 @@ public class UnifiedRepositoryToWebServiceAdapterIT extends DefaultUnifiedReposi
   public void setUp() throws Exception {
     super.setUp();
 
-    IUnifiedRepositoryJaxwsWebService repositoryWS = new DefaultUnifiedRepositoryJaxwsWebService( repo );
+    IUnifiedRepositoryJaxwsWebService repositoryWS = new DefaultUnifiedRepositoryJaxwsWebService( repo ) {
+      @Override
+      protected com.crosswalkdata.platform.repository.PluginFileTypes pluginTypes() {
+        // CWBA-1155: the plugin access a server publishes, guarding nothing here
+        return new com.crosswalkdata.platform.repository.PluginFileTypes( repo,
+          (com.crosswalkdata.platform.api.permissions.IPluginAccess) ( u, f ) -> java.util.Optional.empty(), () -> false );
+      }
+    };
     adapter = new UnifiedRepositoryToWebServiceAdapter( repositoryWS );
   }
 

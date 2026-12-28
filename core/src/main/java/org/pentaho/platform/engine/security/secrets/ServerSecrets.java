@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
@@ -145,6 +146,7 @@ public final class ServerSecrets {
           }
           create( file );
         }
+        tighten( file );
         byte[] raw = Base64.getDecoder().decode( Files.readString( file, StandardCharsets.US_ASCII ).trim() );
         if ( raw.length != KEY_BYTES ) {
           throw new Unreadable( "The key for stored secrets (" + file.getFileName() + ") isn't a 256-bit key", null );
@@ -157,8 +159,40 @@ public final class ServerSecrets {
     }
   }
 
+  /**
+   * Makes an existing key file readable and writable by the server's account only (600), for keys made before this was
+   * done or whose permissions were changed; done when the key is first read. Only where the file system has POSIX
+   * permissions; never changes the key, never follows a link, and never fails. The folder is left as it is: it may be a
+   * plugin's own folder or one named by {@value #KEY_FILE_PROPERTY}.
+   */
+  static void tighten( Path file ) {
+    try {
+      if ( Files.isRegularFile( file, LinkOption.NOFOLLOW_LINKS ) ) {
+        setPosix( file, "rw-------" );
+      }
+    } catch ( IOException | RuntimeException e ) {
+      // the key is still usable; permissions stay as they were
+    }
+  }
+
+  /** Sets these permissions unless they are already so; nothing where the file system has no POSIX permissions. */
+  private static void setPosix( Path p, String perms ) throws IOException {
+    try {
+      Set<PosixFilePermission> want = PosixFilePermissions.fromString( perms );
+      if ( !want.equals( Files.getPosixFilePermissions( p, LinkOption.NOFOLLOW_LINKS ) ) ) {
+        Files.setPosixFilePermissions( p, want );
+      }
+    } catch ( UnsupportedOperationException notPosix ) {
+      // Windows: left as it is
+    }
+  }
+
   private static void create( Path file ) throws IOException {
-    Files.createDirectories( file.toAbsolutePath().getParent() );
+    Path folder = file.toAbsolutePath().getParent();
+    if ( !Files.isDirectory( folder ) ) {
+      Files.createDirectories( folder );
+      setPosix( folder, "rwx------" ); // a folder made for the key holds only keys
+    }
     byte[] raw = new byte[ KEY_BYTES ];
     RANDOM.nextBytes( raw );
     Path tmp = Files.createTempFile( file.toAbsolutePath().getParent(), ".key", ".tmp" );

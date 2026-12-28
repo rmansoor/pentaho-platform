@@ -41,11 +41,13 @@ import org.pentaho.platform.util.xml.dom4j.XmlDom4JHelper;
 import jakarta.servlet.ServletConfig;
 import java.sql.SQLException;
 import java.util.Properties;
+import java.util.List;
 import java.util.concurrent.Callable;
 
 import static junit.framework.TestCase.assertNotNull;
 import static junit.framework.TestCase.fail;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.nullable;
@@ -114,6 +116,71 @@ public class PentahoXmlaServletTest {
     assertEquals( 2, content.selectNodes( "/DataSources/DataSource/Catalogs/Catalog" ).size() );
     assertNotNull( content.selectNodes( "/DataSources/DataSource/Catalogs/Catalog[@name='EnabledCatalog']" ) );
     assertNotNull( content.selectNodes( "/DataSources/DataSource/Catalogs/Catalog[@name='FoodMart']" ) );
+  }
+
+  @Test
+  public void leavesOutEveryCatalogWithXmlaOffWhereverTheFlagIs() throws Exception {
+    // CWBA-1189: the import writes EnableXmla between the other properties; such a catalog was kept, and failed
+    // discovery for every catalog when it was the default one
+    ISecurityHelper securityHelper = mock( ISecurityHelper.class );
+    SecurityHelper.setMockInstance( securityHelper );
+    when( securityHelper.runAsSystem( any( ( Callable.class ) ) ) ).thenReturn(
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        + "<DataSources><DataSource><DataSourceName>Pentaho</DataSourceName>"
+        + "<DataSourceDescription>Pentaho BI Platform Datasources</DataSourceDescription>"
+        + "<URL>http://localhost:8080/pentaho/Xmla</URL><DataSourceInfo>Provider=mondrian</DataSourceInfo>"
+        + "<ProviderName>PentahoXMLA</ProviderName><ProviderType>MDP</ProviderType>"
+        + "<AuthenticationMode>Unauthenticated</AuthenticationMode><Catalogs>"
+        + "<Catalog name=\"SaaS\"><DataSourceInfo>DataSource=\"SaaS\";EnableXmla=false;Provider=\"mondrian\""
+        + "</DataSourceInfo><Definition>mondrian:/SaaS</Definition></Catalog>"
+        + "<Catalog name=\"NoFlag\"><DataSourceInfo>DataSource=\"SaaS\";Provider=\"mondrian\"</DataSourceInfo>"
+        + "<Definition>mondrian:/NoFlag</Definition></Catalog>"
+        + "<Catalog name=\"Sales\"><DataSourceInfo>DataSource=\"Sales\";EnableXmla=\"true\";Provider=\"mondrian\""
+        + "</DataSourceInfo><Definition>mondrian:/Sales</Definition></Catalog>"
+        + "<Catalog name=\"Lookalike\"><DataSourceInfo>DataSource=\"NotEnableXmla=true\";Provider=mondrian"
+        + "</DataSourceInfo><Definition>mondrian:/Lookalike</Definition></Catalog>"
+        + "</Catalogs></DataSource></DataSources>" );
+
+    Document content =
+      XmlDom4JHelper.getDocFromString( new PentahoXmlaServlet().makeContentFinder( "cwba1189" ).getContent(),
+        new PentahoEntityResolver() );
+
+    List<?> left = content.selectNodes( "/DataSources/DataSource/Catalogs/Catalog/@name" );
+    assertEquals( 1, left.size() );
+    assertEquals( "Sales", ( (org.dom4j.Attribute) left.get( 0 ) ).getText() );
+  }
+
+  @Test
+  public void discoveryWithNoCatalogOnXmlaSaysSo() throws Exception {
+    // CWBA-1189: every catalog XMLA off (as the samples ship): a fault that says why, not "datasource not found"
+    ISecurityHelper securityHelper = mock( ISecurityHelper.class );
+    SecurityHelper.setMockInstance( securityHelper );
+    when( securityHelper.runAsSystem( any( ( Callable.class ) ) ) ).thenReturn(
+      DATASOURCE_XML.replace( "EnableXmla=true", "EnableXmla=false" ).replace( "EnableXmla=True", "EnableXmla=False" ) );
+    PentahoXmlaServlet servlet = new PentahoXmlaServlet();
+    ServletConfig config = mock( ServletConfig.class );
+    assertFalse( servlet.anyXmlaCatalog( config ) );
+
+    XmlaHandler.ConnectionFactory factory = servlet.createConnectionFactory( config );
+    try {
+      factory.getConnection( "Pentaho", null, null, new Properties() );
+      fail( "discovery with no catalog on XMLA should fail" );
+    } catch ( XmlaException e ) {
+      assertEquals( PentahoXmlaServlet.NO_XMLA_CATALOG, e.getFaultString() );
+      assertTrue( e.getCause().getMessage(), e.getCause().getMessage().endsWith( PentahoXmlaServlet.NO_XMLA_CATALOG ) );
+    }
+  }
+
+  @Test
+  public void xmlaIsOnOnlyWhenEnableXmlaIsTrue() {
+    assertTrue( PentahoXmlaServlet.xmlaEnabled( "DataSource=a;EnableXmla=true;Provider=mondrian" ) );
+    assertTrue( PentahoXmlaServlet.xmlaEnabled( "EnableXmla=\"TRUE\"" ) );
+    assertTrue( PentahoXmlaServlet.xmlaEnabled( "Provider=mondrian; enablexmla = 'true' " ) );
+    assertFalse( PentahoXmlaServlet.xmlaEnabled( "DataSource=a;EnableXmla=false;Provider=mondrian" ) );
+    assertFalse( PentahoXmlaServlet.xmlaEnabled( "DataSource=a;Provider=mondrian" ) );
+    assertFalse( PentahoXmlaServlet.xmlaEnabled( "DataSource=a;EnableXmla=trueish" ) );
+    assertFalse( PentahoXmlaServlet.xmlaEnabled( "DataSource=NotEnableXmla=true" ) );
+    assertFalse( PentahoXmlaServlet.xmlaEnabled( null ) );
   }
 
   @Test

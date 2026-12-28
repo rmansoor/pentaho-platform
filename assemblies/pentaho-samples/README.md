@@ -42,6 +42,39 @@ the tool's code.
    `python3 .github/check-sample-packages.py /tmp/layout` check it in seconds; `mvn -pl assemblies/pentaho-samples
    package` builds both zips.
 
+## On a server: the samples importer (notes for administrators)
+
+At each start, after the plugins' default content, the server imports the samples packages the Plugin Manager
+installed (CWBA-1119; `com.crosswalkdata.helix.samples.SamplePackages`). The test plan is on Confluence page 9437346.
+
+- **Which packages.** Only those the Plugin Manager installed. Unsigned ones get in only where the server allows them
+  (`allow-unsigned=true`). A folder copied into `system/` by hand is ignored, and so is a package that is turned off.
+- **Nothing is overwritten.** A piece that is already there is handled in one of two ways:
+  - **Adopted:** the piece is the package's version, or an earlier one. For a data source, adopted means the same type,
+    host, database, user and access. The port and the password are never compared.
+  - **Kept, "kept user version":** anything else. The piece is left as it is, with a `kept` audit line.
+- **Pipelines** (`.ktr`, `.kjb`) that are already there are always "kept user version". The repository keeps them as
+  nodes, not as files, so their content can't be compared with the package's. A later package version doesn't update
+  them. The **Restore samples** action (S10 of CWBA-1111) refreshes them.
+- **Deleted samples stay deleted.** Each package has a record, `/etc/samples/<id>.json`, of what it wrote. A piece in
+  the record is never touched again. The repository's REST API doesn't serve `/etc`. With the logger
+  `com.crosswalkdata.helix.samples` at `DEBUG`, each start logs the record. It holds no secret.
+- **Only with their engine** (CWBA-1120). A group of samples (reports, analyses, dashboards, pipelines) is imported
+  only when the server serves its content type (`prpt`, `xview`, `xboard`, `ktr`). The record's `waiting` lists what a
+  group waits for. A group is imported at the first start after its engine is installed. When an engine is turned off
+  or removed, the next start handles that group's samples as follows:
+  - unchanged ones are deleted, and come back with the engine;
+  - ones a user changed are kept, as "kept user version";
+  - ones a schedule runs are kept, as "kept: scheduled", so the schedule doesn't break;
+  - ones a user deleted stay deleted.
+
+  When the schedules can't be checked, nothing is deleted until a start that can check them.
+- **Failures.** A package that fails never stops the others or the start. It is tried again at the next start. After 3
+  failed starts in a row of the same version, it is stopped, and the log says so at every start. Install another
+  version of the package to try again. A console action to clear a package's record is planned (CWBA-1193).
+- **Logs.** `com.crosswalkdata.helix.samples` (what was imported, adopted and kept, and failures), and the audit lines
+  `helix.audit.samples` (`import`, `kept`, `failed`, `stopped`).
+
 ## Versions and signing
 
 `src/main/packages/VERSION` is the packages' own version. CI builds them as `<VERSION>-ci.<run>`: no build here is a

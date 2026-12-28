@@ -8,8 +8,8 @@ import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture
 import { createFixtureAdminSource, SAMPLE_INSTALLED_PLUGINS } from '../../api/mock/admin-fixture';
 import { httpAdminSource } from '../../api/admin';
 import { ApiError } from '../../api/http';
-import { PluginRefusedError } from '../../api/plugin-manager';
-import { sourceName } from './PluginsTab';
+import { PluginForbiddenError, PluginRefusedError } from '../../api/plugin-manager';
+import { errorText, refusalLines, sourceName } from './PluginsTab';
 import { applyLanguage } from '../../i18n';
 import { admin as de } from '../../i18n/de/admin';
 import { admin as en } from '../../i18n/en/admin';
@@ -255,13 +255,69 @@ describe('Plugins tab', () => {
     expect(await screen.findByText('sales 1.0.0 is installed at the next start.')).toBeInTheDocument();
   });
 
-  it('says why a package is refused and stages nothing', async () => {
+  it('says why a package is refused, until it is closed, and stages nothing (CWBA-1190)', async () => {
     const admin = createFixtureAdminSource();
     const user = await openPluginsTab(admin);
     await user.upload(await screen.findByLabelText('Plugin package (.hpk)'), new File(['x'], 'studio-reporting-0.1.0.hpk'));
-    expect(await screen.findByText(/studio-reporting-0.1.0.hpk can’t be installed: .*not newer than the installed 0.2.0/)).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // a dialog, not a toast: a toast closed by itself before the reason could be read
+    const dialog = await screen.findByRole('dialog', { name: 'studio-reporting-0.1.0.hpk can’t be installed' });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/not newer than the installed 0.2.0/);
+    expect(within(dialog).queryByRole('button', { name: /next start/ })).not.toBeInTheDocument();
     expect(admin.pluginActions.calls).toEqual(['check studio-reporting-0.1.0.hpk']);
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('says what to do about an unsigned package (CWBA-1190)', async () => {
+    const admin = createFixtureAdminSource();
+    vi.spyOn(admin.pluginActions, 'check').mockRejectedValue(
+      new PluginRefusedError([{ reason: 'UNSIGNED', message: 'connector-bigquery-0.1.0.hpk has no signature, and this server accepts only signed packages' }]),
+    );
+    const user = await openPluginsTab(admin);
+    await user.upload(await screen.findByLabelText('Plugin package (.hpk)'), new File(['x'], 'connector-bigquery-0.1.0.hpk'));
+    const dialog = await screen.findByRole('dialog', { name: 'connector-bigquery-0.1.0.hpk can’t be installed' });
+    expect(dialog).toHaveTextContent('has no signature, and this server accepts only signed packages');
+    expect(dialog).toHaveTextContent('Install a signed version of the plugin.');
+    expect(dialog).toHaveTextContent('allow-unsigned');
+  });
+
+  it('says why a request was refused with 403, by what refused it (CWBA-1190)', async () => {
+    const admin = createFixtureAdminSource();
+    vi.spyOn(admin.pluginActions, 'check').mockRejectedValue(new PluginForbiddenError('/check', 'server', "This can't be checked now"));
+    const user = await openPluginsTab(admin);
+    await user.upload(await screen.findByLabelText('Plugin package (.hpk)'), new File(['x'], 'sales-1.0.0.hpk'));
+    const dialog = await screen.findByRole('dialog', { name: 'sales-1.0.0.hpk can’t be installed' });
+    expect(dialog).toHaveTextContent("The server refused it: This can't be checked now");
+
+    expect(errorText(new PluginForbiddenError('/check', 'permission'))).toBe('You need the Manage Plugins permission to see and change plugins.');
+    expect(errorText(new PluginForbiddenError('/check', 'token'))).toBe('The page’s security token was refused. Reload the page and try again.');
+    expect(refusalLines(new PluginRefusedError([{ reason: 'CLASH', message: 'not newer' }]))).toEqual([{ message: 'not newer' }]);
+    expect(refusalLines(new PluginRefusedError([{ reason: 'HELIX_VERSION', message: 'needs 12' }]))[0]!.hint).toBe('Get a version of the plugin for this Helix version.');
+  });
+
+  it('tells apart the 403s the check can get (CWBA-1190)', async () => {
+    let answer: () => Response = () => new Response(null, { status: 403 });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input).includes('/csrf/token')) return new Response(null, { status: 204, headers: { 'X-CSRF-HEADER': 'X-CSRF-TOKEN', 'X-CSRF-TOKEN': 'tok' } });
+      return answer();
+    });
+    const check = () =>
+      httpAdminSource.pluginActions.check(new File(['x'], 'a-1.0.0.hpk')).then(
+        () => { throw new Error('not refused'); },
+        (e: unknown) => e as PluginForbiddenError,
+      );
+    // the Plugin Manager's own: no body
+    expect((await check()).why).toBe('permission');
+    // the security token, refused also after a fresh one
+    answer = () => new Response('', { status: 403, headers: { 'X-CSRF-REJECTED': 'true' } });
+    expect((await check()).why).toBe('token');
+    // a check before the Plugin Manager that says why
+    answer = () => new Response(JSON.stringify({ code: 'permission-required', message: "This can't be checked now" }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+    const server = await check();
+    expect(server.why).toBe('server');
+    expect(server.serverMessage).toBe("This can't be checked now");
+    expect(server).toBeInstanceOf(ApiError);
+    expect(server.status).toBe(403);
   });
 
   it('says which changes the last start could not apply, until dismissed (CWBA-839)', async () => {

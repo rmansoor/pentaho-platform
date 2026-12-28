@@ -89,6 +89,48 @@ public class PluginStagerTest {
     }
   }
 
+  /** A plugin that ships with the server: its folder and its own manifest, not installed by the manager. */
+  void builtIn( String id, String permissions ) throws Exception {
+    Path dir = Files.createDirectories( system.resolve( id ) );
+    Files.writeString( dir.resolve( "plugin.xml" ), "<plugin name=\"" + id + "\"/>" );
+    Files.writeString( dir.resolve( "helix-plugin.json" ), "{\"manifestVersion\":1,\"id\":\"" + id + "\",\"name\":\""
+      + id + "\",\"version\":\"1.0.0\",\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\","
+      + "\"requires\":{\"helix\":\">=1.0.0\"},\"permissions\":[" + permissions + "]}" );
+  }
+
+  /** A designer that requires the runtime and guards its API with the runtime's reporting.use. */
+  static TestHpk designerUsing( String permission ) {
+    return TestHpk.server( "studio-designer", "1.0.0" ).text( "helix-plugin.json", "{\"manifestVersion\":1,"
+      + "\"id\":\"studio-designer\",\"name\":\"Designer\",\"version\":\"1.0.0\",\"vendor\":\"Test\",\"kind\":\"server\","
+      + "\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\",\"plugins\":[{\"id\":\"runtime\","
+      + "\"permissions\":[\"" + permission + "\"]}]},\"provides\":{\"restPaths\":[{\"path\":\"/plugin/studio-designer/api\","
+      + "\"guards\":{\"view\":\"" + permission + "\"}}]}}" );
+  }
+
+  @Test
+  public void aPluginMayRequireABuiltInPluginAndUseItsPermissions() throws Exception {
+    // CWBA-1116: the runtime ships with the server; the designer is installed through the manager
+    builtIn( "runtime", "{\"id\":\"reporting.use\",\"name\":\"Use reports\"}" );
+    stage( designerUsing( "reporting.use" ).signedBy( key ), PluginStager.Action.INSTALL );
+  }
+
+  @Test
+  public void aRequiredPluginThatDoesntDeclareTheListedPermissionIsRefused() throws Exception {
+    builtIn( "runtime", "{\"id\":\"reporting.use\",\"name\":\"Use reports\"}" );
+    PackageRefusedException e = assertThrows( PackageRefusedException.class, () -> stage(
+      designerUsing( "reporting.design" ).signedBy( key ), PluginStager.Action.INSTALL ) );
+    assertEquals( Reason.MISSING_PLUGIN, e.refusals().get( 0 ).reason() );
+    assertTrue( e.refusals().get( 0 ).message(), e.refusals().get( 0 ).message().contains( "reporting.design" ) );
+  }
+
+  @Test
+  public void aBuiltInPluginTurnedOffDoesntCountAsInstalled() throws Exception {
+    builtIn( "runtime", "{\"id\":\"reporting.use\",\"name\":\"Use reports\"}" );
+    Files.delete( system.resolve( "runtime" ).resolve( "plugin.xml" ) );
+    assertEquals( Reason.MISSING_PLUGIN, refusal( designerUsing( "reporting.use" ).signedBy( key ),
+      PluginStager.Action.INSTALL, false ) );
+  }
+
   @Test
   public void stagesASignedPackageWithoutTouchingTheLiveFolder() throws Exception {
     PluginStager.Staged s = stage( TestHpk.server( "sales", "1.0.0" ).signedBy( key ), PluginStager.Action.INSTALL );

@@ -30,6 +30,8 @@
 
   <properties>
     <maven-surefire-plugin.reuseForks>false</maven-surefire-plugin.reuseForks>
+    <!-- the manifest test reads helix-plugin.json with the server's own reader (CWBA-1191) -->
+    <helix-plugin-core.version>0.5.0-SNAPSHOT</helix-plugin-core.version>
     <license.header.file>${basedir}/../license/templates/LGPL-2.1.txt</license.header.file>
     <license.header.definition.file>${basedir}/../license/styles/javadoc_style_license_header.xml</license.header.definition.file>
     <frontend-maven-plugin.version>1.14.0</frontend-maven-plugin.version>
@@ -70,6 +72,18 @@
     </dependency>
 
     <!-- test -->
+    <dependency>
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>helix-plugin-core</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>com.fasterxml.jackson.core</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
     <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>

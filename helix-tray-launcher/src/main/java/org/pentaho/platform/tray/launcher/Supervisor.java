@@ -203,17 +203,27 @@ final class Supervisor {
     return awaitTray();
   }
 
+  /** The name of Studio Pipelines' submit token in Tray, the only one that may act for others. */
+  static final String STUDIO_PIPELINES = "studio-pipelines";
+
   /** Tray's command line. */
   List<String> trayCommand() {
     List<String> cmd = new ArrayList<>( jvm( s.trayHeap() ) );
     cmd.addAll( List.of( "-jar", l.trayJar().toString(), "--server.address=127.0.0.1", "--server.port=" + s.trayPort(),
       "--spring.datasource.url=" + ( s.databaseUrl().isEmpty()
         ? "jdbc:h2:file:" + l.data().resolve( "tray-db" ).toAbsolutePath() : s.databaseUrl() ),
-      "--tray.server-runs.servers.studio-pipelines=" + serverUrl,
+      "--tray.server-runs.servers." + STUDIO_PIPELINES + "=" + serverUrl,
       "--tray.workers.allowed-cidrs=127.0.0.1/32",
       "--tray.runs.log-allow-http=true",
       "--tray.bundled-worker.worker-id=" + Layout.WORKER_ID,
-      "--tray.bundled-worker.fingerprint=" + fingerprint ) );
+      "--tray.bundled-worker.fingerprint=" + fingerprint,
+      // CWDI-513: only Studio Pipelines' token may name the person a run or scan is for, so data service scans and
+      // server runs count per user in fair sharing. The admin token keeps the right it has by default.
+      "--tray.fairness.submit-on-behalf=admin," + STUDIO_PIPELINES,
+      // CWDI-513: data service scans read all of a service's rows; plain reads of rows keep Tray's tray.rows.* limits.
+      "--tray.scans.max-rows=" + s.scanMaxRows(),
+      "--tray.scans.max-bytes=" + s.scanMaxBytes(),
+      "--tray.scans.max-seconds=" + s.scanMaxSeconds() ) );
     if ( !s.databaseUser().isEmpty() ) {
       cmd.add( "--spring.datasource.username=" + s.databaseUser() );
     }
@@ -238,7 +248,7 @@ final class Supervisor {
   private String trayJson() {
     StringBuilder b = new StringBuilder( "{\"tray\":{\"registration-token\":" ).append( quote( secrets.get( Secrets.REGISTRATION ) ) )
       .append( ",\"admin-token\":" ).append( quote( secrets.get( Secrets.ADMIN ) ) )
-      .append( ",\"submitters\":{\"studio-pipelines\":" ).append( quote( secrets.get( Secrets.SUBMIT ) ) ).append( "}}" );
+      .append( ",\"submitters\":{\"" + STUDIO_PIPELINES + "\":" ).append( quote( secrets.get( Secrets.SUBMIT ) ) ).append( "}}" );
     String dbPassword = secrets.get( Secrets.DATABASE );
     if ( !dbPassword.isEmpty() ) {
       b.append( ",\"spring\":{\"datasource\":{\"password\":" ).append( quote( dbPassword ) ).append( "}}" );

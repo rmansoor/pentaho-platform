@@ -6,9 +6,17 @@
 
 - **Plugins can declare their own permissions (CWBA-1114).** They show on **Administration > Permissions** in a group
   named after the plugin. A plugin installed for the first time gives its permissions to the roles it names. **After
-  upgrading, review the Permissions page:** when a plugin that was already installed gains a permission (and on the
-  first start of this version, for every installed plugin's permissions), each role that had Read Content or Execute
-  Schedules gets it, so nobody loses access. Each permission given this way is in the audit log as "upgrade-seed".
+  upgrading, review the Permissions page:** when a plugin that was already installed, or ships with the server, gains
+  a permission that guards content people could already use (marked `keepAccess` in its manifest, such as Use reports
+  or Design analyses), each role that had Read Content or Execute Schedules gets it, so nobody loses access, and so do
+  the roles the plugin names (a stock Report Author has no Read Content, yet keeps Use reports). Each permission given
+  this way is recorded as "upgrade-seed". Any other permission, such as an administration permission, goes only to
+  the roles the plugin names, also on an upgrade, recorded as "default-roles" (CWBA-1116). A permission may name
+  other server permissions whose holders keep access instead of Read Content (`keepAccessFrom`, CWBA-1191): the
+  Tray page's **Administer Tray** goes, on an upgrade, to the roles with Administer Security, and to nobody else.
+- **Permissions for administrators only (CWBA-1192).** A plugin permission that names no default role goes to no role,
+  on a first install and on an upgrade alike: only administrators have it until an administrator gives it to a role. It
+  is recorded as "admins-only". Studio Pipelines' **Run code steps on workers** is such a permission.
 - **The server enforces plugin permissions (CWBA-1130).** A plugin's guarded file types are left out of Files and
   search for users without the permission, and its guarded addresses answer 403 "permission-required" with the
   permission's name. Schedules whose owner lacks the permission to run their file are paused ("Paused: needs the …
@@ -19,6 +27,9 @@
 
 ### Database drivers
 
+- CWBA-1155: the repository web services (SOAP and GWT `unifiedRepository`, which the PDI client's repository
+  connection uses) follow plugin permissions on file types too: files of a type the user may not view are left out
+  and refused, and changing one needs its edit permission. Administrators and unguarded types are unaffected.
 - **MonetDB's driver is no longer shipped (CWBA-631).** Helix 1.0 had `monetdb-jdbc-2.8.jar` in `WEB-INF/lib`; 1.1
   doesn't. MonetDB's driver is now customer-installed, like the MySQL, MariaDB, Firebird and IBM i drivers. Saved
   MonetDB connections are kept with all their settings. There is no MonetDB connector yet, so they can't connect after

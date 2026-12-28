@@ -36,6 +36,7 @@ import org.apache.commons.vfs2.FileSystemException;
 import org.apache.commons.vfs2.FileSystemManager;
 import org.apache.commons.vfs2.VFS;
 import org.apache.commons.vfs2.impl.DefaultFileSystemManager;
+import org.dom4j.Attribute;
 import org.dom4j.Document;
 import org.dom4j.Element;
 import org.dom4j.Node;
@@ -68,6 +69,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 import static org.pentaho.platform.plugin.services.importer.MondrianImportHandler.ENABLE_XMLA;
 
@@ -95,6 +98,27 @@ public class PentahoXmlaServlet extends DynamicDatasourceXmlaServlet {
   private static final String CACHE_REGION = "org.pentaho.platform.web.servlet.PentahoXmlaServlet";
   private static final long serialVersionUID = 5801343357261568600L;
   private static final Log logger = LogFactory.getLog( PentahoXmlaServlet.class );
+
+  /**
+   * {@code EnableXmla=true} anywhere in a catalog's DataSourceInfo, quoted or not, any case (CWBA-1189). The import
+   * writes it between the other properties ({@code DataSource=...;EnableXmla=false;Provider=mondrian}).
+   */
+  private static final Pattern XMLA_ON =
+    Pattern.compile( "(?i)(?:^|;)\\s*EnableXmla\\s*=\\s*(['\"]?)true\\1\\s*(?:;|$)" );
+
+  /** The fault when no catalog is left for XMLA (CWBA-1189). */
+  static final String NO_XMLA_CATALOG = "No analysis catalog on this server has XMLA turned on";
+
+  /** The catalogs already logged as left out of XMLA, so each is logged once. */
+  private static final Set<String> LOGGED_OFF = ConcurrentHashMap.newKeySet();
+
+  /**
+   * Whether a catalog's DataSourceInfo turns XMLA on (CWBA-1189). Off when the property is false or missing, as
+   * {@link #checkIfXMLAEnabled} decides for a connection, so the catalogs XMLA lists are the ones it can open.
+   */
+  static boolean xmlaEnabled( String dataSourceInfo ) {
+    return dataSourceInfo != null && XMLA_ON.matcher( dataSourceInfo ).find();
+  }
 
   private final IUnifiedRepository repo;
 
@@ -190,7 +214,18 @@ public class PentahoXmlaServlet extends DynamicDatasourceXmlaServlet {
                       "DataSourceInfo not defined for " + ( (DefaultElement) o ).attribute( "name" ).getText() ) );
                 }
 
-                return el.getText().matches( "(?i).*EnableXmla=['\"]?false['\"]?" );
+                // CWBA-1189: a catalog with XMLA off is left out of XMLA, so discovery doesn't fail for all the
+                // others when it would be the default catalog; before, only EnableXmla=false at the very end was
+                if ( xmlaEnabled( el.getText() ) ) {
+                  return false;
+                }
+                Attribute name = ( (DefaultElement) o ).attribute( "name" );
+                String catalog = name == null ? "?" : name.getText();
+                if ( LOGGED_OFF.add( catalog ) ) {
+                  PentahoXmlaServlet.logger.info( "XMLA: the catalog " + catalog
+                    + " has XMLA turned off (EnableXmla), so XMLA leaves it out" );
+                }
+                return true;
               }
             );
 
@@ -298,7 +333,18 @@ public class PentahoXmlaServlet extends DynamicDatasourceXmlaServlet {
 
         // Now let the delegate connection factory do its magic.
         if ( catalogName == null ) {
-          OlapConnection connection = delegate.getConnection( databaseName, null, null, props );
+          OlapConnection connection;
+          try {
+            connection = delegate.getConnection( databaseName, null, null, props );
+          } catch ( RuntimeException | SQLException e ) {
+            // CWBA-1189: with no catalog on XMLA, Mondrian only says its data source wasn't found
+            if ( !anyXmlaCatalog( servletConfig ) ) {
+              // the fault string is what the client shows
+              throw new XmlaException( CLIENT_FAULT_FC, UNKNOWN_ERROR_CODE, NO_XMLA_CATALOG,
+                new MondrianException( NO_XMLA_CATALOG ) );
+            }
+            throw e;
+          }
 
           // check if the connection has the property 'EnableXmla' with the value 'true'
           checkIfXMLAEnabled( connection );
@@ -352,6 +398,18 @@ public class PentahoXmlaServlet extends DynamicDatasourceXmlaServlet {
   public void init( ServletConfig servletConfig ) throws ServletException {
     super.init( servletConfig );
     catalogLocator = makeCatalogLocator( servletConfig );
+  }
+
+  /** Whether any catalog is left for XMLA (CWBA-1189); true when that can't be told, so the original error stays. */
+  @VisibleForTesting
+  boolean anyXmlaCatalog( ServletConfig config ) {
+    try {
+      String content = makeContentFinder( makeDataSourcesUrl( config ) ).getContent();
+      Document doc = XmlDom4JHelper.getDocFromString( content, new PentahoEntityResolver() );
+      return !doc.selectNodes( "/DataSources/DataSource/Catalogs/Catalog" ).isEmpty();
+    } catch ( Exception e ) {
+      return true;
+    }
   }
 
   @VisibleForTesting
