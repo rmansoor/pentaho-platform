@@ -1,8 +1,10 @@
 import { useId, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { Check, Sparkles, X } from 'lucide-react';
 import { Button } from '@helix/ui';
 import { describeError, useAssistantSettings, useDatasetSource, type Definition, type Suggestion, type Suggestions } from '../../api/datasets';
+import { useSession } from '../../api/repo-context';
 import { t } from '../../i18n';
 
 /**
@@ -33,6 +35,7 @@ export function AssistantPanel({
   firstRows?: boolean;
 }) {
   const settings = useAssistantSettings();
+  const session = useSession();
   const api = useDatasetSource();
   const id = useId();
   const [result, setResult] = useState<Suggestions | null>(null);
@@ -47,6 +50,8 @@ export function AssistantPanel({
   });
 
   if (!settings.data?.enabled) return null;
+  // CWBA-1225: no AI provider, so only the built-in rules run
+  const rulesOnly = !settings.data.sendsData && settings.data.provider !== 'ON_PREM';
   const open = (result?.suggestions ?? []).filter((s) => !done.has(s.id));
   const accept = (s: Suggestion) => {
     onAccept(s);
@@ -71,6 +76,7 @@ export function AssistantPanel({
                 ? t('datasets.assistant.onPrem')
                 : t('datasets.assistant.rulesOnly')}
           </p>
+          {rulesOnly && <AiOff admin={session.data?.isAdministrator === true} />}
         </div>
         {/* A disabled button gets no pointer events in some browsers: its wrapper carries the reason as a tooltip. */}
         <span title={blocked}>
@@ -101,7 +107,13 @@ export function AssistantPanel({
             </p>
           ))}
           {open.length === 0 ? (
-            <p className="m-0 text-[13px] text-fg-muted">{result.suggestions.length === 0 ? t('datasets.assistant.none') : t('datasets.assistant.allHandled')}</p>
+            <p className="m-0 text-[13px] text-fg-muted">
+              {result.suggestions.length > 0
+                ? t('datasets.assistant.allHandled')
+                : rulesOnly
+                  ? t('datasets.assistant.noneRules')
+                  : t('datasets.assistant.none')}
+            </p>
           ) : (
             <>
               <ul aria-label={t('datasets.assistant.list')} className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -139,5 +151,21 @@ export function AssistantPanel({
         </>
       )}
     </section>
+  );
+}
+
+/** Rules-only mode (CWBA-1225): AI descriptions are off; an administrator gets the way to turn them on. */
+function AiOff({ admin }: { admin: boolean }) {
+  return (
+    <p className="m-0 mt-0.5 text-[12.5px] text-fg-muted">
+      {t('datasets.assistant.aiOff')}{' '}
+      {admin ? (
+        <Link to="/admin" search={{ tab: 'ai-providers' }} className="font-semibold text-accent underline-offset-2 hover:underline">
+          {t('datasets.assistant.aiOffAdmin')}
+        </Link>
+      ) : (
+        t('datasets.assistant.aiOffOthers')
+      )}
+    </p>
   );
 }
