@@ -48,6 +48,7 @@ public class SamplePackagesTest {
   private static final String PIPELINE = FOLDER + "/Pipelines/Monthly.ktr";
   private static final byte[] REPORT_BYTES = "report v2".getBytes( StandardCharsets.UTF_8 );
   private static final byte[] REPORT_V1 = "report v1".getBytes( StandardCharsets.UTF_8 );
+  private static final byte[] REPORT_V3 = "report v3".getBytes( StandardCharsets.UTF_8 );
   private static final byte[] OTHER_BYTES = "stock".getBytes( StandardCharsets.UTF_8 );
   private static final byte[] PIPELINE_BYTES = "<transformation/>".getBytes( StandardCharsets.UTF_8 );
   private static final byte[] XMI = "<xmi/>".getBytes( StandardCharsets.UTF_8 );
@@ -76,6 +77,138 @@ public class SamplePackagesTest {
     final List<String> deleted = new ArrayList<>();
     final Set<String> scheduled = new TreeSet<>();
     boolean schedulesFail;
+    // CWBA-1121
+    /** Packages the Plugin Manager still has but that aren't listed as installed (turned off). */
+    final Set<String> turnedOff = new TreeSet<>();
+    final Map<String, String> fileIds = new TreeMap<>();
+    final Set<String> notInPlace = new TreeSet<>();
+    final Map<String, String> passwords = new TreeMap<>();
+    final List<String> referrers = new ArrayList<>();
+    final List<String> deletedModels = new ArrayList<>();
+    final List<String> replacedZips = new ArrayList<>();
+    private int nextId;
+
+    @Override
+    public List<String> recordIds() {
+      return new ArrayList<>( records.keySet() );
+    }
+
+    @Override
+    public boolean isInstalled( String id ) {
+      return turnedOff.contains( id ) || installed.stream().anyMatch( i -> i.id().equals( id ) );
+    }
+
+    @Override
+    public void deleteRecord( String id ) {
+      records.remove( id );
+    }
+
+    /** As the platform's importer with overwrite: files updated in place, models and catalogs replaced. */
+    @Override
+    public void replaceZip( String name, byte[] zip ) throws Exception {
+      replacedZips.add( name );
+      Map<String, byte[]> entries = unzip( zip );
+      String manifest = new String( entries.get( "exportManifest.xml" ), StandardCharsets.UTF_8 );
+      for ( Map.Entry<String, byte[]> e : entries.entrySet() ) {
+        String path = "/" + e.getKey();
+        if ( e.getKey().endsWith( "/" ) || !e.getKey().startsWith( "public/" ) ) {
+          continue;
+        }
+        if ( path.endsWith( ".ktr" ) ) {
+          nodeVersions.put( path, "2.0" );
+        } else {
+          files.put( path, e.getValue() );
+        }
+        if ( notInPlace.contains( path ) ) {
+          fileIds.put( path, "id" + ( ++nextId ) );   // made again
+        }
+      }
+      if ( manifest.contains( "domainId=\"retail\"" ) ) {
+        domains.put( "retail", entries.get( "retail.xmi" ) );
+      }
+      if ( manifest.contains( "<catalogName>Retail</catalogName>" ) ) {
+        catalogs.put( "Retail", entries.get( "Retail.mondrian.xml" ) );
+      }
+    }
+
+    @Override
+    public Optional<String> fileId( String path ) {
+      return files.containsKey( path ) || nodeVersions.containsKey( path )
+        ? Optional.of( fileIds.computeIfAbsent( path, k -> "id" + ( ++nextId ) ) ) : Optional.empty();
+    }
+
+    @Override
+    public boolean replacesInPlace( String path ) {
+      return !notInPlace.contains( path );
+    }
+
+    /** As the legacy samples' scan: a file names it when its text holds the name as a word. */
+    @Override
+    public Map<String, List<String>> uses( java.util.Collection<String> names, Set<String> except ) {
+      Map<String, List<String>> out = new LinkedHashMap<>();
+      for ( Map.Entry<String, byte[]> f : files.entrySet() ) {
+        if ( except.contains( f.getKey() ) ) {
+          continue;
+        }
+        String text = new String( f.getValue(), StandardCharsets.UTF_8 );
+        for ( String n : names ) {
+          if ( java.util.regex.Pattern.compile( "(?<![A-Za-z0-9_-])" + java.util.regex.Pattern.quote( n )
+            + "(?![A-Za-z0-9_-])" ).matcher( text ).find() ) {
+            out.computeIfAbsent( n, k -> new ArrayList<>() ).add( f.getKey() );
+          }
+        }
+      }
+      return out;
+    }
+
+    /** The package's model and catalog both use its connection, Retail. */
+    @Override
+    public List<String> modelsUsing( String connection, java.util.Collection<String> exceptCatalogs,
+                                     java.util.Collection<String> exceptDomains ) {
+      List<String> out = new ArrayList<>();
+      if ( connection.equals( "Retail" ) && catalogs.containsKey( "Retail" ) && !exceptCatalogs.contains( "Retail" ) ) {
+        out.add( "catalog Retail" );
+      }
+      if ( connection.equals( "Retail" ) && domains.containsKey( "retail" ) && !exceptDomains.contains( "retail" ) ) {
+        out.add( "domain retail" );
+      }
+      return out;
+    }
+
+    @Override
+    public List<String> referrers( String connection ) {
+      return referrers;
+    }
+
+    @Override
+    public void deleteCatalog( String name ) {
+      catalogs.remove( name );
+      deletedModels.add( "catalog:" + name );
+    }
+
+    @Override
+    public void deleteDomain( String id ) {
+      domains.remove( id );
+      deletedModels.add( "domain:" + id );
+    }
+
+    @Override
+    public void deleteConnection( String name ) {
+      connections.remove( name );
+      passwords.remove( name );
+      deletedModels.add( "connection:" + name );
+    }
+
+    @Override
+    public Optional<String> connectionPasswordHash( String name, String salt ) {
+      return connections.containsKey( name ) ? Optional.of( passwordHash( salt, passwords.getOrDefault( name, "" ) ) )
+        : Optional.empty();
+    }
+
+    @Override
+    public String passwordHash( String salt, String password ) {
+      return SamplePackages.sha256( ( salt + "\n" + password ).getBytes( StandardCharsets.UTF_8 ) );
+    }
 
     @Override
     public Optional<Set<String>> scheduledFiles() {
@@ -188,8 +321,9 @@ public class SamplePackagesTest {
       if ( manifest.contains( "<catalogName>Retail</catalogName>" ) ) {
         catalogs.putIfAbsent( "Retail", entries.get( "Retail.mondrian.xml" ) );
       }
-      if ( manifest.contains( "<name>Retail</name>" ) ) {
-        connections.putIfAbsent( "Retail", "sha256:" + SamplePackages.packageConnection( zip, "Retail" ) );
+      if ( manifest.contains( "<name>Retail</name>" ) && !connections.containsKey( "Retail" ) ) {
+        connections.put( "Retail", "sha256:" + SamplePackages.packageConnection( zip, "Retail" ) );
+        passwords.put( "Retail", SamplePackages.packageConnectionPassword( zip, "Retail" ) );
       }
     }
   }
@@ -206,6 +340,11 @@ public class SamplePackagesTest {
 
   /** Writes system/<id>/samples with a shared, a reports and a pipelines group, and its checksums. */
   private Path install( String id, String version ) throws Exception {
+    return install( id, version, REPORT_BYTES, true );
+  }
+
+  /** As above, with {@code report} as the package's Sales report, and without the Stock one when {@code withOther} is false. */
+  private Path install( String id, String version, byte[] report, boolean withOther ) throws Exception {
     Path folder = tmp.getRoot().toPath().resolve( "system" ).resolve( id );
     Path samples = folder.resolve( "samples" );
     Files.createDirectories( samples );
@@ -215,9 +354,12 @@ public class SamplePackagesTest {
       + "<ExportManifestMondrian file=\"Retail.mondrian.xml\"><catalogName>Retail</catalogName><parameters><entries>"
       + "<entry key=\"DataSource\" value=\"Retail\"/></entries></parameters></ExportManifestMondrian>" ),
       Map.of( "public/Retail/", new byte[0], "retail.xmi", XMI, "Retail.mondrian.xml", SCHEMA ) ), sums );
+    Map<String, byte[]> reportFiles = new TreeMap<>( Map.of( "public/Retail/Reports/", new byte[0], REPORT.substring( 1 ), report ) );
+    if ( withOther ) {
+      reportFiles.put( OTHER_REPORT.substring( 1 ), OTHER_BYTES );
+    }
     write( samples, "reports.zip", zip( manifest( entity( FOLDER + "/Reports", true ) + entity( REPORT, false )
-      + entity( OTHER_REPORT, false ) ), Map.of( "public/Retail/Reports/", new byte[0],
-      REPORT.substring( 1 ), REPORT_BYTES, OTHER_REPORT.substring( 1 ), OTHER_BYTES ) ), sums );
+      + ( withOther ? entity( OTHER_REPORT, false ) : "" ) ), reportFiles ), sums );
     write( samples, "pipelines.zip", zip( manifest( entity( FOLDER + "/Pipelines", true ) + entity( PIPELINE, false ) ),
       Map.of( "public/Retail/Pipelines/", new byte[0], PIPELINE.substring( 1 ), PIPELINE_BYTES ) ), sums );
     String index = "{\"formatVersion\":1,\"id\":\"" + id + "\",\"business\":\"Retail\",\"folder\":\"" + FOLDER + "\","
@@ -229,8 +371,8 @@ public class SamplePackagesTest {
       + "{\"group\":\"shared\",\"kind\":\"domain\",\"id\":\"retail\",\"sha256\":\"" + SamplePackages.sha256( XMI ) + "\"},"
       + "{\"group\":\"shared\",\"kind\":\"catalog\",\"id\":\"Retail\",\"sha256\":\"" + SamplePackages.sha256( SCHEMA )
       + "\",\"dataSource\":\"Retail\"},"
-      + "{\"group\":\"reports\",\"kind\":\"file\",\"path\":\"" + REPORT + "\",\"sha256\":\"" + SamplePackages.sha256( REPORT_BYTES ) + "\"},"
-      + "{\"group\":\"reports\",\"kind\":\"file\",\"path\":\"" + OTHER_REPORT + "\",\"sha256\":\"" + SamplePackages.sha256( OTHER_BYTES ) + "\"},"
+      + "{\"group\":\"reports\",\"kind\":\"file\",\"path\":\"" + REPORT + "\",\"sha256\":\"" + SamplePackages.sha256( report ) + "\"},"
+      + ( withOther ? "{\"group\":\"reports\",\"kind\":\"file\",\"path\":\"" + OTHER_REPORT + "\",\"sha256\":\"" + SamplePackages.sha256( OTHER_BYTES ) + "\"}," : "" )
       + "{\"group\":\"pipelines\",\"kind\":\"file\",\"path\":\"" + PIPELINE + "\",\"sha256\":\"" + SamplePackages.sha256( PIPELINE_BYTES ) + "\"}],"
       + "\"earlierVersions\":{\"" + REPORT + "\":[\"" + SamplePackages.sha256( REPORT_V1 ) + "\"]}}";
     write( samples, "samples.json", index.getBytes( StandardCharsets.UTF_8 ), sums );
@@ -258,7 +400,8 @@ public class SamplePackagesTest {
   }
 
   private static String datasource( String name ) {
-    return "<ExportManifestDatasource><name>" + name + "</name><databaseName>retail</databaseName></ExportManifestDatasource>";
+    return "<ExportManifestDatasource><name>" + name + "</name><databaseName>retail</databaseName><password>password</password>"
+      + "</ExportManifestDatasource>";
   }
 
   private static byte[] zip( String manifest, Map<String, byte[]> files ) throws IOException {
@@ -507,6 +650,7 @@ public class SamplePackagesTest {
   public void theSameConnectionAlreadyThereIsAdopted() throws Exception {
     // as the server's samples.zip made it: the same type, host, database, user and access (the port may differ)
     env.connections.put( "Retail", SamplePackages.connectionFields( "", "", "retail", "", "" ) );
+    env.passwords.put( "Retail", "password" );                             // samples.zip's, the same as the package's
     SamplePackages.run( env );
     assertEquals( "owned", state( "connection:Retail" ) );
     assertEquals( "adopted", record().path( "pieces" ).path( "connection:Retail" ).path( "how" ).asText() );
@@ -654,6 +798,236 @@ public class SamplePackagesTest {
     env.served.clear();
     env.served.addAll( Set.of( "PRPT", "Ktr" ) );
     assertEquals( List.of( "samples-retail 1.0.0: imported=6 adopted=0 kept=0" ), SamplePackages.run( env ) );
+  }
+
+  // ------------------------------------------------------------------------------------------------ CWBA-1121: upgrade
+
+  private JsonNode piece( String key ) throws IOException {
+    return record().path( "pieces" ).path( key );
+  }
+
+  @Test
+  public void anUpgradeReplacesAnUnchangedPieceInPlace() throws Exception {
+    SamplePackages.run( env );
+    String id = env.fileId( REPORT ).orElseThrow();
+    install( "samples-retail", "1.1.0", REPORT_V3, true );
+    assertEquals( List.of( "samples-retail 1.1.0: imported=0 adopted=0 kept=0 replaced=1" ), SamplePackages.run( env ) );
+    assertEquals( "report v3", new String( env.files.get( REPORT ), StandardCharsets.UTF_8 ) );
+    assertEquals( id, env.fileId( REPORT ).orElseThrow() );
+    assertEquals( "replaced", piece( "file:" + REPORT ).path( "how" ).asText() );
+    assertEquals( SamplePackages.sha256( REPORT_V3 ), piece( "file:" + REPORT ).path( "packageSha256" ).asText() );
+    // the replacement zip held only that report
+    assertEquals( List.of( "samples-retail-reports.zip" ), env.replacedZips );
+    assertEquals( List.of( "samples-retail 1.1.0: imported=0 adopted=0 kept=0" ), SamplePackages.run( env ) );
+  }
+
+  @Test
+  public void anUpgradeKeepsWhatAUserChanged() throws Exception {
+    SamplePackages.run( env );
+    env.files.put( REPORT, "my own report".getBytes( StandardCharsets.UTF_8 ) );
+    install( "samples-retail", "1.1.0", REPORT_V3, true );
+    assertEquals( List.of( "samples-retail 1.1.0: imported=0 adopted=0 kept=1" ), SamplePackages.run( env ) );
+    assertEquals( "my own report", new String( env.files.get( REPORT ), StandardCharsets.UTF_8 ) );
+    assertEquals( "kept", piece( "file:" + REPORT ).path( "state" ).asText() );
+    assertEquals( List.of(), env.replacedZips );
+  }
+
+  @Test
+  public void aSampleDeletedBeforeAnUpgradeStaysDeleted() throws Exception {
+    SamplePackages.run( env );
+    env.files.remove( REPORT );
+    install( "samples-retail", "1.1.0", REPORT_V3, true );
+    assertEquals( List.of( "samples-retail 1.1.0: imported=0 adopted=0 kept=0" ), SamplePackages.run( env ) );
+    assertFalse( env.files.containsKey( REPORT ) );
+    assertEquals( List.of(), env.importedZips.subList( 3, env.importedZips.size() ) );
+  }
+
+  @Test
+  public void aPieceTheNewVersionDroppedIsRemovedWhenUnchangedAndKeptWhenEdited() throws Exception {
+    SamplePackages.run( env );
+    install( "samples-retail", "1.1.0", REPORT_BYTES, false );
+    assertEquals( List.of( "samples-retail 1.1.0: imported=0 adopted=0 kept=0 removed=1" ), SamplePackages.run( env ) );
+    assertFalse( env.files.containsKey( OTHER_REPORT ) );
+    assertFalse( record().path( "pieces" ).has( "file:" + OTHER_REPORT ) );
+    assertTrue( env.folders.contains( FOLDER + "/Reports" ) );                // the other report is still in it
+    // the same with the dropped report edited first: kept, and no longer the package's
+    setUp();
+    SamplePackages.run( env );
+    env.files.put( OTHER_REPORT, "my stock".getBytes( StandardCharsets.UTF_8 ) );
+    install( "samples-retail", "1.1.0", REPORT_BYTES, false );
+    assertEquals( List.of( "samples-retail 1.1.0: imported=0 adopted=0 kept=1" ), SamplePackages.run( env ) );
+    assertEquals( "my stock", new String( env.files.get( OTHER_REPORT ), StandardCharsets.UTF_8 ) );
+    assertFalse( record().path( "pieces" ).has( "file:" + OTHER_REPORT ) );
+  }
+
+  @Test
+  public void aScheduledPieceIsReplacedOnlyInPlace() throws Exception {
+    SamplePackages.run( env );
+    env.scheduled.add( REPORT );
+    String id = env.fileId( REPORT ).orElseThrow();
+    install( "samples-retail", "1.1.0", REPORT_V3, true );
+    assertEquals( List.of( "samples-retail 1.1.0: imported=0 adopted=0 kept=0 replaced=1" ), SamplePackages.run( env ) );
+    assertEquals( id, env.fileId( REPORT ).orElseThrow() );
+    // one that can't be replaced in place is kept, as the schedule would break
+    setUp();
+    SamplePackages.run( env );
+    env.scheduled.add( REPORT );
+    env.notInPlace.add( REPORT );
+    install( "samples-retail", "1.1.0", REPORT_V3, true );
+    assertEquals( List.of( "samples-retail 1.1.0: imported=0 adopted=0 kept=1" ), SamplePackages.run( env ) );
+    assertEquals( "report v2", new String( env.files.get( REPORT ), StandardCharsets.UTF_8 ) );
+    assertEquals( "kept: scheduled", piece( "file:" + REPORT ).path( "how" ).asText() );
+  }
+
+  @Test
+  public void whenTheSchedulesCantBeCheckedNothingIsReplacedUntilTheyCan() throws Exception {
+    SamplePackages.run( env );
+    env.schedulesFail = true;
+    install( "samples-retail", "1.1.0", REPORT_V3, true );
+    assertEquals( List.of( "samples-retail 1.1.0: imported=0 adopted=0 kept=0" ), SamplePackages.run( env ) );
+    assertEquals( "report v2", new String( env.files.get( REPORT ), StandardCharsets.UTF_8 ) );
+    env.schedulesFail = false;
+    assertEquals( List.of( "samples-retail 1.1.0: imported=0 adopted=0 kept=0 replaced=1" ), SamplePackages.run( env ) );
+  }
+
+  @Test
+  public void anUpgradeReplacesAnUnchangedModel() throws Exception {
+    SamplePackages.run( env );
+    byte[] v2 = "<xmi v2/>".getBytes( StandardCharsets.UTF_8 );
+    install( "samples-retail", "1.1.0" );
+    // the new version's model: rewrite shared.zip and samples.json with it
+    Path samples = env.installed.get( 0 ).folder().resolve( "samples" );
+    Map<String, byte[]> shared = unzip( Files.readAllBytes( samples.resolve( "shared.zip" ) ) );
+    shared.put( "retail.xmi", v2 );
+    byte[] sharedZip = rezip( shared );
+    Files.write( samples.resolve( "shared.zip" ), sharedZip );
+    String index = Files.readString( samples.resolve( "samples.json" ) ).replace( SamplePackages.sha256( XMI ), SamplePackages.sha256( v2 ) );
+    Files.writeString( samples.resolve( "samples.json" ), index );
+    env.checksums.get( "samples-retail" ).put( "samples/shared.zip", SamplePackages.sha256( sharedZip ) );
+    env.checksums.get( "samples-retail" ).put( "samples/samples.json", SamplePackages.sha256( index.getBytes( StandardCharsets.UTF_8 ) ) );
+    assertEquals( List.of( "samples-retail 1.1.0: imported=0 adopted=0 kept=0 replaced=1" ), SamplePackages.run( env ) );
+    assertEquals( "<xmi v2/>", new String( env.domains.get( "retail" ), StandardCharsets.UTF_8 ) );
+  }
+
+  private static byte[] rezip( Map<String, byte[]> entries ) throws IOException {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    try ( ZipOutputStream z = new ZipOutputStream( out ) ) {
+      for ( Map.Entry<String, byte[]> e : entries.entrySet() ) {
+        z.putNextEntry( new ZipEntry( e.getKey() ) );
+        z.write( e.getValue() );
+      }
+    }
+    return out.toByteArray();
+  }
+
+  @Test
+  public void aConnectionWithAPasswordAUserSetIsKeptAsEdited() throws Exception {
+    env.connections.put( "Retail", SamplePackages.connectionFields( "", "", "retail", "", "" ) );
+    env.passwords.put( "Retail", "a password someone set" );
+    SamplePackages.run( env );
+    assertEquals( "kept", state( "connection:Retail" ) );                    // not adopted: the password differs
+    String json = env.records.get( "samples-retail" );
+    assertFalse( json.contains( "a password someone set" ) );
+    assertFalse( json.contains( "\"password\"" ) );
+  }
+
+  @Test
+  public void theRecordHoldsOnlyASaltedHashOfThePackagesPassword() throws Exception {
+    SamplePackages.run( env );
+    String check = piece( "connection:Retail" ).path( "passwordCheck" ).asText();
+    assertTrue( check, check.matches( "[0-9a-f]{32}:[0-9a-f]{64}" ) );
+    assertFalse( env.records.get( "samples-retail" ).contains( ":password" ) );
+    assertEquals( FOLDER, record().path( "folder" ).asText() );
+  }
+
+  // ------------------------------------------------------------------------------------------------ CWBA-1121: removal
+
+  @Test
+  public void aRemovedPackagesUnchangedSamplesModelsAndRecordGo() throws Exception {
+    SamplePackages.run( env );
+    env.installed.clear();
+    assertEquals( List.of( "samples-retail 1.0.0: removed (imported=0 adopted=0 kept=0 removed=6)" ), SamplePackages.run( env ) );
+    assertTrue( env.files.isEmpty() );
+    assertTrue( env.nodeVersions.isEmpty() );
+    assertEquals( Set.of(), env.folders );                                     // Reports, Pipelines and Retail
+    assertEquals( List.of( "catalog:Retail", "domain:retail", "connection:Retail" ), env.deletedModels );
+    assertFalse( env.records.containsKey( "samples-retail" ) );
+  }
+
+  @Test
+  public void aRemovalKeepsWhatAUserChangedAndTheModelsItUses() throws Exception {
+    SamplePackages.run( env );
+    env.files.put( REPORT, "my report on the retail model".getBytes( StandardCharsets.UTF_8 ) );
+    env.installed.clear();
+    SamplePackages.run( env );
+    assertEquals( "my report on the retail model", new String( env.files.get( REPORT ), StandardCharsets.UTF_8 ) );
+    assertFalse( env.files.containsKey( OTHER_REPORT ) );
+    assertTrue( env.domains.containsKey( "retail" ) );                       // the user's report uses it
+    assertTrue( env.connections.containsKey( "Retail" ) );                   // the model that stays uses it
+    assertEquals( List.of( "catalog:Retail" ), env.deletedModels );
+    assertTrue( env.folders.contains( FOLDER + "/Reports" ) );
+    assertFalse( env.folders.contains( FOLDER + "/Pipelines" ) );
+    assertFalse( env.records.containsKey( "samples-retail" ) );               // nothing of the package is left
+  }
+
+  @Test
+  public void aRemovalKeepsAConnectionWhosePasswordAUserChanged() throws Exception {
+    SamplePackages.run( env );
+    env.passwords.put( "Retail", "the administrator's own" );
+    env.installed.clear();
+    SamplePackages.run( env );
+    assertTrue( env.connections.containsKey( "Retail" ) );
+    assertEquals( List.of( "catalog:Retail", "domain:retail" ), env.deletedModels );
+  }
+
+  @Test
+  public void aRemovalKeepsAScheduledSampleAndAConnectionATransformationUses() throws Exception {
+    SamplePackages.run( env );
+    env.scheduled.add( REPORT );
+    env.referrers.add( "/home/admin/My Load.ktr" );
+    env.installed.clear();
+    SamplePackages.run( env );
+    assertTrue( env.files.containsKey( REPORT ) );
+    assertTrue( env.connections.containsKey( "Retail" ) );
+    assertFalse( env.records.containsKey( "samples-retail" ) );
+  }
+
+  @Test
+  public void aTurnedOffPackageIsLeftAlone() throws Exception {
+    SamplePackages.run( env );
+    env.installed.clear();
+    env.turnedOff.add( "samples-retail" );
+    assertEquals( List.of(), SamplePackages.run( env ) );
+    assertEquals( 2, env.files.size() );
+    assertTrue( env.records.containsKey( "samples-retail" ) );
+  }
+
+  @Test
+  public void whenTheSchedulesCantBeCheckedTheRemovalWaits() throws Exception {
+    SamplePackages.run( env );
+    env.schedulesFail = true;
+    env.installed.clear();
+    SamplePackages.run( env );
+    assertTrue( env.files.containsKey( REPORT ) );
+    assertTrue( env.catalogs.containsKey( "Retail" ) );
+    assertTrue( record().path( "removing" ).asBoolean() );
+    env.schedulesFail = false;
+    SamplePackages.run( env );
+    assertTrue( env.files.isEmpty() );
+    assertFalse( env.records.containsKey( "samples-retail" ) );
+  }
+
+  @Test
+  public void aPackageInstalledAgainBeforeItsRemovalEndedIsNoLongerBeingRemoved() throws Exception {
+    SamplePackages.run( env );
+    env.schedulesFail = true;
+    env.installed.clear();
+    SamplePackages.run( env );
+    install( "samples-retail", "1.0.0" );
+    env.schedulesFail = false;
+    SamplePackages.run( env );
+    assertFalse( record().has( "removing" ) );
+    assertTrue( env.files.containsKey( REPORT ) );
   }
 
   @Test

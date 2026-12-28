@@ -231,7 +231,7 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
   public boolean deleteFolderIfEmpty( String path ) {
     IUnifiedRepository repo = repo();
     RepositoryFile f = repo.getFile( path );
-    if ( f == null || !f.isFolder() || !repo.getChildren( f.getId() ).isEmpty() ) {
+    if ( f == null || !f.isFolder() || !children( repo, path ).isEmpty() ) {
       return false;
     }
     repo.deleteFile( f.getId(), true, "Samples package: its engine is gone" );
@@ -272,6 +272,151 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
   @Override
   public void importZip( String name, byte[] zip ) throws Exception {
     loader.loadNew( name, zip );
+  }
+
+  // ------------------------------------------------------------------------------------------------ CWBA-1121
+
+  /** The legacy samples' clean-up's lookups (CWBA-525), reused: who uses a name, and the deletions of models. */
+  private org.pentaho.platform.web.legacysamples.PlatformEnvironment legacy;
+
+  private org.pentaho.platform.web.legacysamples.PlatformEnvironment legacy() {
+    if ( legacy == null ) {
+      legacy = new org.pentaho.platform.web.legacysamples.PlatformEnvironment();
+    }
+    return legacy;
+  }
+
+  @Override
+  public List<String> recordIds() {
+    IUnifiedRepository repo = repo();
+    RepositoryFile folder = repo.getFile( RECORDS );
+    List<String> out = new ArrayList<>();
+    if ( folder == null ) {
+      return out;
+    }
+    for ( RepositoryFile f : children( repo, RECORDS ) ) {
+      String name = f.getName();
+      if ( !f.isFolder() && name.endsWith( ".json" ) ) {
+        String id = name.substring( 0, name.length() - ".json".length() );
+        if ( SamplePackages.validId( id ) ) {
+          out.add( id );
+        }
+      }
+    }
+    return out;
+  }
+
+  @Override
+  public boolean isInstalled( String id ) throws IOException {
+    // the manager's state, or the plugin's folder: a turned-off package is still installed
+    JsonNode state = new StateFile( new PluginManagerFolders( system ).state() ).read().path( "plugins" );
+    return state.has( id ) || Files.isDirectory( system.resolve( id ), LinkOption.NOFOLLOW_LINKS );
+  }
+
+  @Override
+  public void deleteRecord( String id ) {
+    IUnifiedRepository repo = repo();
+    RepositoryFile f = repo.getFile( RECORDS + "/" + id + ".json" );
+    if ( f != null ) {
+      repo.deleteFile( f.getId(), true, "Samples package " + id + " removed" );
+    }
+  }
+
+  @Override
+  public void replaceZip( String name, byte[] zip ) throws Exception {
+    loader.loadReplacing( name, zip );
+  }
+
+  @Override
+  public Optional<String> fileId( String path ) {
+    RepositoryFile f = repo().getFile( path );
+    return f == null || f.getId() == null ? Optional.empty() : Optional.of( f.getId().toString() );
+  }
+
+  @Override
+  public boolean replacesInPlace( String path ) {
+    IUnifiedRepository repo = repo();
+    RepositoryFile f = repo.getFile( path );
+    if ( f == null || f.isFolder() ) {
+      return false;
+    }
+    String ext = path.substring( path.lastIndexOf( '.' ) + 1 ).toLowerCase( java.util.Locale.ROOT );
+    if ( !SamplePackages.NODE_FILES.contains( ext ) ) {
+      return true;                                     // RepositoryFileImportFileHandler updates the file
+    }
+    // PDIImportFileHandler updates a transformation or job kept as nodes; one kept otherwise is deleted and made again
+    try {
+      repo.getDataForRead( f.getId(), org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData.class );
+      return true;
+    } catch ( RuntimeException e ) {
+      return false;
+    }
+  }
+
+  @Override
+  public Map<String, List<String>> uses( java.util.Collection<String> names, java.util.Set<String> except ) {
+    return legacy().uses( names, except );
+  }
+
+  @Override
+  public List<String> modelsUsing( String connection, java.util.Collection<String> exceptCatalogs,
+                                   java.util.Collection<String> exceptDomains ) {
+    return legacy().modelsUsing( connection, exceptCatalogs, exceptDomains );
+  }
+
+  @Override
+  public List<String> referrers( String connection ) {
+    return legacy().referrers( connection );
+  }
+
+  @Override
+  public void deleteCatalog( String name ) {
+    legacy().deleteCatalog( name );
+  }
+
+  @Override
+  public void deleteDomain( String id ) {
+    // stored as <id>.xmi by the importer (see domainState)
+    String xmi = id.endsWith( ".xmi" ) ? id : id + ".xmi";
+    legacy().deleteDomain( legacy().domain( xmi ) ? xmi : id );
+  }
+
+  @Override
+  public void deleteConnection( String name ) {
+    legacy().deleteConnection( name );
+  }
+
+  @Override
+  public Optional<String> connectionPasswordHash( String name, String salt ) throws IOException {
+    IDatasourceMgmtService connections = PentahoSystem.get( IDatasourceMgmtService.class );
+    if ( connections == null ) {
+      throw new IOException( "no connection service" );
+    }
+    IDatabaseConnection c;
+    try {
+      c = connections.getDatasourceByName( name );
+    } catch ( Exception e ) {
+      throw new IOException( "can't look up the connection " + name, e );
+    }
+    // DatabaseHelper gives the password decrypted; it is hashed here and never kept, logged or returned
+    return c == null ? Optional.empty() : Optional.of( passwordHash( salt, c.getPassword() ) );
+  }
+
+  @Override
+  public String passwordHash( String salt, String password ) {
+    String plain = password == null ? "" : org.pentaho.di.core.encryption.Encr.decryptPasswordOptionallyEncrypted( password );
+    return SamplePackages.sha256( ( salt + "\n" + ( plain == null ? "" : plain ) ).getBytes( StandardCharsets.UTF_8 ) );
+  }
+
+  /** A folder's children, hidden ones too: the records are hidden, and a folder holding only hidden files isn't empty. */
+  private static List<RepositoryFile> children( IUnifiedRepository repo, String path ) {
+    RepositoryFile folder = repo.getFile( path );
+    if ( folder == null ) {
+      return List.of();
+    }
+    // RepositoryRequest's "path" is the folder's id for getChildren (JcrRepositoryFileDao)
+    return repo.getChildren( new org.pentaho.platform.api.repository2.unified.RepositoryRequest(
+      folder.getId().toString(), true, 1, null ) );
   }
 
   private static IUnifiedRepository repo() {
