@@ -196,6 +196,16 @@ class ScanTest(unittest.TestCase):
         res = scan.added_headers(scan_ns(branch='HEAD'))
         self.assertEqual(res['added-upstream-header'], ['src/Tmpl.java'])
 
+    def test_site_in_an_xml_namespace_is_not_upstreams_header(self):
+        run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
+        spring = ('<?xml version="1.0"?>\n<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data\n'
+                  '     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->\n'
+                  '<beans xmlns:pen="http://www.pentaho.com/schema/pentaho-system"/>\n')
+        write(self.root, 'plugin/plugin.spring.xml', spring)
+        commit(self.root, 'a plugin descriptor with the platform namespace')
+        res = scan.added_headers(scan_ns(branch='HEAD'))
+        self.assertEqual(res['added-upstream-header'], [])
+
     def test_exceptions_cover_only_a_missing_header(self):
         run('git', 'checkout', '-q', 'rebrand', cwd=self.root)
         write(self.root, 'pom.xml', '<project/>\n')
@@ -208,9 +218,44 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(res['added-missing-header'], [])
         self.assertEqual(res['added-upstream-header'], ['src/Tmpl.java'])
 
+    def test_no_upstream_checks_every_file(self):
+        # a repository that is wholly ours: every file needs our header
+        res = scan.added_headers(argparse_ns(branch='HEAD', no_upstream=True, upstream_refs=None))
+        self.assertEqual(res['added'], 2)
+        self.assertEqual(res['added-upstream-header'], [])
+        self.assertEqual(res['added-missing-header'], ['src/Helper.java', 'src/HelperTest.java'])
+        write(self.root, 'web/app.tsx', OURS + 'export const a = 1;\n')
+        write(self.root, 'web/page.html', '<p>no header</p>\n')
+        commit(self.root, 'web files')
+        res = scan.added_headers(argparse_ns(branch='HEAD', no_upstream=True, upstream_refs=None))
+        self.assertIn('web/page.html', res['added-missing-header'])
+        self.assertNotIn('web/app.tsx', res['added-missing-header'])
+
+    def test_header_id_sets_the_expected_licence(self):
+        # an SDK repository of ours: Apache-2.0 instead of the proprietary identifier
+        apache = '/* SPDX-FileCopyrightText: 2026 CrossWalk Data\n * SPDX-License-Identifier: Apache-2.0 */\n'
+        write(self.root, 'src/Helper.java', apache + 'class Helper {}\n')
+        write(self.root, 'src/HelperTest.java', OURS + 'class HelperTest {}\n')
+        commit(self.root, 'headers')
+        res = scan.added_headers(argparse_ns(branch='HEAD', no_upstream=True, upstream_refs=None, header_id='Apache-2.0'))
+        self.assertEqual(res['added-missing-header'], ['src/HelperTest.java'])
+        res = scan.added_headers(argparse_ns(branch='HEAD', no_upstream=True, upstream_refs=None))
+        self.assertEqual(res['added-missing-header'], ['src/Helper.java'])
+
+    def test_added_headers_needs_one_source_of_upstream(self):
+        with self.assertRaises(SystemExit):
+            scan.main(['--added-headers', '--branch', 'HEAD'])
+        with self.assertRaises(SystemExit):
+            scan.main(['--added-headers', '--branch', 'HEAD', '--no-upstream', '--upstream-refs', 'refs/heads/up/*'])
+
     def test_full_scan_still_needs_its_arguments(self):
         with self.assertRaises(SystemExit):
             scan.main(['--branch', 'HEAD', '--upstream-refs', 'refs/heads/up/*'])
+
+
+def argparse_ns(**kw):
+    import argparse
+    return argparse.Namespace(**kw)
 
 
 def scan_ns(**kw):
