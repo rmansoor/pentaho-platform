@@ -227,6 +227,63 @@ public class PermissionSeederTest {
     assertEquals( PermissionRecord.UPGRADE_SEED, sys.record().permissions().get( "pipes.view" ).reason() );
   }
 
+  // ---- CWBA-1191: keepAccessFrom, e.g. the Tray page: kept by the holders of Administer Security only ----
+
+  static final String ADMINISTER_SECURITY = "org.pentaho.security.administerSecurity";
+
+  static String keptFromAdministerSecurity( String id ) {
+    String p = kept( id );
+    return p.substring( 0, p.length() - 1 ) + ",\"keepAccessFrom\":[\"" + ADMINISTER_SECURITY + "\"]}";
+  }
+
+  @Test
+  public void onAnUpgradeARoleHoldingAdministerSecurityKeepsTheTrayButAuthenticatedDoesNot() throws Exception {
+    knownServer( "base" );
+    bindings.role( "Operations", ADMINISTER_SECURITY ).role( "Authenticated", READ );
+    sys.builtIn( "tray", manifest( "tray", null, keptFromAdministerSecurity( "tray.admin" ) ) );
+    PermissionSeeder.Result r = start( "tray" );
+
+    assertEquals( List.of( "tray.admin -> Operations" ), r.given() );
+    assertEquals( List.of( ADMINISTER_SECURITY, "tray.admin" ), bindings.bound.get( "Operations" ) );
+    assertEquals( List.of( READ ), bindings.bound.get( "Authenticated" ) );
+    assertEquals( List.of( READ ), bindings.bound.get( "Analyst" ) );
+    assertEquals( List.of( SCHEDULE ), bindings.bound.get( "Scheduler" ) );
+    PermissionRecord.Entry e = sys.record().permissions().get( "tray.admin" );
+    assertEquals( PermissionRecord.UPGRADE_SEED, e.reason() );
+    assertEquals( List.of( "Operations" ), e.roles() );
+  }
+
+  @Test
+  public void aFreshInstallOfTheTrayGivesItToNobodyButAdministrators() throws Exception {
+    knownServer( "base" );
+    bindings.role( "Operations", ADMINISTER_SECURITY );
+    sys.installed( "tray", manifest( "tray", null, keptFromAdministerSecurity( "tray.admin" ) ) );
+    assertEquals( List.of(), start( "tray" ).given() );
+    bindings.bound.forEach( ( role, held ) -> assertFalse( role, held.contains( "tray.admin" ) ) );
+    assertEquals( PermissionRecord.ADMINS_ONLY, sys.record().permissions().get( "tray.admin" ).reason() );
+  }
+
+  @Test
+  public void theAuditLineNamesThePermissionTheRoleHeld() throws Exception {
+    knownServer( "base" );
+    bindings.role( "Operations", ADMINISTER_SECURITY );
+    sys.builtIn( "tray", manifest( "tray", null, keptFromAdministerSecurity( "tray.admin" ) ) );
+    org.pentaho.platform.api.audit.IAuditLog log = org.mockito.Mockito.mock( org.pentaho.platform.api.audit.IAuditLog.class );
+    org.mockito.ArgumentCaptor<org.pentaho.platform.api.audit.AuditEvent> events =
+      org.mockito.ArgumentCaptor.forClass( org.pentaho.platform.api.audit.AuditEvent.class );
+    try ( org.mockito.MockedStatic<org.pentaho.platform.engine.core.system.PentahoSystem> system =
+            org.mockito.Mockito.mockStatic( org.pentaho.platform.engine.core.system.PentahoSystem.class,
+              org.mockito.Mockito.CALLS_REAL_METHODS ) ) {
+      system.when( () -> org.pentaho.platform.engine.core.system.PentahoSystem.get(
+        org.pentaho.platform.api.audit.IAuditLog.class ) ).thenReturn( log );
+      start( "tray" );
+    }
+    org.mockito.Mockito.verify( log, org.mockito.Mockito.atLeastOnce() ).record( events.capture() );
+    List<String> audit = events.getAllValues().stream().map( e -> e.getTarget() + ": " + e.getDetail() ).toList();
+    assertTrue( String.join( "\n", audit ), audit.stream().anyMatch( m -> m.contains( "tray.admin" )
+      && m.contains( "Operations" ) && m.contains( "upgrade-seed: the role held " + ADMINISTER_SECURITY ) ) );
+  }
+
   @Test
   public void aPluginManagerInstallWithKeepAccessStillGivesItsDefaultRoles() throws Exception {
     knownServer( "base" );
