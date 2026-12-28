@@ -173,8 +173,8 @@ public final class SamplePackages {
     int failed = sameVersion ? record.path( "failedStarts" ).asInt( 0 ) : 0;
     if ( failed >= MAX_FAILED_STARTS ) {
       String why = record.path( "lastFailure" ).asText( "" );
-      log.warn( "Samples package {} {}: not tried again, it failed at {} starts in a row ({}). Install another version, "
-        + "or remove its record /etc/samples/{}.json to try again.", p.id(), p.version(), failed, why, p.id() );
+      log.warn( "Samples package {} {}: not tried again, it failed at {} starts in a row ({}). Install another version "
+        + "of the package to try again.", p.id(), p.version(), failed, why );
       return p.id() + ": stopped after " + failed + " failed starts";
     }
     record.put( "formatVersion", RECORD_FORMAT );
