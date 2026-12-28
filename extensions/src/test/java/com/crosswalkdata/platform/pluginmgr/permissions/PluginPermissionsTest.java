@@ -62,6 +62,23 @@ public class PluginPermissionsTest {
   }
 
   @Test
+  public void pluginsOnTheServerThatDidntLoadAreKnown() throws Exception {
+    // CWBA-1116: their file types stay closed while they are out
+    sys.installed( "pipes", manifest( "pipes", null, permission( "pipes.use" ) ) )
+      .installed( "needs-missing", manifest( "needs-missing", null, permission( "needs.use" ) ) )
+      .installed( "off", manifest( "off", null, permission( "off.use" ) ) )
+      .builtIn( "reporting", manifest( "reporting", null, permission( "reporting.use" ) ) );
+    Files.writeString( sys.system.resolve( "off" ).resolve( ".helix-disabled" ), "" );
+    PentahoSystemPluginManager pm = mock( PentahoSystemPluginManager.class );
+    when( pm.getRegisteredPlugins() ).thenReturn( List.of( "pipes", "needs-missing", "reporting" ) );
+    when( pm.getFailedPlugins() ).thenReturn( Set.of( "needs-missing" ) );
+
+    List<String> out = PluginPermissions.notLoaded( sys.system, LoadedPlugins.of( pm ) ).stream()
+      .map( Manifest::id ).toList();
+    assertEquals( List.of( "needs-missing", "off" ), out );
+  }
+
+  @Test
   public void aBuiltInPluginsOwnManifestCounts() throws Exception {
     sys.builtIn( "reporting", manifest( "reporting", null, permission( "reporting.view" ) ) )
       // a manifest naming another id than its folder doesn't count

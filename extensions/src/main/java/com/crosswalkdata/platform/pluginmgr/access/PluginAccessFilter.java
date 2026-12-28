@@ -43,6 +43,10 @@ import java.util.function.Supplier;
  *   <li>an address of an engine that isn't installed answers 404
  *   {@code {"code":"engine-not-installed","engine":"reporting","part":"runtime","message":"This needs the Reporting plugin"}},
  *   as before;</li>
+ *   <li>the content of a repository file whose plugin is out (CWBA-1116, fail closed) answers 404 to everyone,
+ *   administrators too: {@code engine-not-installed} when the engine's runtime is gone, {@code plugin-unavailable}
+ *   when a plugin on the server is turned off or didn't load. An administrator may still see, move, rename, remove and
+ *   export such files ({@link PluginAccess#ADMIN_FILE_OPERATIONS});</li>
  *   <li>a guarded address of a loaded plugin, or a repository file of a guarded type, that needs a permission the user
  *   lacks answers 403 {@code {"code":"permission-required","plugin":"…","permission":"…","message":"…"}}, the
  *   message naming the permission's label in the user's language.</li>
@@ -54,6 +58,8 @@ public class PluginAccessFilter implements Filter {
 
   public static final String NOT_INSTALLED = "engine-not-installed";
   public static final String PERMISSION_REQUIRED = "permission-required";
+  /** CWBA-1116: a file of a plugin on this server that is turned off or didn't load. */
+  public static final String PLUGIN_UNAVAILABLE = "plugin-unavailable";
 
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final Logger log = LoggerFactory.getLogger( PluginAccessFilter.class );
@@ -203,16 +209,36 @@ public class PluginAccessFilter implements Filter {
 
     // the guards of the loaded plugins: a check that can't run refuses, it never lets a guarded request through
     Optional<PluginAccess.Denied> denied;
+    Optional<PluginAccess.Closed> closed;
     PluginAccess a;
     try {
       a = access.get();
-      denied = a.check( path, req.getMethod(), req::getParameter, holds.get() );
+      Predicate<String> user = holds.get();
+      closed = a.unavailable( path, req.getMethod(), req::getParameter, user );
+      denied = closed.isPresent() ? Optional.empty() : a.check( path, req.getMethod(), req::getParameter, user );
     } catch ( RuntimeException e ) {
       log.error( "Plugin permissions: {} {} can't be checked, so it is refused", req.getMethod(), path, e );
       Map<String, String> body = new LinkedHashMap<>();
       body.put( "code", PERMISSION_REQUIRED );
       body.put( "message", "This can't be checked now" );
       write( resp, HttpServletResponse.SC_FORBIDDEN, body );
+      return;
+    }
+    if ( closed.isPresent() ) {
+      // CWBA-1116, fail closed: the content of a file whose plugin is out is refused to everyone
+      PluginAccess.Closed c = closed.get();
+      Map<String, String> body = new LinkedHashMap<>();
+      if ( c.engineMissing() ) {
+        body.put( "code", NOT_INSTALLED );
+        body.put( "engine", c.plugin() );
+        body.put( "part", "runtime" );
+        body.put( "message", "This needs the " + c.name() + " plugin" );
+      } else {
+        body.put( "code", PLUGIN_UNAVAILABLE );
+        body.put( "plugin", c.plugin() );
+        body.put( "message", "This needs the " + c.name() + " plugin, which is turned off or didn't load" );
+      }
+      write( resp, HttpServletResponse.SC_NOT_FOUND, body );
       return;
     }
     if ( denied.isPresent() ) {
