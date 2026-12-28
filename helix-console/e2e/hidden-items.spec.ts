@@ -39,7 +39,7 @@ async function newMenuItems(p: Page) {
   return p.getByRole('menuitem', { name: NEW_ITEM, exact: true });
 }
 
-test('the administrator, who holds the permission, sees the area, the panel and the New item', { tag: ['@CWBA-1131'] }, async ({ page }) => {
+test('the administrator, who holds the permission, sees the area, the panel and the New item', { tag: ['@PM-05', '@CWBA-1131'] }, async ({ page }) => {
   await page.goto('/pentaho/console/home');
   await expect(areas(page).getByRole('link', { name: AREA, exact: true })).toBeVisible();
   await expect(await newMenuItems(page)).toBeVisible();
@@ -48,7 +48,7 @@ test('the administrator, who holds the permission, sees the area, the panel and 
   await expect(adminPage(page, PANEL)).toBeVisible();
 });
 
-test('an analyst without it sees none of them, and the server says why', { tag: ['@CWBA-1131'] }, async ({ newUser, visitor }) => {
+test('an analyst without it sees none of them, and the server says why', { tag: ['@PM-05', '@CWBA-1131'] }, async ({ newUser, visitor }) => {
   const user = await newUser('guarded-analyst');
   const page = await visitor();
   await signIn(page, user);
@@ -68,7 +68,7 @@ test('an analyst without it sees none of them, and the server says why', { tag: 
   expect(await refused.json()).toMatchObject({ code: 'permission-required', permission: 'e2e.guarded.use', label: LABELS.en });
 });
 
-test('the permission is named in each of the five languages', { tag: ['@CWBA-1131'] }, async ({ newUser, visitor }) => {
+test('the permission is named in each of the five languages', { tag: ['@PM-05', '@CWBA-1131'] }, async ({ newUser, visitor }) => {
   const user = await newUser('guarded-languages');
   const page = await visitor();
   await signIn(page, user);
@@ -80,7 +80,7 @@ test('the permission is named in each of the five languages', { tag: ['@CWBA-113
   }
 });
 
-test('a security administrator without it sees Administration but not the panel', { tag: ['@CWBA-1131'] }, async ({ server, newUser, visitor }) => {
+test('a security administrator without it sees Administration but not the panel', { tag: ['@PM-05', '@CWBA-1131'] }, async ({ server, newUser, visitor }) => {
   const role = 'e2e-security-only';
   await server.createRole(role, ['org.pentaho.security.administerSecurity', 'org.pentaho.repository.read']);
   try {
