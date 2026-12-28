@@ -11,7 +11,9 @@
   or Design analyses), each role that had Read Content or Execute Schedules gets it, so nobody loses access, and so do
   the roles the plugin names (a stock Report Author has no Read Content, yet keeps Use reports). Each permission given
   this way is recorded as "upgrade-seed". Any other permission, such as an administration permission, goes only to
-  the roles the plugin names, also on an upgrade, recorded as "default-roles" (CWBA-1116).
+  the roles the plugin names, also on an upgrade, recorded as "default-roles" (CWBA-1116). A permission may name
+  other server permissions whose holders keep access instead of Read Content (`keepAccessFrom`, CWBA-1191): the
+  Tray page's **Administer Tray** goes, on an upgrade, to the roles with Administer Security, and to nobody else.
 - **Permissions for administrators only (CWBA-1192).** A plugin permission that names no default role goes to no role,
   on a first install and on an upgrade alike: only administrators have it until an administrator gives it to a role. It
   is recorded as "admins-only". Studio Pipelines' **Run code steps on workers** is such a permission.

@@ -26,9 +26,10 @@ import java.util.Set;
  *   <li><b>First install</b> (the plugin is new on this server): the plugin's {@code defaultRoles} that exist. A role
  *   that doesn't exist is skipped, not created, and recorded as skipped.</li>
  *   <li><b>Upgrade</b> (the plugin was here before its permission existed, it ships with the server, or this is the
- *   first start that keeps {@link PermissionRecord}) of a permission with {@code keepAccess}: every role holding Read
- *   Content or Schedule Content, so nobody loses what they could do, and its {@code defaultRoles}. Recorded with the
- *   reason {@code upgrade-seed}. Any other permission gets only its {@code defaultRoles} then (reason
+ *   first start that keeps {@link PermissionRecord}) of a permission with {@code keepAccess}: every role holding one of
+ *   its {@code keepAccessFrom} server permissions (by default Read Content or Schedule Content; CWBA-1191), so nobody
+ *   loses what they could do, and its {@code defaultRoles}. Recorded with the reason {@code upgrade-seed}; each role's
+ *   audit line names the permission it held. Any other permission gets only its {@code defaultRoles} then (reason
  *   {@code default-roles}, CWBA-1116), and none means administrators only.</li>
  *   <li><b>Administrators only</b> (CWBA-1192): a permission whose {@code defaultRoles} is empty goes to no role, on a
  *   first install and on an upgrade alike, so a plugin can add a permission for administrators later without every
@@ -44,7 +45,10 @@ public final class PermissionSeeder {
 
   private static final Logger log = LoggerFactory.getLogger( PermissionSeeder.class );
 
-  /** The content permissions whose holders get a plugin's new permission on an upgrade. */
+  /**
+   * The content permissions whose holders get a plugin's new permission on an upgrade when it names no keepAccessFrom
+   * (the same as {@code Manifest.Permission.CONTENT_USE}).
+   */
   public static final Set<String> CONTENT_USE = Set.of( "org.pentaho.repository.read", "org.pentaho.scheduler.execute" );
 
   /** The role bindings, as far as seeding needs them. */
@@ -148,16 +152,19 @@ public final class PermissionSeeder {
       List<String> missing = new ArrayList<>();
       Map<String, List<String>> bound = bindings.bound();
       List<String> targets;
-      Set<String> couldUseContent = new java.util.HashSet<>();
+      // role -> the server permission it held that keeps it access (keepAccessFrom, default Read Content or Schedule
+      // Content; CWBA-1191)
+      Map<String, String> keptBy = new java.util.HashMap<>();
       if ( upgrade ) {
+        List<String> from = a.getPermission().keptFrom();
         bound.forEach( ( role, ps ) -> {
-          if ( ps != null && ps.stream().anyMatch( CONTENT_USE::contains ) ) {
-            couldUseContent.add( role );
+          if ( ps != null ) {
+            from.stream().filter( ps::contains ).findFirst().ifPresent( f -> keptBy.put( role, f ) );
           }
         } );
         // CWBA-1116: and the default roles too, so a role made for this plugin (e.g. Report Author, without Read
         // Content on a stock server) doesn't lose it on the upgrade
-        java.util.TreeSet<String> union = new java.util.TreeSet<>( couldUseContent );
+        java.util.TreeSet<String> union = new java.util.TreeSet<>( keptBy.keySet() );
         if ( !adminsOnly ) {
           union.addAll( defaults );
         }
@@ -185,7 +192,7 @@ public final class PermissionSeeder {
           held.add( id );
           bindings.set( role, held );
           UserRoleDaoService.auditSecurity( "role " + role, "permission " + id + " given by plugin " + a.getPluginId()
-            + ( couldUseContent.contains( role ) ? " (upgrade-seed: the role could use content before)"
+            + ( keptBy.containsKey( role ) ? " (upgrade-seed: the role held " + keptBy.get( role ) + ")"
               : seenBefore ? " (default role)" : " (first install)" ) );
         }
         to.add( role );
