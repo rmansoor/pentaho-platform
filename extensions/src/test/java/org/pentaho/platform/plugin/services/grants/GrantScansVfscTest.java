@@ -43,4 +43,23 @@ public class GrantScansVfscTest {
     assertTrue( RunGrants.Family.VFS.usedBy( s ) );
     assertFalse( RunGrants.Family.CONNECTORS.usedBy( s ) );
   }
+
+  @Test
+  public void aNameWithSpacesIsCoveredDecoded() {
+    // the file picker writes the connection's name URL-encoded; the worker asks for the name itself
+    GrantScope s = GrantScans.scan( List.of( "<transformation><step><name>in</name><type>TextFileInput</type>"
+      + "<file><name>vfsc://Helix%20Lake%20Connection/csv/a.csv</name></file></step>"
+      + "<step><name>plus</name><type>CsvInput</type><filename>vfsc://A+B/x.csv</filename></step></transformation>" ) );
+    assertTrue( s.covers( GrantScope.Kind.VFS, "Helix Lake Connection", GrantScope.Access.READ ) );
+    assertFalse( s.covers( GrantScope.Kind.VFS, "Helix%20Lake%20Connection", GrantScope.Access.READ ) );
+    assertTrue( s.covers( GrantScope.Kind.VFS, "A+B", GrantScope.Access.READ ) );
+  }
+
+  @Test
+  public void aMalformedEscapeIsAnAskNotAGrant() {
+    GrantScope s = GrantScans.scan( List.of( "<transformation><step><name>in</name><type>TextFileInput</type>"
+      + "<file><name>vfsc://Bad%2/a.csv</name></file></step></transformation>" ) );
+    assertFalse( RunGrants.Family.VFS.usedBy( s ) );
+    assertEquals( 1, s.asks().size() );
+  }
 }
