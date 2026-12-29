@@ -190,7 +190,7 @@ start
 for id in ${SAMPLE_IDS[@]+"${SAMPLE_IDS[@]}"}; do
   line=""
   for (( i = 0; i < 300; i += 2 )); do
-    line=$(grep -h -E "Samples package $id [^ ]+: (imported=|stopped|will be tried again)" "$LOGS"/pentaho.log* 2>/dev/null | tail -1 || true)
+    line=$(grep -h -E "Samples package $id [^ ]+: (imported=|stopped|will be tried again)" "$SRV"/tomcat/logs/pentaho.log* 2>/dev/null | tail -1 || true)
     [ -z "$line" ] || break
     sleep 2
   done
