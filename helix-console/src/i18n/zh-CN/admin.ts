@@ -550,6 +550,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     unlockedAddress: '已解锁来自 {address} 的登录',
     nameLabel: '用户名',
     enterName: '请输入用户名',
+    nameRule: "用户名只能包含字母、数字和 . _ - @ +（不能有空格、撇号 (') 或其他符号），并且必须以字母或数字开头。",
     deleteTitle: '删除用户 {name}？',
     deleteDescription: '该用户将无法再登录。其文件和计划将保留在资源库中。',
     sso: {
@@ -585,6 +586,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     deleted: '已删除角色 {name}',
     nameLabel: '角色名称',
     enterName: '请输入角色名称',
+    nameRule: "角色名称只能包含字母、数字、空格和 . _ - @ ( )，必须以字母或数字开头，末尾不能是空格，也不能有两个连续的空格。",
     deleteTitle: '删除角色 {name}？',
     deleteAdministrator: '成员将失去管理员权限，并且此角色的共享条目将被移除。这可能导致所有人都无法进行管理。',
     deleteDescription: '成员将失去此角色赋予的权限，并且此角色的共享条目将被移除。',

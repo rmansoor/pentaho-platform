@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.security.userroledao.ws;
 
+import com.crosswalkdata.platform.security.InvalidAccountNameException;
 import org.apache.commons.lang3.StringUtils;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.security.userroledao.AlreadyExistsException;
@@ -99,6 +100,11 @@ public class UserRoleWebService implements IUserRoleWebService {
       getDao().createUser( proxyUser.getTenant(), proxyUser.getName(), proxyUser.getPassword(),
               proxyUser.getDescription(), null );
       org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( proxyUser.getName() ).detail( "user created" ) ); // CWBA-1020
+    } catch ( InvalidAccountNameException e ) {
+      // CWBA-951: the allowed characters, without a stack trace
+      UserRoleException nameException = new UserRoleException( e.getMessage() );
+      nameException.setStackTrace( new StackTraceElement[0] );
+      throw nameException;
     } catch ( AlreadyExistsException e ) {
       // User doesn't want see a stack trace. We need to use this workaround. See details in PDI-14357.
       e.setStackTrace( new StackTraceElement[0] );
@@ -242,6 +248,11 @@ public class UserRoleWebService implements IUserRoleWebService {
     try {
       getDao().createRole( proxyRole.getTenant(), proxyRole.getName(), proxyRole.getDescription(), new String[0] );
       org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( "role " + proxyRole.getName() ).detail( "role created" ) ); // CWBA-1020
+    } catch ( InvalidAccountNameException e ) {
+      // CWBA-951: the allowed characters, without a stack trace
+      UserRoleException nameException = new UserRoleException( e.getMessage() );
+      nameException.setStackTrace( new StackTraceElement[0] );
+      throw nameException;
     } catch ( AlreadyExistsException e ) {
       // User doesn't want see a stack trace. We need to use this workaround. See details in PDI-14357.
       e.setStackTrace( new StackTraceElement[0] );

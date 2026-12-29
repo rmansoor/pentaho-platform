@@ -335,6 +335,28 @@ if grep -q SecurityHeadersFilter "$SRV/tomcat/webapps/pentaho/WEB-INF/web.xml" 2
   headers="; hardening headers"
 fi
 
+# CWBA-951: a new user or role whose name isn't plain text is refused with 400 and the allowed characters, also when
+# the markup is URL-encoded; nothing is created. Only for a zip that has the rule (AccountNames in the platform api jar).
+names=""
+if unzip -l "$(ls "$SRV"/tomcat/webapps/pentaho/WEB-INF/lib/pentaho-platform-api-*.jar 2>/dev/null | head -1)" 2>/dev/null \
+    | grep -q 'com/crosswalkdata/platform/security/AccountNames.class'; then
+  B951="http://localhost:$PORT/pentaho/api/userroledao"
+  for bad in '<b>smoke951</b>' '%3Cb%3Esmoke951'; do
+    got=$(curl -sS -o /dev/null -D - -u admin:password -X PUT -H 'Content-Type: application/json' \
+      -d "{\"userName\":\"$bad\",\"password\":\"Smoke951!pass\"}" "$B951/createUser" | tr -d '\r') || fail "PUT createUser failed"
+    [ "$(head -1 <<< "$got" | cut -d' ' -f2)" = 400 ] || fail "createUser '$bad' was not refused: $(head -1 <<< "$got")"
+    grep -qi '^PUC_VALIDATION_ERROR_MESSAGE: A user name may use only' <<< "$got" || fail "createUser '$bad': no allowed-characters message"
+  done
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -u admin:password -X PUT "$B951/createRole?roleName=R%26D%3Csmoke951%3E") \
+    || fail "PUT createRole failed"
+  [ "$code" = 400 ] || fail "createRole with markup was not refused: $code"
+  ! curl -sS --fail -u admin:password -H 'Accept: application/json' "$B951/users" | grep -q smoke951 \
+    || fail "a refused user was created"
+  ! curl -sS --fail -u admin:password -H 'Accept: application/json' "$B951/roles" | grep -q smoke951 \
+    || fail "a refused role was created"
+  names="; markup names refused"
+fi
+
 # CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
 # CWBA-692: PENTAHO_SMOKE_PREINSTALLED names plugins the zip came with (a bundled zip); they are checked the same way.
 managed=""
@@ -403,7 +425,7 @@ if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
   restarted="; restarted cleanly"
 fi
 
-echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$errors$headers$managed$samples$restarted"
+echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$errors$headers$names$managed$samples$restarted"
 if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
   # The sample content is imported in the background, for about a minute after the start. The importer renames each
   # zip when it is done with it, also after an error.

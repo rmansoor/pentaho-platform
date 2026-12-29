@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 CrossWalk Data
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
+import { isValidRoleName, isValidUserName } from './account-names';
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Lock, LogIn, Plus, Search, Shield, Trash2, User, Users } from 'lucide-react';
@@ -650,6 +651,7 @@ function UsersTab() {
         title={t('admin.users.new')}
         nameLabel={t('admin.users.nameLabel')}
         nameMissing={t('admin.users.enterName')}
+        nameRule={(name) => (isValidUserName(name) ? null : t('admin.users.nameRule'))}
         withPassword
         choices={{ legend: t('admin.users.roles'), items: roles.data ?? [] }}
         onClose={() => setDialog(null)}
@@ -823,6 +825,7 @@ function RolesTab() {
         title={t('admin.roles.new')}
         nameLabel={t('admin.roles.nameLabel')}
         nameMissing={t('admin.roles.enterName')}
+        nameRule={(name) => (isValidRoleName(name) ? null : t('admin.roles.nameRule'))}
         choices={{ legend: t('admin.roles.members'), items: users.data ?? [] }}
         onClose={() => setDialog(null)}
         onSubmit={(name, _pw, chosen) => create.mutateAsync({ name, members: chosen }).then(() => setSelected(name))}
@@ -914,6 +917,7 @@ function NewNameDialog({
   title,
   nameLabel,
   nameMissing,
+  nameRule,
   withPassword,
   choices,
   onClose,
@@ -924,6 +928,8 @@ function NewNameDialog({
   nameLabel: string;
   /** Shown while the name is empty. */
   nameMissing: string;
+  /** What is wrong with a typed name (the trimmed name), or null (CWBA-951). */
+  nameRule?: (name: string) => string | null;
   withPassword?: boolean;
   /** A checklist to start with: roles for a new user, members for a new role. */
   choices?: { legend: string; items: string[] };
@@ -949,17 +955,20 @@ function NewNameDialog({
     }
   }, [open]);
 
+  const nameProblem = nameRule && name.trim() ? nameRule(name.trim()) : null;
   const problem = !name.trim()
     ? nameMissing
-    : withPassword && !pw
+    : nameProblem
+      ? nameProblem
+      : withPassword && !pw
       ? t('admin.dialog.enterPassword')
       : withPassword && pw !== confirm
         ? t('admin.dialog.mismatch')
         : null;
   // Where the problem is: said under that field (the mismatch as soon as both are typed), and the cursor goes there on Create (CWBA-785, AD3).
-  const problemField = !name.trim() ? 'name' : withPassword && !pw ? 'password' : withPassword && pw !== confirm ? 'confirm' : null;
+  const problemField = !name.trim() || nameProblem ? 'name' : withPassword && !pw ? 'password' : withPassword && pw !== confirm ? 'confirm' : null;
   const errorAt = (field: string) =>
-    problemField === field && (tried || (field === 'confirm' && confirm !== '')) ? problem : null;
+    problemField === field && (tried || (field === 'confirm' && confirm !== '') || (field === 'name' && !!nameProblem)) ? problem : null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();

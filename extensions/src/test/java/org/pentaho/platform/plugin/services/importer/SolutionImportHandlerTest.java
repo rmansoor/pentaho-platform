@@ -333,6 +333,47 @@ public class SolutionImportHandlerTest {
       .setPassword( ArgumentMatchers.any( ITenant.class ), ArgumentMatchers.nullable( String.class ), ArgumentMatchers.nullable( String.class ) );
   }
 
+  /** CWBA-951: a user or role the DAO refuses for its name is left out with a warning; the rest is imported. */
+  @Test
+  public void testImportUsersAndRoles_refusedNameIsSkipped() {
+    List<UserExport> users = new ArrayList<>();
+    for ( String name : new String[] { "<b>x</b>", "pat" } ) {
+      UserExport user = new UserExport();
+      user.setUsername( name );
+      user.setRole( "coder" );
+      user.setPassword( "password" );
+      users.add( user );
+    }
+    String[] strings = {};
+    when( userRoleDao.createUser( ArgumentMatchers.any( ITenant.class ), ArgumentMatchers.eq( "<b>x</b>" ),
+      ArgumentMatchers.nullable( String.class ), ArgumentMatchers.nullable( String.class ),
+      ArgumentMatchers.any( strings.getClass() ) ) )
+      .thenThrow( new com.crosswalkdata.platform.security.InvalidAccountNameException( "rule" ) );
+
+    var importState = new SolutionImportHandler.ImportState();
+    Map<String, List<String>> rolesToUsers = importHandler.importUsers( users, importState );
+    Assert.assertEquals( List.of( "pat" ), rolesToUsers.get( "coder" ) );
+    verify( userRoleDao ).createUser( ArgumentMatchers.any( ITenant.class ), ArgumentMatchers.eq( "pat" ),
+      ArgumentMatchers.nullable( String.class ), ArgumentMatchers.nullable( String.class ),
+      ArgumentMatchers.any( strings.getClass() ) );
+
+    RoleExport bad = new RoleExport();
+    bad.setRolename( "R&D" );
+    bad.setPermission( new ArrayList<>() );
+    RoleExport good = new RoleExport();
+    good.setRolename( "coder" );
+    good.setPermission( new ArrayList<>() );
+    when( userRoleDao.createRole( ArgumentMatchers.any( ITenant.class ), ArgumentMatchers.eq( "R&D" ),
+      ArgumentMatchers.nullable( String.class ), ArgumentMatchers.any( strings.getClass() ) ) )
+      .thenThrow( new com.crosswalkdata.platform.security.InvalidAccountNameException( "rule" ) );
+    importHandler.importRoles( List.of( bad, good ), rolesToUsers, importState );
+    verify( userRoleDao ).createRole( ArgumentMatchers.any( ITenant.class ), ArgumentMatchers.eq( "coder" ),
+      ArgumentMatchers.nullable( String.class ), ArgumentMatchers.any( strings.getClass() ) );
+    verify( roleAuthorizationPolicyRoleBindingDao, never() )
+      .setRoleBindings( ArgumentMatchers.any( ITenant.class ), ArgumentMatchers.eq( "R&D" ), ArgumentMatchers.any() );
+    Assert.assertEquals( "a?b", SolutionImportHandler.printable( "a\nb" ) );
+  }
+
   @Test
   public void testImportUsers_userAlreadyExists() {
     List<UserExport> users = new ArrayList<>();

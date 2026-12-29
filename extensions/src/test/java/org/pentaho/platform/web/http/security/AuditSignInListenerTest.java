@@ -27,6 +27,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
 
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -101,6 +102,16 @@ public class AuditSignInListenerTest {
     assertEquals( "pat", event.getActor() );
     assertEquals( "10.1.2.3", event.getClientIp() );
     assertEquals( "password", event.getDetail() );
+  }
+
+  /** CWBA-951: a provider's name with markup is not refused, only logged. */
+  @Test
+  public void aMarkupNameFromAProviderIsLoggedNotRefused() {
+    assertNull( AuditSignInListener.markupWarning( "pat" ) );
+    assertNull( AuditSignInListener.markupWarning( "first last@corp.com" ) );
+    assertNull( AuditSignInListener.markupWarning( null ) );
+    String warning = AuditSignInListener.markupWarning( "<b>x</b>\n2026 INFO forged" );
+    assertTrue( warning, warning.endsWith( ": <b>x</b>?2026 INFO forged" ) );
   }
 
   @Test

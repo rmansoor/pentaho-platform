@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.web.http.api.resources.services;
 
+import com.crosswalkdata.platform.security.AccountNames;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
@@ -68,6 +69,8 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -593,6 +596,46 @@ public class UserRoleDaoServiceTest {
     Assert.assertTrue( validationFailed( service, new User( null, "pass" ) ) );
     Assert.assertTrue( validationFailed( service, new User( "name", null ) ) );
     Assert.assertFalse( validationFailed( service, new User( "normalName", "pass" ) ) );
+  }
+
+  /** CWBA-951: names that would be markup, also URL-encoded, are refused with the allowed characters. */
+  @Test
+  public void testCreateUserRefusesMarkupNames() throws Exception {
+    IUnifiedRepository repo = mock( IUnifiedRepository.class );
+    doReturn( Arrays.asList( "/,\\,\t,\r,\n".split( "," ) ) ).when( repo ).getReservedChars();
+    PentahoSystem.registerObject( repo );
+    setupMockSessionUser( SESSION_USER_NAME, true );
+    IUserRoleDao roleDao = registerMockUserRoleDao();
+
+    for ( String name : Arrays.asList( "<img src=x onerror=alert(1)>", "%3Cb%3Ex", "%2Fetc", "o'brien", "a b" ) ) {
+      try {
+        userRoleService.createUser( new User( name, "pass" ) );
+        Assert.fail( name );
+      } catch ( UserRoleDaoService.ValidationFailedException e ) {
+        Assert.assertEquals( name, AccountNames.USER_RULE, e.getMessage() );
+      }
+    }
+    verify( roleDao, never() ).createUser( any(), anyString(), anyString(), any(), any() );
+
+    userRoleService.createUser( new User( "first.last%40corp.com", "pass" ) );
+    verify( roleDao ).createUser( any(), eq( "first.last@corp.com" ), eq( "pass" ), any(), any() );
+  }
+
+  @Test
+  public void testCreateRoleRefusesMarkupNames() throws Exception {
+    setupMockSessionUser( SESSION_USER_NAME, true );
+    IUserRoleDao roleDao = registerMockUserRoleDao();
+    for ( String name : Arrays.asList( "<script>", "R&D", "a/b" ) ) {
+      try {
+        userRoleService.createRole( name );
+        Assert.fail( name );
+      } catch ( UserRoleDaoService.ValidationFailedException e ) {
+        Assert.assertEquals( name, AccountNames.ROLE_RULE, e.getMessage() );
+      }
+    }
+    verify( roleDao, never() ).createRole( any(), anyString(), any(), any() );
+    userRoleService.createRole( "Sales (EMEA)" );
+    verify( roleDao ).createRole( any(), eq( "Sales (EMEA)" ), any(), any() );
   }
 
   private boolean isValidationFailedThrew( String name, String pass, String oldPass ) throws Exception {

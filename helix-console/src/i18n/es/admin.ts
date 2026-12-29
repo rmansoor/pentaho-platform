@@ -550,6 +550,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     unlockedAddress: 'Se desbloquearon los inicios de sesión desde {address}',
     nameLabel: 'Nombre de usuario',
     enterName: 'Introduzca un nombre de usuario',
+    nameRule: "Un nombre de usuario solo puede contener letras, dígitos y . _ - @ + (sin espacios, apóstrofos (') ni otros símbolos) y debe empezar por una letra o un dígito.",
     deleteTitle: '¿Eliminar el usuario {name}?',
     deleteDescription: 'Ya no podrá iniciar sesión. Sus archivos y programaciones permanecen en el repositorio.',
     sso: {
@@ -585,6 +586,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     deleted: 'Se eliminó el rol {name}',
     nameLabel: 'Nombre del rol',
     enterName: 'Introduzca un nombre de rol',
+    nameRule: "Un nombre de rol solo puede contener letras, dígitos, espacios y . _ - @ ( ), debe empezar por una letra o un dígito y no puede terminar en espacio ni tener dos espacios seguidos.",
     deleteTitle: '¿Eliminar el rol {name}?',
     deleteAdministrator: 'Los miembros pierden los derechos de administrador y se quitan las entradas de uso compartido de este rol. Esto puede dejar a todos sin acceso a la administración.',
     deleteDescription: 'Los miembros pierden lo que les daba el rol y se quitan las entradas de uso compartido de este rol.',

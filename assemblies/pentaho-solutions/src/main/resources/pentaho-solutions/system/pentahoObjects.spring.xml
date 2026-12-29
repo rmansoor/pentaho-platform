@@ -38,6 +38,10 @@ PentahoSystem which is initialized after Spring
   <!-- [helix] CWBA-575: installs and renews Helix's license (the library's two activation steps), for
        LicenseInstallResource; PentahoSystem.get( LicenseInstaller.class ) -->
   <bean id="LicenseInstaller" class="com.crosswalkdata.helix.license.HelixLicenseInstaller" scope="singleton"/>
+  <!-- [helix] CWBA-576: one license answer for all plugins, by license id; only JDK types cross the plugin boundary
+       (java.util.function.Function<String, Map<String, Object>>). Plugins: studio-common's HelixLicenses, or
+       PentahoSystem.get( Function.class, "helixLicenses", null ) -->
+  <bean id="helixLicenses" class="com.crosswalkdata.helix.license.HelixLicenses" factory-method="get" scope="singleton"/>
   <bean id="IUITemplater" class="org.pentaho.platform.web.http.WebTemplateHelper" scope="singleton"/>
   <!-- Concrete implementation of IMetadataDomainRepository -->
   <bean id="IMetadataDomainRepositoryImpl"
