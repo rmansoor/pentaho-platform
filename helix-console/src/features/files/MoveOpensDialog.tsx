@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { AlertTriangle } from 'lucide-react';
 import { Button, Dialog } from '@helix/ui';
 import type { Opening } from './move-visibility';

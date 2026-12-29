@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """The retail sample company (COMPANY below): a synthetic home, garden and outdoor retailer with stores and a web shop, Jan 2022 - Nov 2026.
 
 Customers, products in 20 categories and 6 departments, promotions, orders and order lines (the sales fact), returns,

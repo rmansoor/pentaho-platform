@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
+import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
@@ -12,13 +15,13 @@ import { AppProviders, createQueryClient } from '../../app/providers';
 import { createFixturePluginMenuSource, EXTENSION_OVERLAYS } from '../../api/mock/plugin-menu-fixture';
 import { AssistantPanel } from './AssistantPanel';
 
-const open = (path: string, datasets: FixtureDatasetSource) =>
-  renderApp(path, createFixtureRepoSource(), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), createFixtureAdminSource(), datasets);
+const open = (path: string, datasets: FixtureDatasetSource, administrator = true) =>
+  renderApp(path, createFixtureRepoSource({ administrator }), createFixtureSchedulerSource({ jobs: [] }), createFixtureDataSourceSource(), createFixtureAdminSource(), datasets);
 
 /** A new SQL dataset, on the model step. */
-async function toModelStep(datasets: FixtureDatasetSource) {
+async function toModelStep(datasets: FixtureDatasetSource, administrator = true) {
   const user = userEvent.setup();
-  await open('/datasets/new', datasets);
+  await open('/datasets/new', datasets, administrator);
   await user.type(await screen.findByLabelText('Name'), 'Big orders');
   await user.click(screen.getByRole('radio', { name: 'SQL query' }));
   await user.selectOptions(await screen.findByLabelText('Connection'), 'SampleData');
@@ -99,7 +102,8 @@ describe('Modeling assistant (CWBA-79)', () => {
     render(
       <AppProviders
         queryClient={queryClient}
-        repoSource={createFixtureRepoSource()}
+        // no router here, so no link to Administration (CWBA-1225): rendered for someone who isn't an administrator
+        repoSource={createFixtureRepoSource({ administrator: false })}
         schedulerSource={createFixtureSchedulerSource({ jobs: [] })}
         dataSourceSource={createFixtureDataSourceSource()}
         adminSource={createFixtureAdminSource()}
@@ -152,6 +156,47 @@ describe('Modeling assistant (CWBA-79)', () => {
     const panel = await screen.findByRole('region', { name: 'Modeling assistant' });
     expect(panel).toHaveTextContent('Descriptions come from Azure OpenAI:');
     expect(panel).toHaveTextContent('are sent to your Azure OpenAI resource.');
+  });
+
+  const nothingFound = (datasets: FixtureDatasetSource, provider: 'NONE' | 'CLAUDE') =>
+    vi.spyOn(datasets, 'suggestions').mockResolvedValue({ provider, sentData: provider !== 'NONE', suggestions: [], warnings: [] });
+
+  it('says it uses the built-in rules, what they look for, and offers an administrator AI providers (CWBA-1225)', async () => {
+    const datasets = createFixtureDatasetSource();
+    datasets.assistantSettings = { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false };
+    nothingFound(datasets, 'NONE');
+    const user = await toModelStep(datasets);
+    const panel = await screen.findByRole('region', { name: 'Modeling assistant' });
+    expect(panel).toHaveTextContent('Using the built-in rules');
+    expect(panel).toHaveTextContent('Descriptions from an AI model are off.');
+    const link = within(panel).getByRole('link', { name: 'Set up an AI provider' });
+    expect(link.getAttribute('href')).toMatch(/\/admin\?tab=ai-providers$/);
+
+    await user.click(within(panel).getByRole('button', { name: 'Suggest' }));
+    expect(await within(panel).findByText(/^The built-in rules found nothing to add\./)).toHaveTextContent(
+      'measures for numbers that aren’t IDs, time and place dimensions',
+    );
+    expect(panel).not.toHaveTextContent('the model already covers these columns');
+  });
+
+  it('tells someone who is not an administrator who can turn AI descriptions on (CWBA-1225)', async () => {
+    const datasets = createFixtureDatasetSource();
+    datasets.assistantSettings = { enabled: true, provider: 'NONE', apiKeySet: false, sendsData: false };
+    await toModelStep(datasets, false);
+    const panel = await screen.findByRole('region', { name: 'Modeling assistant' });
+    expect(panel).toHaveTextContent('An administrator can turn them on under Administration › AI providers.');
+    expect(within(panel).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('keeps the short message when an AI provider found nothing (CWBA-1225)', async () => {
+    const datasets = createFixtureDatasetSource();
+    datasets.assistantSettings = { enabled: true, provider: 'CLAUDE', apiKeySet: true, sendsData: true };
+    nothingFound(datasets, 'CLAUDE');
+    const user = await toModelStep(datasets);
+    const panel = await screen.findByRole('region', { name: 'Modeling assistant' });
+    expect(panel).not.toHaveTextContent('Descriptions from an AI model are off.');
+    await user.click(within(panel).getByRole('button', { name: 'Suggest' }));
+    expect(await within(panel).findByText('Nothing to suggest: the model already covers these columns.')).toBeInTheDocument();
   });
 
   it('is not offered when an administrator turned it off', async () => {

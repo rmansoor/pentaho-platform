@@ -1,4 +1,5 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 package org.pentaho.platform.plugin.services.pipelines;
 
@@ -254,6 +255,40 @@ public class ScheduledPipelineRunsTest {
   public void whileItIsOffAPipelineRunsInTheServerAsBefore() throws Exception {
     on = false;
     passesThrough( new PdiAction() );
+  }
+
+  /** CWBA-1194: once the action returns, or fails, its run leaves the server's Carte maps; a run handed over never was. */
+  @Test
+  public void aRunInTheServerIsReleasedWhenTheActionReturns() throws Exception {
+    List<IAction> released = new ArrayList<>();
+    PipelineActionInvoker releasing = new PipelineActionInvoker( delegate, new PipelineRunSettings() {
+      @Override
+      public boolean useRunService() {
+        return on;
+      }
+    }, () -> service, records, released::add );
+    on = false;
+    PdiAction ok = new PdiAction();
+    when( delegate.invokeAction( eq( ok ), eq( "suzy" ), any() ) ).thenAnswer( a -> {
+      assertTrue( "not before the run is over", released.isEmpty() );
+      return new ActionInvokeStatus();
+    } );
+    releasing.invokeAction( ok, "suzy", schedule() );
+    assertEquals( List.of( ok ), released );
+
+    PdiAction failing = new PdiAction();
+    when( delegate.invokeAction( eq( failing ), eq( "suzy" ), any() ) ).thenThrow( new IllegalStateException( "boom" ) );
+    try {
+      releasing.invokeAction( failing, "suzy", schedule() );
+      fail();
+    } catch ( IllegalStateException expected ) {
+      // passed on as before
+    }
+    assertEquals( List.of( ok, failing ), released );
+
+    on = true;
+    releasing.invokeAction( new PdiAction(), "suzy", schedule() );
+    assertEquals( "handed to the run service: nothing ran here", 2, released.size() );
   }
 
   /** CWDI-347: the file uses all three and the author set none, as the scheduler plugin stores it. */

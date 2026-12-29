@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-978: a throwaway S3-compatible store (MinIO) for the cloud storage tests, in Docker.
 #   eval "$(e2e-suite/harness/minio.sh up)"   starts it with bucket e2e holding sales/e2e-sales.csv, and prints the
 #                                             E2E_S3_* variables to export

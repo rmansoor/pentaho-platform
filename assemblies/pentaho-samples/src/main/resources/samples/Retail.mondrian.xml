@@ -1,15 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ******************************************************************************
- *
- * Pentaho
- *
- * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
- *
- * Use of this software is governed by the Business Source License included
- * in the LICENSE.TXT file.
- *
- * Change Date: 2030-06-15
- ******************************************************************************* -->
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <!--
   The retail sample: a synthetic home, garden and outdoor retailer with stores and a web shop (Jan 2022 - Nov 2026), on
   the Retail connection (HSQLDB database 'retail', seeded from data/hsqldb/retail.script). Its name is written only in

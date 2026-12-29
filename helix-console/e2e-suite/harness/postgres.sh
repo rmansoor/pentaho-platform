@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-978: a throwaway PostgreSQL for the data source tests, in Docker.
 #   eval "$(e2e-suite/harness/postgres.sh up)"   starts it, seeds it, and prints the E2E_PG_* variables to export
 #   e2e-suite/harness/postgres.sh down           stops and removes it

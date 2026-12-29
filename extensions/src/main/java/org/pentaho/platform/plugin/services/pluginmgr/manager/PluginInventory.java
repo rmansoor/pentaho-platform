@@ -1,4 +1,5 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 package org.pentaho.platform.plugin.services.pluginmgr.manager;
 
@@ -244,6 +245,11 @@ public class PluginInventory {
       out.add( m );
     }
     return out;
+  }
+
+  /** Packages refused since an administrator last cleared the list, newest first (CWBA-1223). */
+  public List<com.crosswalkdata.platform.pluginmgr.RefusalLog.Refused> refusals() {
+    return com.crosswalkdata.platform.pluginmgr.RefusalLog.recent( folders.state() );
   }
 
   /** Staged changes that could not be applied at a start and haven't been dismissed, newest first (CWBA-839). */

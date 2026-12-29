@@ -1,0 +1,233 @@
+{
+  "about": "CWBA-1124: the 1.0 business samples that samples.zip put on servers, per business. Written by .github/business-samples-manifest.py from the samples packages' layout; do not edit.",
+  "sets": [
+    {
+      "package": "samples-flowboard-saas",
+      "business": "Flowboard SaaS",
+      "files": {
+        "/public/Flowboard SaaS/Analyses/AI Feature Adoption.xview": [
+          "8d0e2bcff07582f16d1d6ab85b756588ea64b95381d79b0580563e06ab4300a7"
+        ],
+        "/public/Flowboard SaaS/Analyses/ARR by Country.xview": [
+          "a0e5c9f09a090fbc083e9023b9e87e9e018b0dcbd5b1f90da77fa80e999b469d"
+        ],
+        "/public/Flowboard SaaS/Analyses/Logo Churn by Segment.xview": [
+          "5fb06397299d55e19484dc88009235d7c0d296ec1bd23742b28b073f37e9298b"
+        ],
+        "/public/Flowboard SaaS/Analyses/MRR Movements.xview": [
+          "753ae6376b75de44294c485c66ef3174dc25aa2842d747174dee53198e6ab3df"
+        ],
+        "/public/Flowboard SaaS/Analyses/MRR by Plan.xview": [
+          "1337ca8ffe10645a89a98c23aad8b0c16af3fd22fcac686c63e1deb613fdce96"
+        ],
+        "/public/Flowboard SaaS/Analyses/Support SLA by Priority.xview": [
+          "d807b96dea0628ec2cd6368d397ec1b16db8460e22c3a04fd265fbe47ff25579"
+        ],
+        "/public/Flowboard SaaS/Analyses/Trial Conversion by Channel.xview": [
+          "a5563a32e2025c7fd8fd9da6b8ef6d7844ccabb2066a550eb223b1ecb841b1e1"
+        ],
+        "/public/Flowboard SaaS/Flowboard SaaS Metrics.xboard": [
+          "7ade9c1c3b4ed29bc031c6b236528223c31f8b24a7d1c13cd28986ed30a1b9b4"
+        ],
+        "/public/Flowboard SaaS/Pipelines/MRR Movements by Month.ktr": [
+          "708d9aa2cd8b362ad393360e99bddd8706d0e66e05eb732856312cd352d6bec7"
+        ],
+        "/public/Flowboard SaaS/Reports/Account Health Register.prpt": [
+          "db71b3d27e97f91fd31ff27e86e32812350d376ce0b484e98f24506cb6cbe1f2",
+          "698deb0257a2b2b39205bbf1f21c781f62246fdb1d25437b8b49ad94869ff1d2"
+        ],
+        "/public/Flowboard SaaS/Reports/Chart Gallery.prpt": [
+          "49ddf4e8a5995c38855aaf946fdfc05ab51c38657286776a2604064da7c46007",
+          "e06065b45487b46f2f5ead113998472c36370d19ba46e8932f4ee3949a2e8bf9"
+        ],
+        "/public/Flowboard SaaS/Reports/Churned Accounts by Reason.prpt": [
+          "a2ad88b4e7854c7bcd182108129943010a98b6bbad9c6a505b8cef404052dcc5",
+          "c206a4cdcbf141a797aadb7871e6d9c1f2550c8d8b8bdc0edd6e85204045eb8b"
+        ],
+        "/public/Flowboard SaaS/Reports/Customer Health.prpt": [
+          "d73561470900f6f9f1451791f76c4d641f09f57a18abf19efc466ed919088f72"
+        ],
+        "/public/Flowboard SaaS/Reports/Failed and Overdue Invoices.prpt": [
+          "00393b1fd087dcc0643499829ee775c8cefe5e60fb7e985bb0fb930dd71a0447",
+          "12ab415d46b2f3595213854adf2682a0322aa8e65122ea9481ed41a2867ce3db"
+        ],
+        "/public/Flowboard SaaS/Reports/MRR Review.prpt": [
+          "682321e3de80a12f081cf2a3e8b02f7735843f537387654d7727854bdb581072"
+        ],
+        "/public/Flowboard SaaS/Reports/Support Tickets.prpt": [
+          "49700ebaac6046cb281afefb1b96d941c6ce67ae7fa273c9671e53d16388f060"
+        ]
+      },
+      "folders": [
+        "/public/Flowboard SaaS/Analyses",
+        "/public/Flowboard SaaS/Pipelines",
+        "/public/Flowboard SaaS/Reports",
+        "/public/Flowboard SaaS"
+      ],
+      "keep": [],
+      "catalogs": [
+        "Flowboard Billing",
+        "Flowboard Customer 360",
+        "Flowboard Plans",
+        "Flowboard Subscriptions",
+        "Flowboard Trials",
+        "SaaS"
+      ],
+      "domains": [
+        "saas.xmi"
+      ],
+      "connection": "SaaS",
+      "users": [],
+      "database": ""
+    },
+    {
+      "package": "samples-meridian-health",
+      "business": "Meridian Health",
+      "files": {
+        "/public/Meridian Health/Analyses/Diabetes and Obesity Therapy Trends.xview": [
+          "26423052c90bd066e3034ca3eda3b45448b097b796fab74b6e16f0b7e5a35128"
+        ],
+        "/public/Meridian Health/Analyses/ED Wait Time Trend.xview": [
+          "688cb887054fcd0178df39275455e16f6bcd1e44d83b6e34c752865782f9d9c1"
+        ],
+        "/public/Meridian Health/Analyses/Encounter Volume by Setting.xview": [
+          "a231d5782d78afc0ac48e8917994954144ebcee7f5f7f305ceb3d61511d60e91"
+        ],
+        "/public/Meridian Health/Analyses/Encounters by State.xview": [
+          "9dc987d45ec51601ecd1f88666ccabcf87b018761a73285f32551d3dfccf6e52"
+        ],
+        "/public/Meridian Health/Analyses/Lab Abnormal Rates.xview": [
+          "bc484a657bf929436a5bcd99dd79381b3f11605e36ea8a43c648b45286b50550"
+        ],
+        "/public/Meridian Health/Analyses/Payer Mix and Denials.xview": [
+          "6f83bf1058bf0f6ce63ffbec026a8a5d0a5f9640a348baac20f57caa9f87e6aa"
+        ],
+        "/public/Meridian Health/Analyses/Readmission Rate by Diagnosis.xview": [
+          "545ae027a9bc2ec000d5c448c6edcb47f4225fa46f2a4d32fc378a5c07e0204e"
+        ],
+        "/public/Meridian Health/Meridian Health Overview.xboard": [
+          "5329810d459f93bbe6ad3734aed602c6011df58a2171379e038732342d5d2618"
+        ],
+        "/public/Meridian Health/Pipelines/Readmissions by Facility.ktr": [
+          "f4fdb89b131c08b6aad3629db0b321daa2443a12e370e93d7e5c589acb7b9ebd"
+        ],
+        "/public/Meridian Health/Reports/Critical Lab Results.prpt": [
+          "426bbdbf134d4860c66f5d9ee9d9466c43c2c38e648ad28f78fa0250b2270b23",
+          "37cde12bc3b9425663bca6096d7bce427b5be1e8ad6075a64e1724be71eea3ed"
+        ],
+        "/public/Meridian Health/Reports/Denied Claims Worklist.prpt": [
+          "c2986fb813f5df1f63218624dbc92f93fdb9de78780f624dfd39d5bd7c96e6af",
+          "770127e3fae7dadcf04bf4f40ec35f861a39daa350103c353f6946bf8637bf72"
+        ],
+        "/public/Meridian Health/Reports/Encounter Summary.prpt": [
+          "65d69f4e8ecbe4d846db41d5ca56c5036b2259301808ac75e25ccca86e882472"
+        ],
+        "/public/Meridian Health/Reports/Inpatient Discharge Register.prpt": [
+          "b6f83271f8d9d38060f12c182de2835fa92a0c2ed666b50397473bac9b5d0b28",
+          "764215f2066ff5a7d624811594c358a882b5576059db5bf969c26f21962cd1f0"
+        ],
+        "/public/Meridian Health/Reports/Lab Results Review.prpt": [
+          "3886ee3cfa3cb80a51c7a815d30a07626375e888941c2fc5a7f94db59a58414b"
+        ],
+        "/public/Meridian Health/Reports/Patient Sheet.prpt": [
+          "42002a7900b24b0f92297352444ab2d0752b02d76c30a7c65c88503f98134276"
+        ],
+        "/public/Meridian Health/Reports/Service Line Financial Summary.prpt": [
+          "7be332539ef91329883688766396d72177ab781c86b9290f9faecf5a323188d1",
+          "ce4ff4ca213b922157e5b845d83a365bb9aec0563ffce78582fb34f32f125034"
+        ]
+      },
+      "folders": [
+        "/public/Meridian Health/Analyses",
+        "/public/Meridian Health/Pipelines",
+        "/public/Meridian Health/Reports",
+        "/public/Meridian Health"
+      ],
+      "keep": [],
+      "catalogs": [
+        "Healthcare",
+        "Meridian Care Quality",
+        "Meridian Lab Volumes",
+        "Meridian Regions"
+      ],
+      "domains": [
+        "Meridian Clinical.xmi",
+        "Meridian Secure.xmi",
+        "healthcare.xmi"
+      ],
+      "connection": "Healthcare",
+      "users": [],
+      "database": ""
+    },
+    {
+      "package": "samples-retail",
+      "business": "Retail",
+      "files": {
+        "/public/Retail/Analyses/Loyalty Tiers.xview": [
+          "00544280480e7f66cd26e36adaf9a9be6f0b98122dadd7ccfffb3d61d4211ad2"
+        ],
+        "/public/Retail/Analyses/Patio Heater Supply.xview": [
+          "981fb7927da867a36d01c2fae33d0795df22daf25b92fd54cf48754ffcc113a7"
+        ],
+        "/public/Retail/Analyses/Promotions and Margin.xview": [
+          "24473805a4c58383fce0f98841caa1c66c7c976bb7d701b6b3696f36f9dabdfa"
+        ],
+        "/public/Retail/Analyses/Return Rate by Category.xview": [
+          "26607027546b984bc187daf3175457d9eb61fbab6c2c3ea217aca97011e714bf"
+        ],
+        "/public/Retail/Analyses/Sales by Channel.xview": [
+          "528c740e12bc76f227cee2e9b8cc31e15f4f6b65152150bb493d8d93de10c06b"
+        ],
+        "/public/Retail/Analyses/Sales by State.xview": [
+          "20a1de6b2dbfac31a94f2f7999b6c6e22bba25adf1238b11f49bc0a449fbf763"
+        ],
+        "/public/Retail/Pipelines/Monthly Sales by Channel.ktr": [
+          "02ad716b2325a4976d643762a0bc4d7605e1d5722f295e172fe86d89642226bb"
+        ],
+        "/public/Retail/Reports/Order Sheet.prpt": [
+          "0ee9b4728fa85ad773edc0f537e85b8a4d96c7bc6d678e8d83bc45aa076ec06d",
+          "30b49eaa21119b165d37d11b8f18f60ecd306fa243cf88b68cf4b19100c24c28"
+        ],
+        "/public/Retail/Reports/Returns by Reason.prpt": [
+          "2ef74ee7ac0295ee44c20d0f5bbd0821409ef9dc88c86a8a5584b9120fa20104",
+          "301b270ba39b737c2881459b0f7bf920d01d8d7de07c92182d1d85b1251421a7"
+        ],
+        "/public/Retail/Reports/Sales Review.prpt": [
+          "db9c673abb1370b9ce092594a6e4cb696afafb2aee3030596ade0c1f05ab04e5",
+          "3f1d5856f7533499a687029acdc1f8c7551925fad84394affb603805f9caadf5"
+        ],
+        "/public/Retail/Reports/Stock-outs.prpt": [
+          "20004a3aa71514e7b35d9f9a0dc1d4294dac27d2aa2d10f210974f9551b29021",
+          "52b62d5105646b2835ef1933c61d28f5c7922bf6c9cf1c665149efe4cc44d7f8"
+        ],
+        "/public/Retail/Reports/Store Scorecard.prpt": [
+          "15bd1d6d754d2240273e80f4ef749c90af0235d371ad5cc99843fb7797cb68fb",
+          "adf4dbe7548ea404bcd0ba80cdbe788dfe22db5a2ab21f407ce728369a21f357"
+        ],
+        "/public/Retail/Reports/Top Products.prpt": [
+          "93d7bdef30f40b8a4c91146f97e3a9c34b42b6b9d76dcdc36227e68415a3c35a",
+          "43cbe6cb3ee9dc0be245bfe85328eee9d04755f37b85ec7c8a4ce2b8b927b171"
+        ],
+        "/public/Retail/Retail Overview.xboard": [
+          "717baeb7024085a1e2f756ff8739c5676bd05a14a04126ddd6b01bba29263344"
+        ]
+      },
+      "folders": [
+        "/public/Retail/Analyses",
+        "/public/Retail/Pipelines",
+        "/public/Retail/Reports",
+        "/public/Retail"
+      ],
+      "keep": [],
+      "catalogs": [
+        "Retail"
+      ],
+      "domains": [
+        "retail.xmi"
+      ],
+      "connection": "Retail",
+      "users": [],
+      "database": ""
+    }
+  ]
+}

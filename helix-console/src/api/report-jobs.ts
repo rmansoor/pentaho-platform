@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { z } from 'zod';
 import { getJson, PLUGIN_ROOT, send, sendOk } from './http';
 import { toPathId } from './repo';

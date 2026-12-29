@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Lock, LogIn, Plus, Search, Shield, Trash2, User, Users } from 'lucide-react';
@@ -40,6 +43,9 @@ import { MaintenancePage } from './MaintenancePage';
 import { LicensePage } from './LicensePage';
 import { SsoTab } from './SsoTab';
 import { useEngines } from '../../api/engines';
+import { useHidden, useRefreshHidden } from '../../api/hidden';
+import { missingForPage } from './admin-permissions';
+import { NeedsPermission } from './NeedsPermission';
 import { EngineMissing } from '../files/EngineMissing';
 import { t } from '../../i18n';
 
@@ -88,20 +94,30 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
   const ssoLoading = extensions.isPending || (!!ssoTab && sso.isPending);
   // Panels from plugins' admin overlays, e.g. the helix-tray plugin's Tray.
   const pluginPanels = usePluginAdminPanels();
-  const panels = useMemo(() => pluginPanels.data ?? [], [pluginPanels.data]);
+  // CWBA-1131: a plugin's panel whose menu entry or tab the user may not see is left out (the server refuses it too)
+  const hidden = useHidden();
+  const panels = useMemo(
+    () => (pluginPanels.data ?? []).filter((p) => !(p.overlay && hidden.menu(p.overlay)) && !hidden.adminTab(p.id)),
+    [pluginPanels.data, hidden],
+  );
   const source = useAdminSource();
   const { editable: usersEditable } = useUsersEditable();
   const danger = useClusterDanger();
   // CWBA-1034: PDI status and the Transformations card need the Pipelines engine
   const pipelines = useEngines().state('pipelines').runtime;
   const pages = useMemo(
-    () => adminPages({ panels, sso: showSso, drivers: !!source.connectorDrivers, usersEditable, pipelines }),
-    [panels, showSso, source.connectorDrivers, usersEditable, pipelines],
+    () =>
+      adminPages({ panels, sso: showSso, drivers: !!source.connectorDrivers, usersEditable, pipelines }).filter((p) => !hidden.adminTab(p.id)),
+    [panels, showSso, source.connectorDrivers, usersEditable, pipelines, hidden],
   );
   // CWBA-169: PDI status points to Tray's own page for runs on Tray workers
   const trayPanel = panels.find((p) => /helix-tray/.test(p.id) || /\/helix-tray\//.test(p.url));
   const panelOf = (id: PageId) => (id.startsWith('plugin:') ? panels.find((p) => `plugin:${p.id}` === id) : undefined);
   const entry = pages.find((p) => p.id === page);
+  // CWBA-1231: pages that need a permission the user lacks stay listed with a lock, and ask the server nothing
+  const permissions = useSession().data?.permissions;
+  const locked = useMemo(() => pages.filter((p) => missingForPage(permissions, p.id).length > 0).map((p) => p.id), [pages, permissions]);
+  const missingHere = missingForPage(permissions, page);
   const open = (next: PageId, wanted?: string) => {
     setCard(wanted ?? null);
     // A plugin panel that registered (mantle_registerSysAdminPanel) may keep the user, e.g. with unsaved changes.
@@ -124,9 +140,11 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
     <div className="flex flex-col gap-5 pt-1">
       <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('admin.title')}</h1>
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-7">
-        <AdminNav pages={pages} current={page} attention={danger ? ['pdi'] : []} onOpen={open} />
+        <AdminNav pages={pages} current={page} attention={danger ? ['pdi'] : []} locked={locked} onOpen={open} />
         <section ref={content} aria-label={entry?.label ?? t('admin.title')} className="min-w-0 flex-1">
-          {panelOf(page) ? (
+          {missingHere.length > 0 ? (
+            <NeedsPermission missing={missingHere} />
+          ) : panelOf(page) ? (
             <PluginPanelTab key={page} panel={panelOf(page)!} at={at} onAt={setAt} />
           ) : page.startsWith('plugin:') ? (
             // From an address: the panel isn't known yet, or its plugin isn't installed.
@@ -204,9 +222,14 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
 
 function useAdminMutation<T>(fn: (vars: T) => Promise<void>, success: (vars: T) => string) {
   const queryClient = useQueryClient();
+  const refreshHidden = useRefreshHidden();
   return useMutation({
     mutationFn: fn,
-    onSuccess: (_, vars) => toast(success(vars)),
+    // CWBA-1131: a change to roles may change what the console hides for the signed-in user
+    onSuccess: (_, vars) => {
+      toast(success(vars));
+      void refreshHidden();
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: adminKeys.all }),
     onError: (e: Error) => toast(e.message, { tone: 'danger' }),
   });

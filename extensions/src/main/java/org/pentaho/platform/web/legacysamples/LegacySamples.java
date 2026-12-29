@@ -1,14 +1,5 @@
-/*! ******************************************************************************
- *
- * Pentaho
- *
- * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
- *
- * Use of this software is governed by the Business Source License included
- * in the LICENSE.TXT file.
- *
- * Change Date: 2030-06-15
- ******************************************************************************/
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 package org.pentaho.platform.web.legacysamples;
 
@@ -141,7 +132,8 @@ public class LegacySamples {
       }
     }
 
-    static Manifest parse( JsonNode j ) {
+    /** CWBA-1124: also the 1.0 business samples' sets (com.crosswalkdata.helix.samples.BusinessSamples). */
+    public static Manifest parse( JsonNode j ) {
       Map<String, List<String>> files = new LinkedHashMap<>();
       j.path( "files" ).fields().forEachRemaining( f -> files.put( f.getKey(), strings( f.getValue() ) ) );
       return new Manifest( files, strings( j.path( "folders" ) ), strings( j.path( "keep" ) ),
@@ -334,7 +326,8 @@ public class LegacySamples {
     }
 
     // the database: its files renamed once the connection is gone (or was gone already)
-    if ( !env.databaseFiles( manifest.database() ).isEmpty() ) {
+    // (none for the 1.0 business samples: their databases stay with the server until CWBA-1122)
+    if ( !manifest.database().isEmpty() && !env.databaseFiles( manifest.database() ).isEmpty() ) {
       boolean retire = connection == null || connectionGoes;
       items.add( new Item( "database", manifest.database(), retire, retire
         ? "files renamed to *.removed (not deleted); the next start doesn't serve it"

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import type { Browser, Page } from '@playwright/test';
@@ -258,8 +261,7 @@ test.describe('Keyboard', { tag: ['@CWBA-987'] }, () => {
   });
 
   test("the folder's More actions menu takes the focus, and Escape closes it", async ({ userPage: page }) => {
-    test.info().annotations.push({ type: 'bug', description: 'CWBA-1091' });
-    test.fail(true, "CWBA-1091: Files' toolbar More actions menu takes no focus and doesn't close with Escape");
+    // CWBA-1091, fixed by #581 (CWBA-1095): this guards it (CWBA-1241)
     await page.goto('/pentaho/console/files?path=%2Fpublic');
     await expect(page.getByRole('grid', { name: /^Files in/ })).toBeVisible({ timeout: 30_000 });
     const more = page.getByRole('main').getByRole('button', { name: 'More actions' });

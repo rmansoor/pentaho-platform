@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Report export golden files (CWBA-51): sample reports rendered in every format the server offers, compared with
 # the goldens in helix-console/quality/golden/expected, and their key figures checked against SQL.
 #
@@ -90,6 +92,8 @@ jobs:
           sparse-checkout: |
             .github
             helix-console
+            # CWBA-1243: the sample reports come with the samples packages of the same commit (no samples.zip since #657)
+            assemblies/pentaho-samples
 
       # The pinned image: what renders the pictures. A different version means new goldens, made on purpose.
       - name: Install the fonts and tools the goldens are made with
@@ -140,6 +144,11 @@ jobs:
           sudo timedatectl set-ntp false
           sudo date -s "@$(date -d "$CLOCK_OFFSET" +%s)" > /dev/null
           echo "Clock moved by $CLOCK_OFFSET: $(date -u)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # CWBA-1243: the reports rendered here (/public/Meridian Health, /public/Flowboard SaaS, /public/Retail) come with
+      # the three samples packages; ci-oak-smoke.sh installs them with the plugins and waits for each one's import
+      - name: Build the samples packages
+        run: bash .github/ci-sample-packages.sh "$(ls "$WORK"/zip/pentaho-server-ce-*.zip | head -1)" "$WORK/plugins"
 
       - name: Start the server (UTC, en-US)
         env:

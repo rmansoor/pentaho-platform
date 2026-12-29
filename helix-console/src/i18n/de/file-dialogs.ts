@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /** Texts of Files dialogs that load on demand (CWBA-23): not in the first download. */
 export const fileDialogs = {
   moveOpens: {

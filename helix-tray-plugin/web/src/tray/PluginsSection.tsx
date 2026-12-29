@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { Card } from '@helix/ui';
 import { ApiError } from '../api/http';
 import { PLUGIN_SYNC_STATES, useTrayPlugins, type PluginStatus, type WantedSet } from '../api/tray';

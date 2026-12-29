@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { t } from '../i18n';
 import { recoverSession, setRecoveryContextRoot } from './session-recovery';
 import { reportReachable, reportUnreachable } from './server-status';
@@ -39,6 +42,8 @@ export interface MissingEngine {
 export class ApiError extends Error {
   /** Set when the server answered that an engine plugin isn't installed: the message then says which. */
   engine?: MissingEngine;
+  /** Set when the server answered that a plugin permission is missing (CWBA-1131): its label, in the user's language. */
+  permission?: { id: string; label: string; plugin?: string };
 
   constructor(
     readonly status: number,
@@ -83,6 +88,14 @@ async function doFetch(url: string, init: RequestInit, retried = false): Promise
   if (response.redirected && /\/Login\b/i.test(response.url)) {
     throw new ApiError(401, url, t('common.errors.notSignedIn'));
   }
+  if (response.status === 403) {
+    const needed = await permissionRequired(response);
+    if (needed) {
+      const error = new ApiError(403, url, t('common.errors.permissionRequired', { permission: needed.label }));
+      error.permission = needed;
+      throw error;
+    }
+  }
   if (response.status === 404) {
     const missing = await missingEngine(response);
     if (missing) {
@@ -103,6 +116,19 @@ async function missingEngine(response: Response): Promise<MissingEngine | null> 
     const body = (await response.clone().json()) as { code?: unknown; engine?: unknown; part?: unknown };
     if (body?.code !== 'engine-not-installed' || !ENGINES.includes(body.engine as MissingEngine['engine'])) return null;
     return { engine: body.engine as MissingEngine['engine'], part: body.part === 'designer' ? 'designer' : 'runtime' };
+  } catch {
+    return null;
+  }
+}
+
+/** The permission named by the server's 403 "permission-required" answer (CWBA-1130/1131); null for any other 403. */
+async function permissionRequired(response: Response): Promise<{ id: string; label: string; plugin?: string } | null> {
+  if (!/application\/json/i.test(response.headers.get('Content-Type') ?? '')) return null;
+  try {
+    const body = (await response.clone().json()) as { code?: unknown; permission?: unknown; label?: unknown; plugin?: unknown };
+    if (body?.code !== 'permission-required' || typeof body.permission !== 'string') return null;
+    const label = typeof body.label === 'string' && body.label ? body.label : body.permission;
+    return { id: body.permission, label, ...(typeof body.plugin === 'string' ? { plugin: body.plugin } : {}) };
   } catch {
     return null;
   }

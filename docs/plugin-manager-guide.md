@@ -139,7 +139,8 @@ installed: the page works out which from the package.
 
 1. On the Plugins page, choose **Install or upgrade…** and pick the `.hpk` file.
 2. The server checks the package. Nothing is staged yet. If the package fails a check, the page says
-   "*file* can't be installed: *reason*", and nothing changes:
+   "*file* can't be installed: *reason*", and nothing changes. The message stays until you close it, and **Copy** puts
+   the reason on the clipboard:
 
    ![A refused package](images/plugin-manager/refused.png)
 
@@ -372,6 +373,11 @@ A plugin that was turned off is **Turned off**, not Failed.
 
 The page shows "*file* can't be installed: *reason*". The command line gives the same reason, with an exit code.
 
+Every refused package is also listed on the Plugins page under **Refused packages**, newest first, with what was tried
+(checked, install, upgrade, or from the portal), who tried it, when and why. The list keeps the last 20 until an
+administrator chooses **Clear list**. Each refusal is a line in the audit log too, with the reason codes (see
+[The audit log](#the-audit-log)).
+
 | Reason | What it means | What to do |
 |---|---|---|
 | Not a package (`NOT_A_PACKAGE`) | The file isn't a readable plugin package. | Check you picked the `.hpk` file and that the download finished. |
@@ -603,6 +609,13 @@ line, `plugins.yaml`, `plugin-manager (start-up)` for what the server did itself
 INFO  [org.pentaho.helix.audit.plugins] action=apply-failed plugin=chart-pack version=1.0.0 user=plugin-manager (start-up) step 1 (move) failed: …
 ```
 
+A refused package is `refuse-check`, `refuse-install`, `refuse-upgrade` or `refuse-portal-install`, with the plugin
+id and version from the package when it can be read (otherwise the file name), the reason codes and the message:
+
+```
+INFO  [org.pentaho.helix.audit.plugins] action=refuse-check plugin=connector-duckdb version=2.0.0 user=admin reason=HELIX_VERSION file="connector-duckdb-2.0.0.hpk" why="connector-duckdb 2.0.0 needs Helix >=12.0.0"
+```
+
 ## Troubleshooting and questions
 
 **I installed a plugin but nothing changed.** Most changes apply at the next start. Check the box **Changes wait for
@@ -620,6 +633,11 @@ first.
 
 **Roll back isn't offered.** There is no kept version, or the kept version is the same as the installed one (for
 example, after removing a plugin and installing the same version again).
+
+**After an upgrade, will browsers keep the old version's pages?** No. A plugin's files are sent with a tag made from
+their contents, and browsers ask each time whether the file changed (mostly answered with a short "not modified").
+After an upgrade and restart, the tag differs and the new file is sent; nobody has to clear the browser cache. The
+plugin's `settings/max-age` setting no longer applies to these files.
 
 **A plugin has no buttons.** Only plugins installed with the Plugin Manager can be changed on the page. A plugin that
 comes with Helix is upgraded with the server. One added by hand can be replaced by its package.

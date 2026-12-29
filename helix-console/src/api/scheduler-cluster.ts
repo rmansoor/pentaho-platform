@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { z } from 'zod/mini';
 import { ApiError, getResponse } from './http';
 import { failureCode } from './scheduler';

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Phase-0 baseline capture for the Karaf Exit Plan, Helix edition.
 #
 # Captures everything a running helix-server (built from helix-main) exposes about

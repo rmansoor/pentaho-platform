@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 // Machine translation, 2026-12-22. Not reviewed (CWBA-54).
 import type { Catalog } from '..';
 
@@ -27,6 +30,12 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     rolesSummary: '{count, plural, =0 {没有组规则；所有人获得 {role}} one {# 条组规则；其他人获得 {role}} other {# 条组规则；其他人获得 {role}}}',
     signInOn: '直接转到提供程序',
     signInOff: '显示登录页面',
+  },
+  // CWBA-1231: a page or card that needs a permission the user lacks
+  locked: {
+    page: "{count, plural, other {此页面需要“{permissions}”权限。管理员可以在“管理 › 权限”中将其授予您的某个角色。}}",
+    card: "{count, plural, other {此项需要“{permissions}”权限。管理员可以在“管理 › 权限”中将其授予您的某个角色。}}",
+    navLabel: "需要您没有的权限",
   },
   license: {
     title: '许可证',
@@ -349,6 +358,16 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: '检查并继续',
       tooMany: '检查失败次数过多。请在 15 分钟后重试。',
     },
+    refusals: {
+      title: '被拒绝的包',
+      note: '最新的在前。每次拒绝也会写入服务器日志。',
+      clear: '清空列表',
+      cleared: '被拒绝的包列表已清空。',
+      copy: '复制',
+      copied: '原因已复制。',
+      copyFailed: '无法复制。请选中文本自行复制。',
+      what: { check: '检查', install: '安装', upgrade: '升级', 'portal-install': '来自门户' },
+    },
     failed: {
       title: '上次启动时有些更改无法应用',
       next: '每项更改都已撤销，服务器在没有它的情况下启动。请修复原因后重新安装该包。',
@@ -395,6 +414,14 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "门户目录中的内容",
       beta: "包含预发布版本（测试版）",
       catalogFailed: "无法读取门户目录：{why}",
+      // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
+      refused: {
+        'portal-token-refused': "门户拒绝了此服务器的关联令牌：令牌已被撤销、已过期或不正确。请使用新的服务器关联令牌重新关联。",
+        'portal-forbidden': "门户拒绝了此服务器的关联令牌用于此请求。",
+        'portal-not-found': "门户目前没有此软件包，或用于下载它的许可证或试用已结束。",
+        'portal-unavailable': "门户暂时无法提供目录。请稍后重试。",
+        'portal-error': "门户返回了错误（HTTP {status}）。请稍后重试。",
+      },
       withdrawnTitle: "正在使用的某个版本已被撤回",
       withdrawnLine: "{name} {version}：{reason}",
       noReason: "未说明原因",
@@ -577,7 +604,17 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     removed: '{count, plural, other {旧示例：已删除 # 项。}}',
     failed: '清理已停止：{message}',
     restart: '完成。如果数据库已重命名，下次重启后将不再提供。',
-    kind: { file: '文件', folder: '文件夹', catalog: '分析模型', domain: '元数据模型', connection: '连接', database: '数据库', user: '用户' },
+    kind: { file: '文件', folder: '文件夹', catalog: '分析模型', domain: '元数据模型', connection: '连接', database: '数据库', user: '用户', package: '示例包' },
+    business: {
+      open: '1.0 业务示例…',
+      title: '1.0 业务示例',
+      intro: '此服务器有早期版本在首次启动时导入的 Meridian Health、Flowboard SaaS 或 Retail 示例，且未安装它们的示例包。查看可以删除的内容，然后删除。',
+      short: 'Meridian Health、Flowboard SaaS 和 Retail，来自早期版本',
+      description: '只删除仍与发布时相同、且不被任何保留内容使用的项目。文件会移到回收站。示例数据库保留在服务器上。已安装示例包的业务由该包管理。在您点击“删除”之前不会删除任何内容。',
+      nothing: '1.0 业务示例已全部删除。',
+      removed: '{count, plural, other {1.0 业务示例：已删除 # 项。}}',
+      restart: '完成。示例数据库保留在服务器上。',
+    },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {

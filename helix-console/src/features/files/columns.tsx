@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { EyeOff } from 'lucide-react';
 import { kindLabel, type RepoItem } from '../../api/repo';
 import { useViewSettings } from '../../api/view-settings';

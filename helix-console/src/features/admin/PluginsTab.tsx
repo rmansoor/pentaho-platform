@@ -1,5 +1,8 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { lazy, Suspense, useId, useRef, useState, type FormEvent } from 'react';
-import { Ellipsis, Power, RefreshCw, Trash2, Undo2, Upload } from 'lucide-react';
+import { Copy, Ellipsis, Power, RefreshCw, Trash2, Undo2, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Checkbox, Dialog, IconButton, Menu, cn, toast, type MenuItem } from '@helix/ui';
 import { adminKeys, useAdminSource, useInstalledPlugins } from '../../api/admin';
@@ -7,19 +10,23 @@ import { ApiError } from '../../api/http';
 import {
   PluginForbiddenError,
   PluginRefusedError,
+  PortalRefusedError,
   type FailedPluginChange,
   type InstalledPlugin,
   type PendingPluginChange,
   type PluginPreview,
+  type RefusedPackage,
   type PluginStatus,
   type StageResult,
   type WantedReport,
 } from '../../api/plugin-manager';
 import { QueryError } from '../files/QueryError';
+import { formatDateTime } from '../files/format';
 import { ScriptTokens } from './ScriptTokens';
 import { LegacyDashboardsCheck } from './LegacyDashboardsCheck';
 import { WithdrawnWarnings } from './PortalPlugins';
 import { EnginesCard } from './EnginesCard';
+import { stagedText } from './plugin-change-text';
 import { t } from '../../i18n';
 
 /** Customer-supplied connector drivers (CWBA-623), loaded with the tab, not the first screen. */
@@ -37,7 +44,9 @@ const STATUS_TONE: Record<PluginStatus, string> = {
 type Change<R = unknown> = { run: (ticket?: string) => Promise<R>; done: string | ((result: R) => string) };
 
 export const errorText = (e: unknown) =>
-  e instanceof PluginRefusedError
+  e instanceof PortalRefusedError
+    ? t(`admin.plugins.portal.refused.${e.code}` as never, { status: e.portalStatus })
+    : e instanceof PluginRefusedError
     ? e.message
     : e instanceof PluginForbiddenError && e.why === 'token'
       ? t('admin.plugins.tokenRefused')
@@ -135,6 +144,8 @@ export function PluginsTab({ onOpenCatalog }: { onOpenCatalog?: () => void } = {
       // CWBA-1190: the reason stays until it is closed; a toast went away before it could be read
       if (staysOpen(e)) setRefused({ file: file.name, lines: refusalLines(e) });
       else toast(t('admin.plugins.refused', { file: file.name, why: errorText(e) }), { tone: 'danger' });
+      // CWBA-1223: the server keeps refused packages; show the new one in the list
+      if (e instanceof PluginRefusedError) refresh();
     } finally {
       setBusy(false);
     }
@@ -191,6 +202,13 @@ export function PluginsTab({ onOpenCatalog }: { onOpenCatalog?: () => void } = {
           nameOf={nameOf}
           busy={busy}
           onCancel={(c) => void apply({ run: () => actions.cancel(c.id), done: t('admin.plugins.cancelled', { name: nameOf(c.id) }) })}
+        />
+      )}
+      {(plugins.data.refusals ?? []).length > 0 && (
+        <RecentRefusals
+          refusals={plugins.data.refusals ?? []}
+          busy={busy}
+          onClear={() => void apply({ run: () => actions.clearRefusals(), done: t('admin.plugins.refusals.cleared') })}
         />
       )}
       <EnginesCard onOpenCatalog={onOpenCatalog} />
@@ -361,6 +379,43 @@ function FailedChanges({
   );
 }
 
+const REFUSAL_WHAT = ['check', 'install', 'upgrade', 'portal-install'] as const;
+const refusalWhat = (w?: string | null) =>
+  (REFUSAL_WHAT as readonly string[]).includes(w ?? '') ? (w as (typeof REFUSAL_WHAT)[number]) : 'install';
+
+/** Packages the Plugin Manager refused (CWBA-1223), newest first, until an administrator clears the list. */
+function RecentRefusals({ refusals, busy, onClear }: { refusals: RefusedPackage[]; busy: boolean; onClear: () => void }) {
+  return (
+    <Card className="px-3.5 py-2.5">
+      <section aria-labelledby="plugin-refusals-title">
+        <div className="flex items-center gap-2">
+          <h2 id="plugin-refusals-title" className="m-0 flex-1 text-[14px] font-semibold">
+            {t('admin.plugins.refusals.title')}
+          </h2>
+          <Button size="sm" variant="ghost" aria-disabled={busy} onClick={() => !busy && onClear()}>
+            {t('admin.plugins.refusals.clear')}
+          </Button>
+        </div>
+        <ul className="m-0 mt-1.5 flex list-none flex-col gap-2 p-0">
+          {refusals.map((r, i) => (
+            <li key={`${r.at ?? ''}-${i}`} className="text-[13.5px]">
+              <span className="font-semibold">{[r.id ?? r.file ?? '', r.version ?? ''].filter(Boolean).join(' ')}</span>
+              <span className="text-fg-muted">
+                {' · '}
+                {t(`admin.plugins.refusals.what.${refusalWhat(r.what)}`)}
+                {r.user ? ` · ${r.user}` : ''}
+                {r.at ? ` · ${formatDateTime(new Date(r.at)) ?? r.at}` : ''}
+              </span>
+              {r.message && <span className="block break-words font-mono text-[12.5px]">{r.message}</span>}
+            </li>
+          ))}
+        </ul>
+        <p className="m-0 mt-1.5 text-[13px] text-fg-muted">{t('admin.plugins.refusals.note')}</p>
+      </section>
+    </Card>
+  );
+}
+
 function Waiting({
   pending,
   nameOf,
@@ -518,16 +573,6 @@ function FailureReason({ plugin: p }: { plugin: InstalledPlugin }) {
   );
 }
 
-/** What happened: a connector-only install is already in use; anything else waits for the next start (CWBA-840). */
-function stagedText(p: PluginPreview, r: StageResult | undefined): string {
-  if (p.action === 'install' && r?.appliedNow) {
-    return r.connectorProblems.length > 0
-      ? t('admin.plugins.installedNowProblems', { name: p.name, version: p.version, problems: r.connectorProblems.join('; ') })
-      : t('admin.plugins.installedNow', { name: p.name, version: p.version });
-  }
-  return t(p.action === 'install' ? 'admin.plugins.installStaged' : 'admin.plugins.upgradeStaged', { name: p.name, version: p.version });
-}
-
 function PreviewDialog({ preview: p, busy, onClose, onConfirm }: { preview: PluginPreview; busy: boolean; onClose: () => void; onConfirm: () => void }) {
   const upgrade = p.action === 'upgrade';
   return (
@@ -574,15 +619,32 @@ function PreviewDialog({ preview: p, busy, onClose, onConfirm }: { preview: Plug
 
 /** Why a package or a change was refused (CWBA-1190): it stays until it is closed, with what to do. */
 export function RefusedDialog({ file, lines, onClose }: { file?: string; lines: RefusalLine[]; onClose: () => void }) {
+  const title = file ? t('admin.plugins.refusedTitle', { file }) : t('admin.plugins.refusedChangeTitle');
+  // CWBA-1223: the reason can be copied, for a ticket or for whoever made the package
+  const copy = async () => {
+    const text = [title, ...lines.flatMap((l) => (l.hint ? [l.message, l.hint] : [l.message]))].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(t('admin.plugins.refusals.copied'));
+    } catch {
+      toast(t('admin.plugins.refusals.copyFailed'), { tone: 'danger' });
+    }
+  };
   return (
     <Dialog
       open
       onClose={onClose}
-      title={file ? t('admin.plugins.refusedTitle', { file }) : t('admin.plugins.refusedChangeTitle')}
+      title={title}
       actions={
-        <Button size="sm" variant="primary" onClick={onClose}>
-          {t('common.close')}
-        </Button>
+        <>
+          <Button size="sm" onClick={() => void copy()}>
+            <Copy size={15} aria-hidden="true" />
+            {t('admin.plugins.refusals.copy')}
+          </Button>
+          <Button size="sm" variant="primary" onClick={onClose}>
+            {t('common.close')}
+          </Button>
+        </>
       }
     >
       <ul role="alert" className="m-0 flex list-none flex-col gap-3 p-0 text-[13.5px]">

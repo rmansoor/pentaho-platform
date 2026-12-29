@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Flowboard: a synthetic B2B collaboration SaaS company, Jan 2022 - Nov 2026.
 
 Trials by acquisition channel, accounts, subscriptions and plan changes, a monthly MRR movement fact (new, expansion,

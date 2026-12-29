@@ -283,14 +283,6 @@ public class GenericServlet extends ServletBase {
 
       if ( pluginId != null && pluginManager.isStaticResource( pathInfo ) ) {
         boolean cacheOn = isPluginCacheOn( pluginManager, pluginId );
-        String maxAge = (String) pluginManager.getPluginSetting( pluginId, "settings/max-age", null ); //$NON-NLS-1$
-        allowBrowserCache( maxAge, pathParams );
-
-        String mimeType = MimeHelper.getMimeTypeFromFileName( pathInfo );
-        if ( mimeType != null ) {
-          response.setContentType( mimeType );
-        }
-        OutputStream out = response.getOutputStream();
 
         // do we have this resource cached?
         ByteArrayOutputStream byteStream = null;
@@ -299,12 +291,14 @@ public class GenericServlet extends ServletBase {
           byteStream = (ByteArrayOutputStream) getCacheManager().getFromRegionCache( CACHE_FILE, pathInfo );
         }
 
-        if ( byteStream != null ) {
-          IOUtils.write( byteStream.toByteArray(), out );
-          return;
-        }
-        InputStream resourceStream = pluginManager.getStaticResource( pathInfo );
-        if ( resourceStream != null ) {
+        if ( byteStream == null ) {
+          InputStream resourceStream = pluginManager.getStaticResource( pathInfo );
+          if ( resourceStream == null ) {
+            logger.error( Messages.getInstance().getErrorString(
+              "GenericServlet.ERROR_0004_RESOURCE_NOT_FOUND", pluginId, pathInfo ) ); //$NON-NLS-1$
+            response.sendError( 404 );
+            return;
+          }
           try {
             byteStream = new ByteArrayOutputStream();
             IOUtils.copy( resourceStream, byteStream );
@@ -313,17 +307,12 @@ public class GenericServlet extends ServletBase {
             if ( cacheOn ) {
               getCacheManager().putInRegionCache( CACHE_FILE, pathInfo, byteStream );
             }
-
-            // write it out
-            IOUtils.write( byteStream.toByteArray(), out );
-            return;
           } finally {
             IOUtils.closeQuietly( resourceStream );
           }
         }
-        logger.error( Messages.getInstance().getErrorString(
-          "GenericServlet.ERROR_0004_RESOURCE_NOT_FOUND", pluginId, pathInfo ) ); //$NON-NLS-1$
-        response.sendError( 404 );
+
+        writeStaticFile( request, response, pathInfo, byteStream, cacheOn );
         return;
       }
 
@@ -427,6 +416,31 @@ public class GenericServlet extends ServletBase {
     }
   }
 
+  /**
+   * Writes a plugin's static file with an ETag from its bytes and {@code Cache-Control: no-cache}, or answers 304 when
+   * the browser already has these bytes (CWBA-1230). The plugin's settings/max-age no longer applies to these files: a
+   * browser that kept a file for that long missed upgrades.
+   */
+  void writeStaticFile( HttpServletRequest request, HttpServletResponse response, String pathInfo,
+                       ByteArrayOutputStream file, boolean cached ) throws IOException {
+    // a copy in the server's cache is hashed once; a file read for this request only is hashed with it
+    String etag = cached
+      ? com.crosswalkdata.platform.web.PluginFileCaching.etag( file, file::toByteArray )
+      : com.crosswalkdata.platform.web.PluginFileCaching.etag( file.toByteArray() );
+    response.setHeader( "Cache-Control", com.crosswalkdata.platform.web.PluginFileCaching.CACHE_CONTROL );
+    response.setHeader( "ETag", etag );
+    if ( com.crosswalkdata.platform.web.PluginFileCaching.notModified( request.getHeader( "If-None-Match" ), etag ) ) {
+      response.setStatus( HttpServletResponse.SC_NOT_MODIFIED );
+      return;
+    }
+    String mimeType = MimeHelper.getMimeTypeFromFileName( pathInfo );
+    if ( mimeType != null ) {
+      response.setContentType( mimeType );
+    }
+    file.writeTo( response.getOutputStream() );
+  }
+
+  /** Not used for static files since CWBA-1230; kept for subclasses. */
   protected void allowBrowserCache( String maxAge, IParameterProvider pathParams ) {
     if ( maxAge == null || "0".equals( maxAge ) ) { //$NON-NLS-1$
       return;

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { ReactNode } from 'react';
 import { cn } from '@helix/ui';
 import { useConsoleBlocked } from '../compat/plugin-modal';

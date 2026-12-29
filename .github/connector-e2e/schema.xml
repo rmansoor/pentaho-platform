@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <!-- CWBA-711: a small Mondrian cube on the connector's connection -->
 <Schema name="KitConnector">
   <Cube name="Kit Actuals">

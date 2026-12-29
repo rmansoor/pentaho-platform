@@ -1,4 +1,5 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 package com.crosswalkdata.platform.pluginmgr.access;
 
@@ -9,6 +10,7 @@ import org.pentaho.helix.plugins.manifest.Manifest.Action;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.engine.security.SecurityHelper;
 import org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -314,6 +316,11 @@ public class PluginAccess implements IPluginAccess {
     return Set.copyOf( hidden );
   }
 
+  /** What the console hides for the user (CWBA-1131): see {@link HiddenItems}. */
+  public java.util.Map<String, Object> hidden( Predicate<String> holds, Locale locale ) {
+    return HiddenItems.of( rules(), closed(), holds, locale );
+  }
+
   /** The signed-in user's permissions, as the authorization policy has them. */
   public static Predicate<String> currentUser() {
     IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
@@ -398,9 +405,14 @@ public class PluginAccess implements IPluginAccess {
       if ( roles == null || bindings == null || userName == null ) {
         return null;
       }
-      List<String> of = roles.getRolesForUser( null, userName );
-      return of == null || of.isEmpty() ? Set.of() : Set.copyOf( bindings.getBoundLogicalRoleNames( of ) );
-    } catch ( RuntimeException e ) {
+      // CWBA-1229: the scheduler asks from a Quartz thread, whose session can be one a request left behind and that
+      // is destroyed by now. The role services read the tenant from that session, fail, log it and answer with only
+      // the extra roles, which read as "lacks the permission" and paused every schedule. Ask in a session of its own.
+      return SecurityHelper.getInstance().runAsSystem( () -> {
+        List<String> of = roles.getRolesForUser( null, userName );
+        return of == null || of.isEmpty() ? Set.<String>of() : Set.copyOf( bindings.getBoundLogicalRoleNames( of ) );
+      } );
+    } catch ( Exception e ) {
       log.warn( "Plugin permissions: the roles of {} can't be read: {}", userName, e.getMessage() );
       return null;
     }

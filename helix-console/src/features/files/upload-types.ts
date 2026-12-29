@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /**
  * CWBA-1019: which chosen files an upload can store, judged as the server does (NameBaseMimeResolver): by the text after
  * the last dot, matched as written ("a.PRPT" isn't "prpt").

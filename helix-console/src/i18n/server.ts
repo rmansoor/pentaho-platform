@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { getText, sendOk } from '../api/http';
 
 /** The user's Pentaho locale ("de_DE"), or null when the server can't say (signed out, offline). */

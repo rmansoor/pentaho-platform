@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { Catalog } from '..';
 
 export const admin: Omit<Catalog['admin'], 'refresh'> = {
@@ -26,6 +29,12 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     rolesSummary: '{count, plural, =0 {Keine Gruppenregeln; alle erhalten {role}} one {# Gruppenregel; alle anderen erhalten {role}} other {# Gruppenregeln; alle anderen erhalten {role}}}',
     signInOn: 'Geht direkt zum Anbieter',
     signInOff: 'Zeigt die Anmeldeseite',
+  },
+  // CWBA-1231: a page or card that needs a permission the user lacks
+  locked: {
+    page: "{count, plural, one {Für diese Seite ist die Berechtigung {permissions} nötig.} other {Für diese Seite sind die Berechtigungen {permissions} nötig.}} Ein Administrator kann {count, plural, one {sie} other {sie}} einer Ihrer Rollen unter Verwaltung › Berechtigungen geben.",
+    card: "{count, plural, one {Hierfür ist die Berechtigung {permissions} nötig.} other {Hierfür sind die Berechtigungen {permissions} nötig.}} Ein Administrator kann {count, plural, one {sie} other {sie}} einer Ihrer Rollen unter Verwaltung › Berechtigungen geben.",
+    navLabel: "erfordert eine Berechtigung, die Sie nicht haben",
   },
   license: {
     title: 'Lizenz',
@@ -348,6 +357,16 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: 'Prüfen und fortfahren',
       tooMany: 'Zu viele fehlgeschlagene Prüfungen. Versuchen Sie es in 15 Minuten erneut.',
     },
+    refusals: {
+      title: 'Abgelehnte Pakete',
+      note: 'Neueste zuerst. Jede Ablehnung steht auch im Serverprotokoll.',
+      clear: 'Liste leeren',
+      cleared: 'Die Liste der abgelehnten Pakete ist geleert.',
+      copy: 'Kopieren',
+      copied: 'Der Grund ist kopiert.',
+      copyFailed: 'Kopieren nicht möglich. Markieren Sie den Text und kopieren Sie ihn selbst.',
+      what: { check: 'geprüft', install: 'Installation', upgrade: 'Aktualisierung', 'portal-install': 'aus dem Portal' },
+    },
     failed: {
       title: 'Einige Änderungen konnten beim letzten Start nicht angewendet werden',
       next: 'Jede wurde rückgängig gemacht, und der Server ist ohne sie gestartet. Beheben Sie die Ursache und installieren Sie das Paket erneut.',
@@ -394,6 +413,14 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "Im Katalog des Portals",
       beta: "Vorabversionen einbeziehen (Beta)",
       catalogFailed: "Der Katalog des Portals kann nicht gelesen werden: {why}",
+      // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
+      refused: {
+        'portal-token-refused': "Das Portal hat das Verknüpfungstoken dieses Servers abgelehnt: Es wurde widerrufen, ist abgelaufen oder falsch. Verknüpfen Sie den Server erneut mit einem neuen Server-Verknüpfungstoken.",
+        'portal-forbidden': "Das Portal hat das Verknüpfungstoken dieses Servers für diese Anfrage abgelehnt.",
+        'portal-not-found': "Das Portal hat dieses Paket derzeit nicht, oder die Lizenz bzw. Testversion, mit der es heruntergeladen wird, ist abgelaufen.",
+        'portal-unavailable': "Das Portal kann den Katalog gerade nicht bereitstellen. Versuchen Sie es später erneut.",
+        'portal-error': "Das Portal hat mit einem Fehler geantwortet (HTTP {status}). Versuchen Sie es später erneut.",
+      },
       withdrawnTitle: "Eine verwendete Version wurde zurückgezogen",
       withdrawnLine: "{name} {version}: {reason}",
       noReason: "kein Grund angegeben",
@@ -576,7 +603,17 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     removed: '{count, plural, one {Alte Beispiele: # Eintrag entfernt.} other {Alte Beispiele: # Einträge entfernt.}}',
     failed: 'Die Bereinigung wurde abgebrochen: {message}',
     restart: 'Fertig. Wurde die Datenbank umbenannt, wird sie nach dem nächsten Neustart nicht mehr bereitgestellt.',
-    kind: { file: 'Datei', folder: 'Ordner', catalog: 'Analysemodell', domain: 'Metadatenmodell', connection: 'Verbindung', database: 'Datenbank', user: 'Benutzer' },
+    kind: { file: 'Datei', folder: 'Ordner', catalog: 'Analysemodell', domain: 'Metadatenmodell', connection: 'Verbindung', database: 'Datenbank', user: 'Benutzer', package: 'Beispielpaket' },
+    business: {
+      open: 'Geschäftsbeispiele 1.0…',
+      title: 'Geschäftsbeispiele 1.0',
+      intro: 'Dieser Server hat die Beispiele Meridian Health, Flowboard SaaS oder Retail, die frühere Versionen beim ersten Start importiert haben, und ihre Beispielpakete sind nicht installiert. Sehen Sie, was entfernt werden kann, und entfernen Sie es dann.',
+      short: 'Meridian Health, Flowboard SaaS und Retail, aus einer früheren Version',
+      description: 'Entfernt wird nur, was noch wie ausgeliefert ist und von nichts verwendet wird, das bleibt. Dateien kommen in den Papierkorb. Die Beispieldatenbanken bleiben beim Server. Ein Bereich, dessen Beispielpaket installiert ist, bleibt dem Paket überlassen. Nichts wird entfernt, bevor Sie auf Entfernen klicken.',
+      nothing: 'Von den Geschäftsbeispielen 1.0 ist nichts mehr übrig.',
+      removed: '{count, plural, one {Geschäftsbeispiele 1.0: # Element entfernt.} other {Geschäftsbeispiele 1.0: # Elemente entfernt.}}',
+      restart: 'Fertig. Die Beispieldatenbanken bleiben beim Server.',
+    },
   },
   /** Beispielbenutzer (CWBA-525): von einem Administrator mit eigenen Passwörtern angelegt; der Server liefert keine mit. */
   samples: {

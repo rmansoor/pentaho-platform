@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 // Machine translation, 2026-12-22. Not reviewed (CWBA-54).
 import type { Catalog } from '..';
 
@@ -27,6 +30,12 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     rolesSummary: '{count, plural, =0 {Sin reglas de grupo; todos reciben {role}} one {# regla de grupo; los demás reciben {role}} other {# reglas de grupo; los demás reciben {role}}}',
     signInOn: 'Va directamente al proveedor',
     signInOff: 'Muestra la página de inicio de sesión',
+  },
+  // CWBA-1231: a page or card that needs a permission the user lacks
+  locked: {
+    page: "{count, plural, one {Esta página necesita el permiso {permissions}. Un administrador puede dárselo} other {Esta página necesita los permisos {permissions}. Un administrador puede dárselos}} a uno de sus roles en Administración › Permisos.",
+    card: "{count, plural, one {Esto necesita el permiso {permissions}. Un administrador puede dárselo} other {Esto necesita los permisos {permissions}. Un administrador puede dárselos}} a uno de sus roles en Administración › Permisos.",
+    navLabel: "necesita un permiso que usted no tiene",
   },
   license: {
     title: 'Licencia',
@@ -349,6 +358,16 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: 'Comprobar y continuar',
       tooMany: 'Demasiadas comprobaciones fallidas. Vuelva a intentarlo en 15 minutos.',
     },
+    refusals: {
+      title: 'Paquetes rechazados',
+      note: 'Los más recientes primero. Cada rechazo también se escribe en el registro del servidor.',
+      clear: 'Vaciar la lista',
+      cleared: 'La lista de paquetes rechazados está vacía.',
+      copy: 'Copiar',
+      copied: 'El motivo se ha copiado.',
+      copyFailed: 'No se pudo copiar. Seleccione el texto y cópielo usted.',
+      what: { check: 'comprobado', install: 'instalación', upgrade: 'actualización', 'portal-install': 'desde el portal' },
+    },
     failed: {
       title: 'Algunos cambios no se pudieron aplicar en el último inicio',
       next: 'Cada uno se deshizo y el servidor se inició sin él. Corrija la causa e instale el paquete de nuevo.',
@@ -395,6 +414,14 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "En el catálogo del portal",
       beta: "Incluir versiones preliminares (beta)",
       catalogFailed: "No se puede leer el catálogo del portal: {why}",
+      // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
+      refused: {
+        'portal-token-refused': "El portal rechazó el token de vinculación de este servidor: se revocó, caducó o es incorrecto. Vuelva a vincularlo con un nuevo token de vinculación de servidor.",
+        'portal-forbidden': "El portal rechazó el token de vinculación de este servidor para esta solicitud.",
+        'portal-not-found': "El portal no tiene ese paquete ahora, o la licencia o la prueba con la que se descarga ha terminado.",
+        'portal-unavailable': "El portal no puede servir el catálogo en este momento. Inténtelo de nuevo más tarde.",
+        'portal-error': "El portal respondió con un error (HTTP {status}). Inténtelo de nuevo más tarde.",
+      },
       withdrawnTitle: "Se ha retirado una versión en uso",
       withdrawnLine: "{name} {version}: {reason}",
       noReason: "sin motivo indicado",
@@ -577,7 +604,17 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     removed: '{count, plural, one {Ejemplos antiguos: # elemento quitado.} other {Ejemplos antiguos: # elementos quitados.}}',
     failed: 'La limpieza se detuvo: {message}',
     restart: 'Listo. Si la base de datos se renombró, deja de servirse tras el próximo reinicio.',
-    kind: { file: 'Archivo', folder: 'Carpeta', catalog: 'Modelo de análisis', domain: 'Modelo de metadatos', connection: 'Conexión', database: 'Base de datos', user: 'Usuario' },
+    kind: { file: 'Archivo', folder: 'Carpeta', catalog: 'Modelo de análisis', domain: 'Modelo de metadatos', connection: 'Conexión', database: 'Base de datos', user: 'Usuario', package: 'Paquete de ejemplos' },
+    business: {
+      open: 'Ejemplos de negocio 1.0…',
+      title: 'Ejemplos de negocio 1.0',
+      intro: 'Este servidor tiene los ejemplos de Meridian Health, Flowboard SaaS o Retail que versiones anteriores importaron en el primer inicio, y sus paquetes de ejemplos no están instalados. Vea qué puede quitarse y luego quítelo.',
+      short: 'Meridian Health, Flowboard SaaS y Retail, de una versión anterior',
+      description: 'Solo se quita lo que sigue tal como se entregó y no usa nada de lo que se queda. Los archivos van a la papelera. Las bases de datos de ejemplo se quedan en el servidor. Un negocio cuyo paquete de ejemplos está instalado queda a cargo del paquete. No se quita nada hasta que pulse Quitar.',
+      nothing: 'No queda nada de los ejemplos de negocio 1.0.',
+      removed: '{count, plural, one {Ejemplos de negocio 1.0: # elemento quitado.} other {Ejemplos de negocio 1.0: # elementos quitados.}}',
+      restart: 'Listo. Las bases de datos de ejemplo se quedan en el servidor.',
+    },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {

@@ -1,5 +1,8 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useId, useMemo, useState, type KeyboardEvent } from 'react';
-import { Search } from 'lucide-react';
+import { Lock, Search } from 'lucide-react';
 import { cn } from '@helix/ui';
 import { GROUPS, findSettings, groupLabel, type AdminPageEntry, type Match, type PageId } from './admin-pages';
 import { t } from '../../i18n';
@@ -12,12 +15,15 @@ export function AdminNav({
   pages,
   current,
   attention,
+  locked = [],
   onOpen,
 }: {
   pages: AdminPageEntry[];
   current: PageId;
   /** Pages that need attention (a serious scheduler-cluster warning). */
   attention: PageId[];
+  /** CWBA-1231: pages that need a permission the user lacks; still listed, with a lock. */
+  locked?: PageId[];
   onOpen: (page: PageId, card?: string) => void;
 }) {
   const pickId = useId();
@@ -40,7 +46,11 @@ export function AdminNav({
               <optgroup key={g} label={groupLabel(g)}>
                 {inGroup.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {attention.includes(p.id) ? `${p.label} (${t('admin.pages.attention')})` : p.label}
+                    {attention.includes(p.id)
+                      ? `${p.label} (${t('admin.pages.attention')})`
+                      : locked.includes(p.id)
+                        ? `${p.label} (${t('admin.locked.navLabel')})`
+                        : p.label}
                   </option>
                 ))}
               </optgroup>
@@ -74,6 +84,9 @@ export function AdminNav({
                       )}
                     >
                       <span className="min-w-0 flex-1 truncate">{p.label}</span>
+                      {locked.includes(p.id) && (
+                        <Lock size={13} className="shrink-0 text-fg-muted" role="img" aria-label={t('admin.locked.navLabel')} />
+                      )}
                       {attention.includes(p.id) && (
                         <span className="h-2 w-2 shrink-0 rounded-full bg-danger-fg" role="img" aria-label={t('admin.pages.attention')} />
                       )}

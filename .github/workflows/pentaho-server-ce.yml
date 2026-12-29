@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 name: pentaho-server-ce
 
 # Builds the Pentaho Server CE zip (assemblies/pentaho-server) from this repository (CWBA-173).
@@ -162,6 +164,10 @@ jobs:
       # in every file of the zip and of the archives in it; what may keep a match is listed in the script
       - name: Check that the zip has none of the old samples
         run: python3 .github/check-old-samples.py "${{ steps.zip.outputs.path }}"
+
+      # CWBA-1125: production carries no business samples; an administrator installs a samples package to get them
+      - name: Check that the zip has no business samples
+        run: python3 .github/check-no-business-samples.py "${{ steps.zip.outputs.path }}"
 
       - name: Find the Legacy dashboards layout
         id: legacy
@@ -348,7 +354,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: .github
+          # CWBA-1125: the samples, for the samples packages built below
+          sparse-checkout: |
+            .github
+            assemblies/pentaho-samples
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -362,7 +371,12 @@ jobs:
           pattern: legacy-dashboards-hpk-*
           merge-multiple: true
           path: e2e/hpk
+      # CWBA-1125: the test uses a Meridian Health report; the server gets it from the samples packages of this commit
+      - name: Build the samples packages
+        run: bash .github/ci-sample-packages.sh e2e/zip/${{ needs.build.outputs.zip-name }} e2e/samples
       - name: Without them, installed, removed
+        env:
+          SAMPLES_PACKAGES: e2e/samples
         run: bash .github/ci-legacy-dashboards-e2e.sh e2e/zip/${{ needs.build.outputs.zip-name }} e2e/hpk "$RUNNER_TEMP/legacy-e2e"
       - name: Server logs
         if: always()
@@ -393,7 +407,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: .github
+          # CWBA-1125: the samples, for the samples packages built below
+          sparse-checkout: |
+            .github
+            assemblies/pentaho-samples
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -425,6 +442,10 @@ jobs:
             fi
           done
           ls -l smoke/plugins
+      # CWBA-1125: the three samples packages of this commit, installed with the plugins through the Plugin Manager; the
+      # smoke test waits for their import (the zip has no samples.zip since CWBA-1124, so the packages bring them)
+      - name: Build the samples packages
+        run: bash .github/ci-sample-packages.sh smoke/zip/${{ needs.build.outputs.zip-name }} smoke/plugins
       - name: Start (backend ${{ matrix.backend }}) and check the plugins and the console
         env:
           PENTAHO_SMOKE_CONSOLE: '1'
@@ -677,22 +698,42 @@ jobs:
 
   # CWBA-999: an upgrade from the baseline (helix-rebrand d1897936d4) to this build: saved connections of built-in types
   # get their connector, with the report and audit lines; security options are never weakened; a second start changes
-  # nothing (.github/ci-connections-upgrade.sh). The baseline zip is that commit's own build, cached by its commit.
+  # nothing (.github/ci-connections-upgrade.sh). The baseline zip is that commit's own build.
+  # CWBA-1228: it is kept on a pre-release of its own (BASELINE_TAG), which every run reads, whatever its branch. A cache
+  # belongs to a branch: a run dispatched on a feature branch can't read the one on helix-rebrand (the default branch
+  # is master). The cache and the original run stay as the ways to fill the pre-release the first time.
   connections-upgrade:
     needs: build
     name: Connections upgrade
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    permissions:
+      contents: write   # only to put the baseline on its pre-release, from helix-rebrand (see "Keep the baseline zip on its pre-release")
+      actions: read
     env:
       BASELINE: d1897936d4a9a6fb66757d03869336aa519d2355
-      # that commit's own green pentaho-server-ce push run: the only source of the baseline zip, and part of its cache key
+      # that commit's own green pentaho-server-ce push run: the original source of the baseline zip
       BASELINE_RUN: '51802725477'
+      BASELINE_TAG: ci-connections-upgrade-baseline-d1897936d4
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
+      - name: The baseline zip from its pre-release
+        id: baseline-release
+        run: |
+          set -euo pipefail
+          mkdir -p upgrade/baseline
+          if gh release download "$BASELINE_TAG" -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D upgrade/baseline 2>/dev/null; then
+            echo "Baseline: pre-release $BASELINE_TAG" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+          ls -l upgrade/baseline
       # restore and save apart: the baseline is kept even when a later check fails
       - name: The baseline zip from the cache
         id: baseline-cache
+        if: steps.baseline-release.outputs.found != 'true'
         uses: actions/cache/restore@v4
         with:
           path: upgrade/baseline
@@ -700,8 +741,8 @@ jobs:
       # The baseline is that commit's own server build (its pentaho-server-ce push run), not a new build of its sources:
       # rebuilt today, its old sources get today's snapshot libraries (the scheduler plugin then needs classes its
       # core doesn't have, and the server doesn't start). The artifact is kept 3 days; the cache keeps it after that.
-      - name: The baseline's own server build (only when it isn't cached)
-        if: steps.baseline-cache.outputs.cache-hit != 'true'
+      - name: The baseline's own server build (only when it isn't on its pre-release or cached)
+        if: steps.baseline-release.outputs.found != 'true' && steps.baseline-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           id=$BASELINE_RUN
@@ -710,15 +751,30 @@ jobs:
           echo "Baseline: run $id of $BASELINE" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p upgrade/dl-baseline upgrade/baseline
           gh run download "$id" -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D upgrade/dl-baseline \
-            || { echo "::error title=No baseline::The server zip of run $id has expired and isn't cached"; exit 1; }
+            || { echo "::error title=No baseline::The server zip of run $id has expired, and it is neither on the pre-release $BASELINE_TAG nor in this branch's cache. A run on helix-rebrand, whose cache has it, puts it on the pre-release."; exit 1; }
           find upgrade/dl-baseline -name 'pentaho-server-ce-*.zip' -type f -exec mv {} upgrade/baseline/ \;
           ls -l upgrade/baseline
-      - name: Keep the baseline zip
-        if: steps.baseline-cache.outputs.cache-hit != 'true'
+      - name: Keep the baseline zip in the cache
+        if: steps.baseline-release.outputs.found != 'true' && steps.baseline-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: upgrade/baseline
           key: connections-upgrade-baseline-run-${{ env.BASELINE_RUN }}-${{ env.BASELINE }}
+      # Once, from helix-rebrand: the zip it found in its cache (or in the original run) goes on a pre-release tagged on
+      # the baseline commit, never marked latest, so that runs on any branch read it from there.
+      - name: Keep the baseline zip on its pre-release
+        if: steps.baseline-release.outputs.found != 'true' && github.ref == 'refs/heads/helix-rebrand'
+        run: |
+          set -euo pipefail
+          zip=$(find upgrade/baseline -name 'pentaho-server-ce-*.zip' -type f | head -1)
+          [ -n "$zip" ] || { echo "::error title=No baseline::nothing to keep"; exit 1; }
+          if ! gh release view "$BASELINE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$BASELINE_TAG" -R "$GITHUB_REPOSITORY" --target "$BASELINE" --prerelease --latest=false \
+              --title "CI baseline for the connections upgrade check (not a release)" \
+              --notes "The server zip of helix-rebrand $BASELINE (pentaho-server-ce run $BASELINE_RUN), kept for the Connections upgrade job of pentaho-server-ce.yml (CWBA-999, CWBA-1228). Not for use."
+          fi
+          gh release upload "$BASELINE_TAG" "$zip" -R "$GITHUB_REPOSITORY" --clobber
+          echo "Baseline kept on the pre-release $BASELINE_TAG" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -734,8 +790,17 @@ jobs:
           read -r id sha < <(gh run list -R rmansoor/helix-connectors --workflow build.yml --branch main --status success \
             --limit 1 --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
           echo "rmansoor/helix-connectors@main: run $id ($sha)" | tee -a "$GITHUB_STEP_SUMMARY"
-          for c in postgresql snowflake; do
-            gh run download "$id" -R rmansoor/helix-connectors -n "connector-$c" -D "upgrade/dl-$c"
+          # helix-connectors #39 builds the postgresql connector once per database it is tested on (artifact
+          # connector-postgresql-<database>); this test's database is PostgreSQL. An older run has connector-postgresql.
+          for c in postgresql:connector-postgresql-postgres,connector-postgresql snowflake:connector-snowflake; do
+            got=""
+            for name in $(tr ',' ' ' <<< "${c#*:}"); do
+              if gh run download "$id" -R rmansoor/helix-connectors -n "$name" -D "upgrade/dl-${c%%:*}" 2>/dev/null; then
+                got=$name; break
+              fi
+            done
+            [ -n "$got" ] || { echo "::error::run $id has none of the artifacts ${c#*:}"; exit 1; }
+            echo "${c%%:*}: artifact $got"
           done
           mkdir -p upgrade/packages
           find upgrade/dl-* -name '*.hpk' -exec cp {} upgrade/packages/ \;
@@ -766,9 +831,14 @@ jobs:
       - name: Install the e2e tests
         working-directory: helix-console
         run: npm ci --no-audit --no-fund
+      # Since #657 (CWBA-1124) the business samples come only as samples packages: the upgraded server gets the three
+      # of this commit, as an administrator updating would, so the @smoke tests find Retail's model
+      - name: Build the samples packages
+        run: bash .github/ci-sample-packages.sh upgrade/new/${{ needs.build.outputs.zip-name }} upgrade/samples
       - name: Upgrade the baseline with saved connections to this build
         env:
           PENTAHO_UPGRADE_KEEP: '1'
+          SAMPLES_PACKAGES: upgrade/samples
           PENTAHO_UPGRADE_PREPARE: ${{ github.workspace }}/helix-console/e2e-suite/harness/prepare-server.sh
         run: |
           bash .github/ci-connections-upgrade.sh upgrade/baseline/pentaho-server-ce-*.zip \

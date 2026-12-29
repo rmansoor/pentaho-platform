@@ -1,4 +1,5 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 package org.pentaho.platform.web.http.api.resources;
 
@@ -109,6 +110,8 @@ public class PluginManagerV1Resource {
       body.put( "pending", inventory.pendingChanges() );
       // staged changes that could not be applied at a start, until dismissed (CWBA-839)
       body.put( "failedChanges", inventory.failedChanges() );
+      // packages refused since an administrator last cleared the list, with why (CWBA-1223)
+      body.put( "refusals", inventory.refusals() );
       inventory.wanted().ifPresent( w -> body.put( "wanted", w ) );
       return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
     } catch ( IOException e ) {
@@ -175,7 +178,7 @@ public class PluginManagerV1Resource {
     String fileName = info == null ? null : java.nio.file.Path.of( String.valueOf( info.getFileName() ) )
       .getFileName().toString();
     if ( file == null || fileName == null || fileName.isBlank() ) {
-      return refusedResponse( List.of( new Refusal( Refusal.Reason.NOT_A_PACKAGE, "No .hpk file was sent" ) ) );
+      return refuse( "check", null, fileName, List.of( new Refusal( Refusal.Reason.NOT_A_PACKAGE, "No .hpk file was sent" ) ) );
     }
     PluginManagerFolders folders = folders();
     java.nio.file.Path upload = null;
@@ -183,7 +186,7 @@ public class PluginManagerV1Resource {
       Files.createDirectories( folders.uploads() );
       upload = folders.uploads().resolve( UUID.randomUUID() + ".hpk" );
       if ( !receive( file, upload, Limits.DEFAULT.packageBytes() ) ) {
-        return refusedResponse( List.of( new Refusal( Refusal.Reason.TOO_LARGE,
+        return refuse( "check", null, fileName, List.of( new Refusal( Refusal.Reason.TOO_LARGE,
           fileName + " is larger than the " + ( Limits.DEFAULT.packageBytes() >> 20 ) + " MB a package may be" ) ) );
       }
       PluginManagerConfig config = PluginManagerConfig.load( folders );
@@ -207,7 +210,7 @@ public class PluginManagerV1Resource {
       }
       return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
     } catch ( PackageRefusedException e ) {
-      return refusedResponse( e.refusals() );
+      return refuse( "check", upload, fileName, e.refusals() );
     } catch ( IOException e ) {
       log.error( "Plugin Manager: {} could not be checked", fileName, e );
       return Response.serverError().build();
@@ -251,7 +254,8 @@ public class PluginManagerV1Resource {
     String fileName = info == null ? null : java.nio.file.Path.of( String.valueOf( info.getFileName() ) )
       .getFileName().toString();
     if ( file == null || fileName == null || fileName.isBlank() ) {
-      return refusedResponse( List.of( new Refusal( Refusal.Reason.NOT_A_PACKAGE, "No .hpk file was sent" ) ) );
+      return refuse( action.json(), null, fileName,
+        List.of( new Refusal( Refusal.Reason.NOT_A_PACKAGE, "No .hpk file was sent" ) ) );
     }
     PluginManagerFolders folders = folders();
     java.nio.file.Path upload = null;
@@ -259,7 +263,7 @@ public class PluginManagerV1Resource {
       Files.createDirectories( folders.uploads() );
       upload = folders.uploads().resolve( UUID.randomUUID() + ".hpk" );
       if ( !receive( file, upload, Limits.DEFAULT.packageBytes() ) ) {
-        return refusedResponse( List.of( new Refusal( Refusal.Reason.TOO_LARGE,
+        return refuse( action.json(), null, fileName, List.of( new Refusal( Refusal.Reason.TOO_LARGE,
           fileName + " is larger than the " + ( Limits.DEFAULT.packageBytes() >> 20 ) + " MB a package may be" ) ) );
       }
       return stageFile( folders, upload, fileName, action, "upload:" + fileName );
@@ -327,8 +331,7 @@ public class PluginManagerV1Resource {
       body.put( "restartNeeded", restart );
       return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).build();
     } catch ( PackageRefusedException e ) {
-      PluginAudit.line( "refused-" + action.json(), fileName, null, user(), e.getMessage() );
-      return refusedResponse( e.refusals() );
+      return refuse( action.json(), upload, fileName, e.refusals() );
     } catch ( IOException e ) {
       log.error( "Plugin Manager: {} could not be staged", fileName, e );
       return Response.serverError().build();
@@ -340,6 +343,31 @@ public class PluginManagerV1Resource {
   /** The portal's catalog for this server; replaced in tests. */
   protected PortalCatalog portalCatalog() {
     return new PortalCatalog( folders(), Clock.systemUTC() );
+  }
+
+  /**
+   * A call to the portal that failed (CWBA-1233): when the portal refused it, the answer has Helix's own sentence and a
+   * {@code code} the Plugins page translates; the portal's own API text is logged at INFO and never sent on.
+   */
+  private static Response portalError( int status, String what, IOException e ) {
+    java.util.Optional<com.crosswalkdata.platform.pluginmgr.PortalRefusal> refused =
+      com.crosswalkdata.platform.pluginmgr.PortalRefusal.of( e.getMessage() );
+    if ( refused.isEmpty() ) {
+      log.warn( "Plugin Manager: {}: {}", what, e.getMessage() );
+      return error( status, e.getMessage() );
+    }
+    com.crosswalkdata.platform.pluginmgr.PortalRefusal r = refused.get();
+    log.info( "Plugin Manager: {}: the portal answered HTTP {} ({}); the portal said: {}", what, r.status(), r.code(),
+      r.portalTextForLog() );
+    try {
+      Map<String, Object> body = new java.util.LinkedHashMap<>();
+      body.put( "error", r.message() );
+      body.put( "code", r.code() );
+      body.put( "portalStatus", r.status() );
+      return Response.status( status ).type( APPLICATION_JSON ).entity( JSON.writeValueAsString( body ) ).build();
+    } catch ( IOException json ) {
+      return Response.status( status ).build();
+    }
   }
 
   private static Response error( int status, String message ) {
@@ -390,7 +418,7 @@ public class PluginManagerV1Resource {
       return Response.ok( JSON.writeValueAsString( catalog.status() ), APPLICATION_JSON ).build();
     } catch ( IOException e ) {
       // a wrong address or token: the message says which, and never repeats the token
-      return error( 400, e.getMessage() );
+      return portalError( 400, "the server could not be linked to the portal", e );
     }
   }
 
@@ -434,8 +462,7 @@ public class PluginManagerV1Resource {
     } catch ( PackageRefusedException e ) {
       return refusedResponse( e.refusals() );
     } catch ( IOException e ) {
-      log.warn( "Plugin Manager: the portal's catalog can't be read: {}", e.getMessage() );
-      return error( 502, e.getMessage() );
+      return portalError( 502, "the portal's catalog can't be read", e );
     }
   }
 
@@ -475,11 +502,9 @@ public class PluginManagerV1Resource {
     } catch ( PortalCatalog.NotLinked e ) {
       return error( 409, e.getMessage() );
     } catch ( PackageRefusedException e ) {
-      PluginAudit.line( "refused-portal-install", id, null, user(), e.getMessage() );
-      return refusedResponse( e.refusals() );
+      return refuse( "portal-install", file, id, e.refusals() );
     } catch ( IOException e ) {
-      log.warn( "Plugin Manager: {} could not be downloaded from the portal or its mirror: {}", id, e.getMessage() );
-      return error( 502, e.getMessage() );
+      return portalError( 502, id + " could not be downloaded from the portal or its mirror", e );
     } finally {
       if ( file != null ) {
         try {
@@ -687,6 +712,27 @@ public class PluginManagerV1Resource {
     }
   }
 
+  /** Clears the Plugins page's list of refused packages (CWBA-1223); the history keeps them. 404 when it is empty. */
+  @DELETE
+  @Path( "/refusals" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response clearRefusals() {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    try {
+      if ( !com.crosswalkdata.platform.pluginmgr.RefusalLog.clear( folders().state(), user(), Clock.systemUTC() ) ) {
+        return Response.status( Response.Status.NOT_FOUND ).build();
+      }
+      PluginAudit.line( "clear-refusals", null, null, user(), null );
+      return Response.noContent().build();
+    } catch ( IOException e ) {
+      log.error( "Plugin Manager: the list of refused packages could not be cleared", e );
+      return Response.serverError().build();
+    }
+  }
+
   // ~ Tokens for scripts (CWBA-565) ================================================================================
 
   /**
@@ -886,6 +932,13 @@ public class PluginManagerV1Resource {
     } catch ( IOException e ) {
       return Response.status( 422 ).build();
     }
+  }
+
+  /** A refused package: one audit line with its id, version and reason codes (CWBA-1223), then the 422 answer. */
+  private Response refuse( String what, java.nio.file.Path upload, String name, List<Refusal> refusals ) {
+    com.crosswalkdata.platform.pluginmgr.RefusalLog.refused( what, upload, name, user(), refusals, folders().state(),
+      Clock.systemUTC() );
+    return refusedResponse( refusals );
   }
 
   private static Response refusedResponse( List<Refusal> refusals ) {

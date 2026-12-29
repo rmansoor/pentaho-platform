@@ -1,4 +1,5 @@
-# Copyright (c) 2026 CrossWalk Data. All rights reserved.
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 name: sample-packages
 
 # CWBA-1118: the samples packages, one per demo business (design: Confluence 7799913). On a pull request that touches
@@ -13,15 +14,20 @@ name: sample-packages
 #   AWS_SIGNING_ROLE_ARN, AWS_SIGNING_KEY and AWS_REGION are set (the signing role trusts pentaho-platform:helix-rebrand).
 #   Without them the packages are built unsigned and the run says so; servers then install them only with
 #   allow-unsigned. A signed package is checked against the key servers trust (trusted-keys.json).
-# The server zip doesn't carry these packages yet: samples.zip stays its first-start import until CWBA-1124.
+# The server zip doesn't carry these packages, and since CWBA-1124 no samples at all: a server gets the business samples
+# by installing these packages (the smoke and e2e servers build them from their own commit, ci-sample-packages.sh).
 
 on:
   pull_request:
     paths: [ 'assemblies/pentaho-samples/**', '.github/check-sample-packages.py', '.github/check-samples.py',
+             '.github/business-samples-manifest.py',
+             'extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json',
              '.github/workflows/sample-packages.yml' ]
   push:
     branches: [ helix-rebrand ]
     paths: [ 'assemblies/pentaho-samples/**', '.github/check-sample-packages.py', '.github/check-samples.py',
+             '.github/business-samples-manifest.py',
+             'extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json',
              '.github/workflows/sample-packages.yml' ]
   workflow_dispatch:
 
@@ -55,6 +61,16 @@ jobs:
         run: python3 .github/check-sample-packages.py "$RUNNER_TEMP/layout1"
       - name: The samples define no connection in a pipeline
         run: python3 .github/check-samples.py
+      # CWBA-1124: the Legacy samples dialog's second set reads what the 1.0 business samples were from this file
+      - name: The 1.0 business samples manifest agrees with the samples
+        run: |
+          set -euo pipefail
+          committed=extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json
+          python3 .github/business-samples-manifest.py "$RUNNER_TEMP/layout1" "$RUNNER_TEMP/business.json"
+          diff -u "$committed" "$RUNNER_TEMP/business.json" || {
+            echo "::error file=$committed::Out of date: run .github/business-samples-manifest.py <layout> $committed and commit it"
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: sample-packages-layout

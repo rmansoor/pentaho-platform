@@ -78,6 +78,10 @@ public class PluginResource {
   @Context
   protected HttpServletResponse httpServletResponse;
 
+  /** For If-None-Match (CWBA-1230); null when the resource is made by hand. */
+  @Context
+  protected jakarta.servlet.http.HttpServletRequest httpServletRequest;
+
   public PluginResource() {
     systemFolder = new File( PentahoSystem.getApplicationContext().getSolutionRootPath(), "system" ); //$NON-NLS-1$
   }
@@ -155,15 +159,9 @@ public class PluginResource {
     List<String> pluginRestPerspectives = pluginManager.getPluginRESTPerspectivesForId( pluginId );
     boolean useCache = "true".equals( pluginManager.getPluginSetting( pluginId, "settings/cache", "false" ) ); //$NON-NLS-1$//$NON-NLS-2$ //$NON-NLS-3$
 
-    if ( changeResponseHeaders ) {
-      String maxAge = (String) pluginManager.getPluginSetting( pluginId, "settings/max-age", null ); //$NON-NLS-1$
-      // //
-      // Set browser cache if valid value and if the path is not one of the plugin REST perspectives. (/viewer, /editor,
-      // /scheduler)
-      if ( !pluginRestPerspectives.contains( path ) && maxAge != null && !"0".equals( maxAge ) ) { //$NON-NLS-1$
-        httpServletResponse.setHeader( "Cache-Control", "max-age=" + maxAge ); //$NON-NLS-1$ //$NON-NLS-2$
-      }
-    }
+    // CWBA-1230: files (not the plugin's REST perspectives: /viewer, /editor, /scheduler) go out with an ETag and
+    // no-cache, so a browser asks each time and gets the new file after an upgrade. settings/max-age no longer applies.
+    boolean validate = changeResponseHeaders && !pluginRestPerspectives.contains( path );
 
     if ( !pluginManager.getRegisteredPlugins().contains( pluginId ) ) {
       return Response.status( Status.NOT_FOUND ).build();
@@ -187,6 +185,38 @@ public class PluginResource {
       return Response.status( Status.BAD_REQUEST ).build();
     }
 
+    MediaType mediaType = MediaType.WILDCARD_TYPE;
+    String mimeType = MimeHelper.getMimeTypeFromFileName( path );
+    if ( mimeType != null ) {
+      try {
+        mediaType = MediaType.valueOf( mimeType );
+      } catch ( IllegalArgumentException iae ) {
+        logger.warn( MessageFormat.format( "PluginFileResource.UNDETERMINED_MIME_TYPE", path ) ); //$NON-NLS-1$
+      }
+    }
+
+    if ( validate ) {
+      // the server's cached copy is hashed once (CWBA-1230); a file read for this request only is hashed with it
+      Object copy = useCache && cache != null ? cache.getFromRegionCache( CACHE_FILE, pluginId + "/" + path ) : null;
+      byte[] bytes;
+      String etag;
+      if ( copy instanceof byte[] cached ) {
+        IOUtils.closeQuietly( isTmp ); // a stream over this same copy
+        bytes = cached;
+        etag = com.crosswalkdata.platform.web.PluginFileCaching.etag( cached, () -> cached );
+      } else {
+        try ( InputStream in = isTmp ) {
+          bytes = IOUtils.toByteArray( in );
+        }
+        etag = com.crosswalkdata.platform.web.PluginFileCaching.etag( bytes );
+      }
+      String ifNoneMatch = httpServletRequest == null ? null : httpServletRequest.getHeader( "If-None-Match" );
+      Response.ResponseBuilder answer = com.crosswalkdata.platform.web.PluginFileCaching.notModified( ifNoneMatch, etag )
+        ? Response.notModified() : Response.ok( bytes, mediaType );
+      return answer.header( "ETag", etag )
+        .header( "Cache-Control", com.crosswalkdata.platform.web.PluginFileCaching.CACHE_CONTROL ).build();
+    }
+
     final InputStream is = isTmp;
 
     StreamingOutput streamingOutput = new StreamingOutput() {
@@ -198,16 +228,6 @@ public class PluginResource {
         }
       }
     };
-
-    MediaType mediaType = MediaType.WILDCARD_TYPE;
-    String mimeType = MimeHelper.getMimeTypeFromFileName( path );
-    if ( mimeType != null ) {
-      try {
-        mediaType = MediaType.valueOf( mimeType );
-      } catch ( IllegalArgumentException iae ) {
-        logger.warn( MessageFormat.format( "PluginFileResource.UNDETERMINED_MIME_TYPE", path ) ); //$NON-NLS-1$
-      }
-    }
 
     return Response.ok( streamingOutput, mediaType ).build();
   }

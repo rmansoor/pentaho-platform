@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod/mini';
@@ -60,6 +63,8 @@ export interface PluginAdminPanel {
   /** Same-origin, under the context root (e.g. /pentaho/content/helix-tray/resources/web/index.html). */
   url: string;
   priority: number;
+  /** The overlay that declares it: a plugin's "menus" guard names it (CWBA-1131). */
+  overlay?: string;
 }
 
 export interface PluginMenuSource {
@@ -255,7 +260,7 @@ export async function pluginAdminPanels(source: PluginMenuSource, locale: string
       const bundle = panels.some((p) => p.label.includes('${')) && o.resourceBundleUri ? await loadBundle(source, o.resourceBundleUri, locale, signal) : {};
       return panels.flatMap((p) => {
         const label = resolveLabel(p.label, bundle);
-        return label ? [{ ...p, label, priority: o.priority ?? 9999 }] : [];
+        return label ? [{ ...p, label, priority: o.priority ?? 9999, overlay: o.id }] : [];
       });
     }),
   );

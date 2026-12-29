@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { Link } from '@tanstack/react-router';
 import { PanelLeftClose, PanelLeftOpen, Puzzle } from 'lucide-react';
 import { cn, HelixMark } from '@helix/ui';
@@ -6,6 +9,7 @@ import { UserMenu } from './UserMenu';
 import { useSession } from '../api/repo-context';
 import { usePluginAreas } from '../api/plugin-menu';
 import { t } from '../i18n';
+import { useHidden } from '../api/hidden';
 
 export const NAV_RAIL_ID = 'helix-nav-rail';
 
@@ -35,7 +39,9 @@ export function NavRail({
   const session = useSession();
   const items = visibleNavItems(session.data);
   // Plugin perspectives with a page of their own, after the console's areas (CWBA-41).
-  const pluginAreas = usePluginAreas(session.data?.perspectives).data ?? [];
+  // CWBA-1131: a plugin area whose menu entry the plugin guards from this user is left out
+  const hidden = useHidden();
+  const pluginAreas = usePluginAreas(session.data?.perspectives?.filter((a) => !hidden.menu(a.id))).data ?? [];
   const linkClass = cn(
     'flex h-11 items-center gap-3 rounded-control text-rail-fg no-underline',
     'hover:bg-rail-hover hover:text-rail-fg-strong',

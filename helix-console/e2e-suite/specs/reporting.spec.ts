@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { FrameLocator, Locator, Page } from '@playwright/test';
 import { expect, test as base } from '../support/fixtures';
 import { ACCOUNTS } from '../support/accounts';

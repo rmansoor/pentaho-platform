@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-1030 (engine plugins, rule 11): a Helix server with no engine plugin, made the way an administrator would get
 # one: content and schedules made while the engines were installed, then the engines taken out.
 #

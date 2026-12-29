@@ -1,4 +1,5 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 // CWBA-834: checks of the report prompt's libraries (system/helix-prompt-libs), for ci-legacy-dashboards-e2e.sh.
 //

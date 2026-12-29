@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { createContext, useContext, type ReactNode, createElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod/mini';

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 // Machine translation, 2026-12-22. Not reviewed (CWBA-54).
 import type { Catalog } from '..';
 
@@ -41,6 +44,7 @@ export const common: Catalog['common'] = {
     generic: 'Chargement impossible',
     serverUnreachable: 'Impossible de joindre le serveur Helix.',
     notSignedIn: 'Non connecté.',
+    permissionRequired: 'Il vous faut la permission « {permission} ».',
     scheduleRefused: 'Le serveur a refusé la planification ({status}).',
     blockoutCheck: 'Le serveur n’a pas pu vérifier les périodes de blocage ({status}).',
     backgroundFailed: 'Le rapport n’a pas pu passer en arrière-plan ({status}).',

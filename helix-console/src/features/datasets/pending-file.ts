@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /**
  * CWBA-1019: a file handed from the upload dialog to a new dataset ("Make a dataset"). A File can't travel in the
  * address, so it waits here until the dataset editor takes it.

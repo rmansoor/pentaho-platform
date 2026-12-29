@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWDI-330: a fresh server zip starts its own Tray and one worker, and Tray approves that worker by itself.
 #
 #   ci-bundled-tray.sh <pentaho-server-ce zip> <work folder>

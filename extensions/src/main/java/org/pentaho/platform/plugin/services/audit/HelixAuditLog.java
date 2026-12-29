@@ -1,4 +1,5 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 package org.pentaho.platform.plugin.services.audit;
 
@@ -7,7 +8,10 @@ import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.audit.AuditEvent;
 import org.pentaho.platform.api.audit.IAuditLog;
 import org.pentaho.platform.api.data.IDBDatasourceService;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.engine.security.SecurityHelper;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -64,8 +68,11 @@ public class HelixAuditLog implements IAuditLog {
 
   private static AuditStore platformStore() {
     try {
-      IDBDatasourceService datasources = PentahoSystem.get( IDBDatasourceService.class );
-      return new AuditStore( datasources.getDataSource( System.getProperty( JNDI_SETTING, "Hibernate" ) ) );
+      // CWBA-1198: looking the data source up reads the repository, so as the system, not as whoever is on this thread
+      return SecurityHelper.getInstance().runAsSystem( () -> {
+        IDBDatasourceService datasources = PentahoSystem.get( IDBDatasourceService.class );
+        return new AuditStore( datasources.getDataSource( System.getProperty( JNDI_SETTING, "Hibernate" ) ) );
+      } );
     } catch ( Exception e ) {
       throw new IllegalStateException( "The audit trail's database is not available", e );
     }
@@ -103,7 +110,13 @@ public class HelixAuditLog implements IAuditLog {
       synchronized ( this ) {
         if ( worker == null ) {
           ScheduledExecutorService w = Executors.newSingleThreadScheduledExecutor( r -> {
-            Thread t = new Thread( r, "helix-audit-writer" );
+            // CWBA-1198: a new thread inherits the session and login of the thread that first records, often a
+            // runAsSystem session that is destroyed right after; the writer must not keep using it
+            Thread t = new Thread( () -> {
+              PentahoSessionHolder.removeSession();
+              SecurityContextHolder.clearContext();
+              r.run();
+            }, "helix-audit-writer" );
             t.setDaemon( true );
             return t;
           } );
@@ -117,11 +130,22 @@ public class HelixAuditLog implements IAuditLog {
 
   /** Writes what is waiting, in batches; returns how many were written. */
   synchronized int flush() {
+    if ( queue.isEmpty() && dropped.get() == 0 && unrecordedGap == 0 ) {
+      return 0;
+    }
+    AuditStore target;
+    try {
+      target = store();
+    } catch ( RuntimeException e ) {
+      // CWBA-1198: not reachable yet (e.g. during start-up): what is waiting stays queued for the next flush
+      warn( "The audit trail's database is not available yet; " + queue.size() + " entries wait: " + e.getMessage() );
+      return 0;
+    }
     int written = 0;
     List<AuditEvent> batch = new ArrayList<>( BATCH_SIZE );
     while ( queue.drainTo( batch, BATCH_SIZE ) > 0 ) {
       try {
-        store().insert( batch );
+        target.insert( batch );
         written += batch.size();
       } catch ( SQLException | RuntimeException e ) {
         dropped.addAndGet( batch.size() );
@@ -140,7 +164,7 @@ public class HelixAuditLog implements IAuditLog {
         .target( "audit trail" ).detail( unrecordedGap + " audit events dropped; they are in the server's helix.audit log" )
         .build();
       try {
-        store().insert( List.of( gap ) );
+        target.insert( List.of( gap ) );
         unrecordedGap = 0;
       } catch ( SQLException | RuntimeException e ) {
         // still unavailable: tried again on the next drain, the count kept

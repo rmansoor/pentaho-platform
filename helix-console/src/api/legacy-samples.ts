@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { z } from "zod";
 import { getJson, send } from "./http";
 
@@ -8,6 +11,16 @@ import { getJson, send } from "./http";
  */
 export const LEGACY_SAMPLES = "/system/legacy-samples";
 
+/**
+ * CWBA-1124: the second set, the 1.0 business samples (Meridian Health, Flowboard SaaS, Retail) that the first-start
+ * import put on servers before the samples packages. A business whose package is installed is one "package" item.
+ */
+export const BUSINESS_SET = "business-1.0";
+export type LegacySet = typeof BUSINESS_SET;
+
+const url = (set?: LegacySet) =>
+  set ? `${LEGACY_SAMPLES}?set=${encodeURIComponent(set)}` : LEGACY_SAMPLES;
+
 export const legacyItemSchema = z.object({
   kind: z.enum([
     "file",
@@ -17,6 +30,7 @@ export const legacyItemSchema = z.object({
     "connection",
     "database",
     "user",
+    "package",
   ]),
   name: z.string(),
   remove: z.boolean(),
@@ -31,14 +45,15 @@ export const legacyReportSchema = z.object({
 });
 export type LegacyReport = z.infer<typeof legacyReportSchema>;
 
-export const fetchLegacySamples = (signal?: AbortSignal) =>
-  getJson(LEGACY_SAMPLES, legacyReportSchema, signal);
+export const fetchLegacySamples = (signal?: AbortSignal, set?: LegacySet) =>
+  getJson(url(set), legacyReportSchema, signal);
 
 /** Removes what the preview says goes. `dryRun` answers the same without removing anything. */
 export async function removeLegacySamples(
   dryRun = false,
+  set?: LegacySet,
 ): Promise<LegacyReport> {
-  const response = await send("POST", LEGACY_SAMPLES, {
+  const response = await send("POST", url(set), {
     body: JSON.stringify({ dryRun }),
     contentType: "application/json",
     accept: "application/json",
@@ -47,6 +62,10 @@ export async function removeLegacySamples(
     throw new Error(`${response.status} ${response.statusText}`.trim());
   return legacyReportSchema.parse(await response.json());
 }
+
+/** True when the preview has something to show: not only businesses whose package is installed. */
+export const anythingLeft = (items: LegacyItem[]) =>
+  items.some((i) => i.kind !== "package");
 
 /** What goes and what stays, each in the preview's order. */
 export function splitLegacy(items: LegacyItem[]): {

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { chooseFor, fileRow, openFolder, pathId, REPORT } from '../../e2e/support';
 import { expect, test as base } from '../support/fixtures';
 import type { AdminApi } from '../support/admin-api';

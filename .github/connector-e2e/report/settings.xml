@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
 <settings xmlns="http://reporting.pentaho.org/namespaces/engine/classic/bundle/settings/1.0">
   <configuration></configuration>
   <runtime></runtime>

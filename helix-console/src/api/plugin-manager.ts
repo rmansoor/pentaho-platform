@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { z } from 'zod';
 import { ApiError, getJson, getResponseWithErrors, send } from './http';
 
@@ -79,11 +82,29 @@ const failedChangeSchema = z.object({
   part: z.string().nullish(),
 });
 
+/** A package the Plugin Manager refused (CWBA-1223), listed until an administrator clears the list. */
+const refusedPackageSchema = z.object({
+  at: z.string().nullish(),
+  /** check, install, upgrade or portal-install */
+  what: z.string().nullish(),
+  /** The plugin's id, or the file name when the package didn't say. */
+  id: z.string().nullish(),
+  version: z.string().nullish(),
+  file: z.string().nullish(),
+  user: z.string().nullish(),
+  /** Reason codes, comma-separated. */
+  reasons: z.string().nullish(),
+  message: z.string().nullish(),
+});
+
+export type RefusedPackage = z.infer<typeof refusedPackageSchema>;
+
 export const installedPluginsSchema = z.object({
   restartNeeded: z.boolean(),
   plugins: z.array(pluginSchema),
   pending: z.array(pendingSchema).nullish(),
   failedChanges: z.array(failedChangeSchema).nullish(),
+  refusals: z.array(refusedPackageSchema).nullish(),
   wanted: wantedSchema.nullish(),
 });
 
@@ -152,6 +173,8 @@ export interface PluginActions {
   cancel(id: string): Promise<void>;
   /** Stops listing a change the last start couldn't apply (CWBA-839). */
   dismissFailed(id: string): Promise<void>;
+  /** Clears the list of refused packages (CWBA-1223); the server's history keeps them. */
+  clearRefusals(): Promise<void>;
   setEnabled(id: string, enabled: boolean, ticket?: string): Promise<void>;
   /** removeData also removes the data folders; the server wants the id repeated as confirmation. */
   remove(id: string, removeData: boolean, ticket?: string): Promise<void>;
@@ -215,6 +238,18 @@ export interface PortalOffers {
 }
 
 /** The server isn't linked to the portal (409). */
+/** The portal's refusal codes (CWBA-1233): the page says each in the user's language. */
+export const PORTAL_REFUSALS = ['portal-token-refused', 'portal-forbidden', 'portal-not-found', 'portal-unavailable', 'portal-error'] as const;
+export type PortalRefusalCode = (typeof PORTAL_REFUSALS)[number];
+
+/** The license portal refused a call the server made for this page; the portal's own text is in the server log. */
+export class PortalRefusedError extends ApiError {
+  constructor(status: number, url: string, message: string, readonly code: PortalRefusalCode, readonly portalStatus: number) {
+    super(status, url, message);
+    this.name = 'PortalRefusedError';
+  }
+}
+
 export class PortalNotLinkedError extends Error {
   constructor(message: string) {
     super(message);
@@ -378,7 +413,10 @@ async function ok(response: Response, path: string): Promise<Response> {
   }
   if (!response.ok) {
     // the portal calls answer {"error": "..."}: the reason is worth showing (CWBA-588)
-    const body = z.object({ error: z.string() }).safeParse(await response.clone().json().catch(() => null));
+    const json = await response.clone().json().catch(() => null);
+    const refused = z.object({ error: z.string(), code: z.enum(PORTAL_REFUSALS), portalStatus: z.number().int() }).safeParse(json);
+    if (refused.success) throw new PortalRefusedError(response.status, response.url || path, refused.data.error, refused.data.code, refused.data.portalStatus);
+    const body = z.object({ error: z.string() }).safeParse(json);
     if (response.status === 409 && body.success && path.endsWith('/available')) throw new PortalNotLinkedError(body.data.error);
     throw new ApiError(response.status, response.url || path, body.success ? body.data.error : `${response.status} ${response.statusText}`.trim());
   }
@@ -419,6 +457,10 @@ export const httpPluginActions: PluginActions = {
   },
   async dismissFailed(id) {
     const path = `${PLUGIN_MANAGER_ROOT}/failed-changes/${encodeURIComponent(id)}`;
+    await ok(await send('DELETE', path), path);
+  },
+  async clearRefusals() {
+    const path = `${PLUGIN_MANAGER_ROOT}/refusals`;
     await ok(await send('DELETE', path), path);
   },
   async setEnabled(id, enabled, ticket) {

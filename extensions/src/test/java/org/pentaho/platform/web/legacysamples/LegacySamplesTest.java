@@ -1,14 +1,5 @@
-/*! ******************************************************************************
- *
- * Pentaho
- *
- * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
- *
- * Use of this software is governed by the Business Source License included
- * in the LICENSE.TXT file.
- *
- * Change Date: 2030-06-15
- ******************************************************************************/
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 package org.pentaho.platform.web.legacysamples;
 
@@ -46,25 +37,26 @@ public class LegacySamplesTest {
     List.of( "suzy", "pat" ), "sampledata" );
 
   /** A server, as the clean-up sees it; records what it was told to do. */
-  static class Fake implements LegacySamples.Environment {
+  /** Public for the 1.0 business samples' tests (com.crosswalkdata.helix.samples.BusinessSamplesTest). */
+  public static class Fake implements LegacySamples.Environment {
     final Map<String, LegacySamples.Entry> entries = new LinkedHashMap<>();
-    final Map<String, String> sha = new HashMap<>();
-    final Map<String, Set<String>> names = new HashMap<>(); // file -> names it mentions
+    public final Map<String, String> sha = new HashMap<>();
+    public final Map<String, Set<String>> names = new HashMap<>(); // file -> names it mentions
     final Map<String, String> owners = new HashMap<>();
     List<LegacySamples.Schedule> schedules = new ArrayList<>();
     boolean scheduler = true;
-    final List<String> catalogs = new ArrayList<>( List.of( "SteelWheels", "SampleData" ) );
-    final List<String> domains = new ArrayList<>( List.of( "steel-wheels.xmi" ) );
+    public final List<String> catalogs = new ArrayList<>( List.of( "SteelWheels", "SampleData" ) );
+    public final List<String> domains = new ArrayList<>( List.of( "steel-wheels.xmi" ) );
     final List<String> otherModelsOnConnection = new ArrayList<>();
     boolean connection = true;
     final List<String> referrers = new ArrayList<>();
     RuntimeException connectionRefuses;
     List<String> dbFiles = new ArrayList<>( List.of( "data/hsqldb/sampledatadb.script" ) );
     final Map<String, Optional<Boolean>> users = new LinkedHashMap<>();
-    final List<String> done = new ArrayList<>();
+    public final List<String> done = new ArrayList<>();
     final List<String> audit = new ArrayList<>();
 
-    Fake file( String path, String sha256 ) {
+    public Fake file( String path, String sha256 ) {
       entries.put( path, new LegacySamples.Entry( path, false, "admin", 1, 1 ) );
       if ( sha256 != null ) {
         sha.put( path, sha256 );
@@ -72,7 +64,7 @@ public class LegacySamplesTest {
       return this;
     }
 
-    Fake folder( String path ) {
+    public Fake folder( String path ) {
       entries.put( path, new LegacySamples.Entry( path, true, "admin", 1, 1 ) );
       return this;
     }

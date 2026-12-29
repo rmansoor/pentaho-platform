@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, resetCsrfCache, send, sendOk } from './http';
 

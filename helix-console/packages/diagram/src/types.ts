@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { ReactNode } from 'react';
 
 export type RunState = 'running' | 'paused' | 'done' | 'stopped' | 'error';

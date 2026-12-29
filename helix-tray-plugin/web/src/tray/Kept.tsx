@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { KeptLog } from '../api/tray';
 import { t } from '../i18n';
 import { formatDateTime } from '../ui/format';

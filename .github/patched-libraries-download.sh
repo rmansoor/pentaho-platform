@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Downloads the green server-jars push build of each helix/11.1 head into ./jars and checks that every jar and zip the
 # patched-libraries workflow publishes is there. Used by its publish and dry-run jobs; needs GH_TOKEN, PLUGIN_ZIPS and
 # OWN_PLUGIN_ZIPS.
@@ -13,6 +15,8 @@ for repo in pentaho-reporting pentaho-metadata mondrian pentaho-kettle pentaho-s
   echo "- rmansoor/$repo $head (run $id)" >> "$GITHUB_STEP_SUMMARY"
 done
 ls -l jars
+# CWBA-1203: kettle-core's tests jar, published with it (pentaho-platform-repository tests with it)
+[ -s jars/kettle-core-tests.jar ] || { echo "::error::kettle-core-tests.jar is missing from pentaho-kettle's server-jars build"; exit 1; }
 for a in classic-core classic-extensions-olap4j classic-extensions-xpath classic-extensions-kettle legacy-charts libdocbundle pentaho-metadata mondrian kettle-core kettle-engine kettle-ui-swt pdi-pur-plugin-core pentaho-scheduler-core classic-core-platform-plugin; do
   [ -s "jars/$a.jar" ] && [ -s "jars/$a.pom" ] || { echo "::error::$a is missing from the builds"; exit 1; }
 done

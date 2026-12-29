@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Test only: puts a patched library from a pull request's build into this server build, so the change gets a full
 # helix-e2e run before it merges (CWBA-1013). Never for a published zip.
 #

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 /*
  * CWBA-1030: what the core-only job puts on the server while the engines are still installed (start A, seed.setup.ts),
  * and checks once they are gone (start B, the specs next to this file).

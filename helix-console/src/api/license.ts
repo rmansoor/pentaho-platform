@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { z } from 'zod/mini';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, getJson, send, sendOk } from './http';

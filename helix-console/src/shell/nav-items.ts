@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import type { LucideIcon } from 'lucide-react';
 import type { MessageKey } from '../i18n';
 import type { Permission, Session } from '../api/bootstrap';

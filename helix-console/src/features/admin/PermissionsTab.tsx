@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Info, Lock } from 'lucide-react';
@@ -5,6 +8,7 @@ import { Card, Checkbox, Tooltip, cn, toast } from '@helix/ui';
 import { adminKeys, useAdminSource, useRolePermissions, type RolePermissions } from '../../api/admin';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
+import { useRefreshHidden } from '../../api/hidden';
 
 type Group = 'content' | 'data' | 'administration' | 'other';
 type Help =
@@ -118,6 +122,7 @@ function useScrollEdges() {
 export function PermissionsTab() {
   const source = useAdminSource();
   const queryClient = useQueryClient();
+  const refreshHidden = useRefreshHidden();
   const data = useRolePermissions();
   const scroll = useScrollEdges();
 
@@ -134,7 +139,11 @@ export function PermissionsTab() {
       }
       return { previous };
     },
-    onSuccess: (_, { role }) => toast(t('admin.permissions.saved', { role })),
+    // CWBA-1131: a role's permissions may change what the console hides for the signed-in user
+    onSuccess: (_, { role }) => {
+      toast(t('admin.permissions.saved', { role }));
+      void refreshHidden();
+    },
     onError: (e: Error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(adminKeys.permissions, context.previous);
       toast(t('admin.permissions.saveFailed', { message: e.message }), { tone: 'danger' });

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 // Machine translation, 2026-12-22. Not reviewed (CWBA-54).
 import type { Catalog } from '..';
 
@@ -964,7 +967,7 @@ export const datasets: Catalog['datasets'] = {
     title: 'Assistant de modélisation',
     fileNotLoaded: 'Le fichier n’est pas encore chargé : les suggestions viennent du fichier envoyé, sans valeurs d’exemple jusqu’à son enregistrement.',
     firstRows: 'Pas encore enregistré : les valeurs d’exemple viennent des 1 000 premières lignes du fichier ; enregistrez pour tout utiliser.',
-    rulesOnly: 'Les suggestions sont calculées sur ce serveur à partir des colonnes et de leurs valeurs. Rien n’est envoyé ailleurs.',
+    rulesOnly: 'Règles intégrées utilisées : les suggestions sont calculées sur ce serveur à partir des colonnes et de leurs valeurs. Rien n’est envoyé ailleurs.',
     onPrem: 'Les descriptions proviennent du point de terminaison compatible OpenAI de votre organisation : les noms de colonnes, les types, des statistiques simples et jusqu’à trois valeurs que vous pouvez voir lui sont envoyés.',
     sendsData: 'Les descriptions proviennent de {provider} : les noms de colonnes, les types, des statistiques simples et jusqu’à trois valeurs que vous pouvez voir sont envoyés à {who}.',
     ask: 'Suggérer',
@@ -972,6 +975,10 @@ export const datasets: Catalog['datasets'] = {
     asking: 'Recherche…',
     failed: 'Impossible d’obtenir des suggestions : {message}',
     none: 'Rien à suggérer : le modèle couvre déjà ces colonnes.',
+    noneRules: 'Les règles intégrées n’ont rien trouvé à ajouter. Elles cherchent les types de champ que les valeurs contredisent, des mesures pour les nombres qui ne sont pas des identifiants, des dimensions de temps et de lieu à partir de colonnes nommées ainsi, des catégories pour ventiler et des jointures entre tables. Elles ne modifient pas ce que le modèle contient déjà.',
+    aiOff: 'Les descriptions par un modèle d’IA sont désactivées.',
+    aiOffAdmin: 'Configurer un fournisseur d’IA',
+    aiOffOthers: 'Un administrateur peut les activer dans Administration › Fournisseurs d’IA.',
     allHandled: 'Toutes les suggestions ont été acceptées ou ignorées.',
     list: 'Suggestions',
     accept: 'Accepter',

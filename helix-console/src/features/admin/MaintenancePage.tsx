@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Eraser } from 'lucide-react';
@@ -10,6 +13,7 @@ import { QueryError } from '../files/QueryError';
 import { RefreshCachesCard } from './RefreshCachesCard';
 import { SampleUsersDialog } from './SampleUsersDialog';
 import { LegacySamplesDialog, useLegacySamples } from './LegacySamplesDialog';
+import { anythingLeft, BUSINESS_SET } from '../../api/legacy-samples';
 import { ClusterWarnings } from './ClusterWarnings';
 import { t } from '../../i18n';
 
@@ -25,6 +29,9 @@ export function MaintenancePage({ usersEditable }: { usersEditable: boolean }) {
   const [legacy, setLegacy] = useState(false);
   // the old samples' preview: the card shows only while something of them is left (administrators only)
   const legacyPreview = useLegacySamples(usersEditable);
+  // CWBA-1124: the 1.0 business samples, a set of their own (shown while a business without its package has some)
+  const [business, setBusiness] = useState(false);
+  const businessPreview = useLegacySamples(usersEditable, BUSINESS_SET);
   const jobs = useJobs();
   const scheduler = useSchedulerSource();
   const session = useSession();
@@ -162,6 +169,21 @@ export function MaintenancePage({ usersEditable }: { usersEditable: boolean }) {
         </Card>
       )}
       <LegacySamplesDialog open={legacy} onClose={() => setLegacy(false)} />
+
+      {usersEditable && anythingLeft(businessPreview.data?.items ?? []) && (
+        <Card className="flex flex-col gap-4 p-6">
+          <div>
+            <h2 className="m-0 text-[17px] font-extrabold">{t('admin.legacy.business.title')}</h2>
+            <p className="m-0 mt-1 text-fg-muted">{t('admin.legacy.business.intro')}</p>
+          </div>
+          <div>
+            <Button size="sm" onClick={() => setBusiness(true)}>
+              {t('admin.legacy.business.open')}
+            </Button>
+          </div>
+        </Card>
+      )}
+      <LegacySamplesDialog open={business} onClose={() => setBusiness(false)} set={BUSINESS_SET} />
 
       <Dialog
         open={confirming}

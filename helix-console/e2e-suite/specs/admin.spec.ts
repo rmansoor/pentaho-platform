@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { randomBytes } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { account, adminPage, openAdmin, sendLogin } from '../../e2e/support';
@@ -215,5 +218,51 @@ test.describe('settings pages', { tag: ['@CWBA-975'] }, () => {
       await expect(page.getByRole('main').getByRole('alert').filter({ hasText: /couldn.t|failed|error/i }), `page ${name}`).toHaveCount(0);
     }
     expect(errors, 'script errors').toEqual([]);
+  });
+});
+
+test.describe('pages that need another permission', { tag: ['@CWBA-1231'] }, () => {
+  test('a security administrator without Manage Plugins or Manage Data Sources sees those pages locked, and they ask nothing', async ({ admin, browser }) => {
+    // a new role and user each run; both are removed in the finally, whatever happened
+    const run = `${Date.now().toString(36)}${randomBytes(3).toString('hex')}`;
+    const role = `e2e-1231-sec-${run}`;
+    const user = `e2e-1231-user-${run}`;
+    const secret = newPassword();
+    const context = await browser.newContext();
+    try {
+      await admin.write('put', `/userroledao/createRole?roleName=${role}`);
+      await admin.write('put', '/userroledao/roleAssignments', {
+        data: { assignments: [{ roleName: role, logicalRoles: ['org.pentaho.repository.read', 'org.pentaho.repository.create', 'org.pentaho.security.administerSecurity'] }] },
+      });
+      await admin.makeUser(user, secret, [role]);
+
+      const page = await context.newPage();
+      const asked: string[] = [];
+      page.on('request', (r) => {
+        if (/\/plugin-manager\/v1\/|\/connector-drivers|\/data-access\/api\/v2\/settings\/(staging|api-connections)/.test(r.url())) asked.push(r.url());
+      });
+      await sendLogin(page, user, secret);
+
+      await openAdmin(page, 'Installed plugins');
+      await expect(adminPage(page, /^Installed plugins/)).toHaveAccessibleName(/needs a permission you don't have/);
+      await expect(page.getByText('This page needs the Manage Plugins permission.', { exact: false })).toBeVisible();
+      await openAdmin(page, 'Plugins from the portal');
+      await expect(page.getByText('This page needs the Manage Plugins permission.', { exact: false })).toBeVisible();
+
+      await openAdmin(page, 'Data storage');
+      await expect(page.getByRole('heading', { level: 2, name: 'Uploaded files' })).toBeVisible();
+      await expect(page.getByText('This needs the Manage Data Sources permission.', { exact: false })).toBeVisible();
+      await openAdmin(page, 'Connections');
+      await expect(page.getByText('This needs the Manage Data Sources permission.', { exact: false })).toBeVisible();
+
+      // no raw refusal anywhere, and the locked pages and cards never asked the server
+      await expect(page.getByText(/\b403\b|Forbidden/)).toHaveCount(0);
+      expect(asked).toEqual([]);
+    } finally {
+      await context.close();
+      await admin.server.deleteUser(user);
+      await admin.write('put', '/userroledao/roleAssignments', { data: { assignments: [{ roleName: role, logicalRoles: [] }] } });
+      await admin.server.deleteRole(role);
+    }
   });
 });

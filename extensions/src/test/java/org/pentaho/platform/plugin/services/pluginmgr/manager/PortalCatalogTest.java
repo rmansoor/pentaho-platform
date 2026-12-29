@@ -1,4 +1,5 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 package org.pentaho.platform.plugin.services.pluginmgr.manager;
 
@@ -40,6 +41,8 @@ import static org.junit.Assert.assertTrue;
 public class PortalCatalogTest {
   static final String TOKEN = "pdil_" + "s".repeat( 43 );
   static final ObjectMapper JSON = new ObjectMapper();
+  /** What the portal's API says to a refused token: for developers, never shown on the Plugins page. */
+  static final String PORTAL_TEXT = "Send a valid API token: Authorization: Bearer pdil_...";
 
   @Rule
   public TemporaryFolder tmp = new TemporaryFolder();
@@ -87,7 +90,8 @@ public class PortalCatalogTest {
         body = packages.get( path.substring( 8 ) );
       } else {
         status = authorized ? 404 : 401;
-        body = "{}".getBytes( StandardCharsets.UTF_8 );
+        // like the real portal: a refused token gets the API's developer text (CWBA-1233)
+        body = ( authorized ? "{}" : "{\"error\":\"" + PORTAL_TEXT + "\"}" ).getBytes( StandardCharsets.UTF_8 );
       }
       x.sendResponseHeaders( status, body.length );
       x.getResponseBody().write( body );
@@ -346,8 +350,54 @@ public class PortalCatalogTest {
     if ( Files.getFileStore( token ).supportsFileAttributeView( "posix" ) ) {
       Files.setPosixFilePermissions( token, java.nio.file.attribute.PosixFilePermissions.fromString( "rw-------" ) );
     }
-    Response r = api().available( false );
+    java.util.List<String> logged = new java.util.ArrayList<>();
+    Response r = logging( logged, () -> api().available( false ) );
     assertEquals( 502, r.getStatus() );
-    assertTrue( body( r ).get( "error" ).asText().contains( "link again" ) );
+    JsonNode b = body( r );
+    assertTrue( b.toString(), b.get( "error" ).asText().contains( "link again" ) );
+    // CWBA-1233: a code the page translates, and none of the portal's own text
+    assertEquals( "portal-token-refused", b.get( "code" ).asText() );
+    assertEquals( 401, b.get( "portalStatus" ).asInt() );
+    assertFalse( b.toString(), b.toString().contains( "Bearer" ) );
+    // which goes to the server log, at INFO
+    assertTrue( logged.toString(), logged.stream().anyMatch( l -> l.startsWith( "INFO " ) && l.contains( PORTAL_TEXT ) ) );
+  }
+
+  /** Runs {@code call}, adding what the Plugin Manager API logs to {@code lines} ("LEVEL message"). */
+  static <T> T logging( java.util.List<String> lines, java.util.concurrent.Callable<T> call ) throws Exception {
+    String name = PluginManagerV1Resource.class.getName();
+    org.apache.logging.log4j.core.LoggerContext ctx =
+      (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext( false );
+    org.apache.logging.log4j.core.config.Configuration config = ctx.getConfiguration();
+    org.apache.logging.log4j.core.config.LoggerConfig own = new org.apache.logging.log4j.core.config.LoggerConfig( name,
+      org.apache.logging.log4j.Level.INFO, true );
+    org.apache.logging.log4j.core.appender.AbstractAppender appender =
+      new org.apache.logging.log4j.core.appender.AbstractAppender( "CWBA-1233", null, null, true,
+        org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY ) {
+        @Override
+        public void append( org.apache.logging.log4j.core.LogEvent event ) {
+          lines.add( event.getLevel() + " " + event.getMessage().getFormattedMessage() );
+        }
+      };
+    appender.start();
+    own.addAppender( appender, org.apache.logging.log4j.Level.INFO, null );
+    boolean added = config.getLoggers().get( name ) == null;
+    if ( added ) {
+      config.addLogger( name, own );
+    } else {
+      config.getLoggerConfig( name ).addAppender( appender, org.apache.logging.log4j.Level.INFO, null );
+    }
+    ctx.updateLoggers();
+    try {
+      return call.call();
+    } finally {
+      if ( added ) {
+        config.removeLogger( name );
+      } else {
+        config.getLoggerConfig( name ).removeAppender( appender.getName() );
+      }
+      ctx.updateLoggers();
+      appender.stop();
+    }
   }
 }

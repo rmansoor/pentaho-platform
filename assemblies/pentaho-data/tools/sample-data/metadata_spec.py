@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Business models for the healthcare, saas and retail metadata domains (Pentaho Metadata .xmi), as a JSON spec.
 
 MetadataBuilder.java turns the spec into a Domain with the pentaho-metadata API and writes the .xmi.

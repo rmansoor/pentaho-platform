@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # Helix SSO CI: the optional helix-sso plugin's tests, and the core SSO hooks it plugs into (the
 # authentication, provider and user-source slots, the sign-in methods endpoint, the user-role composite).
 #

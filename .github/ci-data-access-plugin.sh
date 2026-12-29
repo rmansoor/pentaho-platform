@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 # CWBA-502: the server zip bundles pentaho:data-access-plugin (assemblies/pentaho-solutions). Its CI
 # (rmansoor/data-access, data-access.yml) builds and tests the plugin on every push to master and keeps the zip as a
 # build artifact, but publishes nothing to the Maven registry. The registry's copy was published by hand on 28 November,

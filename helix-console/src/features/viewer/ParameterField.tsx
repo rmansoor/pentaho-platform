@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, useId, useState } from 'react';
 import { cn } from '@helix/ui';
 import { dateValue, dayOf, isDateType, isNumberType, type ReportParameter } from '../../api/reports';

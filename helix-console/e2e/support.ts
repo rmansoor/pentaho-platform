@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { expect, test as base, type APIRequestContext, type Page } from '@playwright/test';
 
 /*
@@ -41,6 +44,13 @@ export class Server {
   async createUser(name: string, roles: string[] = []) {
     await this.put('/userroledao/createUser', { data: { userName: name, password: encoded(PASSWORD) } });
     if (roles.length > 0) await this.put(`/userroledao/assignRoleToUser?userName=${name}&roleNames=${encodeURIComponent(roles.join('\t'))}`);
+  }
+
+  /** A role holding these permissions (logical role ids), made again if a cut-off run left it. */
+  async createRole(name: string, permissions: string[]) {
+    await this.deleteRole(name);
+    await this.put(`/userroledao/createRole?roleName=${encodeURIComponent(name)}`);
+    await this.put('/userroledao/roleAssignments', { data: { assignments: [{ roleName: name, logicalRoles: permissions }] } });
   }
 
   async names(kind: 'users' | 'roles'): Promise<string[]> {

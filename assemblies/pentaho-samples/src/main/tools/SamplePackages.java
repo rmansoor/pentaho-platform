@@ -1,4 +1,5 @@
-/* Copyright (c) 2026 CrossWalk Data. All rights reserved. */
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -55,8 +56,8 @@ import org.w3c.dom.Node;
  *
  * <p>It fails when the samples and the packages disagree: a file without a manifest entry or the other way round, a kind
  * of file no group takes, a model, catalog or data source in no package or in two, a catalog whose data source no
- * package has. Entries of {@code exportManifest.xml} outside every package's folder are left to {@code samples.zip}
- * (until CWBA-1124 retires it) and listed.</p>
+ * package has. Entries of {@code exportManifest.xml} outside every package's folder are in no package and listed: since
+ * CWBA-1124 no server imports them (they are manifest entries whose files CWBA-525 removed).</p>
  */
 public final class SamplePackages {
 
@@ -323,7 +324,7 @@ public final class SamplePackages {
         String[] parts = path.split("/");
         byTop.merge(parts.length > 1 ? parts[0] + "/" + parts[1] : parts[0], 1, Integer::sum);
       }
-      report.add("Left to samples.zip (in no package): " + byTop);
+      report.add("In no package (no server imports these entries): " + byTop);
     }
     return report;
   }

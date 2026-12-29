@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 export const admin = {
   title: 'Administration',
   tabs: { users: 'Users', roles: 'Roles', permissions: 'Permissions', settings: 'Settings', pdi: 'Pipeline runs', plugins: 'Plugins', mail: 'Mail server', sso: 'Single sign-on' },
@@ -24,6 +27,12 @@ export const admin = {
     rolesSummary: '{count, plural, =0 {No group rules; everyone gets {role}} one {# group rule; everyone else gets {role}} other {# group rules; everyone else gets {role}}}',
     signInOn: 'Goes straight to the provider',
     signInOff: 'Shows the sign-in page',
+  },
+  // CWBA-1231: a page or card that needs a permission the user lacks
+  locked: {
+    page: "{count, plural, one {This page needs the {permissions} permission.} other {This page needs the {permissions} permissions.}} An administrator can give {count, plural, one {it} other {them}} to one of your roles under Administration › Permissions.",
+    card: "{count, plural, one {This needs the {permissions} permission.} other {This needs the {permissions} permissions.}} An administrator can give {count, plural, one {it} other {them}} to one of your roles under Administration › Permissions.",
+    navLabel: "needs a permission you don't have",
   },
   license: {
     title: 'License',
@@ -346,6 +355,16 @@ export const admin = {
       check: 'Check and continue',
       tooMany: 'Too many failed checks. Try again in 15 minutes.',
     },
+    refusals: {
+      title: 'Refused packages',
+      note: 'Newest first. Each refusal is also written to the server log.',
+      clear: 'Clear list',
+      cleared: 'The list of refused packages is cleared.',
+      copy: 'Copy',
+      copied: 'The reason is copied.',
+      copyFailed: 'Could not copy. Select the text and copy it yourself.',
+      what: { check: 'checked', install: 'install', upgrade: 'upgrade', 'portal-install': 'from the portal' },
+    },
     failed: {
       title: "Some changes couldn't be applied at the last start",
       next: 'Each was undone and the server started without it. Fix the cause and install the package again.',
@@ -392,6 +411,14 @@ export const admin = {
       catalogTitle: "In the portal's catalog",
       beta: "Include pre-releases (beta)",
       catalogFailed: "The portal's catalog can't be read: {why}",
+      // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
+      refused: {
+        'portal-token-refused': "The portal refused this server's link token: it was revoked, has expired or is wrong. Link again with a new server link token.",
+        'portal-forbidden': "The portal refused this server's link token for this request.",
+        'portal-not-found': "The portal has no such package now, or the license or trial that downloads it has ended.",
+        'portal-unavailable': "The portal can't serve the catalog right now. Try again later.",
+        'portal-error': "The portal answered with an error (HTTP {status}). Try again later.",
+      },
       withdrawnTitle: "A version in use has been withdrawn",
       withdrawnLine: "{name} {version}: {reason}",
       noReason: "no reason given",
@@ -575,7 +602,17 @@ export const admin = {
     removed: '{count, plural, one {Old samples: # item removed.} other {Old samples: # items removed.}}',
     failed: 'The clean-up stopped: {message}',
     restart: 'Done. If the database was renamed, it is no longer served after the next restart.',
-    kind: { file: 'File', folder: 'Folder', catalog: 'Analysis model', domain: 'Metadata model', connection: 'Connection', database: 'Database', user: 'User' },
+    kind: { file: 'File', folder: 'Folder', catalog: 'Analysis model', domain: 'Metadata model', connection: 'Connection', database: 'Database', user: 'User', package: 'Samples package' },
+    business: {
+      open: '1.0 business samples…',
+      title: '1.0 business samples',
+      intro: "This server has the Meridian Health, Flowboard SaaS or Retail samples that earlier versions imported at the first start, and their samples packages aren't installed. See what can go, then remove it.",
+      short: 'Meridian Health, Flowboard SaaS and Retail, from an earlier version',
+      description: 'Only what is still as shipped, and used by nothing that stays, is removed. Files go to the trash. The sample databases stay with the server. A business whose samples package is installed is left to the package. Nothing is removed until you press Remove.',
+      nothing: 'Nothing of the 1.0 business samples is left.',
+      removed: '{count, plural, one {1.0 business samples: # item removed.} other {1.0 business samples: # items removed.}}',
+      restart: 'Done. The sample databases stay with the server.',
+    },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {

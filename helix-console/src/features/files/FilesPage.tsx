@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { CalendarPlus, Download, Ellipsis, EllipsisVertical, FolderOpen, RefreshCw, Search, Share2 } from 'lucide-react';
 import { Button, ContextMenu, IconButton, Menu, toast, type MenuItem } from '@helix/ui';
@@ -23,6 +26,7 @@ import { DEFAULT_SORT, nextSort, sortItems, type Sort } from './sorting';
 import { useTrashActions } from './use-trash-actions';
 import { useFileActions } from './use-file-actions';
 import { useDetailsPanel } from './details-panel';
+import { useHidden } from '../../api/hidden';
 
 /** FIL-10's panel, downloaded the first time it is shown. */
 const LazyDetailsPanel = lazySheet(() =>
@@ -347,7 +351,9 @@ function Toolbar({
   const single = selected.length === 1 ? selected[0] : undefined;
   const canOpen = !!single;
   const schedulable = useSchedulableExtensions();
-  const canSchedule = !!single && !single.folder && !!schedulable.data?.includes(extensionOfPath(single.path));
+  const hidden = useHidden();
+  // CWBA-1131: scheduling needs the type's run permission
+  const canSchedule = !!single && !single.folder && !!schedulable.data?.includes(extensionOfPath(single.path)) && hidden.canRun(single.path);
   const scheduleReason = !single
     ? t('files.reasons.scheduleSelect')
     : single.folder

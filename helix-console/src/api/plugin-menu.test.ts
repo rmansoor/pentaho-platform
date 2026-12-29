@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { describe, expect, it } from 'vitest';
 import { adminPanelsOf, entriesOf, parseProperties, pluginAdminPanels, pluginNewItems, pluginRefreshItems, refreshEntriesOf, resolveLabel, urlFromCommand } from './plugin-menu';
 import { createFixturePluginMenuSource, SAMPLE_OVERLAYS, TRAY_ADMIN_OVERLAY } from './mock/plugin-menu-fixture';
@@ -117,7 +120,8 @@ describe('plugin Administration panels', () => {
   it('resolves labels from the overlay bundle and lists each panel once', async () => {
     const source = createFixturePluginMenuSource([...SAMPLE_OVERLAYS, TRAY_ADMIN_OVERLAY, { ...TRAY_ADMIN_OVERLAY, priority: 30 }]);
     expect(await pluginAdminPanels(source, 'en')).toEqual([
-      { id: 'helix-tray', label: 'Tray', url: '/pentaho/content/helix-tray/resources/web/index.html', priority: 20 },
+      // CWBA-1131: with the overlay that declares it, which a plugin's "menus" guard names
+      { id: 'helix-tray', label: 'Tray', url: '/pentaho/content/helix-tray/resources/web/index.html', priority: 20, overlay: 'admin.perspective.overlay.helix-tray' },
     ]);
   });
 });

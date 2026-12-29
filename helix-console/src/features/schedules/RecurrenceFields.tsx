@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Input, Select, cn } from '@helix/ui';
 import { LAST_WEEK, WEEKDAYS, browserTimeZone, type Recurrence, type Repeat } from './schedule-form';

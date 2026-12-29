@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { connectionFormFrom, describeTest, type DataSource, type DataSourceSource, type EditableModels } from '../datasources';
 import { createFixtureConnectorConnections, SHOP_CONNECTOR } from './connector-connections-fixture';
 

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { ApiError } from '../http';
 import { PluginRefusedError, PortalNotLinkedError, SCRIPT_ACCOUNT, SCRIPT_TOKEN_MAX_DAYS, type InstalledPlugins, type LegacyDashboards, type PluginActions, type PluginPreview, type PortalLink, type PortalOffers, type ScriptToken } from '../plugin-manager';
 
@@ -135,6 +138,11 @@ export function createFixturePluginActions(
       if (!list.some((f) => f.id === id)) throw new ApiError(404, `/plugin-manager/v1/failed-changes/${id}`, '404');
       state.current.failedChanges = list.filter((f) => f.id !== id);
     },
+    async clearRefusals() {
+      calls.push('clearRefusals');
+      if (!(state.current.refusals ?? []).length) throw new ApiError(404, '/plugin-manager/v1/refusals', '404');
+      state.current.refusals = [];
+    },
     async setEnabled(id, enabled, ticket) {
       calls.push(`${enabled ? 'enable' : 'disable'} ${id}`);
       if (!enabled) guard(id, ticket);
@@ -212,6 +220,11 @@ export function createFixturePluginActions(
       if (!offer) throw refuse('NOT_A_PACKAGE', `${id} isn't in the portal's catalog`);
       if (waiting(id)) throw refuse('CLASH', `${id} already has a change waiting for the next start of the server`);
       if (find(id)) guard(id, ticket);
+      // like the server: a new connector-only plugin is added at once, also from the portal (CWBA-1236)
+      if (!find(id) && id.startsWith('connector-')) {
+        state.current.plugins.push({ id, name: offer.name, version: version ?? offer.version ?? '', builtIn: false, status: 'running' });
+        return { appliedNow: true, connectors: [id.replace(/^connector-/, '')], connectorProblems: [] };
+      }
       mark(id, find(id) ? 'upgrade' : 'install', version ?? offer.version);
       return { appliedNow: false, connectors: [], connectorProblems: [] };
     },

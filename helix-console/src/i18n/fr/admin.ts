@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 // Machine translation, 2026-12-22. Not reviewed (CWBA-54).
 import type { Catalog } from '..';
 
@@ -27,6 +30,12 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     rolesSummary: '{count, plural, =0 {Aucune règle de groupe ; tout le monde reçoit {role}} one {# règle de groupe ; les autres reçoivent {role}} other {# règles de groupe ; les autres reçoivent {role}}}',
     signInOn: 'Va directement chez le fournisseur',
     signInOff: 'Affiche la page de connexion',
+  },
+  // CWBA-1231: a page or card that needs a permission the user lacks
+  locked: {
+    page: "{count, plural, one {Cette page nécessite l'autorisation {permissions}. Un administrateur peut la donner} other {Cette page nécessite les autorisations {permissions}. Un administrateur peut les donner}} à l'un de vos rôles dans Administration › Autorisations.",
+    card: "{count, plural, one {Ceci nécessite l'autorisation {permissions}. Un administrateur peut la donner} other {Ceci nécessite les autorisations {permissions}. Un administrateur peut les donner}} à l'un de vos rôles dans Administration › Autorisations.",
+    navLabel: "nécessite une autorisation que vous n'avez pas",
   },
   license: {
     title: 'Licence',
@@ -349,6 +358,16 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       check: 'Vérifier et continuer',
       tooMany: 'Trop de vérifications échouées. Réessayez dans 15 minutes.',
     },
+    refusals: {
+      title: 'Paquets refusés',
+      note: 'Les plus récents d’abord. Chaque refus est aussi écrit dans le journal du serveur.',
+      clear: 'Vider la liste',
+      cleared: 'La liste des paquets refusés est vidée.',
+      copy: 'Copier',
+      copied: 'La raison est copiée.',
+      copyFailed: 'Impossible de copier. Sélectionnez le texte et copiez-le vous-même.',
+      what: { check: 'vérifié', install: 'installation', upgrade: 'mise à jour', 'portal-install': 'depuis le portail' },
+    },
     failed: {
       title: 'Certaines modifications n’ont pas pu être appliquées au dernier démarrage',
       next: 'Chacune a été annulée et le serveur a démarré sans elle. Corrigez la cause et installez à nouveau le paquet.',
@@ -395,6 +414,14 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "Dans le catalogue du portail",
       beta: "Inclure les préversions (bêta)",
       catalogFailed: "Le catalogue du portail ne peut pas être lu : {why}",
+      // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
+      refused: {
+        'portal-token-refused': "Le portail a refusé le jeton de liaison de ce serveur : il a été révoqué, a expiré ou est incorrect. Liez de nouveau le serveur avec un nouveau jeton de liaison.",
+        'portal-forbidden': "Le portail a refusé le jeton de liaison de ce serveur pour cette demande.",
+        'portal-not-found': "Le portail n'a pas ce paquet pour l'instant, ou la licence ou l'essai qui permet de le télécharger a pris fin.",
+        'portal-unavailable': "Le portail ne peut pas fournir le catalogue pour le moment. Réessayez plus tard.",
+        'portal-error': "Le portail a répondu par une erreur (HTTP {status}). Réessayez plus tard.",
+      },
       withdrawnTitle: "Une version utilisée a été retirée",
       withdrawnLine: "{name} {version} : {reason}",
       noReason: "aucun motif indiqué",
@@ -577,7 +604,17 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     removed: '{count, plural, one {Anciens exemples : # élément retiré.} other {Anciens exemples : # éléments retirés.}}',
     failed: 'Le nettoyage s’est arrêté : {message}',
     restart: 'Terminé. Si la base a été renommée, elle n’est plus servie après le prochain redémarrage.',
-    kind: { file: 'Fichier', folder: 'Dossier', catalog: 'Modèle d’analyse', domain: 'Modèle de métadonnées', connection: 'Connexion', database: 'Base de données', user: 'Utilisateur' },
+    kind: { file: 'Fichier', folder: 'Dossier', catalog: 'Modèle d’analyse', domain: 'Modèle de métadonnées', connection: 'Connexion', database: 'Base de données', user: 'Utilisateur', package: 'Paquet d’exemples' },
+    business: {
+      open: 'Exemples métier 1.0…',
+      title: 'Exemples métier 1.0',
+      intro: 'Ce serveur contient les exemples Meridian Health, Flowboard SaaS ou Retail que des versions précédentes importaient au premier démarrage, et leurs paquets d’exemples ne sont pas installés. Voyez ce qui peut partir, puis supprimez-le.',
+      short: 'Meridian Health, Flowboard SaaS et Retail, d’une version précédente',
+      description: 'Seul ce qui est encore tel que livré, et utilisé par rien de ce qui reste, est supprimé. Les fichiers vont à la corbeille. Les bases d’exemple restent sur le serveur. Un métier dont le paquet d’exemples est installé est laissé au paquet. Rien n’est supprimé avant que vous cliquiez sur Supprimer.',
+      nothing: 'Il ne reste rien des exemples métier 1.0.',
+      removed: '{count, plural, one {Exemples métier 1.0 : # élément supprimé.} other {Exemples métier 1.0 : # éléments supprimés.}}',
+      restart: 'Terminé. Les bases d’exemple restent sur le serveur.',
+    },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
   samples: {

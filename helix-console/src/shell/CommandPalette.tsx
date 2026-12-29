@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Palette, Rows3, Clock, FilePlus2, FileText, PanelLeft, Puzzle, RefreshCw, Search, Star, Table2, Trash2 } from 'lucide-react';
@@ -16,6 +19,7 @@ import { pick, useHelpCommands, useViewCommands, type Command as RegistryCommand
 import { useNewActions, useNewTarget } from './new-actions';
 import { useSetAppearance } from './appearance';
 import { t } from '../i18n';
+import { useHidden } from '../api/hidden';
 
 interface Command {
   id: string;
@@ -50,7 +54,9 @@ export function CommandPalette() {
   const setAppearance = useSetAppearance();
   const session = useSession();
   // Administrators can clear the server's caches from here too (CWBA-362).
-  const pluginAreas = usePluginAreas(session.data?.perspectives).data ?? [];
+  // CWBA-1131: a plugin area whose menu entry the plugin guards from this user is left out
+  const hidden = useHidden();
+  const pluginAreas = usePluginAreas(session.data?.perspectives?.filter((a) => !hidden.menu(a.id))).data ?? [];
   const loadedOverlays = useLoadedOverlays((s) => s.loaded);
   const pluginCommands = usePluginCommands(loadedOverlays, open).data ?? [];
   // What plugins add to the New menu (a plugin can't add New commands of its own: newmenu is the New menu's)
