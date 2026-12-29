@@ -41,6 +41,24 @@ REPORTING_LIB = re.compile(r'^[^/]+/pentaho-solutions/system/reporting/lib/([^/]
 ENGINE_REQUIRED = ['classic-core-', 'classic-core-platform-plugin-', 'pentaho-platform-reporting-runtime-']
 
 
+# CWBA-1150: RSS Input/Output, HL7 Input and the HL7 MLLP job entries are not shipped, nor their libraries (feed4j for
+# RSS, the HAPI jars for HL7). A file that uses them opens with the steps shown as a missing plugin.
+REMOVED_KETTLE_PLUGIN = re.compile(r'^[^/]+/pentaho-solutions/system/kettle/plugins/(rss-plugins|kettle-hl7-plugin)/')
+REMOVED_JAR = re.compile(r'/(feed4j|hapi(-[a-z0-9]+)+)-\d[^/]*\.jar$')
+
+
+def removed_problems(names):
+    """The RSS and HL7 plugin folders or their libraries, anywhere in the zip (CWBA-1150)."""
+    problems = set()
+    for name in names:
+        m = REMOVED_KETTLE_PLUGIN.match(name)
+        if m:
+            problems.add(f"pentaho-solutions/system/kettle/plugins/{m.group(1)} is in the zip: removed by CWBA-1150")
+        if REMOVED_JAR.search(name):
+            problems.add(f"{name}: removed by CWBA-1150 (RSS and HL7 steps)")
+    return sorted(problems)
+
+
 def engine_problems(names):
     """The Reporting engine jars in the web application, or missing from the reporting plugin's lib."""
     problems, in_plugin = [], []
@@ -72,6 +90,13 @@ def self_test():
     for shared in ('libbase', 'libloader', 'libformula', 'libfonts', 'libxml', 'libcss', 'libpixie', 'jfreechart',
                    'batik-svg-dom', 'poi-ooxml', 'pentaho-chartbeans', 'commons-math3'):
         assert not ENGINE_JAR.match(shared + '-1.0.jar'), shared
+    k = 'x/pentaho-solutions/system/kettle/plugins/'
+    assert removed_problems([k + 'excel-plugins/excel.jar', lib + 'libbase-11.1.0.0-SNAPSHOT.jar']) == []
+    assert len(removed_problems([k + 'rss-plugins/rss-plugins-impl-11.1.jar', k + 'rss-plugins/version.xml'])) == 1
+    assert len(removed_problems([k + 'kettle-hl7-plugin/lib/hapi-base-2.3.jar'])) == 2
+    assert len(removed_problems([lib + 'hapi-structures-v21-1.1.jar'])) == 1
+    assert len(removed_problems([lib + 'feed4j-1.0.jar'])) == 1
+    assert removed_problems([lib + 'hapiness-1.0.jar', lib + 'feed4jx-1.0.jar']) == []
     print('check-public-zip self-test passed')
 
 
@@ -112,6 +137,10 @@ def main():
     problems += [f"pentaho-solutions/system/{f} is in the zip: a Helix plugin package, installed" for f in sorted(folders)]
     with zipfile.ZipFile(a.zip) as z:
         engine = engine_problems(z.namelist())
+        removed = removed_problems(z.namelist())
+    for e in removed:
+        print(f"::error title=Removed steps in the zip (CWBA-1150)::{e}")
+    problems += removed
     for e in engine:
         print(f"::error title=Reporting engine in the web application (CWBA-877)::{e}")
     problems += engine
