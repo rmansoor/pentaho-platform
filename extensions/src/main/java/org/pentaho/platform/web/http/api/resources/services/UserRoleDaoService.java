@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.web.http.api.resources.services;
 
+import com.crosswalkdata.platform.security.AccountNames;
 import org.pentaho.platform.api.audit.AuditEvent;
 import org.pentaho.platform.engine.core.audit.AuditTrail;
 import com.google.common.annotations.VisibleForTesting;
@@ -143,6 +144,10 @@ public class UserRoleDaoService {
   public void createRole( String roleName ) throws Exception {
     if ( canAdminister() ) {
       if ( strNotEmpty( roleName ) ) {
+        // CWBA-951: a plain-text name, said in the answer
+        if ( !AccountNames.isValidRoleName( roleName ) ) {
+          throw new ValidationFailedException( AccountNames.ROLE_RULE );
+        }
         IUserRoleDao roleDao =
             PentahoSystem.get( IUserRoleDao.class, "userRoleDaoProxy", PentahoSessionHolder.getSession() );
         roleDao.createRole( null, roleName, "", new String[0] );
@@ -199,6 +204,10 @@ public class UserRoleDaoService {
 
         String userName = decode( user.getUserName() ).trim();
         String password = user.getPassword();
+        // CWBA-951: checked after decoding, so an encoded character can't slip past; said in the answer
+        if ( !AccountNames.isValidUserName( userName ) ) {
+          throw new ValidationFailedException( AccountNames.USER_RULE );
+        }
 
         ValidationFailedException exception = validatePasswordFormat( password );
         if ( exception != null ) {
