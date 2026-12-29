@@ -31,8 +31,8 @@ import java.util.regex.Pattern;
  *
  * <p>The list is a folder, {@value #FOLDER}, with one empty file per report, named by the report's file id. The
  * repository is shared by the nodes of a cluster, and listing a folder needs no walk of the repository's tree. The
- * folder is made for Administrators only, without inherited entries, and everything here runs as the system user, so
- * nobody else can add to the list or read it.
+ * folder is owned like /etc (by the repository's admin user), gives access to the Administrator role only, without
+ * inherited entries, and everything here runs as the system user, so nobody else can add to the list or read it.
  *
  * <p>An entry is deleted after one attempt, whether the report was read or not, so a report that has no title, or that
  * cannot be read, is not read again at every start. Only an entry whose name is the file id of an existing {@code .prpt}
@@ -185,7 +185,20 @@ public class PendingReportInfo {
     return repo;
   }
 
-  /** The pending folder, made for Administrators only (no inherited entries) when it isn't there yet. */
+  /**
+   * The owner the repository gives its own system folders: the owner of /etc (the repository's admin user). Not the
+   * Administrator role as owner: an owner is a user, and a user could be created with the role's name.
+   */
+  private static RepositoryFileSid ownerOf( IUnifiedRepository repo, RepositoryFile etc ) {
+    RepositoryFileAcl etcAcl = repo.getAcl( etc.getId() );
+    RepositoryFileSid owner = etcAcl == null ? null : etcAcl.getOwner();
+    if ( owner == null || owner.getName() == null || owner.getName().isEmpty() ) {
+      throw new IllegalStateException( ETC + " has no owner: the pending list is not made" );
+    }
+    return owner;
+  }
+
+  /** The pending folder, made when it isn't there yet: owned like /etc, for Administrators only, nothing inherited. */
   private RepositoryFile folder( IUnifiedRepository repo ) {
     RepositoryFile here = repo.getFile( FOLDER );
     if ( here != null ) {
@@ -196,7 +209,7 @@ public class PendingReportInfo {
       throw new IllegalStateException( ETC + " is missing from the repository" );
     }
     RepositoryFileSid admins = new RepositoryFileSid( administrators.get(), RepositoryFileSid.Type.ROLE );
-    RepositoryFileAcl acl = new RepositoryFileAcl.Builder( admins ).entriesInheriting( false )
+    RepositoryFileAcl acl = new RepositoryFileAcl.Builder( ownerOf( repo, etc ) ).entriesInheriting( false )
       .ace( admins, RepositoryFilePermission.ALL ).build();
     return repo.createFolder( etc.getId(),
       new RepositoryFile.Builder( FOLDER.substring( ETC.length() + 1 ) ).folder( true ).hidden( true ).build(), acl, null );

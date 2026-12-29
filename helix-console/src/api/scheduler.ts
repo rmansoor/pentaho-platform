@@ -50,8 +50,9 @@ export interface ScheduleEvent {
  * CWBA-1023: why a run failed, when the action gave no sentence (ACTION: it did). From the server's checks only, never
  * an exception's message; only the schedule's owner and administrators get it.
  */
-export type FailureCode = 'ACTION' | 'NOT_FOUND' | 'NOT_ALLOWED' | 'INTERRUPTED' | 'OTHER';
-export const FAILURE_CODES: readonly FailureCode[] = ['ACTION', 'NOT_FOUND', 'NOT_ALLOWED', 'INTERRUPTED', 'OTHER'];
+export type FailureCode = 'ACTION' | 'NOT_FOUND' | 'NOT_ALLOWED' | 'INTERRUPTED' | 'APPROVAL_NEEDED' | 'OTHER';
+/** APPROVAL_NEEDED (CWDI-532): a run on a worker whose file waits for an administrator's approval. */
+export const FAILURE_CODES: readonly FailureCode[] = ['ACTION', 'NOT_FOUND', 'NOT_ALLOWED', 'INTERRUPTED', 'APPROVAL_NEEDED', 'OTHER'];
 
 /** A code from the server: one this console knows, OTHER for a newer one, null for none. */
 export function failureCode(code: string | null | undefined): FailureCode | null {

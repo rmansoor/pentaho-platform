@@ -403,6 +403,7 @@ export const schedules: Catalog['schedules'] = {
     NOT_FOUND: 'El archivo de la programación ya no existe o se ha movido.',
     NOT_ALLOWED: 'El propietario de la programación ya no puede abrir ni ejecutar su archivo. Un administrador puede revisar los permisos del archivo.',
     INTERRUPTED: 'La ejecución se interrumpió: su servidor se detuvo.',
+    APPROVAL_NEEDED: 'La ejecución no se inició: su archivo necesita primero la aprobación de un administrador. Los administradores la revisan en Aprobaciones de Studio Pipelines.',
     OTHER: 'La ejecución falló sin un motivo comprensible. Un administrador puede consultar el registro del servidor en {when}.',
   },
   lastFailure: {

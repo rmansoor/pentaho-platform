@@ -400,6 +400,7 @@ export const schedules = {
     NOT_FOUND: 'The schedule’s file isn’t there any more, or has moved.',
     NOT_ALLOWED: 'The schedule’s owner may no longer open or run its file. An administrator can check the file’s permissions.',
     INTERRUPTED: 'The run was cut off: its server stopped.',
+    APPROVAL_NEEDED: 'The run wasn’t started: its file needs an administrator’s approval first. Administrators review it under Approvals in Studio Pipelines.',
     OTHER: 'The run failed without a reason in plain words. An administrator can look in the server log at {when}.',
   },
   lastFailure: {
