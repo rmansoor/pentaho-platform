@@ -411,7 +411,8 @@ public class RepositoryImportResource {
           PentahoSessionHolder.getSession() );
       mondrianCatalogService.reInit( PentahoSessionHolder.getSession() );
     } catch ( Exception e ) {
-      return Response.serverError().entity( e.toString() ).build();
+      // the error is sent as plain text, not as the page's HTML type
+      return Response.serverError().type( MediaType.TEXT_PLAIN_TYPE ).entity( e.toString() ).build();
     } finally {
       ImportSession.clearSession();
       if ( logJobStarted == true ) {

@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.nullable;
@@ -241,6 +242,20 @@ public class RepositoryImportResourceTest {
     Assert.assertThrows( IllegalArgumentException.class, () -> RepositoryImportResource.fileNames( null, named, 2, "UTF-8" ) );
     Assert.assertThrows( IllegalArgumentException.class, () -> RepositoryImportResource.fileNames( "a.prpt,b.prpt", named, 1, "UTF-8" ) );
     Assert.assertThrows( IllegalArgumentException.class, () -> RepositoryImportResource.fileNames( "a.prpt", named, 0, "UTF-8" ) );
+  }
+
+  @Test
+  public void aFailedImportAnswersPlainText() throws Exception {
+    when( policy.isAllowed( nullable( String.class ) ) ).thenAnswer( (Answer<Boolean>) invocation -> true );
+    when( iPlatformMimeResolver.resolveMimeForFileName( "a.prpt" ) ).thenReturn( "text/prptmimetype" );
+    // an unexpected failure while importing reaches the endpoint's last catch
+    doThrow( new RuntimeException( "import failed" ) ).when( importer ).importFile( any() );
+    FormDataContentDisposition named = mock( FormDataContentDisposition.class );
+    when( named.getFileName() ).thenReturn( "a.prpt" );
+    jakarta.ws.rs.core.Response got = new RepositoryImportResource().doPostImport( IMPORT_DIR, mock( InputStream.class ),
+      "true", "true", "true", "true", "UTF-8", "WARN", named, null );
+    Assert.assertEquals( 500, got.getStatus() );
+    Assert.assertEquals( jakarta.ws.rs.core.MediaType.TEXT_PLAIN_TYPE, got.getMediaType() );
   }
 
   @Test
