@@ -409,6 +409,95 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
     return SamplePackages.sha256( ( salt + "\n" + ( plain == null ? "" : plain ) ).getBytes( StandardCharsets.UTF_8 ) );
   }
 
+  // ---------------------------------------------------------------------------------------------- CWBA-1123
+
+  /** The default tenant, given by hand: the default-content thread has no user session to take it from. */
+  private static org.pentaho.platform.api.mt.ITenant tenant() {
+    return new org.pentaho.platform.core.mt.Tenant( "/pentaho/"
+      + org.pentaho.platform.engine.core.system.TenantUtils.getDefaultTenant(), true );
+  }
+
+  private static org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao roles() {
+    org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao dao =
+      PentahoSystem.get( org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao.class );
+    if ( dao == null ) {
+      throw new IllegalStateException( "no user and role store" );
+    }
+    return dao;
+  }
+
+  private static org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao bindings() {
+    org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao dao = PentahoSystem.get(
+      org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao.class );
+    if ( dao == null ) {
+      throw new IllegalStateException( "no role permissions store" );
+    }
+    return dao;
+  }
+
+  /**
+   * True when the server's own (repository) user store is in use: the console offers the user pages then, and only
+   * then can roles be created here ({@code security.properties} provider {@code jackrabbit}).
+   */
+  static boolean rolesEditable() {
+    org.pentaho.platform.api.engine.ISystemConfig config = PentahoSystem.get( org.pentaho.platform.api.engine.ISystemConfig.class );
+    if ( config == null || config.getConfiguration( "security" ) == null ) {
+      return true;                                     // as the console takes it: no answer is the default store
+    }
+    String provider;
+    try {
+      provider = config.getConfiguration( "security" ).getProperties().getProperty( "provider" );
+    } catch ( IOException e ) {
+      return true;
+    }
+    return provider == null || provider.isBlank() || provider.trim().equals( "jackrabbit" );
+  }
+
+  @Override
+  public Optional<List<String>> rolePermissions( String role ) throws IOException {
+    org.pentaho.platform.api.mt.ITenant t = tenant();
+    if ( roles().getRole( t, role ) == null ) {
+      return Optional.empty();
+    }
+    List<String> p = bindings().getRoleBindingStruct( t, null ).bindingMap.get( role );
+    return Optional.of( p == null ? List.of() : p.stream().sorted().distinct().toList() );
+  }
+
+  @Override
+  public boolean createRole( String role, List<String> permissions ) throws IOException {
+    if ( !rolesEditable() ) {
+      return false;
+    }
+    org.pentaho.platform.api.mt.ITenant t = tenant();
+    try {
+      roles().createRole( t, role, null, new String[ 0 ] );
+    } catch ( UnsupportedOperationException e ) {
+      return false;
+    }
+    bindings().setRoleBindings( t, role, new ArrayList<>( permissions ) );
+    return true;
+  }
+
+  @Override
+  public void setRolePermissions( String role, List<String> permissions ) throws IOException {
+    bindings().setRoleBindings( tenant(), role, new ArrayList<>( permissions ) );
+  }
+
+  @Override
+  public List<String> roleMembers( String role ) throws IOException {
+    List<org.pentaho.platform.api.engine.security.userroledao.IPentahoUser> members = roles().getRoleMembers( tenant(), role );
+    return members == null ? List.of()
+      : members.stream().map( org.pentaho.platform.api.engine.security.userroledao.IPentahoUser::getUsername ).toList();
+  }
+
+  @Override
+  public void deleteRole( String role ) throws IOException {
+    org.pentaho.platform.api.engine.security.userroledao.IPentahoRole r = roles().getRole( tenant(), role );
+    if ( r != null ) {
+      roles().deleteRole( r );                       // as the console's delete: its permission bindings stay
+    }
+  }
+
   /** A folder's children, hidden ones too: the records are hidden, and a folder holding only hidden files isn't empty. */
   private static List<RepositoryFile> children( IUnifiedRepository repo, String path ) {
     RepositoryFile folder = repo.getFile( path );

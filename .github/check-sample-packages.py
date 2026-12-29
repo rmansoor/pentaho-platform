@@ -47,6 +47,67 @@ def check_plugin_xml(pid, data):
         fail(f"{pid}: plugin.xml must be a bare <plugin name=\"{pid}\" .../>")
 
 
+BUILT_IN_ROLES = {"Administrator", "Power User", "Report Author", "Business Analyst", "Authenticated", "Anonymous"}
+
+
+def permissions_hash(perms):
+    """As the server's SamplePackages.permissionsHash: sorted, without repeats, one per line."""
+    return sha("\n".join(sorted(set(perms))).encode("utf-8"))
+
+
+def model_roles(data):
+    """The role names a Mondrian schema (<Role name>) or a metadata model (a security owner of type role) grants to."""
+    text = data.decode("utf-8", "replace")
+    names = set(re.findall(r'<Role\s+name="([^"]+)"', text))
+    plain = text.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+    names |= set(re.findall(r"<owner>\s*<type>role</type>\s*<name>([^<]+)</name>", plain))
+    return names
+
+
+def check_roles(pid, idx, read, names):
+    """The package's roles (a set), or None when it has none."""
+    pieces = [p for p in idx["pieces"] if p["kind"] == "role"]
+    users = idx.get("sampleUsers", [])
+    for u in users:
+        if set(u) - {"name", "roles"}:
+            fail(f"{pid}: sampleUsers {u.get('name')} has {sorted(set(u) - {'name', 'roles'})}: names and roles only")
+        if not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", u.get("name", "")):
+            fail(f"{pid}: sampleUsers names the user {u.get('name')!r}")
+    if "roles.json" not in names:
+        if pieces:
+            fail(f"{pid}: samples.json has role pieces, but the package has no roles.json")
+        if idx.get("formatVersion") != 1:
+            fail(f"{pid}: a package without roles is samples.json format 1, not {idx.get('formatVersion')}")
+        roles = set()
+    else:
+        if idx.get("formatVersion") != 2:
+            fail(f"{pid}: a package with roles is samples.json format 2, not {idx.get('formatVersion')}")
+        data = json.loads(read("roles.json"))
+        if set(data) != {"roles"} or any(set(r) - {"name", "permissions"} for r in data["roles"]):
+            fail(f"{pid}: roles.json has more than roles with a name and permissions")
+        declared = {r["name"]: r.get("permissions", []) for r in data["roles"]}
+        by_piece = {p["id"]: p.get("sha256") for p in pieces}
+        if set(declared) != set(by_piece):
+            fail(f"{pid}: roles.json has {sorted(declared)}, samples.json's role pieces {sorted(by_piece)}")
+        for name, perms in declared.items():
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}", name) or name in BUILT_IN_ROLES:
+                fail(f"{pid}: roles.json names the role {name!r}")
+            for perm in perms:
+                if not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z0-9_]+)+", perm):
+                    fail(f"{pid}: roles.json gives {name} the permission {perm!r}")
+            if name in by_piece and by_piece[name] != permissions_hash(perms):
+                fail(f"{pid}: the role {name} in roles.json doesn't have the SHA-256 samples.json gives")
+        roles = set(declared)
+    for u in users:
+        for r in u.get("roles", []):
+            if r not in roles and r not in BUILT_IN_ROLES:
+                fail(f"{pid}: sampleUsers gives {u.get('name')} the role {r}, which is neither the package's nor the server's own")
+    if re.search(r'"password', read("samples.json").decode("utf-8")) or "roles.json" in names and re.search(
+            r'"password', read("roles.json").decode("utf-8")):
+        fail(f"{pid}: samples.json or roles.json has a password field")
+    return roles if "roles.json" in names else None
+
+
 def check_package(pid, read, names, manifest_json, samples):
     """read(relative path under server/<id>/samples) -> bytes; names: the files there."""
     meta = json.loads(manifest_json)
@@ -85,6 +146,11 @@ def check_package(pid, read, names, manifest_json, samples):
                 if not same:
                     fail(f"{pid}: {seed} is not {src}, gzipped")
         known |= {seed, "database"}
+    # CWBA-1123: the data roles (roles.json, one role piece each, format 2), the sample users (names and roles only),
+    # and every role a model grants to is the package's or the server's own
+    roles = check_roles(pid, idx, read, names)
+    if roles is not None:
+        known.add("roles.json")
     for extra in sorted(set(names) - known):
         fail(f"{pid}: {extra} is in the package but in no group")
     seen = set()
@@ -115,7 +181,14 @@ def check_package(pid, read, names, manifest_json, samples):
                     fail(f"{pid}/{gid}: {tag} names {e.get('file')}, which is not in the zip")
         for n in sorted(zn - {"exportManifest.xml"} - listed):
             fail(f"{pid}/{gid}: {n} is in the zip without a manifest entry")
+    for gid, z in zips.items():
+        for n in z.namelist():
+            if n.endswith(".mondrian.xml") or n.endswith(".xmi"):
+                for r in sorted(model_roles(z.read(n)) - (roles or set()) - BUILT_IN_ROLES):
+                    fail(f"{pid}/{gid}: {n} grants to the role {r}, which is neither the package's nor the server's own")
     for piece in idx["pieces"]:
+        if piece["kind"] == "role":
+            continue
         z = zips.get(piece["group"])
         if z is None:
             fail(f"{pid}: piece {piece} is in no group")

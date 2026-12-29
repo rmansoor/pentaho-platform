@@ -25,7 +25,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     found: 'Ajustes encontrados',
     noMatch: 'Ningún ajuste coincide con «{query}».',
     attention: 'requiere atención',
-    samplesIntro: 'Cree los cinco usuarios de ejemplo, con las contraseñas que elija.',
+    samplesIntro: 'Cree los usuarios de ejemplo de los paquetes de ejemplos instalados, con las contraseñas que elija.',
     providersSummary: '{count, plural, =0 {Aún no hay proveedores} one {# proveedor} other {# proveedores}}',
     rolesSummary: '{count, plural, =0 {Sin reglas de grupo; todos reciben {role}} one {# regla de grupo; los demás reciben {role}} other {# reglas de grupo; los demás reciben {role}}}',
     signInOn: 'Va directamente al proveedor',
@@ -620,7 +620,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   samples: {
     open: 'Usuarios de ejemplo…',
     title: 'Usuarios de ejemplo',
-    intro: 'Cinco usuarios, uno por cada forma de usar los ejemplos. Ninguno existe hasta que usted los crea aquí con las contraseñas que elija; el servidor no incluye ninguna contraseña. power, analyst y author también reciben los roles por los que los modelos de ejemplo limitan los datos (Regional Manager West, Regional Manager Midwest, Finance); esos roles no conceden permisos.',
+    intro: 'Un usuario por cada forma de usar los ejemplos, según los paquetes de ejemplos instalados ({packages}). Ninguno existe hasta que usted los crea aquí con las contraseñas que elija; el servidor no incluye ninguna contraseña. Algunos reciben también los roles con los que los modelos de ejemplo limitan los datos; los paquetes de ejemplos crean esos roles al iniciarse el servidor.',
     list: 'Usuarios de ejemplo',
     who: {
       power: 'Escribe y publica contenido',
@@ -628,6 +628,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       author: 'Diseña informes y los programa',
       viewer: 'Solo lee lo que se comparte',
       regional: 'Ve solo una parte de los datos, para el ejemplo de seguridad por filas',
+      other: 'Un usuario de ejemplo de {packages}',
     },
     new: 'Nuevo',
     exists: 'Ya existe',
@@ -644,10 +645,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
     create: 'Crear {count, plural, one {# usuario} other {# usuarios}}',
     created: '{count, plural, one {Se creó # usuario de ejemplo} other {Se crearon # usuarios de ejemplo}}',
-    missingRoles: 'Este servidor no tiene el rol {roles}, así que no se pueden crear los usuarios de ejemplo.',
+    missingRoles: 'Este servidor no tiene el rol {roles}, así que no se pueden crear los usuarios de ejemplo. Los paquetes de ejemplos crean sus roles al iniciarse el servidor; donde los roles del directorio de usuarios son de solo lectura, créelos allí.',
     remove: 'Quitar usuarios de ejemplo',
     removeTitle: '¿Quitar los usuarios de ejemplo?',
-    removeDescription: 'Se quitan estos usuarios: {names}. Compruebe que son los usuarios de ejemplo y no personas con los mismos nombres. Sus archivos y programaciones permanecen en el repositorio. Los roles {role} también se quitan, cada uno cuando nadie más lo tenga.',
+    removeDescription: 'Se quitan estos usuarios: {names}. Compruebe que son los usuarios de ejemplo y no personas con los mismos nombres. Sus archivos y programaciones se quedan en el repositorio. Sus roles se quedan: los roles de un paquete de ejemplos se van con el paquete.',
     removed: '{count, plural, one {Se quitó # usuario de ejemplo} other {Se quitaron # usuarios de ejemplo}}',
   },
   dialog: {

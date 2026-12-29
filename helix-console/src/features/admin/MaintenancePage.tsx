@@ -11,8 +11,8 @@ import { useSession } from '../../api/repo-context';
 import { formatDateTime } from '../files/format';
 import { QueryError } from '../files/QueryError';
 import { RefreshCachesCard } from './RefreshCachesCard';
-import { SampleUsersDialog } from './SampleUsersDialog';
 import { LegacySamplesDialog, useLegacySamples } from './LegacySamplesDialog';
+import { SampleUsersDialog, useSamplePackages } from './SampleUsersDialog';
 import { anythingLeft, BUSINESS_SET } from '../../api/legacy-samples';
 import { ClusterWarnings } from './ClusterWarnings';
 import { t } from '../../i18n';
@@ -29,6 +29,9 @@ export function MaintenancePage({ usersEditable }: { usersEditable: boolean }) {
   const [legacy, setLegacy] = useState(false);
   // the old samples' preview: the card shows only while something of them is left (administrators only)
   const legacyPreview = useLegacySamples(usersEditable);
+  // CWBA-1123: Sample users… only while a samples package is installed (its sample users, names and roles)
+  const samplePackages = useSamplePackages(usersEditable);
+  const sampleUsersOffered = usersEditable && (samplePackages.data?.length ?? 0) > 0;
   // CWBA-1124: the 1.0 business samples, a set of their own (shown while a business without its package has some)
   const [business, setBusiness] = useState(false);
   const businessPreview = useLegacySamples(usersEditable, BUSINESS_SET);
@@ -140,7 +143,7 @@ export function MaintenancePage({ usersEditable }: { usersEditable: boolean }) {
         )}
       </Card>
 
-      {usersEditable && (
+      {sampleUsersOffered && (
         <Card className="flex flex-col gap-4 p-6">
           <div>
             <h2 className="m-0 text-[17px] font-extrabold">{t('admin.samples.title')}</h2>

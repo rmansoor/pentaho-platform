@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { ApiError } from '../http';
+import type { SamplePackage } from '../sample-packages';
 import { t } from '../../i18n';
 import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SignInLocks, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
@@ -182,7 +183,7 @@ export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
 };
 
 export function createFixtureAdminSource(
-  options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; portal?: FixturePortal; sso?: SsoUser[] | null; signInLocks?: SignInLocks | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
+  options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; portal?: FixturePortal; sso?: SsoUser[] | null; signInLocks?: SignInLocks | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown>; samplePackages?: SamplePackage[] } = {},
 ): AdminSource & {
   passwords: Map<string, string>;
   /** Plugin Manager calls, in order. */
@@ -252,6 +253,8 @@ export function createFixtureAdminSource(
     passwords,
     savedMail: () => mail,
     authenticationType: async () => (options.authenticationType === undefined ? 'jackrabbit' : options.authenticationType),
+    // CWBA-1123: no samples package unless the test installs some
+    samplePackages: async () => options.samplePackages ?? [],
     systemRoles: async () => ['Administrator', 'Anonymous', 'Authenticated'],
     listSignInLocks: async () => (locks ? structuredClone(locks) : null),
     async unlockSignIn(lock) {
