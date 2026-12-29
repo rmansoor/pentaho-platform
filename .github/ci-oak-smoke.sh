@@ -289,6 +289,21 @@ if grep -q csrfProtectionFilter "$SRV/pentaho-solutions/system/applicationContex
   csrf="; session writes need the CSRF token"
 fi
 
+# CWBA-949: Tomcat's own error pages name no server or version: an anonymous 401, a 404 outside the web application,
+# and a 400 for a path Tomcat refuses before it reaches the web application; no Server header either. Only for a zip
+# whose server.xml has the valve: other workflows run this script against the last published zip, which may predate it.
+errors=""
+if grep -q 'org.apache.catalina.valves.ErrorReportValve' "$SRV/tomcat/conf/server.xml" 2>/dev/null; then
+  for u in /pentaho/api/version/show /smoke-cwba949-missing '/pentaho/api/repo/files/..%2F..%2Fsmoke/content'; do
+    got=$(curl -sS --path-as-is -D - "http://localhost:$PORT$u" | tr -d '\r') || fail "GET $u failed"
+    code=$(head -1 <<< "$got" | cut -d' ' -f2)
+    [[ "$code" == 4* ]] || fail "GET $u should be refused, got $code"
+    ! grep -qi 'apache tomcat' <<< "$got" || fail "the $code page for $u names the server: $(grep -oi 'apache tomcat[^<]*' <<< "$got" | head -1)"
+    ! grep -qi '^server:' <<< "$got" || fail "the $code answer for $u sends a Server header"
+  done
+  errors="; error pages name no server"
+fi
+
 # CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
 # CWBA-692: PENTAHO_SMOKE_PREINSTALLED names plugins the zip came with (a bundled zip); they are checked the same way.
 managed=""
@@ -357,7 +372,7 @@ if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
   restarted="; restarted cleanly"
 fi
 
-echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$managed$samples$restarted"
+echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$errors$managed$samples$restarted"
 if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
   # The sample content is imported in the background, for about a minute after the start. The importer renames each
   # zip when it is done with it, also after an error.

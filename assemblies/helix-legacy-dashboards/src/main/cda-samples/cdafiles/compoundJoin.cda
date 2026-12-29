@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+     CWBA-1154: rewritten from the CDA sample of the same name for the Retail sample data; the SteelWheels
+     sample database it read is no longer part of the server. -->
+<CDADescriptor>
+
+    <!-- DataSource definition. 
+	
+	Type controls what the datasource type is.
+	The connection and query controls how the data is fetched. These values
+	are specific to each access type
+
+	-->
+    <DataSources>
+        <Connection id="1" type="sql.jndi">
+            <Jndi>Retail</Jndi>
+        </Connection>
+    </DataSources>
+    <!-- DataAccess object controls the query itself
+
+	Access controls if the datasource can be seen from the outside or is to
+	be used from a Compound datasource only
+
+	-->
+    <DataAccess id="1" connection="1" type="sql" access="private" cache="true" cacheDuration="300">
+		<Name>Sql Query on Retail - Jndi</Name>
+        <Query>
+			select d.YEAR_ID, o.CHANNEL as channel, sum(o.TOTAL) as totalprice from SALES_ORDER o join DIM_DATE d on d.DATE_KEY = o.ORDER_DATE_KEY
+			group by d.YEAR_ID, o.CHANNEL
+		</Query>
+        <!-- Settings block here overrides defaults and general settings -->
+        <Settings>
+            <Export type="csv" includeTotals="true">
+                <Column idx="0" aggregator="None"/>
+                <Column idx="1" aggregator="Average"/>
+            </Export>
+        </Settings>
+        <!-- Output controls what is outputed and by what order. Defaults to everything -->
+        <Output indexes="0,1,2"/>
+    </DataAccess>
+    <DataAccess id="2" connection="1" type="sql" access="public" cache="true" cacheDuration="5">
+		<Name>Sql Query on Retail</Name>
+        <Query>
+			select d.YEAR_ID, o.CHANNEL, sum(o.TOTAL * 3) as tripleprice from SALES_ORDER o join DIM_DATE d on d.DATE_KEY = o.ORDER_DATE_KEY
+			where o.CHANNEL = ${channel} and d.FULL_DATE &gt; ${orderDate}
+			group by d.YEAR_ID, o.CHANNEL
+			order by d.YEAR_ID DESC, o.CHANNEL
+		</Query>
+        <Parameters>
+            <Parameter name="channel" type="String" default="Web"/>
+            <Parameter name="orderDate" type="Date" pattern="yyyy-MM-dd" default="2024-03-01"/>
+        </Parameters>
+        <!-- 
+		Columns block allow specifying name and CalculatedColumn the creation of new
+		columns based on formulas
+		-->
+		<Columns>
+			<Column idx="0">
+				<Name>Year</Name>
+			</Column>
+		</Columns>
+        <!-- Settings block here overrides defaults and general settings -->
+    </DataAccess>
+	<CompoundDataAccess id="3" type="join">
+		<Left id="1" keys="0,1"/>
+		<Right id="2" keys="0,1"/>
+		<Columns>
+			<CalculatedColumn>
+				<Name>PriceDiff</Name>
+				<Formula>=[TRIPLEPRICE]-[TOTALPRICE]</Formula>
+			</CalculatedColumn>
+		</Columns>
+		        <Parameters>
+            <Parameter name="channel" type="String" default="Web"/>
+            <Parameter name="orderDate" type="Date" pattern="yyyy-MM-dd" default="2024-03-01"/>
+        </Parameters>
+		<Output indexes="0,1,2,5,6"/>
+	</CompoundDataAccess>
+
+</CDADescriptor>
