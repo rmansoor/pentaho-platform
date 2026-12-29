@@ -106,6 +106,11 @@ FIXES = {
     'pdi-pur-plugin-core': [
         ('PUR shared-object import/export rule', 'com/pentaho/repository/importexport/SharedObjectGuard',
          'applyInboundSharedObjects'),
+        # CWBA-1254: an import refused for missing steps or job entries carries their plugin ids
+        ('CWBA-1254 a refused transformation names its missing steps', 'com/pentaho/repository/importexport/StreamToTransNodeConverter',
+         'KettleMissingPluginsException.addMissingPluginDetails:'),
+        ('CWBA-1254 a refused job names its missing job entries', 'com/pentaho/repository/importexport/StreamToJobNodeConverter',
+         'KettleMissingPluginsException.addMissingPluginDetails:'),
     ],
     # The reporting platform plugin, from rmansoor/pentaho-platform-plugin-reporting. The exception is new with the fix.
     'classic-core-platform-plugin': [
