@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+     CWBA-1154: rewritten from the CDA sample of the same name for the Retail sample data; the SteelWheels
+     sample database it read is no longer part of the server. -->
+<CDADescriptor>
+
+    <!-- DataSource definition. 
+	
+	Type controls what the datasource type is.
+	The connection and query controls how the data is fetched. These values
+	are specific to each access type
+
+	-->
+    <DataSources>
+        <Connection id="1" type="sql.jndi">
+            <Jndi>Retail</Jndi>
+        </Connection>
+    </DataSources>
+    <!-- DataAccess object controls the query itself
+
+	Access controls if the datasource can be seen from the outside or is to
+	be used from a Compound datasource only
+
+	-->
+    <DataAccess id="1" connection="1" type="sql" access="public" cache="true" cacheDuration="3600">
+        <Name>Sql Query with String Array on Retail - Jndi</Name>
+        <Columns/>
+        <Parameters>
+            <Parameter default="CA;NY" name="states" type="StringArray"/>
+        </Parameters>
+        <Query>select c.CITY, count(*) as CUSTOMERS
+                from CUSTOMER c
+                where c.STATE in (${states})
+                group by c.CITY
+                order by CUSTOMERS, c.CITY
+                    
+        </Query>
+   </DataAccess>
+</CDADescriptor>

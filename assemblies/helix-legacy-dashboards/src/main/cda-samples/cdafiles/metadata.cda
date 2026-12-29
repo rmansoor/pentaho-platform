@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+     CWBA-1154: rewritten from the CDA sample of the same name for the Retail sample data; the SteelWheels
+     sample database it read is no longer part of the server. -->
+<CDADescriptor>
+
+    <!-- DataSource definition. 
+	
+	Type controls what the datasource type is.
+	The connection and query controls how the data is fetched. These values
+	are specific to each access type
+
+	-->
+    <DataSources>
+        <Connection id="1" type="metadata.metadata">
+			<DomainId>retail</DomainId>
+			<XmiFile>retail.xmi</XmiFile>
+        </Connection>
+    </DataSources>
+    <!-- DataAccess object controls the query itself
+
+	Access controls if the datasource can be seen from the outside or is to
+	be used from a Compound datasource only
+
+	-->
+
+	<DataAccess id="1" connection="1" type="mql" access="public">
+		<Name>Mql on Retail - Metadata</Name>
+		<Query><![CDATA[<?xml version="1.0" encoding="UTF-8"?>
+			<mql>
+				<domain_type>relational</domain_type>
+				<domain_id>retail</domain_id>
+				<model_id>BV_ORDERS</model_id>
+				<model_name>Orders</model_name>
+				<selections>
+					<selection>
+						<view>BC_ORDERS_ORDER_DATE</view>
+						<column>LC_ORDERS_DIM_DATE_FULL_DATE</column>
+					</selection>
+					<selection>
+						<view>BC_ORDERS_ORDER</view>
+						<column>LC_ORDERS_SALES_ORDER_ORDER_NO</column>
+					</selection>
+					<selection>
+						<view>BC_ORDERS_MEASURES</view>
+						<column>LC_ORDERS_SALES_ORDER_ITEM_COUNT_SUM</column>
+					</selection>
+				</selections>
+				<constraints>
+
+					<constraint>
+						<operator>AND</operator>
+						<condition>[BC_ORDERS_MEASURES.LC_ORDERS_SALES_ORDER_ITEM_COUNT_SUM] &gt;= 8</condition>
+					</constraint>
+
+					<constraint>
+						<operator>AND</operator>
+						<condition>[BC_ORDERS_ORDER_DATE.LC_ORDERS_DIM_DATE_FULL_DATE] &gt; DATEVALUE("2025-12-31")</condition>
+					</constraint>
+				</constraints>
+				<orders/>
+			</mql>]]>
+		</Query> 
+	</DataAccess>
+</CDADescriptor>
