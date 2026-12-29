@@ -70,4 +70,33 @@ public class RemovedKettlePluginsTest {
     assertTrue( text.get(), text.get().contains( "MongoDB connector" ) );
     assertTrue( text.get(), text.get().contains( "RSS and HL7 steps were removed" ) );
   }
+
+  /** As the repository's converters (PUR plugin) throw it: the message only, no details. */
+  private static KettleMissingPluginsException asTheConverterThrowsIt( String... lines ) {
+    return new KettleMissingPluginsException( "\nThis file has missing plugins and will not run successfully.\n"
+      + "The missing step(s) are:\n\n" + String.join( "\n", lines ) + "\n\nConsider replacing the missing steps.\n" );
+  }
+
+  @Test
+  public void readsTheIdsFromTheConvertersMessageWhenThereAreNoDetails() {
+    Optional<String> text = RemovedKettlePlugins.explain( new RuntimeException( "converter",
+      asTheConverterThrowsIt( "- feed in - RssInput", "- read - TableInput", "- a step - with - dashes - HL7Input" ) ) );
+    assertTrue( text.isPresent() );
+    assertTrue( text.get(), text.get().contains( "HL7Input, RssInput" ) );
+    assertFalse( text.get(), text.get().contains( "TableInput" ) );
+    assertTrue( text.get(), text.get().contains( "RSS and HL7 steps were removed" ) );
+  }
+
+  @Test
+  public void theMongoDbMessageWorksFromTheConvertersMessageToo() {
+    Optional<String> text = RemovedKettlePlugins.explain( asTheConverterThrowsIt( "- mongo in - MongoDbInput" ) );
+    assertTrue( text.isPresent() );
+    assertTrue( text.get(), text.get().contains( "MongoDB connector" ) );
+  }
+
+  @Test
+  public void otherLinesOfTheMessageAreNotTakenForIds() {
+    assertFalse( RemovedKettlePlugins.explain( asTheConverterThrowsIt( "- read - TableInput" ) ).isPresent() );
+    assertEquals( java.util.Set.of(), RemovedKettlePlugins.pluginIds( new KettleMissingPluginsException( "no list here - at all" ) ) );
+  }
 }

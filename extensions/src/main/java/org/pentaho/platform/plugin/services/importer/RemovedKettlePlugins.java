@@ -33,13 +33,12 @@ public final class RemovedKettlePlugins {
       if ( t instanceof KettleMissingPluginsException ) {
         Set<String> mongo = new TreeSet<>();
         Set<String> rssHl7 = new TreeSet<>();
-        for ( KettleMissingPluginsException.PluginDetails d
-          : ( (KettleMissingPluginsException) t ).getMissingPluginDetailsList() ) {
-          if ( d != null && MONGODB.contains( d.pluginId ) ) {
-            mongo.add( d.pluginId );
+        for ( String id : pluginIds( (KettleMissingPluginsException) t ) ) {
+          if ( MONGODB.contains( id ) ) {
+            mongo.add( id );
           }
-          if ( d != null && RSS_HL7.contains( d.pluginId ) ) {
-            rssHl7.add( d.pluginId );
+          if ( RSS_HL7.contains( id ) ) {
+            rssHl7.add( id );
           }
         }
         List<String> words = new ArrayList<>();
@@ -53,5 +52,35 @@ public final class RemovedKettlePlugins {
       }
     }
     return Optional.empty();
+  }
+
+  /**
+   * The ids of the missing plugins: from the exception's details, or else from its message. The repository's converters
+   * (PUR plugin, StreamToTransNodeConverter and StreamToJobNodeConverter) throw it with the message only, one line per
+   * missing step or job entry: "- &lt;name&gt; - &lt;plugin id&gt;". A name may contain " - ", so the id is the text after the
+   * last one.
+   */
+  static Set<String> pluginIds( KettleMissingPluginsException e ) {
+    Set<String> ids = new TreeSet<>();
+    if ( e.getMissingPluginDetailsList() != null ) {
+      for ( KettleMissingPluginsException.PluginDetails d : e.getMissingPluginDetailsList() ) {
+        if ( d != null && d.pluginId != null ) {
+          ids.add( d.pluginId );
+        }
+      }
+    }
+    if ( ids.isEmpty() && e.getMessage() != null ) {
+      for ( String line : e.getMessage().split( "\\R" ) ) {
+        String l = line.trim();
+        int last = l.lastIndexOf( " - " );
+        if ( l.startsWith( "- " ) && last > 0 ) {
+          String id = l.substring( last + 3 ).trim();
+          if ( !id.isEmpty() && !id.contains( " " ) ) {
+            ids.add( id );
+          }
+        }
+      }
+    }
+    return ids;
   }
 }
