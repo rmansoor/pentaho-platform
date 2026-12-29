@@ -3,6 +3,9 @@
 
 package org.pentaho.platform.web.http.security;
 
+import com.crosswalkdata.platform.security.AccountNames;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.pentaho.platform.api.audit.AuditEvent;
@@ -43,6 +46,8 @@ import java.util.concurrent.TimeUnit;
  */
 public class AuditSignInListener implements ApplicationListener<AbstractAuthenticationEvent> {
 
+  private static final Log SIGN_IN_LOG = LogFactory.getLog( AuditSignInListener.class );
+
   static final String RECORDED = AuditSignInListener.class.getName() + ".recorded";
   static final long SESSIONLESS_EVERY = TimeUnit.MINUTES.toMillis( 30 );
   private static final int SESSIONLESS_MAX = 10_000;
@@ -79,6 +84,10 @@ public class AuditSignInListener implements ApplicationListener<AbstractAuthenti
     } else if ( !sessionlessDue( user + "|" + request.getRemoteAddr(), now() ) ) {
       return;
     }
+    String warning = markupWarning( user );
+    if ( warning != null ) {
+      SIGN_IN_LOG.warn( warning );
+    }
     AuditTrail.record( AuditEvent.of( AuditEvent.SIGN_IN ).actor( user ).detail( how( authentication ) ) );
   }
 
@@ -86,6 +95,21 @@ public class AuditSignInListener implements ApplicationListener<AbstractAuthenti
     String typed = event.getAuthentication().getName();
     AuditTrail.record( AuditEvent.of( AuditEvent.SIGN_IN ).outcome( AuditEvent.Outcome.REFUSED )
       .actor( existingUserOrUnknown( typed ) ).detail( why( event ) ) );
+  }
+
+  /**
+   * CWBA-951: names from LDAP or single sign-on are not refused (the identity provider owns them); pages and mails show
+   * them as text. A name with markup or control characters is logged, once per session, with control characters as '?'.
+   * Null for an ordinary name.
+   */
+  static String markupWarning( String user ) {
+    if ( !AccountNames.looksLikeMarkup( user ) ) {
+      return null;
+    }
+    StringBuilder b = new StringBuilder( "Signed-in user name has characters that are markup in a page or mail (shown "
+      + "as text): " );
+    user.codePoints().forEach( c -> b.appendCodePoint( Character.isISOControl( c ) ? '?' : c ) );
+    return b.toString();
   }
 
   /** Whether a sign-in without a session is due to be recorded for this key, and notes it if so. */

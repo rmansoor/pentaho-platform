@@ -547,6 +547,7 @@ export const admin = {
     unlockedAddress: 'Unlocked sign-ins from {address}',
     nameLabel: 'User name',
     enterName: 'Enter a user name',
+    nameRule: "A user name may use only letters, digits and . _ - @ + (no spaces, apostrophes (') or other symbols), starting with a letter or digit.",
     deleteTitle: 'Delete user {name}?',
     deleteDescription: 'They can no longer sign in. Their files and schedules stay in the repository.',
     sso: {
@@ -582,6 +583,7 @@ export const admin = {
     deleted: 'Deleted role {name}',
     nameLabel: 'Role name',
     enterName: 'Enter a role name',
+    nameRule: "A role name may use only letters, digits, spaces and . _ - @ ( ), starting with a letter or digit, with no space at the end and no two spaces in a row.",
     deleteTitle: 'Delete role {name}?',
     deleteAdministrator: 'Members lose administrator rights, and sharing entries for this role are removed. This can lock everyone out of administration.',
     deleteDescription: 'Members lose what the role gave them, and sharing entries for this role are removed.',

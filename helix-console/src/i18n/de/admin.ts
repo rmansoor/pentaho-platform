@@ -548,6 +548,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     unlockedAddress: 'Anmeldungen von {address} entsperrt',
     nameLabel: 'Benutzername',
     enterName: 'Geben Sie einen Benutzernamen ein',
+    nameRule: "Ein Benutzername darf nur Buchstaben, Ziffern und . _ - @ + enthalten (keine Leerzeichen, Apostrophe (') oder anderen Zeichen) und muss mit einem Buchstaben oder einer Ziffer beginnen.",
     deleteTitle: 'Benutzer {name} löschen?',
     deleteDescription: 'Der Benutzer kann sich nicht mehr anmelden. Seine Dateien und Zeitpläne bleiben im Repository.',
     sso: {
@@ -583,6 +584,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     deleted: 'Rolle {name} gelöscht',
     nameLabel: 'Rollenname',
     enterName: 'Geben Sie einen Rollennamen ein',
+    nameRule: "Ein Rollenname darf nur Buchstaben, Ziffern, Leerzeichen und . _ - @ ( ) enthalten, muss mit einem Buchstaben oder einer Ziffer beginnen und darf weder auf ein Leerzeichen enden noch zwei Leerzeichen hintereinander haben.",
     deleteTitle: 'Rolle {name} löschen?',
     deleteAdministrator:
       'Mitglieder verlieren ihre Administratorrechte, und Freigaben für diese Rolle werden entfernt. Dadurch kann niemand mehr auf die Verwaltung zugreifen.',

@@ -550,6 +550,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     unlockedAddress: 'Connexions depuis {address} débloquées',
     nameLabel: 'Nom d’utilisateur',
     enterName: 'Saisissez un nom d’utilisateur',
+    nameRule: "Un nom d’utilisateur ne peut contenir que des lettres, des chiffres et . _ - @ + (ni espaces, ni apostrophes ('), ni autres symboles), et doit commencer par une lettre ou un chiffre.",
     deleteTitle: 'Supprimer l’utilisateur {name} ?',
     deleteDescription: 'Il ne pourra plus se connecter. Ses fichiers et planifications restent dans le référentiel.',
     sso: {
@@ -585,6 +586,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     deleted: 'Rôle {name} supprimé',
     nameLabel: 'Nom du rôle',
     enterName: 'Saisissez un nom de rôle',
+    nameRule: "Un nom de rôle ne peut contenir que des lettres, des chiffres, des espaces et . _ - @ ( ), doit commencer par une lettre ou un chiffre, sans espace à la fin ni deux espaces de suite.",
     deleteTitle: 'Supprimer le rôle {name} ?',
     deleteAdministrator: 'Les membres perdent leurs droits d’administrateur, et les partages accordés à ce rôle sont supprimés. Cela peut bloquer l’accès de tous à l’administration.',
     deleteDescription: 'Les membres perdent ce que le rôle leur accordait, et les partages accordés à ce rôle sont supprimés.',
