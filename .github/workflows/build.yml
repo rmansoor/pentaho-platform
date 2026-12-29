@@ -23,7 +23,7 @@ jobs:
     name: JDK ${{ matrix.jdk }}
     env:
       HELIX_DEPS_TOKEN: ${{ secrets.HELIX_DEPS_TOKEN }}
-      MODULES: api,core,repository,repository-jackrabbit2,repository-oak,repository-oak-upgrade,repository-oak-migration,mondrian-jakarta,extensions
+      MODULES: api,core,repository,repository-jackrabbit2,repository-oak,repository-oak-upgrade,repository-oak-migration,mondrian-jakarta,helix-security-web,extensions,helix-security-web-plugin
     steps:
       - name: Registry token present
         run: |
@@ -65,4 +65,44 @@ jobs:
         with:
           name: surefire-reports-jdk${{ matrix.jdk }}
           path: '**/target/surefire-reports/*.txt'
+          retention-days: 30
+
+  # The repository integration tests on Oak (repository/src/it, run by repository-oak's oak-its profile), on JDK 17 and
+  # 21. Not a required check yet (CWBA-1016, CWBA-1026). The JAX-WS IT binds localhost:9000.
+  oak-its:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        jdk: [ '17', '21' ]
+    name: Oak ITs, JDK ${{ matrix.jdk }}
+    env:
+      HELIX_DEPS_TOKEN: ${{ secrets.HELIX_DEPS_TOKEN }}
+    steps:
+      - name: Registry token present
+        run: |
+          if [ -z "$HELIX_DEPS_TOKEN" ]; then
+            echo "::error::Secret HELIX_DEPS_TOKEN is not set (see the build job)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.jdk }}
+          cache: maven
+      - name: Build what the ITs need
+        run: >
+          mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true -DskipTests
+          -pl repository-oak -am install
+      - name: Oak integration tests
+        run: >
+          mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true
+          -pl repository-oak -Poak-its test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oak-its-reports-jdk${{ matrix.jdk }}
+          path: 'repository-oak/target/surefire-reports/*.txt'
           retention-days: 30
