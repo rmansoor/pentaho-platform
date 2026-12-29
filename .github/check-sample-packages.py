@@ -131,7 +131,11 @@ def check_datasets(pid, idx, read, names, zips, roles):
         if f not in names and "datasets" not in names:
             fail(f"{pid}: the dataset {did}'s definition {f} is not in the package")
             continue
-        data = read(f)
+        try:
+            data = read(f)
+        except (OSError, KeyError):
+            fail(f"{pid}: the dataset {did}'s definition {f} is not in the package")
+            continue
         if sha(data) != d.get("sha256"):
             fail(f"{pid}: {f} doesn't have the SHA-256 samples.json gives")
         definition = json.loads(data)
