@@ -22,7 +22,6 @@
     <replacer.version>1.5.2</replacer.version>
     <rxjava.version>2.2.3</rxjava.version>
     <google-http-client.version>1.42.3</google-http-client.version>
-    <jface.version>3.31.0</jface.version>
   </properties>
   <dependencies>
     <!-- the Oak repository backend (CWBA-124); used when repository.spring.properties says backend=oak -->
@@ -59,19 +58,6 @@
       <scope>runtime</scope>
     </dependency>
     <!-- endregion -->
-    <!-- PDI UI library is needed by platform to initialize spoon and retrieve run configuration for execution -->
-    <dependency>
-      <groupId>org.eclipse.platform</groupId>
-      <artifactId>org.eclipse.jface</artifactId>
-      <version>${jface.version}</version>
-      <exclusions>
-        <!-- jface needs none of Equinox's OSGi framework; keep it out of the WAR -->
-        <exclusion>
-          <artifactId>org.eclipse.osgi</artifactId>
-          <groupId>org.eclipse.platform</groupId>
-        </exclusion>
-      </exclusions>
-    </dependency>
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-extensions</artifactId>
@@ -1005,7 +991,10 @@
                are the reporting plugin's lib/ folder instead (pentaho-solutions assembly, execution
                reporting-runtime-lib), and the server starts without them. The libraries that other parts of the server
                use too (libbase, libloader, libformula, libfonts, libxml, libcss, libpixie, POI, Batik, JFree...) stay. -->
-          <packagingExcludes>WEB-INF/default-object.xml,WEB-INF/jboss-app.xml,**/datasources/**,WEB-INF/lib/jaxb-runtime-4.*.jar,WEB-INF/lib/jaxb-core-4.*.jar,WEB-INF/lib/txw2-4.*.jar,WEB-INF/lib/jakarta.xml.bind-api-4.*.jar,WEB-INF/lib/classic-*.jar,WEB-INF/lib/legacy-charts-*.jar,WEB-INF/lib/legacy-functions-*.jar,WEB-INF/lib/pentaho-report-wizard-core-*.jar,WEB-INF/lib/wizard-core-*.jar,WEB-INF/lib/libdocbundle-*.jar,WEB-INF/lib/librepository-*.jar,WEB-INF/lib/libformat-*.jar,WEB-INF/lib/libserializer-*.jar,WEB-INF/lib/libswing-*.jar,WEB-INF/lib/libsparkline-*.jar,WEB-INF/lib/barcode4j-*.jar,WEB-INF/lib/bsh-*.jar</packagingExcludes>
+          <!-- CWBA-1205: no desktop UI in the server: Spoon (kettle-ui-swt, kettle-dbdialog), SWT, JFace, Equinox,
+               commons-xul-swt and the VFS browser dialog. Nothing on the server uses them; .github/check-no-desktop-ui.py
+               fails the zip if one comes back. -->
+          <packagingExcludes>WEB-INF/default-object.xml,WEB-INF/jboss-app.xml,**/datasources/**,WEB-INF/lib/jaxb-runtime-4.*.jar,WEB-INF/lib/jaxb-core-4.*.jar,WEB-INF/lib/txw2-4.*.jar,WEB-INF/lib/jakarta.xml.bind-api-4.*.jar,WEB-INF/lib/classic-*.jar,WEB-INF/lib/legacy-charts-*.jar,WEB-INF/lib/legacy-functions-*.jar,WEB-INF/lib/pentaho-report-wizard-core-*.jar,WEB-INF/lib/wizard-core-*.jar,WEB-INF/lib/libdocbundle-*.jar,WEB-INF/lib/librepository-*.jar,WEB-INF/lib/libformat-*.jar,WEB-INF/lib/libserializer-*.jar,WEB-INF/lib/libswing-*.jar,WEB-INF/lib/libsparkline-*.jar,WEB-INF/lib/barcode4j-*.jar,WEB-INF/lib/bsh-*.jar,WEB-INF/lib/kettle-ui-swt-*.jar,WEB-INF/lib/kettle-dbdialog-*.jar,WEB-INF/lib/org.eclipse.swt*.jar,WEB-INF/lib/org.eclipse.jface*.jar,WEB-INF/lib/org.eclipse.core.commands-*.jar,WEB-INF/lib/org.eclipse.equinox.*.jar,WEB-INF/lib/commons-xul-swt-*.jar,WEB-INF/lib/pentaho-vfs-browser-*.jar</packagingExcludes>
         </configuration>
       </plugin>
       <plugin>

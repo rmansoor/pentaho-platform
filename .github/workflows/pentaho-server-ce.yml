@@ -233,6 +233,12 @@ jobs:
       - name: Check that the zip has no JDBC driver for customer data
         run: python3 .github/check-drivers.py "${{ steps.zip.outputs.path }}"
 
+      # CWBA-1205: no Spoon, SWT, JFace, Equinox, XUL SWT or VFS browser in WEB-INF/lib (names and contents)
+      - name: Check that the zip has no desktop UI
+        run: |
+          python3 .github/check-no-desktop-ui.py --self-test
+          python3 .github/check-no-desktop-ui.py "${{ steps.zip.outputs.path }}"
+
       # CWBA-991: no jar under a proprietary licence (the MongoDB plugin was one)
       - name: Check that the zip has no proprietary jar
         run: python3 .github/check-licences.py "${{ steps.zip.outputs.path }}"
