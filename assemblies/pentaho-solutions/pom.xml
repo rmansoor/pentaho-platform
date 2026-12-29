@@ -181,13 +181,6 @@
                 </artifactItem>
                 <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
-                  <artifactId>kettle-hl7-plugin</artifactId>
-                  <version>${project.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
-                </artifactItem>
-                <artifactItem>
-                  <groupId>org.pentaho.di.plugins</groupId>
                   <artifactId>kettle-gpload-plugin</artifactId>
                   <version>${project.version}</version>
                   <type>zip</type>
@@ -313,13 +306,9 @@
                   <type>zip</type>
                   <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
                 </artifactItem>
-                <artifactItem>
-                  <groupId>org.pentaho.di.plugins</groupId>
-                  <artifactId>rss-plugins</artifactId>
-                  <version>${project.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${prepared.kettle.plugins.directory}</outputDirectory>
-                </artifactItem>
+                <!-- CWBA-1150: no RSS Input/Output (rss-plugins) and no HL7 Input / HL7 MLLP job entries
+                     (kettle-hl7-plugin). A transformation or job that uses them opens with the steps shown as a
+                     missing plugin. .github/check-public-zip.py fails if either folder or their libraries come back. -->
                 <artifactItem>
                   <groupId>org.pentaho.di.plugins</groupId>
                   <artifactId>yaml-input-plugins</artifactId>
