@@ -304,6 +304,37 @@ if grep -q 'org.apache.catalina.valves.ErrorReportValve' "$SRV/tomcat/conf/serve
   errors="; error pages name no server"
 fi
 
+# CWBA-950: hardening headers from the web application's Security Headers Filter: the sign-in page and a signed-in API
+# answer get nosniff, Referrer-Policy and no-store; a console script gets nosniff and keeps its own caching; no HSTS over
+# plain HTTP. Only for a zip whose web.xml has the filter (other workflows run this against the last published zip).
+headers=""
+if grep -q SecurityHeadersFilter "$SRV/tomcat/webapps/pentaho/WEB-INF/web.xml" 2>/dev/null; then
+  B950="http://localhost:$PORT/pentaho"
+  check_headers() { # <what> <headers> <want no-store: 1|0>
+    grep -qi '^x-content-type-options: nosniff' <<< "$2" || fail "$1: no X-Content-Type-Options: nosniff"
+    grep -qi '^referrer-policy: same-origin' <<< "$2" || fail "$1: no Referrer-Policy: same-origin"
+    ! grep -qi '^strict-transport-security:' <<< "$2" || fail "$1: HSTS sent over plain HTTP"
+    if [ "$3" = 1 ]; then
+      grep -qi '^cache-control: no-store' <<< "$2" || fail "$1: no Cache-Control: no-store"
+    else
+      ! grep -qi '^cache-control:.*no-store' <<< "$2" || fail "$1: no-store on a file the browser should keep"
+    fi
+  }
+  got=$(curl -sS -o /dev/null -D - "$B950/Login" | tr -d '\r') || fail "GET /pentaho/Login failed"
+  check_headers "GET /pentaho/Login" "$got" 1
+  got=$(curl -sS --fail -o /dev/null -D - -u admin:password -H 'Accept: application/json' "$B950/api/userrolelist/roles" | tr -d '\r') \
+    || fail "GET /pentaho/api/userrolelist/roles failed"
+  check_headers "GET /pentaho/api/userrolelist/roles" "$got" 1
+  if [ -f "$SRV/tomcat/webapps/pentaho/console/index.html" ]; then
+    js=$(grep -o 'src="/pentaho/console/assets/[^"]*\.js"' "$SRV/tomcat/webapps/pentaho/console/index.html" | head -1 | sed 's/^src="\/pentaho//; s/"$//')
+    [ -n "$js" ] || fail "no main script in the console's index.html"
+    got=$(curl -sS --fail -o /dev/null -D - -u admin:password "$B950$js" | tr -d '\r') || fail "GET /pentaho$js failed"
+    check_headers "GET /pentaho$js" "$got" 0
+    grep -qi '^content-type:.*javascript' <<< "$got" || fail "/pentaho$js is not served as JavaScript (nosniff would block it)"
+  fi
+  headers="; hardening headers"
+fi
+
 # CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
 # CWBA-692: PENTAHO_SMOKE_PREINSTALLED names plugins the zip came with (a bundled zip); they are checked the same way.
 managed=""
@@ -372,7 +403,7 @@ if [ "${PENTAHO_SMOKE_RESTART:-0}" = 1 ]; then
   restarted="; restarted cleanly"
 fi
 
-echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$errors$managed$samples$restarted"
+echo "Smoke test passed: started on backend=$BACKEND with no startup errors; plugins registered: ${EXPECTED[*]}$console$csrf$errors$headers$managed$samples$restarted"
 if [ "${PENTAHO_SMOKE_KEEP:-0}" = 1 ]; then
   # The sample content is imported in the background, for about a minute after the start. The importer renames each
   # zip when it is done with it, also after an error.
