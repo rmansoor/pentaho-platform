@@ -11,12 +11,14 @@ import {
   LICENSE_PENDING_KEY,
   LicenseRefusal,
   cancelPendingRequest,
+  checkForUpdate,
   compact,
   installActivation,
   isActivationCode,
   requestActivation,
   usePendingRequest,
   type LicenseStatus,
+  type LicenseUpdate,
 } from '../../api/license';
 import { t } from '../../i18n';
 
@@ -43,6 +45,26 @@ export function installErrorText(e: unknown): string {
   if (e instanceof ApiError && e.status === 403) return t('admin.license.install.errors.forbidden');
   if (e instanceof ApiError && e.status === 503) return t('admin.license.install.errors.noLibrary');
   return t('admin.license.install.errors.failed');
+}
+
+/** What a check for an update did, for the administrator (CWDI-536). */
+export function updateText(u: LicenseUpdate): { text: string; tone?: 'danger' } {
+  switch (u.outcome) {
+    case 'INSTALLED':
+      return { text: t('admin.license.update.installed', { revision: u.newRevision ?? '' }) };
+    case 'UP_TO_DATE':
+      return { text: t('admin.license.update.upToDate') };
+    case 'NOT_LINKED':
+      return { text: t('admin.license.update.notLinked') };
+    case 'NO_ACTIVATION':
+      return { text: t('admin.license.update.noActivation') };
+    case 'REFUSED':
+      return { text: t('admin.license.update.refused'), tone: 'danger' };
+    case 'INSTALL_REFUSED':
+      return { text: t('admin.license.update.installRefused'), tone: 'danger' };
+    default:
+      return { text: t('admin.license.update.unreachable'), tone: 'danger' };
+  }
 }
 
 /**
@@ -129,6 +151,17 @@ export function LicenseInstallPanel() {
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  const update = useMutation({
+    mutationFn: checkForUpdate,
+    onSuccess: (u: LicenseUpdate) => {
+      if (u.license) queryClient.setQueryData(LICENSE_KEY, u.license);
+      void queryClient.invalidateQueries({ queryKey: LICENSE_KEY });
+      const { text, tone } = updateText(u);
+      toast(text, tone ? { tone } : undefined);
+    },
+    onError: failed,
+  });
 
   const requestCode = pending.data?.request ?? null;
   const unavailable = pending.isError ? installErrorText(pending.error) : null;
@@ -231,6 +264,12 @@ export function LicenseInstallPanel() {
         </p>
       )}
       <p className="m-0 text-[13px] text-fg-muted">{t('admin.license.install.commandLine')}</p>
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+        <Button size="sm" variant="secondary" aria-disabled={update.isPending} onClick={() => !update.isPending && update.mutate()}>
+          {update.isPending ? t('admin.license.update.checking') : t('admin.license.update.check')}
+        </Button>
+        <p className="m-0 max-w-[70ch] text-[13px] text-fg-muted">{t('admin.license.update.hint')}</p>
+      </div>
     </Card>
   );
 }
