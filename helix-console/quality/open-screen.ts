@@ -1,0 +1,45 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
+import { expect, type Page } from '@playwright/test';
+import type { Screen } from './screens';
+
+export const THEMES = ['light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+
+/** Just after the sample data's latest dates, so "Today", next runs and ages never change. */
+const NOW = new Date('2026-11-25T18:30:00-05:00');
+
+const frame = (title: string) => `<!doctype html><html lang="en"><head><title>${title}</title></head><body><main><h1>${title}</h1></main></body></html>`;
+
+/** The few server answers the sample sources (src/api/mock) don't cover. */
+const ANSWERS: Array<{ path: RegExp; type: string; body: string }> = [
+  { path: /^\/pentaho\/plugin\/reporting\/api\/jobs\/config$/, type: 'application/json', body: '{"supportAsync":false}' },
+  { path: /^\/pentaho\/api\/repos\/[^/]+\/report$/, type: 'text/html', body: frame('Sample report') },
+  { path: /^\/pentaho\/plugin\/sample\/page$/, type: 'text/html', body: frame('Sample plugin page') },
+  // the old samples' preview (CWBA-525): nothing left, as on a new server, so Maintenance shows no clean-up card
+  { path: /^\/pentaho\/api\/system\/legacy-samples$/, type: 'application/json', body: '{"items":[],"dryRun":true,"applied":false}' },
+];
+
+/** Opens a screen with its data loaded and nothing moving, and fails if it needs a real server. */
+export async function openScreen(page: Page, screen: Screen, theme: Theme) {
+  const unanswered: string[] = [];
+  await page.route((url) => /^\/pentaho\/(?!console\/)/.test(url.pathname), (route) => {
+    const { pathname } = new URL(route.request().url());
+    const answer = ANSWERS.find((a) => a.path.test(pathname));
+    if (answer) return route.fulfill({ contentType: answer.type, body: answer.body });
+    unanswered.push(`${route.request().method()} ${pathname}`);
+    return route.abort();
+  });
+  await page.clock.setFixedTime(NOW);
+  await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+  await page.goto(`/pentaho/console${screen.url}`);
+  await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}' });
+  await screen.ready(page);
+  await expect(page.getByText('Loading…', { exact: true })).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.fonts.ready);
+  // A text whose area's texts weren't loaded (loadTexts in src/i18n) shows as its key.
+  expect(await page.locator('body').innerText()).not.toMatch(/\b(admin|datasets)\.[a-z]+[A-Za-z.]*/);
+  expect(unanswered, 'Requests with no sample answer: add them to src/api/mock, or to ANSWERS in quality/open-screen.ts').toEqual([]);
+}
