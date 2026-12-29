@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.api.repository2.unified.webservices;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
@@ -70,6 +71,11 @@ public class RepositoryFileAclAceDto implements Serializable {
     return permissions;
   }
 
+  /**
+   * Reads {@code "permissions"} both as an array and as the single value {@link #getPermissionsAsStrings()} writes for
+   * one permission, so an ACL can be sent back as it was read (CWBA-1267).
+   */
+  @JsonFormat( with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY )
   public void setPermissions( List<Integer> permissions ) {
     this.permissions = permissions;
   }

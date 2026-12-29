@@ -383,12 +383,24 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' -u admin:password -X PUT "$B958/d
 [ "$code" = 200 ] || fail "making $F958 got $code"
 [ "$(inheriting958)" = true ] || fail "a new folder does not inherit"
 [ "$(put958 false)" = 200 ] && [ "$(inheriting958)" = false ] || fail "sharing $F958 did not turn inheriting off"
+# CWBA-1267: the GET answer, whose single permission is a plain value, can be sent back as it is (for a zip whose
+# platform api jar reads a single value as an array)
+API1267=$(ls "$SRV"/tomcat/webapps/pentaho/WEB-INF/lib/pentaho-platform-api-[0-9]*.jar 2>/dev/null | head -1)
+if [ -n "$API1267" ] && "$JAVAP958" -v -classpath "$API1267" \
+    org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileAclAceDto 2>/dev/null \
+    | grep -q ACCEPT_SINGLE_VALUE_AS_ARRAY; then
+  code=$(acl958 | curl -sS -o /dev/null -w '%{http_code}' -u admin:password -X PUT -H 'Content-Type: application/json' \
+    --data-binary @- "$B958/files/$F958/acl")
+  [ "$code" = 200 ] || fail "the ACL of $F958 sent back as GET gave it got $code, not 200"
+  [ "$(inheriting958)" = false ] || fail "sending $F958's ACL back as it was changed its inheriting"
+  inherit="; an ACL can be sent back as read"
+fi
 code=$(put958 true); [ "$code" = 200 ] || fail "switching $F958 back to inheriting got $code, not 200"
 [ "$(inheriting958)" = true ] || fail "$F958 was saved with inheriting on but reads back as not inheriting"
 id958=$(acl958 | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 curl -sS -o /dev/null -u admin:password -X PUT -H 'Content-Type: text/plain' --data "$id958" "$B958/files/deletepermanent" \
   || true
-inherit="; folder inheriting can be switched back on"
+inherit="$inherit; folder inheriting can be switched back on"
 fi
 
 # CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
