@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.plugin.services.importer;
 
+import com.crosswalkdata.platform.security.InvalidAccountNameException;
 import com.google.common.annotations.VisibleForTesting;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.logging.Log;
@@ -602,6 +603,12 @@ public class SolutionImportHandler implements IPlatformImportHandler {
             getLogger().debug( "Successfully restored user [ " + user.getUsername() + " ]" );
           }
           successFullUserImportCount++;
+        } catch ( InvalidAccountNameException e ) {
+          // CWBA-951: this user is left out, the rest of the import goes on
+          getLogger().warn( "User [ " + printable( user.getUsername() ) + " ] not imported: " + e.getMessage() );
+          // nor made a member of its roles below
+          roleToUserMap.values().forEach( members -> members.remove( user.getUsername() ) );
+          continue;
         } catch ( AlreadyExistsException e ) {
           // it's ok if the user already exists, it is probably a default user
           getLogger().debug( Messages.getInstance().getString( "USER.Already.Exists", user.getUsername() ) );
@@ -769,6 +776,10 @@ public class SolutionImportHandler implements IPlatformImportHandler {
           String[] userarray = users == null ? new String[] {} : users.toArray( new String[] {} );
           roleDao.createRole( tenant, role.getRolename(), null, userarray );
           successFullRoleImportCount++;
+        } catch ( InvalidAccountNameException e ) {
+          // CWBA-951: this role is left out, the rest of the import goes on
+          getLogger().warn( "Role [ " + printable( role.getRolename() ) + " ] not imported: " + e.getMessage() );
+          continue;
         } catch ( AlreadyExistsException e ) {
           existingRoles.add( role.getRolename() );
           // it's ok if the role already exists, it is probably a default role
@@ -1082,5 +1093,15 @@ public class SolutionImportHandler implements IPlatformImportHandler {
   @Deprecated
   public boolean isPerformingRestore() {
     return PentahoSystem.get( IPlatformImporter.class ).getRepositoryImportLogger().isPerformingRestore();
+  }
+
+  /** CWBA-951: a refused name in the log, with control characters shown as '?' so it can't forge log lines. */
+  static String printable( String name ) {
+    if ( name == null ) {
+      return "";
+    }
+    StringBuilder b = new StringBuilder( name.length() );
+    name.codePoints().forEach( c -> b.appendCodePoint( Character.isISOControl( c ) ? '?' : c ) );
+    return b.toString();
   }
 }

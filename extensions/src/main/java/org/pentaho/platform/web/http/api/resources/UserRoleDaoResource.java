@@ -424,7 +424,12 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
     } catch ( SecurityException e ) {
       throw new WebApplicationException( Response.Status.FORBIDDEN );
     } catch ( UserRoleDaoService.ValidationFailedException e ) {
-      throw new WebApplicationException( Response.Status.BAD_REQUEST );
+      // CWBA-951: the reason, as createUser gives it
+      Response.ResponseBuilder response = Response.status( Response.Status.BAD_REQUEST );
+      if ( e.getMessage() != null ) {
+        response.header( PUC_VALIDATION_ERROR_MESSAGE, e.getMessage() );
+      }
+      throw new WebApplicationException( response.build() );
     } catch ( Exception e ) {
       // TODO: INTERNAL_SERVER_ERROR(500) returns (FORBIDDEN)403 error instead for unknown reason. To avoid it use
       // PRECONDITION_FAILED

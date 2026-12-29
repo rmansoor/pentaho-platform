@@ -64,6 +64,39 @@ describe('Administration: users', () => {
     expect(admin.passwords.get('carol')).toBe('s3cret!');
   });
 
+  // CWBA-951
+  it('says which characters a new user name may use, and creates nothing until it is fixed', async () => {
+    const user = userEvent.setup();
+    const admin = createFixtureAdminSource();
+    await open(admin);
+    await user.click(await screen.findByRole('button', { name: 'New user' }));
+    const dialog = screen.getByRole('dialog', { name: 'New user' });
+    await user.type(within(dialog).getByLabelText('User name'), "o'brien");
+    expect(within(dialog).getByText(/A user name may use only letters, digits and/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/apostrophes \(\'\)/)).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Password'), 's3cret!');
+    await user.type(within(dialog).getByLabelText('Confirm password'), 's3cret!');
+    await user.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(await admin.listUsers()).not.toContain("o'brien");
+
+    await user.clear(within(dialog).getByLabelText('User name'));
+    await user.type(within(dialog).getByLabelText('User name'), 'o.brien@corp.com');
+    expect(within(dialog).queryByText(/A user name may use only/)).toBeNull();
+  });
+
+  it('shows a user or role name with markup as text', async () => {
+    const admin = createFixtureAdminSource();
+    await admin.createUser('<img src=x onerror=alert(1)>', 'x');
+    await admin.createRole('<b>bold</b>');
+    await open(admin);
+    const container = document.body;
+    expect(await screen.findByRole('button', { name: '<img src=x onerror=alert(1)>' })).toBeInTheDocument();
+    expect(container.querySelector('img[src="x"]')).toBeNull();
+    await userEvent.setup().click(await adminPageLink('Roles'));
+    expect(await screen.findByRole('button', { name: /^<b>bold<\/b>/ })).toBeInTheDocument();
+    expect(container.querySelector('b')).toBeNull();
+  });
+
   it('changes a password only with the administrator’s own password', async () => {
     const user = userEvent.setup();
     const admin = createFixtureAdminSource();
@@ -128,6 +161,20 @@ describe('Administration: roles', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Create' }));
     expect(await screen.findByText('Created role Auditor')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 2, name: 'Auditor' })).toBeInTheDocument();
+  });
+
+  // CWBA-951
+  it('says which characters a new role name may use', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click((await adminPageLink('Roles')));
+    await user.click(await screen.findByRole('button', { name: 'New role' }));
+    const dialog = screen.getByRole('dialog', { name: 'New role' });
+    await user.type(within(dialog).getByLabelText('Role name'), 'R&D');
+    expect(within(dialog).getByText(/A role name may use only letters, digits, spaces/)).toBeInTheDocument();
+    await user.clear(within(dialog).getByLabelText('Role name'));
+    await user.type(within(dialog).getByLabelText('Role name'), 'Sales (EMEA)');
+    expect(within(dialog).queryByText(/A role name may use only/)).toBeNull();
   });
 });
 
