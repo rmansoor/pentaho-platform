@@ -130,6 +130,37 @@
             </goals>
             <configuration>
               <target>
+                <!-- CWBA-1248: the CDF samples' home dashboard, broadcast dashboard and the component reference's
+                     data (legacy/actions/data-for-samples.cda) read SampleData (SteelWheels), which the server no
+                     longer has. They are replaced by rewrites for the Retail sample data in src/main/cdf-samples:
+                     territories become customer regions, product lines departments, top customers the top customer
+                     cities (Retail's customer dimension ends at the city). The broadcast dashboard's regions become
+                     Retail's four. The build fails if a CDF sample still names SampleData or SteelWheels. -->
+                <property name="cdf.samples" value="${legacy.samples.directory}/pentaho-cdf/public/plugin-samples/pentaho-cdf" />
+                <copy todir="${cdf.samples}" overwrite="true" encoding="UTF-8">
+                  <fileset dir="${basedir}/src/main/cdf-samples" />
+                </copy>
+                <replace dir="${cdf.samples}" includes="20-samples/sample_dashboard_broadcast/regions.xaction,legacy/20-samples/sample_dashboard_broadcast/regions.xaction" encoding="UTF-8">
+                  <replacefilter token="&lt;region_name&gt;Southern&lt;" value="&lt;region_name&gt;South&lt;" />
+                  <replacefilter token="&lt;region_name&gt;Eastern&lt;" value="&lt;region_name&gt;Northeast&lt;" />
+                  <replacefilter token="&lt;region_name&gt;Central&lt;" value="&lt;region_name&gt;Midwest&lt;" />
+                  <replacefilter token="&lt;region_name&gt;Western&lt;" value="&lt;region_name&gt;West&lt;" />
+                </replace>
+                <replace dir="${cdf.samples}" includes="20-samples/home_dashboard*/template.html,legacy/20-samples/home_dashboard*/template.html"
+                         token="&quot;Top Ten Customers&quot;" value="&quot;Top Ten Customer Cities&quot;" encoding="UTF-8" />
+                <pathconvert property="cdf.samples.old" setonempty="false" pathsep=", ">
+                  <fileset dir="${cdf.samples}">
+                    <or>
+                      <contains text="SampleData" casesensitive="false" />
+                      <contains text="SteelWheels" casesensitive="false" />
+                      <contains text="QUADRANT_ACTUALS" casesensitive="false" />
+                      <contains text="&lt;region_name&gt;Southern&lt;" />
+                      <contains text="&quot;Top Ten Customers&quot;" />
+                    </or>
+                  </fileset>
+                </pathconvert>
+                <fail if="cdf.samples.old" message="CWBA-1248: CDF samples still read the old sample data: ${cdf.samples.old}" />
+
                 <!-- CWDI-339: four fakeDS.ktr copies in the CDF and CDE samples define "AgileBI", a MonetDB connection
                      on localhost:50006. Importing them made that data source on every server, where it can't work.
                      Their only step that names it is a Sequence step that counts by itself (use_counter=Y), so the
