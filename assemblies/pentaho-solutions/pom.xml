@@ -917,7 +917,46 @@
                   <outputDirectory>${prepared.plugins.directory}/reporting/lib</outputDirectory>
                   <destFileName>bsh-${beanshell.version}.jar</destFileName>
                 </artifactItem>
-              </artifactItems>
+                              <!-- CWBA-1151a: the jars only the Reporting engine uses (inventory CWBA-1149, "A (Reporting plugin)"):
+                     castor for pentaho-report-wizard-core, rsyntaxtextarea for classic-core's design-time editor. -->
+                <artifactItem>
+                  <groupId>org.codehaus.castor</groupId>
+                  <artifactId>castor-core</artifactId>
+                  <version>${castor.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/reporting/lib</outputDirectory>
+                  <destFileName>castor-core-${castor.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.codehaus.castor</groupId>
+                  <artifactId>castor-xml</artifactId>
+                  <version>${castor.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/reporting/lib</outputDirectory>
+                  <destFileName>castor-xml-${castor.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>jakarta-regexp</groupId>
+                  <artifactId>jakarta-regexp</artifactId>
+                  <version>${jakarta-regexp.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/reporting/lib</outputDirectory>
+                  <destFileName>jakarta-regexp-${jakarta-regexp.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.fife.ui</groupId>
+                  <artifactId>rsyntaxtextarea</artifactId>
+                  <version>${rsyntaxtextarea.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/reporting/lib</outputDirectory>
+                  <destFileName>rsyntaxtextarea-${rsyntaxtextarea.version}.jar</destFileName>
+                </artifactItem>
+                <!-- CWBA-1151a: jxl is used only by the Excel steps (inventory CWBA-1149, group B): it ships in their plugin
+                     folder, not in WEB-INF/lib. Kettle's plugin class loader tries the plugin's own jars first. -->
+                <artifactItem>
+                  <groupId>jexcelapi</groupId>
+                  <artifactId>jxl</artifactId>
+                  <version>${jxl.version}</version>
+                  <outputDirectory>${prepared.kettle.plugins.directory}/excel-plugins/lib</outputDirectory>
+                  <destFileName>jxl-${jxl.version}.jar</destFileName>
+                </artifactItem>
+</artifactItems>
             </configuration>
           </execution>
           <execution>

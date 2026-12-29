@@ -41,6 +41,31 @@ REPORTING_LIB = re.compile(r'^[^/]+/pentaho-solutions/system/reporting/lib/([^/]
 ENGINE_REQUIRED = ['classic-core-', 'classic-core-platform-plugin-', 'pentaho-platform-reporting-runtime-']
 
 
+# CWBA-1151a: jars that only one plugin uses ship in that plugin's folder, not in WEB-INF/lib (inventory CWBA-1149).
+# (name, the folder it must be in)
+MOVED_JAR = [
+    ('jxl', 'system/kettle/plugins/excel-plugins/lib'),
+    ('castor-core', 'system/reporting/lib'),
+    ('castor-xml', 'system/reporting/lib'),
+    ('jakarta-regexp', 'system/reporting/lib'),
+    ('rsyntaxtextarea', 'system/reporting/lib'),
+]
+
+
+def moved_problems(names):
+    """A moved jar back in WEB-INF/lib, or missing from its plugin folder (CWBA-1151a)."""
+    problems = []
+    for jar, folder in MOVED_JAR:
+        rx = re.compile(r'^' + re.escape(jar) + r'-\d[^/]*\.jar$')
+        in_webapp = [n for n in names if (w := WEBAPP_LIB.match(n)) and rx.match(w.group(1))]
+        in_folder = [n for n in names if re.match(r'^[^/]+/pentaho-solutions/' + re.escape(folder) + '/', n)
+                     and rx.match(n.rsplit('/', 1)[-1])]
+        problems += [f"{n}: {jar} ships in pentaho-solutions/{folder} (CWBA-1151a), not in WEB-INF/lib" for n in in_webapp]
+        if not in_folder:
+            problems.append(f"pentaho-solutions/{folder} has no {jar}-<version>.jar (CWBA-1151a)")
+    return problems
+
+
 def engine_problems(names):
     """The Reporting engine jars in the web application, or missing from the reporting plugin's lib."""
     problems, in_plugin = [], []
@@ -72,6 +97,14 @@ def self_test():
     for shared in ('libbase', 'libloader', 'libformula', 'libfonts', 'libxml', 'libcss', 'libpixie', 'jfreechart',
                    'batik-svg-dom', 'poi-ooxml', 'pentaho-chartbeans', 'commons-math3'):
         assert not ENGINE_JAR.match(shared + '-1.0.jar'), shared
+    sol = 'x/pentaho-solutions/'
+    placed = [sol + 'system/kettle/plugins/excel-plugins/lib/jxl-2.6.12.jar', sol + 'system/reporting/lib/castor-core-1.4.1.jar',
+              sol + 'system/reporting/lib/castor-xml-1.4.1.jar', sol + 'system/reporting/lib/jakarta-regexp-1.2.jar',
+              sol + 'system/reporting/lib/rsyntaxtextarea-1.3.2.jar']
+    assert moved_problems(placed + [lib + 'castor-xml-schema-1.4.1.jar']) == [], moved_problems(placed)
+    assert len(moved_problems(placed + [lib + 'jxl-2.6.12.jar', lib + 'rsyntaxtextarea-1.3.2.jar'])) == 2
+    assert len(moved_problems(placed[1:])) == 1  # no jxl in the Excel plugin
+    assert moved_problems(placed + [sol + 'system/kettle/plugins/pdi-core-plugins/lib/rsyntaxtextarea-1.3.2.jar']) == []
     print('check-public-zip self-test passed')
 
 
@@ -112,6 +145,10 @@ def main():
     problems += [f"pentaho-solutions/system/{f} is in the zip: a Helix plugin package, installed" for f in sorted(folders)]
     with zipfile.ZipFile(a.zip) as z:
         engine = engine_problems(z.namelist())
+        moved = moved_problems(z.namelist())
+    for e in moved:
+        print(f"::error title=Jar in the wrong place (CWBA-1151a)::{e}")
+    problems += moved
     for e in engine:
         print(f"::error title=Reporting engine in the web application (CWBA-877)::{e}")
     problems += engine
