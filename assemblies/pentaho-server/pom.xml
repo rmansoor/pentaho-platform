@@ -312,12 +312,54 @@
             </goals>
             <configuration>
               <file>${tomcat.directory}/conf/server.xml</file>
-              <token>&lt;Connector</token>
-              <value>&lt;Connector URIEncoding="UTF-8" relaxedPathChars="[]|" relaxedQueryChars="^{}[]|<![CDATA[&amp;]]>" maxHttpHeaderSize="65536"</value>
-
-              <!-- Replace the classname with the custom class name -->
-              <token>&lt;Valve className="org.apache.catalina.valves.AccessLogValve"</token>
-              <value>&lt;Valve className="org.pentaho.tomcat.logvalve.FilteredAccessLogValve"</value>
+              <!-- Each change its own replacement: a second token/value pair in one configuration replaces the first,
+                   so only the last one used to apply. The Connector attributes that were listed first never applied;
+                   CWBA-1253 decides whether they should. -->
+              <replacements>
+                <!-- Replace the classname with the custom class name -->
+                <replacement>
+                  <token>&lt;Valve className="org.apache.catalina.valves.AccessLogValve"</token>
+                  <value>&lt;Valve className="org.pentaho.tomcat.logvalve.FilteredAccessLogValve"</value>
+                </replacement>
+                <!-- CWBA-949: Tomcat's own error pages give no report and no server name or version -->
+                <replacement>
+                  <token>&lt;/Host&gt;</token>
+                  <value>  &lt;Valve className="org.apache.catalina.valves.ErrorReportValve" showReport="false" showServerInfo="false"/&gt;
+      &lt;/Host&gt;</value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- CWBA-949: the packaged server.xml has both of the changes above -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>check-tomcat-server-xml</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <target>
+                <loadfile property="helix.server.xml" srcFile="${tomcat.directory}/conf/server.xml"/>
+                <fail message="conf/server.xml has no ErrorReportValve with showReport and showServerInfo false (CWBA-949)">
+                  <condition>
+                    <not>
+                      <contains string="${helix.server.xml}"
+                        substring="&lt;Valve className=&quot;org.apache.catalina.valves.ErrorReportValve&quot; showReport=&quot;false&quot; showServerInfo=&quot;false&quot;/&gt;"/>
+                    </not>
+                  </condition>
+                </fail>
+                <fail message="conf/server.xml still has Tomcat's AccessLogValve instead of FilteredAccessLogValve">
+                  <condition>
+                    <contains string="${helix.server.xml}" substring="org.apache.catalina.valves.AccessLogValve"/>
+                  </condition>
+                </fail>
+              </target>
             </configuration>
           </execution>
         </executions>

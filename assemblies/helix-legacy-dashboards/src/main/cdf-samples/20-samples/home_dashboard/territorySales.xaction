@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CWBA-1248: rewritten from the CDF sample of the same name for the Retail sample data; the old
+     sample database it read is no longer part of the server. -->
+<!-- ******************************************************************************
+ *
+ * Pentaho
+ *
+ * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
+ *
+ * Use of this software is governed by the Business Source License included
+ * in the LICENSE.TXT file.
+ *
+ * Change Date: 2030-06-15
+ ******************************************************************************* -->
+<action-sequence> 
+  <title>territorySales</title>
+  <version>1</version>
+  <logging-level>ERROR</logging-level>
+  <documentation> 
+    <author>Harris Ward</author>  
+    <description>territorySales</description>  
+    <help/>  
+    <result-type>none</result-type> 
+    <icon/> 
+  </documentation>
+
+  <inputs/>
+
+  <outputs> 
+    <image-tag type="string"/> 
+  </outputs>
+
+  <resources/>
+  
+  <actions> 
+    <action-definition> 
+      <component-name>SQLLookupRule</component-name>
+      <action-type>territorySalesData</action-type>
+      <action-outputs> 
+        <query-result type="result-set" mapping="territorySalesResult"/> 
+      </action-outputs>
+      <component-definition> 
+        <query><![CDATA[SELECT c.REGION AS TERRITORY, SUM(l.LINE_TOTAL) SOLD_PRICE FROM ORDER_LINE l INNER JOIN CUSTOMER c ON l.CUSTOMER_ID = c.CUSTOMER_ID GROUP BY c.REGION ORDER BY 2 DESC]]></query>  
+        <live><![CDATA[true]]></live>  
+        <jndi><![CDATA[Retail]]></jndi> 
+      </component-definition> 
+    </action-definition>
+  
+    <action-definition> 
+      <component-name>ChartComponent</component-name>
+      <action-type>Pie Chart</action-type>
+      <action-inputs> 
+        <chart-data type="result-set" mapping="territorySalesResult"/> 
+      </action-inputs>
+      <action-outputs> 
+        <image-tag type="string"/> 
+      </action-outputs>
+      <component-definition> 
+        <chart-attributes> 
+          <chart-type>PieChart</chart-type>
+          <url-template><![CDATA[javascript:clickOnTerritory('{TERRITORY}')]]></url-template>  
+          <paramName>TERRITORY</paramName>  
+          <include-legend>false</include-legend>  
+          <title-font> 
+            <font-family>Ariel</font-family>  
+            <size>12</size>  
+            <is-bold>false</is-bold>  
+            <is-italic>false</is-italic> 
+          </title-font>  
+          <color-palette> 
+            <color>#ee7733</color>  
+            <color>#9EAA36</color>  
+            <color>#BF0000</color>  
+            <color>#FCCF12</color>  
+            <color>#772200</color>  
+            <color>#ddcc88</color>  
+            <color>#123D82</color>  
+            <color>#4A0866</color>  
+            <color>#445500</color>  
+            <color>#FFAA00</color>  
+            <color>#1E8AD3</color>  
+            <color>#AA6611</color>  
+            <color>#772200</color> 
+          </color-palette> 
+        </chart-attributes>  
+        <width><![CDATA[420]]></width>  
+        <height><![CDATA[240]]></height>  
+        <title><![CDATA[Click on Territory]]></title> 
+      </component-definition> 
+    </action-definition>
+ 
+  </actions> 
+</action-sequence>

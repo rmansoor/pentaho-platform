@@ -56,8 +56,8 @@ if exist "%DATA_DIR%\hibernatedb.properties" SET "HIBERNATE_NEEDS_INIT=false"
 if exist "%DATA_DIR%\quartzdb.properties" SET "QUARTZ_NEEDS_INIT=false"
 if exist "%DATA_DIR%\jackrabbitdb.properties" SET "JACKRABBIT_NEEDS_INIT=false"
 
-REM Start HSQLDB server in background (healthcare, saas and retail are in-memory; others are persistent)
-start "HSQLDB Server" "%_PENTAHO_JAVA%" -cp "%tempclasspath%" org.hsqldb.Server -database.0 file:"%DATA_DIR%\hibernatedb" -dbname.0 hibernate -database.1 file:"%DATA_DIR%\quartzdb" -dbname.1 quartz -database.2 file:"%DATA_DIR%\jackrabbitdb" -dbname.2 jackrabbit -database.3 mem:healthcare -dbname.3 healthcare -database.4 mem:saas -dbname.4 saas -database.5 mem:retail -dbname.5 retail -port 9001
+REM Start HSQLDB server in background (the samples databases come with their samples packages, CWBA-1122)
+start "HSQLDB Server" "%_PENTAHO_JAVA%" -cp "%tempclasspath%" org.hsqldb.Server -database.0 file:"%DATA_DIR%\hibernatedb" -dbname.0 hibernate -database.1 file:"%DATA_DIR%\quartzdb" -dbname.1 quartz -database.2 file:"%DATA_DIR%\jackrabbitdb" -dbname.2 jackrabbit -port 9001
 
 REM Wait for server to start
 echo Waiting for server to start...

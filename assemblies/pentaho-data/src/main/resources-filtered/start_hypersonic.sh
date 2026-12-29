@@ -61,7 +61,8 @@ echo "Starting HSQLDB Server..."
 
 # Persistent (file-based) data directory for HSQLDB databases.
 # hibernate and quartz are file-backed so user changes survive server restarts.
-# healthcare, saas and retail stay in-memory (read-only demo data, re-seeded on every start).
+# The samples databases (healthcare, saas, retail) come with their samples packages (CWBA-1122): the server
+# serves them, this stand-alone script does not.
 DATA_DIR="$DIR/../data/hsqldb"
 
 # Detect first run for each persistent database, BEFORE the server creates the files.
@@ -78,9 +79,6 @@ if [ ! -f "$DATA_DIR/jackrabbitdb.properties" ]; then JACKRABBIT_NEEDS_INIT=true
   -database.0 file:"$DATA_DIR/hibernatedb" -dbname.0 hibernate \
   -database.1 file:"$DATA_DIR/quartzdb" -dbname.1 quartz \
   -database.2 file:"$DATA_DIR/jackrabbitdb" -dbname.2 jackrabbit \
-  -database.3 mem:healthcare -dbname.3 healthcare \
-  -database.4 mem:saas -dbname.4 saas \
-  -database.5 mem:retail -dbname.5 retail \
   -port 9001 &
 
 SERVER_PID=$!
@@ -92,30 +90,6 @@ sleep 5
 
 # Load data in background so it doesn't block the server
 (
-echo "Loading healthcare..."
-"$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/healthcare,user=SA,password= "$DIR_REL"/../data/hsqldb/healthcare.script
-if [ $? -eq 0 ]; then
-  echo "healthcare loaded successfully"
-else
-  echo "Error loading healthcare"
-fi
-
-echo "Loading saas..."
-"$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/saas,user=SA,password= "$DIR_REL"/../data/hsqldb/saas.script
-if [ $? -eq 0 ]; then
-  echo "saas loaded successfully"
-else
-  echo "Error loading saas"
-fi
-
-echo "Loading retail..."
-"$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/retail,user=SA,password= "$DIR_REL"/../data/hsqldb/retail.script
-if [ $? -eq 0 ]; then
-  echo "retail loaded successfully"
-else
-  echo "Error loading retail"
-fi
-
 if [ "$HIBERNATE_NEEDS_INIT" = "true" ]; then
   echo "Initializing hibernate database (first run)..."
   "$_PENTAHO_JAVA" -cp "$THE_CLASSPATH" org.hsqldb.cmdline.SqlTool --autoCommit --inlineRc=url=jdbc:hsqldb:hsql://localhost:9001/hibernate,user=SA,password= "$DIR_REL"/../data/hsqldb/hibernate.script

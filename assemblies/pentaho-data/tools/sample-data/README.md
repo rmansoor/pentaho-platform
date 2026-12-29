@@ -5,9 +5,9 @@ Everything here is generated: no real patients, providers, companies or people.
 
 | Database | Connection | Mondrian catalog | Metadata domain | Studio samples |
 |---|---|---|---|---|
-| `healthcare` (Meridian Health, a multi-state health system) | `Healthcare` (`jdbc/Healthcare`) | `Healthcare` | `healthcare.xmi` | `/public/Meridian Health` |
-| `saas` (Flowboard, a B2B collaboration SaaS company) | `SaaS` (`jdbc/SaaS`) | `SaaS` | `saas.xmi` | `/public/Flowboard SaaS` |
-| `retail` (a home, garden and outdoor retailer; its name is a working name, see below) | `Retail` (`jdbc/Retail`) | `Retail` | `retail.xmi` | `/public/Retail` |
+| `healthcare` (Meridian Health, a multi-state health system) | `Healthcare` | `Healthcare` | `healthcare.xmi` | `/public/Meridian Health` |
+| `saas` (Flowboard, a B2B collaboration SaaS company) | `SaaS` | `SaaS` | `saas.xmi` | `/public/Flowboard SaaS` |
+| `retail` (a home, garden and outdoor retailer; its name is a working name, see below) | `Retail` | `Retail` | `retail.xmi` | `/public/Retail` |
 
 All three cover January 2022 to November 2026.
 
@@ -71,7 +71,7 @@ To rename it, change `NAME` and run `generate.py --only retail`, `metadata_spec.
 ## Regenerating
 
 ```sh
-python3 generate.py                    # rewrites ../../src/main/resources/data/hsqldb/{healthcare,saas,retail}.script
+python3 generate.py                    # rewrites each package's database/<name>.script under assemblies/pentaho-samples/src/main/packages
 python3 generate.py --csv /some/dir    # also writes one CSV per table
 python3 studio_samples.py              # rewrites the Studio samples and their exportManifest.xml entries
 ```
@@ -103,7 +103,7 @@ runs every visible measure of every cube against every level of every dimension 
 
 ```sh
 javac -proc:none -d /tmp/mc -cp "$W/lib/*:<sqltool.jar>" MondrianCheck.java
-java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:<sqltool.jar>:/tmp/mc" MondrianCheck ../../src/main/resources/data/hsqldb/retail.script \
+java -cp "$W/classes:$W/lib/*:<hsqldb.jar>:<sqltool.jar>:/tmp/mc" MondrianCheck ../../../pentaho-samples/src/main/packages/samples-retail/database/retail.script \
   ../../../pentaho-samples/src/main/resources/samples/Retail.mondrian.xml
 ```
 
@@ -171,10 +171,15 @@ or give the roles access in the models.
 
 ## How the seed scripts load
 
+Each seed is in its samples package (CWBA-1122): `assemblies/pentaho-samples/src/main/packages/<package>/database/<db>.script`.
+The package build gzips it into the package, and its `samples.json` declares the database. A server serves the database
+only while the package is installed and on; it unzips the seed to `data/hsqldb/<db>.script` when it changed. When the
+package is removed, the database's files are renamed to `*.removed` at the next start, never deleted.
+
 `HsqldbStartupListener` runs `data/hsqldb/<db>.script` on every server start and skips only "already exists" and
 key-violation errors. So every table has a primary key, rows go in multi-row INSERTs, and foreign keys are added after
 the data. On a restart the first duplicate key fails each INSERT at once: nothing is appended, and the re-run takes
-under a second. The standalone `start_hypersonic` scripts keep the sample databases in memory and load them with SqlTool.
+under a second. The standalone `start_hypersonic` scripts don't serve the sample databases.
 
 ## Notes
 
