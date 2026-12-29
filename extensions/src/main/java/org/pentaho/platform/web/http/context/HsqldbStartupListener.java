@@ -398,10 +398,7 @@ public class HsqldbStartupListener implements ServletContextListener {
 
     if ( starterBean.start() ) {
       ctx.setAttribute( "hsqldb-starter-bean", starterBean ); //$NON-NLS-1$
-      for ( SampleDatabases.Started s : sampleDatabases ) {
-        logger.info( String.format( "HsqldbStartupListener: sample database %s started, from package %s %s (%s)", //$NON-NLS-1$
-          s.name(), s.pkg(), s.version(), s.url() ) );
-      }
+      SampleDatabases.logStarted( sampleDatabases );
 
       // Give the server a moment to fully initialize and bind to the port
       try {

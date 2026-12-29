@@ -244,13 +244,13 @@ no_business_samples() {
   ! grep -q "SamplePackages\] Samples package" "$LOGS/pentaho.log" \
     || fail "$1: the samples importer did something with no samples package installed"
   # CWBA-1122: the sample databases come with their packages: only the server's own databases are served
-  ! grep -h -E "HsqldbStartupListener: (Processing database (healthcare|saas|retail) |sample database )" \
-      "$LOGS/pentaho.log" "$LOGS/catalina.out" 2>/dev/null \
-    || fail "$1: a business sample database is served with no samples package installed"
+  # (SampleDatabases logs each one it starts at INFO; HSQLDB writes a database's files where the core ones are)
+  ! grep -h "SampleDatabases\] Sample databases: [a-z0-9_]* started" "$LOGS/pentaho.log" "$LOGS/catalina.out" 2>/dev/null \
+    || fail "$1: a sample database is served with no samples package installed"
+  ls "$SRV"/tomcat/bin/data/hsqldb/datasetsdb.* >/dev/null 2>&1 \
+    || fail "$1: no datasetsdb files in tomcat/bin/data/hsqldb (the check below would pass for nothing)"
   ! ls "$SRV"/tomcat/bin/data/hsqldb/{healthcare,saas,retail}db.* >/dev/null 2>&1 \
     || fail "$1: a business sample database has files with no samples package installed"
-  grep -q "HsqldbStartupListener: Processing database datasets " "$LOGS/pentaho.log" "$LOGS/catalina.out" 2>/dev/null \
-    || fail "$1: the log doesn't show the server's own databases starting (the check above would pass for nothing)"
   echo "$1: no business samples or sample databases, and the samples importer had nothing to do"
 }
 

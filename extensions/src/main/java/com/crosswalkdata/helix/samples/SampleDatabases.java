@@ -95,6 +95,17 @@ public final class SampleDatabases {
   public record Result( List<Started> started, Set<String> withheld, List<String> renamed ) {
   }
 
+  /**
+   * Once the HSQLDB server is up: one INFO line per sample database it serves. On this class's logger, which the
+   * server's log4j2.xml shows at INFO (the listener's own package is at WARN).
+   */
+  public static void logStarted( List<Started> started ) {
+    for ( Started s : started ) {
+      LOG.info( String.format( "Sample databases: %s started, from package %s %s (%s)", s.name(), s.pkg(), s.version(),
+        s.url() ) );
+    }
+  }
+
   /** The Plugin Manager's checksums of an installed package, by path relative to its folder. */
   @FunctionalInterface
   public interface Checksums {
