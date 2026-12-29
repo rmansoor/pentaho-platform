@@ -5,16 +5,9 @@ package com.crosswalkdata.platform.pipelines;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.di.core.logging.KettleLogStore;
-import org.pentaho.di.job.Job;
-import org.pentaho.di.trans.Trans;
-import org.pentaho.di.www.CarteObjectEntry;
-import org.pentaho.di.www.CarteSingleton;
-import org.pentaho.di.www.JobMap;
-import org.pentaho.di.www.TransformationMap;
+import org.pentaho.platform.web.http.api.resources.PdiJobEntriesResource;
 
 import java.lang.reflect.Field;
-import java.util.function.Supplier;
 
 /**
  * Takes a pipeline run inside the server out of the embedded Carte's maps once it has finished (CWBA-1194).
@@ -25,8 +18,9 @@ import java.util.function.Supplier;
  * the action and waits for it, collecting its log, so when the call returns the run is over and can go.
  *
  * <p>The action keeps its run in the fields {@code localJob} and {@code localTrans}, which it doesn't publish; they are
- * read by name. Only that run's own entry is removed, and only once its engine has finished. Nothing here ever fails the
- * schedule's run.
+ * read by name. The engine's own objects are handled where the server already keeps its Carte runs
+ * ({@link PdiJobEntriesResource#releaseFinished}), so this class uses no engine class (CWBA-1030). Nothing here ever
+ * fails the schedule's run.
  */
 public final class FinishedServerRuns {
   private static final Log logger = LogFactory.getLog( FinishedServerRuns.class );
@@ -34,66 +28,41 @@ public final class FinishedServerRuns {
   static final String JOB_FIELD = "localJob";
   static final String TRANS_FIELD = "localTrans";
 
+  /** Removes a finished job and transformation from the server's run list; returns how many entries went. */
+  @FunctionalInterface
+  public interface Release {
+    int release( Object job, Object trans );
+  }
+
   private FinishedServerRuns() {
   }
 
   /** Removes the action's finished run from the server's Carte maps. */
   public static void release( Object action ) {
-    release( action, () -> CarteSingleton.getInstance().getJobMap(),
-      () -> CarteSingleton.getInstance().getTransformationMap() );
+    release( action, PdiJobEntriesResource::releaseFinished );
   }
 
-  /**
-   * Removes the action's finished job or transformation from the given maps, and its lines from the central log store.
-   * The maps are asked for only when the action ran something.
-   *
-   * @return how many entries were removed
-   */
-  static int release( Object action, Supplier<JobMap> jobs, Supplier<TransformationMap> transformations ) {
+  /** @return how many entries were removed; the release isn't called when the action ran nothing */
+  static int release( Object action, Release release ) {
     if ( action == null ) {
       return 0;
     }
-    int removed = 0;
     try {
-      Job job = field( action, JOB_FIELD, Job.class );
-      if ( job != null && job.isFinished() ) {
-        JobMap map = jobs.get();
-        for ( CarteObjectEntry entry : map.getJobObjects() ) {
-          if ( map.getJob( entry ) == job ) {
-            KettleLogStore.discardLines( job.getLogChannelId(), true );
-            map.removeJob( entry );
-            removed++;
-            break;
-          }
-        }
-      }
-      Trans trans = field( action, TRANS_FIELD, Trans.class );
-      if ( trans != null && trans.isFinished() ) {
-        TransformationMap map = transformations.get();
-        for ( CarteObjectEntry entry : map.getTransformationObjects() ) {
-          if ( map.getTransformation( entry ) == trans ) {
-            KettleLogStore.discardLines( trans.getLogChannelId(), true );
-            map.removeTransformation( entry );
-            removed++;
-            break;
-          }
-        }
-      }
+      Object job = field( action, JOB_FIELD );
+      Object trans = field( action, TRANS_FIELD );
+      return job == null && trans == null ? 0 : release.release( job, trans );
     } catch ( RuntimeException | LinkageError e ) {
       logger.warn( "A finished pipeline run couldn't be removed from the server's run list: " + e );
+      return 0;
     }
-    return removed;
   }
 
-  private static <T> T field( Object action, String name, Class<T> type ) {
+  private static Object field( Object action, String name ) {
     for ( Class<?> c = action.getClass(); c != null && c != Object.class; c = c.getSuperclass() ) {
       try {
         Field f = c.getDeclaredField( name );
-        if ( !type.isAssignableFrom( f.getType() ) ) {
-          return null;
-        }
         f.setAccessible( true );
-        return type.cast( f.get( action ) );
+        return f.get( action );
       } catch ( NoSuchFieldException e ) {
         // look in the superclass
       } catch ( ReflectiveOperationException | RuntimeException e ) {

@@ -13,6 +13,7 @@ import org.pentaho.di.trans.TransConfiguration;
 import org.pentaho.di.www.JobMap;
 import org.pentaho.di.www.TransformationMap;
 import org.pentaho.platform.plugin.kettle.PdiAction;
+import org.pentaho.platform.web.http.api.resources.PdiJobEntriesResource;
 
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -64,7 +65,8 @@ public class FinishedServerRunsTest {
   }
 
   private int release( Object action ) {
-    return FinishedServerRuns.release( action, () -> jobs, () -> transformations );
+    return FinishedServerRuns.release( action,
+      ( job, trans ) -> PdiJobEntriesResource.releaseFinished( job, trans, () -> jobs, () -> transformations ) );
   }
 
   @Test
@@ -103,8 +105,9 @@ public class FinishedServerRunsTest {
     Supplier<TransformationMap> neverT = () -> {
       throw new AssertionError( "Carte asked for nothing" );
     };
-    assertEquals( 0, FinishedServerRuns.release( new PdiAction(), never, neverT ) );
-    assertEquals( 0, FinishedServerRuns.release( new Object(), never, neverT ) );
-    assertEquals( 0, FinishedServerRuns.release( null, never, neverT ) );
+    FinishedServerRuns.Release carte = ( job, trans ) -> PdiJobEntriesResource.releaseFinished( job, trans, never, neverT );
+    assertEquals( 0, FinishedServerRuns.release( new PdiAction(), carte ) );
+    assertEquals( 0, FinishedServerRuns.release( new Object(), carte ) );
+    assertEquals( 0, FinishedServerRuns.release( null, carte ) );
   }
 }

@@ -24,6 +24,8 @@ import org.pentaho.di.job.JobEntryResult;
 import org.pentaho.di.trans.Trans;
 import org.pentaho.di.www.CarteObjectEntry;
 import org.pentaho.di.www.CarteSingleton;
+import org.pentaho.di.www.JobMap;
+import org.pentaho.di.www.TransformationMap;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
@@ -223,6 +225,47 @@ public class PdiJobEntriesResource {
       return "paused";
     }
     return trans.isRunning() ? "running" : "waiting";
+  }
+
+  /**
+   * CWBA-1194: takes a finished in-server run out of the maps behind /kettle/status, with its lines in the central log
+   * store. {@code job} and {@code trans} are what the PDI plugin's action ran (either may be null, or not an engine
+   * object); only that run's own entry goes, and only once its engine has finished.
+   *
+   * @return how many entries were removed
+   */
+  public static int releaseFinished( Object job, Object trans ) {
+    return releaseFinished( job, trans, () -> CarteSingleton.getInstance().getJobMap(),
+      () -> CarteSingleton.getInstance().getTransformationMap() );
+  }
+
+  /** {@link #releaseFinished(Object, Object)} on the given maps, asked for only when there is a finished run. */
+  public static int releaseFinished( Object job, Object trans, Supplier<JobMap> jobs,
+                                     Supplier<TransformationMap> transformations ) {
+    int removed = 0;
+    if ( job instanceof Job j && j.isFinished() ) {
+      JobMap map = jobs.get();
+      for ( CarteObjectEntry entry : map.getJobObjects() ) {
+        if ( map.getJob( entry ) == j ) {
+          KettleLogStore.discardLines( j.getLogChannelId(), true );
+          map.removeJob( entry );
+          removed++;
+          break;
+        }
+      }
+    }
+    if ( trans instanceof Trans t && t.isFinished() ) {
+      TransformationMap map = transformations.get();
+      for ( CarteObjectEntry entry : map.getTransformationObjects() ) {
+        if ( map.getTransformation( entry ) == t ) {
+          KettleLogStore.discardLines( t.getLogChannelId(), true );
+          map.removeTransformation( entry );
+          removed++;
+          break;
+        }
+      }
+    }
+    return removed;
   }
 
   /** The maps behind /kettle/status. */
