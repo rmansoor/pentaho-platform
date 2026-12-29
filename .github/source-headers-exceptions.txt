@@ -9,6 +9,7 @@ assemblies/pentaho-samples/src/main/packages/samples-retail/database/retail.scri
 assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/helix-license/README.txt          # generated
 extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json           # generated
 extensions/src/test/resources/xmla-details/cube.xml                                                        # test data, read by the tests
+helix-console/quality/golden/expected/                                                                     # generated: rendered reports, compared byte for byte (CWBA-1243)
 helix-security-web/src/test/resources/org/pentaho/platform/security/web/spring/namespace-test-context.xml  # test data, read by the tests
 repository-jackrabbit2/src/main/java/org/apache/jackrabbit/core/security/user/PentahoUserManagerImpl.java  # generated
 repository/src/test/resources/backend-loader/context.spring.xml                                            # test data, read by the tests

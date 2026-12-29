@@ -31,6 +31,12 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     signInOn: '直接转到提供程序',
     signInOff: '显示登录页面',
   },
+  // CWBA-1231: a page or card that needs a permission the user lacks
+  locked: {
+    page: "{count, plural, other {此页面需要“{permissions}”权限。管理员可以在“管理 › 权限”中将其授予您的某个角色。}}",
+    card: "{count, plural, other {此项需要“{permissions}”权限。管理员可以在“管理 › 权限”中将其授予您的某个角色。}}",
+    navLabel: "需要您没有的权限",
+  },
   license: {
     title: '许可证',
     intro: '此服务器读取到的许可证：授予谁、何时到期以及包含哪些内容。目前不会阻止任何操作。',

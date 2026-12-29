@@ -70,6 +70,8 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
   static final String SCHEDULE = "org.pentaho.scheduler.manage";
   static final String EXECUTE_SCHEDULES = "org.pentaho.scheduler.execute";
   static final String MANAGE_DATA_SOURCES = "org.pentaho.platform.dataaccess.datasource.security.manage";
+  /** Manage Plugins (ManagePluginsAction): the Plugin Manager's pages and the connector drivers (CWBA-1231). */
+  static final String MANAGE_PLUGINS = "org.pentaho.helix.plugins.manage";
 
   /** Security providers whose passwords the user can change from the console (as the GWT user menu decides). */
   static final Set<String> PASSWORD_PROVIDERS = Set.of( "jackrabbit", "super" );
@@ -218,6 +220,8 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     out.put( "canSchedule", allowed( SCHEDULE ) );
     out.put( "canExecuteSchedules", allowed( EXECUTE_SCHEDULES ) );
     out.put( "hasDataAccess", allowed( MANAGE_DATA_SOURCES ) );
+    // CWBA-1231: added within contract 1; a console that doesn't know it ignores it
+    out.put( "canManagePlugins", allowed( MANAGE_PLUGINS ) );
     return out;
   }
 

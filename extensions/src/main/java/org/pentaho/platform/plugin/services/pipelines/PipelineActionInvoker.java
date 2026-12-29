@@ -3,6 +3,7 @@
 
 package org.pentaho.platform.plugin.services.pipelines;
 
+import com.crosswalkdata.platform.pipelines.FinishedServerRuns;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.action.ActionInvokeStatus;
@@ -20,6 +21,7 @@ import org.pentaho.platform.engine.security.SecurityHelper;
 
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -43,6 +45,7 @@ public class PipelineActionInvoker implements IActionInvoker {
   private final PipelineRunSettings settings;
   private final Supplier<IPipelineRunService> service;
   private final ScheduledRunRecords records;
+  private final Consumer<IAction> finished;
 
   public PipelineActionInvoker( IActionInvoker delegate ) {
     this( delegate, new PipelineRunSettings(), () -> PentahoSystem.get( IPipelineRunService.class ), new ScheduledRunRecords() );
@@ -50,10 +53,16 @@ public class PipelineActionInvoker implements IActionInvoker {
 
   PipelineActionInvoker( IActionInvoker delegate, PipelineRunSettings settings, Supplier<IPipelineRunService> service,
                          ScheduledRunRecords records ) {
+    this( delegate, settings, service, records, FinishedServerRuns::release );
+  }
+
+  PipelineActionInvoker( IActionInvoker delegate, PipelineRunSettings settings, Supplier<IPipelineRunService> service,
+                         ScheduledRunRecords records, Consumer<IAction> finished ) {
     this.delegate = delegate;
     this.settings = settings;
     this.service = service;
     this.records = records;
+    this.finished = finished;
   }
 
   @Override
@@ -65,7 +74,12 @@ public class PipelineActionInvoker implements IActionInvoker {
       // CWDI-327: runs inside the server are allowed, and each one is recorded
       recordServerRun( user, params );
       // CWDI-347: the same arguments, except that empty due time, schedule name and output folder are filled in
-      return delegate.invokeAction( action, user, offered( params ) );
+      try {
+        return delegate.invokeAction( action, user, offered( params ) );
+      } finally {
+        // CWBA-1194: the run is over and its log collected; it leaves the server's Carte maps, or it stays in memory
+        finished.accept( action );
+      }
     }
     ActionInvokeStatus status = new ActionInvokeStatus();
     status.setStreamProvider( params.get( IScheduler.RESERVEDMAPKEY_STREAMPROVIDER ) );
