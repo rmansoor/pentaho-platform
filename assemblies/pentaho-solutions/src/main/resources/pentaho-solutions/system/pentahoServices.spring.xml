@@ -196,6 +196,8 @@
   <bean class="org.pentaho.platform.web.http.api.resources.LicenseInstallResource" scope="request"/>
   <!-- CWBA-525: the old samples' clean-up on updated servers (preview, then removal), for administrators -->
   <bean class="org.pentaho.platform.web.legacysamples.LegacySamplesResource" scope="request"/>
+  <!-- CWBA-1123: the installed samples packages' sample users (names and roles), for the console's Sample users dialog -->
+  <bean class="com.crosswalkdata.helix.samples.SamplePackagesResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemPermissionsResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemUsersResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemRolesResource" scope="request"/>

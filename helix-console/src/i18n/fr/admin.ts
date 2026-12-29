@@ -25,7 +25,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     found: 'Paramètres trouvés',
     noMatch: 'Aucun paramètre ne correspond à « {query} ».',
     attention: 'demande votre attention',
-    samplesIntro: 'Créez les cinq utilisateurs d’exemple, avec les mots de passe de votre choix.',
+    samplesIntro: 'Créez les utilisateurs d’exemple des paquets d’exemples installés, avec les mots de passe de votre choix.',
     providersSummary: '{count, plural, =0 {Aucun fournisseur pour l’instant} one {# fournisseur} other {# fournisseurs}}',
     rolesSummary: '{count, plural, =0 {Aucune règle de groupe ; tout le monde reçoit {role}} one {# règle de groupe ; les autres reçoivent {role}} other {# règles de groupe ; les autres reçoivent {role}}}',
     signInOn: 'Va directement chez le fournisseur',
@@ -620,7 +620,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   samples: {
     open: 'Utilisateurs d’exemple…',
     title: 'Utilisateurs d’exemple',
-    intro: 'Cinq utilisateurs, un par façon d’utiliser les exemples. Aucun n’existe tant que vous ne les créez pas ici avec des mots de passe de votre choix ; aucun mot de passe n’est livré avec le serveur. power, analyst et author reçoivent aussi les rôles par lesquels les modèles d’exemple limitent les données (Regional Manager West, Regional Manager Midwest, Finance) ; ces rôles n’accordent aucune autorisation.',
+    intro: 'Un utilisateur par façon d’utiliser les exemples, d’après les paquets d’exemples installés ({packages}). Aucun n’existe tant que vous ne les créez pas ici avec des mots de passe de votre choix ; aucun mot de passe n’est livré avec le serveur. Certains reçoivent aussi les rôles par lesquels les modèles d’exemple limitent les données ; les paquets d’exemples créent ces rôles au démarrage du serveur.',
     list: 'Utilisateurs d’exemple',
     who: {
       power: 'Rédige et publie du contenu',
@@ -628,6 +628,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       author: 'Conçoit des rapports et les planifie',
       viewer: 'Lit uniquement ce qui est partagé',
       regional: 'Ne voit qu’une partie des données, pour l’exemple de sécurité par ligne',
+      other: 'Un utilisateur d’exemple de {packages}',
     },
     new: 'Nouveau',
     exists: 'Existe déjà',
@@ -644,10 +645,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
     create: 'Créer {count, plural, one {# utilisateur} other {# utilisateurs}}',
     created: '{count, plural, one {# utilisateur d’exemple créé} other {# utilisateurs d’exemple créés}}',
-    missingRoles: 'Ce serveur n’a pas de rôle {roles} : les utilisateurs d’exemple ne peuvent pas être créés.',
+    missingRoles: 'Ce serveur n’a pas de rôle {roles} : les utilisateurs d’exemple ne peuvent pas être créés. Les paquets d’exemples créent leurs rôles au démarrage du serveur ; là où les rôles de l’annuaire d’utilisateurs sont en lecture seule, créez-les dans l’annuaire.',
     remove: 'Retirer les utilisateurs d’exemple',
     removeTitle: 'Retirer les utilisateurs d’exemple ?',
-    removeDescription: 'Ces utilisateurs seront supprimés : {names}. Vérifiez qu’il s’agit bien des utilisateurs d’exemple et non de personnes portant les mêmes noms. Leurs fichiers et planifications restent dans le référentiel. Les rôles {role} sont aussi supprimés, chacun dès que personne d’autre ne l’a.',
+    removeDescription: 'Ces utilisateurs seront supprimés : {names}. Vérifiez qu’il s’agit bien des utilisateurs d’exemple et non de personnes portant les mêmes noms. Leurs fichiers et planifications restent dans le référentiel. Leurs rôles restent : les rôles d’un paquet d’exemples partent avec le paquet.',
     removed: '{count, plural, one {# utilisateur d’exemple retiré} other {# utilisateurs d’exemple retirés}}',
   },
   dialog: {

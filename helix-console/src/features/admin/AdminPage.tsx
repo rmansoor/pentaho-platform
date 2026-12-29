@@ -40,6 +40,7 @@ import { adminPages, pageOf, type PageId } from './admin-pages';
 import { AiProvidersPage, ConnectionsPage, StoragePage } from './DataSettingsPages';
 import { askToLeaveAdminPanel } from '../../compat/plugin-state';
 import { MaintenancePage } from './MaintenancePage';
+import { useSamplePackages } from './SampleUsersDialog';
 import { LicensePage } from './LicensePage';
 import { SsoTab } from './SsoTab';
 import { useEngines } from '../../api/engines';
@@ -102,13 +103,14 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
   );
   const source = useAdminSource();
   const { editable: usersEditable } = useUsersEditable();
+  const sampleUsers = (useSamplePackages(usersEditable).data?.length ?? 0) > 0;
   const danger = useClusterDanger();
   // CWBA-1034: PDI status and the Transformations card need the Pipelines engine
   const pipelines = useEngines().state('pipelines').runtime;
   const pages = useMemo(
     () =>
-      adminPages({ panels, sso: showSso, drivers: !!source.connectorDrivers, usersEditable, pipelines }).filter((p) => !hidden.adminTab(p.id)),
-    [panels, showSso, source.connectorDrivers, usersEditable, pipelines, hidden],
+      adminPages({ panels, sso: showSso, drivers: !!source.connectorDrivers, usersEditable, sampleUsers, pipelines }).filter((p) => !hidden.adminTab(p.id)),
+    [panels, showSso, source.connectorDrivers, usersEditable, sampleUsers, pipelines, hidden],
   );
   // CWBA-169: PDI status points to Tray's own page for runs on Tray workers
   const trayPanel = panels.find((p) => /helix-tray/.test(p.id) || /\/helix-tray\//.test(p.url));

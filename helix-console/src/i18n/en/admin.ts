@@ -22,7 +22,7 @@ export const admin = {
     found: 'Settings found',
     noMatch: 'No setting matches “{query}”.',
     attention: 'needs attention',
-    samplesIntro: 'Make the five sample users, with passwords you choose.',
+    samplesIntro: 'Make the sample users of the installed samples packages, with passwords you choose.',
     providersSummary: '{count, plural, =0 {No providers yet} one {# provider} other {# providers}}',
     rolesSummary: '{count, plural, =0 {No group rules; everyone gets {role}} one {# group rule; everyone else gets {role}} other {# group rules; everyone else gets {role}}}',
     signInOn: 'Goes straight to the provider',
@@ -618,7 +618,7 @@ export const admin = {
   samples: {
     open: 'Sample users…',
     title: 'Sample users',
-    intro: 'Five users, one for each way people use the samples. None exists until you make them here with passwords you choose; no password is shipped with the server. power, analyst and author also get the roles the example models limit data by (Regional Manager West, Regional Manager Midwest, Finance); those roles grant no permissions.',
+    intro: 'One user for each way people use the samples, from the installed samples packages ({packages}). None exists until you make them here with passwords you choose; no password is shipped with the server. Some also get the roles the example models limit data by; the samples packages make those roles when the server starts.',
     list: 'Sample users',
     who: {
       power: 'Writes and publishes content',
@@ -626,6 +626,7 @@ export const admin = {
       author: 'Designs reports and schedules them',
       viewer: 'Only reads what is shared',
       regional: 'Sees only part of the data, for the row security sample',
+      other: 'A sample user of {packages}',
     },
     new: 'New',
     exists: 'Already exists',
@@ -642,10 +643,10 @@ export const admin = {
     },
     create: 'Create {count, plural, one {# user} other {# users}}',
     created: 'Created {count, plural, one {# sample user} other {# sample users}}',
-    missingRoles: "This server has no {roles} role, so the sample users can't be made.",
+    missingRoles: "This server has no {roles} role, so the sample users can't be made. The samples packages make their roles when the server starts; where the user store's roles are read-only, make them there.",
     remove: 'Remove sample users',
     removeTitle: 'Remove the sample users?',
-    removeDescription: 'These users go: {names}. Check that they are the sample users and not people with the same names. Their files and schedules stay in the repository. The roles {role} go too, each when nobody else has it.',
+    removeDescription: "These users go: {names}. Check that they are the sample users and not people with the same names. Their files and schedules stay in the repository. Their roles stay: a samples package's roles go with the package.",
     removed: 'Removed {count, plural, one {# sample user} other {# sample users}}',
   },
   dialog: {
