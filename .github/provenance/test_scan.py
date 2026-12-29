@@ -12,6 +12,7 @@ History:
 
 Run: python3 .github/provenance/test_scan.py
 """
+import json
 import os
 import subprocess
 import sys
@@ -328,6 +329,28 @@ class ScanTest(unittest.TestCase):
     def test_no_notice_base_no_notice_check(self):
         res = scan.added_headers(scan_ns(branch='HEAD'))
         self.assertNotIn('removed-third-party-notice', res)
+
+    # --classes: files that keep 10.1's version (A, D-hdr) or get only our rename (D-ns)
+    def test_class_check_reports_files_that_are_not_the_open_version(self):
+        r = self.root
+        run('git', 'checkout', '-q', 'up/10.1', cwd=r)
+        run('git', 'checkout', '-q', '-b', 'tenone', cwd=r)
+        write(r, 'web/Ns.java', OPEN + 'import javax.servlet.Filter;\nclass Ns {}\n')
+        write(r, 'web/NsMore.java', OPEN + 'import javax.ws.rs.GET;\nclass NsMore {}\n')
+        write(r, 'web/Keep.java', OPEN + 'class Keep {}\n')
+        commit(r, '10.1 files')
+        run('git', 'checkout', '-q', '-b', 'h101', cwd=r)
+        write(r, 'web/Ns.java', OPEN + 'import jakarta.servlet.Filter;\nclass Ns {}\n')
+        write(r, 'web/NsMore.java', OPEN + 'import jakarta.ws.rs.GET;\nclass NsMore { void more() {} }\n')
+        write(r, 'web/Keep.java', OPEN + 'class Keep { int changed; }\n')
+        commit(r, 'our rename, plus two more changes')
+        inv = os.path.join(r, 'inventory.json')
+        with open(inv, 'w') as f:
+            json.dump({'files': [{'path': 'web/Ns.java', 'class': 'D-ns'}, {'path': 'web/NsMore.java', 'class': 'D-ns'},
+                                 {'path': 'web/Keep.java', 'class': 'D-hdr'}, {'path': 'src/Helper.java', 'class': 'A'}]}, f)
+        res = scan.class_check(argparse_ns(classes=inv, t10='tenone'), scan.tree('HEAD'))
+        self.assertEqual(res['rename-differs'], ['web/NsMore.java'])
+        self.assertEqual(res['class-differs'], ['web/Keep.java'])
 
     def test_full_scan_still_needs_its_arguments(self):
         with self.assertRaises(SystemExit):

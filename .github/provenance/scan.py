@@ -31,6 +31,12 @@ Fails (exit 1) on:
                      --rebrand and carries upstream's post-switch changes under ours
 Warns on:
   content-only       a blob found only after the switch, but under another path (empty or boilerplate files)
+With --classes FILE (the provenance inventory, a JSON file with a "files" list of {"path", "class"}), it also reports,
+as warnings for review, the files whose version on the branch is not the open one:
+  class-differs      a file classed A or D-hdr (keep 10.1's version) that differs from --t10
+  rename-differs     a file classed D-ns (10.1's version with our javax-to-jakarta rename, see RENAME_ROOTS) that
+                     differs from --t10 after that rename
+Such a file is fine when one of our own commits changed it on purpose; the list is for review, not a failure.
 
 --added-headers checks only the files Helix added, and needs only --branch and --upstream-refs, so it also runs on
 our branches that are built on upstream after the switch (where upstream's own files carry upstream's header). A file
@@ -146,6 +152,31 @@ def patch_ids(revs):
     return out
 
 
+# The javax packages our rename moves to jakarta (CWBA-906, D-ns).
+RENAME_ROOTS = ('activation', 'jws', 'mail', 'servlet', 'transaction', 'websocket', 'ws.rs', 'xml.bind', 'xml.ws')
+RENAME = re.compile(r'\bjavax\.(' + '|'.join(re.escape(r) for r in RENAME_ROOTS) + r')\b')
+
+
+def class_check(a, branch):
+    """Files the inventory says keep the open (10.1) version, but whose branch version is something else."""
+    with open(a.classes) as f:
+        files = json.load(f)['files']
+    t10 = tree(a.t10)
+    out = {'class-differs': [], 'rename-differs': []}
+    for e in files:
+        path, cls = e['path'], e['class']
+        if cls not in ('A', 'D-hdr', 'D-ns') or path not in branch or path not in t10 or branch[path] == t10[path]:
+            continue
+        if cls == 'D-ns':
+            old = git('cat-file', 'blob', t10[path], text=False).decode('utf-8', 'replace')
+            new = git('cat-file', 'blob', branch[path], text=False).decode('utf-8', 'replace')
+            if RENAME.sub(lambda m: 'jakarta.' + m.group(1), old) != new:
+                out['rename-differs'].append(path)
+        else:
+            out['class-differs'].append(path)
+    return out
+
+
 def scan(a):
     upstream = refs_matching(a.upstream_refs.split(','))
     bsl = a.bsl.split(',')
@@ -157,6 +188,8 @@ def scan(a):
     branch = tree(a.branch)
     res = {'branch': a.branch, 'files': len(branch), 'post-bsl-blob': [], 'post-bsl-patch': [], 'bsl-text': [],
            'copied-whole': [], 'content-only': []}
+    if getattr(a, 'classes', None):
+        res.update(class_check(a, branch))
 
     for path, blob in branch.items():
         hits = idx.get(blob)
@@ -335,6 +368,7 @@ def main(argv=None):
     ap.add_argument('--rebrand')
     ap.add_argument('--post')
     ap.add_argument('--json')
+    ap.add_argument('--classes')
     a = ap.parse_args(argv)
     if a.added_headers:
         if bool(a.upstream_refs) == bool(a.no_upstream):
@@ -360,7 +394,9 @@ def main(argv=None):
             json.dump(res, f, indent=1)
     failing = ('post-bsl-blob', 'post-bsl-patch', 'bsl-text', 'copied-whole')
     print(json.dumps({k: (len(v) if isinstance(v, list) else v) for k, v in res.items()}))
-    for k in failing + ('content-only',):
+    for k in failing + ('content-only', 'class-differs', 'rename-differs'):
+        if k not in res:
+            continue
         for item in res[k][:50]:
             print(f"{'FAIL' if k in failing else 'WARN'} {k}: {item}")
     return 1 if any(res[k] for k in failing) else 0
