@@ -1,0 +1,125 @@
+{
+ "about": "CWBA-525: the old samples, as shipped up to 12a49d0e6. Written by assemblies/pentaho-data/tools/sample-data/legacy_manifest.py.",
+ "files": {
+  "/public/Steel Wheels/Data Integration/GetPDIEnvironment.ktr": [
+   "8ad9c9c06bf1a94a15e036990cf3a5ef79d521ab96af9a8476a6f6abb05f719f",
+   "a096064d9427a20ff555643e9ba0b8d5e7b506e19e728af5cab76d900a78b131"
+  ],
+  "/public/Steel Wheels/Data Integration/GetPDIEnvironment.properties": [
+   "9410477e716fdcbfa76cf16b819e0adb55fa52ec5490482a4c321ea97e37bf4e",
+   "b735be1602ed97f75253e1ee36e828643ddc28a4c7519e21f3cf371d5f721f08",
+   "1feeb8152e682ad38fc16fede4cd3aed063914349c7a219a8f986b71d28fbece"
+  ],
+  "/public/Steel Wheels/Data Integration/GetPDIEnvironment.xaction": [
+   "3e2b21f79435b01d6cf2838c287b4e0e1cf61eb8f5612e283d052719194679e6",
+   "7e202a9f2db03dc673ad3bca56b7a7f1ab11ea714d32e828ea51222eb264424f"
+  ],
+  "/public/Steel Wheels/Data Integration/SampleTransformation.properties": [
+   "d92b0f8d82f3f3c3f9ebfe55c31629086be1482b76738b96b63436ae0e82075b",
+   "a752297b9804d3a8185c034fc70ea9534696fcc0447c94788cc4bc5ba0e31327",
+   "2d684b7839b9947f0e87d6bf6520cc9728d7068e09d3667faa9ad2b4dd21c0a7"
+  ],
+  "/public/Steel Wheels/Data Integration/SampleTransformation.xaction": [
+   "236c02681ec001ba29d352c73db8337bad64ea140562f92c0187fd7553379425",
+   "1c3821cef13b53ba7a56f478e6370368691bc32e6cecd0429cfedbb4d8fcf3dc"
+  ],
+  "/public/Steel Wheels/Data Integration/sample.ktr": [
+   "ff6392fce462d5aeef1641bf315797af164295420541691a3c5079e3fde98016",
+   "20ce97bdae0316aa7eb17f8b1237d5bed5ef198e354e3906c3496010219cd638"
+  ],
+  "/public/Steel Wheels/Reports/Buyer Report (sparkline report).prpt": [
+   "910078e81e623af5517d4c0ad96edf92a0cdc9a59b02f6282283d76f1e311a97",
+   "e603ea9ff9f04aa26dfd2f982b05e35699a7356354d0eeee4e1cc402d4a3caae"
+  ],
+  "/public/Steel Wheels/Reports/Income Statement (report).prpt": [
+   "8f11b3af85e3feff92b9dc100ccb078dc90a6c5e5fde1bf336bfafd2ae8c3f07"
+  ],
+  "/public/Steel Wheels/Reports/Inventory List (report).prpt": [
+   "dc2c38a7f766dd5dc830dcb6319a484fbef79b959659fb1490cecccaf24eb2a0",
+   "dde23346f375cbdafb36ffb286ea5e6f6c191394e675f5fc64dccf0a344e522f"
+  ],
+  "/public/Steel Wheels/Reports/Invoice (report).prpt": [
+   "e9e28b47a341797599e96bfac093bb8fd387948a207cf9534ad6dea125d68fb3",
+   "5ad9ba4232b8cb153623d73c77d5e18206f16db47fb4d6e743e18749767ea61e"
+  ],
+  "/public/Steel Wheels/Reports/Product Sales.prpt": [
+   "cba3adc7c074b08d499589dff909dbb5bc1f1ad1efb5942fc2d5dc53e5cf838c"
+  ],
+  "/public/Steel Wheels/Reports/Top Customers (report).prpt": [
+   "6e43ad7d9cd744af3e7251b4f8cff9858f2ab8333c42e5bc6a7f2e4daefd536d",
+   "f03070a5063ec0f74121d7d1895fe0908bbe90332dc9deccebbfd7626443261f"
+  ],
+  "/public/Steel Wheels/Widget Library/Analysis Views/Line Sales by Territory Chart.xanalyzer": [
+   "9ff03a17078a8e7ea7dc3fc759e9fba7f6a8d065624ba716dd78cc1284ad27b1"
+  ],
+  "/public/Steel Wheels/Widget Library/Analysis Views/Product Sales by Year.xanalyzer": [
+   "2bc1d95f1de95362bc83665834b31821c75177552ccdc4174a3b38d3ae630755"
+  ],
+  "/public/Steel Wheels/Widget Library/Analysis Views/Regional Product Performance.xanalyzer": [
+   "7187d88fc1bb1daea660d35bbae42aa9417214bd1ee92dc973d76bec7e613e43"
+  ],
+  "/public/Steel Wheels/Widget Library/Analysis Views/Sales Trend Multi-chart.xanalyzer": [
+   "780f0affc6bac98ae7adfd0200fad9a1e76ddfbb23f4d3665657b70cfb8c2711"
+  ],
+  "/public/Steel Wheels/Widget Library/Analysis Views/Territory Sales.xanalyzer": [
+   "8ab36073796d1ea0203dfa519d0664c7ea96f6321f42148e0e11a18d3b54a7d0"
+  ],
+  "/public/Steel Wheels/Widget Library/Analysis Views/Top 10 Customers Chart.xanalyzer": [
+   "3832cfe5ce7983fc7bbbc0c73de159a7214270da6fd809acaddeae82f29d6367"
+  ],
+  "/public/Steel Wheels/Widget Library/Report Snippets/Bubble Chart.prpt": [
+   "f742605ab04abe6e2311ff02d46da4e4d698af53e0e7e62c0f5769b8b10741e5"
+  ],
+  "/public/Steel Wheels/Widget Library/Report Snippets/InventorybyLine.prpt": [
+   "b27c9e195571beda7a822a445cd26b26c72fda2e75f6f66bb442e9f4c176488f",
+   "ce6d1eb23cc60dd000aec44f3c22ebfc1fc00e4a9e8b0ce6210599ee09e956ce",
+   "ce6e335efc33c357d5ba735c3323ac7183d0b180899c79c2be618739f6a5fd0a"
+  ],
+  "/public/Steel Wheels/Widget Library/Report Snippets/PentahoReporting.png": [
+   "3ad68aafa0480bc5992551dcca04e48c2bdc6049fa424b0b70086e5edaa5eb45"
+  ],
+  "/public/Steel Wheels/Widget Library/Report Snippets/PentahoReportingMDX.png": [
+   "c17ce59c63ef74f1d9badd1eace68571af122c7f6d8edb5f74b8a7d3b81d85ba"
+  ],
+  "/public/Steel Wheels/Widget Library/Report Snippets/PentahoReportingXQuery.png": [
+   "3ad68aafa0480bc5992551dcca04e48c2bdc6049fa424b0b70086e5edaa5eb45"
+  ],
+  "/public/Steel Wheels/Widget Library/Report Snippets/Product Line Sales.prpti": [
+   "d08e60b4b4995244de60764c4c8a1c89c52f2c145d6470274dec00cd3620ba2e"
+  ],
+  "/public/Steel Wheels/Widget Library/Report Snippets/Product Sales.prpt": [
+   "a3f06bc8cf5ae00c203feae33a3bc2dfb349ede51689edf4d696db4a26bc75ed"
+  ],
+  "/public/Steel Wheels/Widget Library/Report Snippets/index.xml": [
+   "12aa3b7fe02762b96b0b91328a3765e27d3b0976b16bf22e0098b8302ee0bd72",
+   "0359ab19a7a6aa05a2ed442cd66e3e1ee8dbc10724a08fafc05efd61e62b7ae2"
+  ]
+ },
+ "folders": [
+  "/public/Steel Wheels/Widget Library/Analysis Views",
+  "/public/Steel Wheels/Widget Library/Report Snippets",
+  "/public/Steel Wheels/Data Integration",
+  "/public/Steel Wheels/Reports",
+  "/public/Steel Wheels/Widget Library",
+  "/public/Steel Wheels"
+ ],
+ "keep": [
+  "/public/Steel Wheels/Dashboards"
+ ],
+ "catalogs": [
+  "SteelWheels",
+  "SampleData"
+ ],
+ "domains": [
+  "steel-wheels.xmi"
+ ],
+ "connection": "SampleData",
+ "users": [
+  "suzy",
+  "pat",
+  "tiffany",
+  "bob",
+  "joe"
+ ],
+ "database": "sampledata"
+}

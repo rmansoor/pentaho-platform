@@ -47,3 +47,4 @@ org.pentaho.reporting.library:libserializer:10.1.0.0-helix1  50609b8da4c8748db12
 org.pentaho.reporting.library:libswing:10.1.0.0-helix1  597dac684b9be86a9d16237945ef7bd48cca0177e6165ea510c77111cf1ee9b3
 org.pentaho.reporting.library:libxml:10.1.0.0-helix1  f542653b2e77a05031d825723c7724b374d7751cfdfe17623cbe05850f8ec9ee
 org.pentaho:pentaho-report-wizard-core:10.1.0.0-helix1  68482481fc61993a35b4bad677b565fbce188ad1289cff6523d718e1068f9470
+org.pentaho.helix:helix-plugin-core:0.4.0  c32d2d8733f97811d993fcef96f2715931838b5edaa9cb2c807723247ced426f
