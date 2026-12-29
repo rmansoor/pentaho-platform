@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """CWBA-1202: the server has no OSGi jar, in WEB-INF/lib or under pentaho-solutions/system.
 
     check-no-osgi.py <pentaho-server-ce zip>
