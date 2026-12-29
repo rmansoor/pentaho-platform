@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { ApiError } from '../http';
-import { PluginRefusedError, PortalNotLinkedError, SCRIPT_ACCOUNT, SCRIPT_TOKEN_MAX_DAYS, type InstalledPlugins, type LegacyDashboards, type PluginActions, type PluginPreview, type PortalLink, type PortalOffers, type ScriptToken } from '../plugin-manager';
+import { PluginRefusedError, PortalNotLinkedError, SCRIPT_ACCOUNT, SCRIPT_TOKEN_MAX_DAYS, type InstalledPlugins, type LegacyDashboards, type PluginActions, type PluginPreview, type PortalLink, type PortalOffers, type SamplesState, type ScriptToken } from '../plugin-manager';
 
 const refuse = (reason: string, message: string) => new PluginRefusedError([{ reason, message }]);
 
@@ -47,7 +47,7 @@ function compare(a: string, b: string): number {
  * check, which passes for an administrator's password in `passwords`.
  */
 export function createFixturePluginActions(
-  state: { current: InstalledPlugins; legacy?: LegacyDashboards; portal?: FixturePortal },
+  state: { current: InstalledPlugins; legacy?: LegacyDashboards; portal?: FixturePortal; samples?: Record<string, SamplesState> },
   passwords: Map<string, string>,
 ): PluginActions & {
   calls: string[];
@@ -59,6 +59,11 @@ export function createFixturePluginActions(
   let tokenSeq = 0;
   const pending = () => (state.current.pending ??= []);
   const find = (id: string) => state.current.plugins.find((p) => p.id === id);
+  const samplesOf = (id: string): SamplesState => {
+    const s = state.samples?.[id];
+    if (!s) throw new ApiError(404, `/plugin-manager/v1/plugins/${id}/samples`, '404 Not Found');
+    return s;
+  };
   const waiting = (id: string) => pending().some((c) => c.id === id);
   const update = () => {
     state.current.restartNeeded = pending().length > 0;
@@ -227,6 +232,24 @@ export function createFixturePluginActions(
       }
       mark(id, find(id) ? 'upgrade' : 'install', version ?? offer.version);
       return { appliedNow: false, connectors: [], connectorProblems: [] };
+    },
+    // CWBA-1127: a samples package's state, as the server keeps it in the package's record
+    async samplesState(id) {
+      calls.push(`samples ${id}`);
+      return structuredClone(samplesOf(id));
+    },
+    async restoreSamples(id) {
+      calls.push(`restore-samples ${id}`);
+      const s = samplesOf(id);
+      if (!s.lastStart) throw refuse('NOTHING_IMPORTED', `${id} has no samples imported yet: they come at the next start`);
+      s.restore = { requestedAt: '2026-12-29T17:00:00Z', by: 'admin' };
+      return structuredClone(s);
+    },
+    async cancelRestoreSamples(id) {
+      calls.push(`cancel-restore-samples ${id}`);
+      const s = samplesOf(id);
+      s.restore = null;
+      return structuredClone(s);
     },
   };
   return Object.assign(actions, { calls });

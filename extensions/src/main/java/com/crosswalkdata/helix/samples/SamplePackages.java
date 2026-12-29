@@ -296,7 +296,9 @@ public final class SamplePackages {
   static String handle( Environment env, Installed p ) {
     ObjectNode record = readRecord( env, p.id() );
     boolean sameVersion = p.version().equals( record.path( "version" ).asText( null ) );
-    int failed = sameVersion ? record.path( "failedStarts" ).asInt( 0 ) : 0;
+    // CWBA-1127: Restore samples is a request to try again, so it also starts a stopped package again
+    JsonNode restore = record.path( SampleState.RESTORE ).isObject() ? record.get( SampleState.RESTORE ).deepCopy() : null;
+    int failed = sameVersion && restore == null ? record.path( "failedStarts" ).asInt( 0 ) : 0;
     if ( failed >= MAX_FAILED_STARTS ) {
       String why = record.path( "lastFailure" ).asText( "" );
       log.warn( "Samples package {} {}: not tried again, it failed at {} starts in a row ({}). Install another version "
@@ -310,14 +312,31 @@ public final class SamplePackages {
     ObjectNode pieces = record.has( "pieces" ) && record.get( "pieces" ).isObject() ? (ObjectNode) record.get( "pieces" )
       : record.putObject( "pieces" );
     Counts counts = new Counts();
+    if ( restore != null ) {
+      record.remove( "stopped" );
+      record.put( "failedStarts", 0 );
+    }
     try {
       importNew( env, p, record, pieces, counts );
       record.put( "failedStarts", 0 );
       record.remove( "lastFailure" );
       record.remove( "stopped" );
       record.put( "lastStart", env.now().toString() );
+      if ( counts.changed() ) {
+        ObjectNode last = record.putObject( "lastChange" );
+        last.put( "at", env.now().toString() );
+        last.put( "imported", counts.imported );
+        last.put( "adopted", counts.adopted );
+        last.put( "kept", counts.kept );
+        last.put( "replaced", counts.replaced );
+        last.put( "removed", counts.removed );
+      }
+      record.remove( SampleState.RESTORE );
       writeRecord( env, p.id(), record );
       String line = p.id() + " " + p.version() + ": " + counts;
+      if ( restore != null ) {
+        auditRestore( p, restore, counts, null );
+      }
       if ( counts.changed() ) {
         SamplesAudit.line( "import", p.id(), p.version(), counts.toString() );
         log.info( "Samples package {}", line );
@@ -331,10 +350,16 @@ public final class SamplePackages {
       if ( now >= MAX_FAILED_STARTS ) {
         record.put( "stopped", true );
       }
+      // the request is used up either way: what it dropped from the record and didn't bring back yet is not in the
+      // record any more, so the next starts import it as any new piece
+      record.remove( SampleState.RESTORE );
       try {
         writeRecord( env, p.id(), record );          // with what was imported before the failure
       } catch ( IOException | RuntimeException w ) {
         log.error( "Samples package {}: can't write its record: {}", p.id(), w.toString() );
+      }
+      if ( restore != null ) {
+        auditRestore( p, restore, counts, e.getMessage() );
       }
       String what = now >= MAX_FAILED_STARTS ? "stopped" : "failed";
       SamplesAudit.line( what, p.id(), p.version(), "start=" + now + " " + counts + " reason=" + e.getMessage() );
@@ -345,6 +370,15 @@ public final class SamplePackages {
     }
   }
 
+  /** One audit line for a Restore samples request, at the start that used it, with who asked (CWBA-1127). */
+  private static void auditRestore( Installed p, JsonNode restore, Counts counts, String failure ) {
+    String detail = "requested by " + restore.path( "by" ).asText( "?" ) + " at " + restore.path( "requestedAt" ).asText( "?" )
+      + "; missing=" + counts.restored.size() + " imported=" + counts.imported
+      + ( failure == null ? "" : " failed=" + failure );
+    SamplesAudit.line( "restore", p.id(), p.version(), detail );
+    log.info( "Samples package {} {}: Restore samples {}", p.id(), p.version(), detail );
+  }
+
   /** What one start did with a package. */
   static final class Counts {
     int imported;
@@ -352,6 +386,8 @@ public final class SamplePackages {
     int kept;
     int removed;
     int replaced;
+    /** CWBA-1127: the record entries a Restore samples request dropped, as their piece was missing. */
+    final List<String> restored = new ArrayList<>();
 
     boolean changed() {
       return imported + adopted + kept + removed + replaced > 0;
@@ -491,6 +527,15 @@ public final class SamplePackages {
       record.set( "waiting", waiting );
     }
 
+    // CWBA-1127: Restore samples forgets the missing pieces of what can be imported now, before anything else
+    List<Piece> datasets = datasetPieces( index );
+    if ( record.path( SampleState.RESTORE ).isObject() ) {
+      List<Piece> all = new ArrayList<>( roles );
+      byGroup.values().forEach( all::addAll );
+      all.addAll( datasets );
+      counts.restored.addAll( SampleState.dropMissing( env, all, waiting, pieces ) );
+    }
+
     // CWBA-1123: the data roles before the models that name them
     if ( !roles.isEmpty() ) {
       importRoles( env, p, samples, sums, roles, pieces, counts );
@@ -561,7 +606,6 @@ public final class SamplePackages {
     }
 
     // CWBA-1126: the datasets, once their connection (shared) is there
-    List<Piece> datasets = datasetPieces( index );
     if ( !datasets.isEmpty() ) {
       importDatasets( env, p, record, samples, sums, datasets, pieces, counts );
     } else {
@@ -790,7 +834,7 @@ public final class SamplePackages {
         SamplesAudit.line( "replaced", p.id(), p.version(), d.key() );
         continue;
       }
-      if ( marked.contains( d.name() ) ) {
+      if ( marked.contains( d.name() ) && !counts.restored.contains( d.key() ) ) {
         if ( now.isPresent() ) {
           pieces.set( d.key(), entry( d, "owned", now.get(), "adopted" ) );
           counts.adopted++;

@@ -684,6 +684,7 @@ public class PluginManagerV1ResourceTest {
     assertEquals( "running", cda.get( "status" ).asText() );
     assertTrue( cda.get( "builtIn" ).asBoolean() );
     assertTrue( cda.has( "sha256" ) );
+    assertFalse( cda.get( "samples" ).asBoolean() );      // CWBA-1127: no samples/samples.json
   }
 
   @Test

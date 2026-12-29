@@ -117,6 +117,34 @@ paths:
         "200": { description: Staged; applies at the next start }
         "403": { description: Not allowed to manage plugins }
         "422": { description: "Refused: not installed, needed by another plugin, another change waits, or removeData without the id", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+  /plugins/{id}/samples:
+    get:
+      summary: "A samples package's state: groups imported or waiting for an engine, pieces kept and why, missing pieces, the last change (CWBA-1127)"
+      description: "Piece names only (record keys such as file:/public/..., connection:Retail, role:Board, dataset:...): no file content, no connection details, no password. Not cached."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: "^[a-z][a-z0-9-]{1,63}$" } }
+      responses:
+        "200": { description: "{id, version, lastStart, lastChange: {at, imported, adopted, kept, replaced, removed}, stopped, failedStarts, lastFailure, groups: [{id, state: imported|waiting|pending, waitingFor}], datasets: {waitingFor}, kept: [{piece, kind, group, why}], missing: [{piece, kind, group, restorable, notNow}], restore: {requestedAt, by}}" }
+        "403": { description: Not allowed to manage plugins (refused before anything is looked up) }
+        "404": { description: Not an installed, enabled samples package }
+  /plugins/{id}/samples/restore:
+    post:
+      summary: "Restore samples at the next start: the missing pieces come back as the package has them; edited ones are never touched; a stopped package is tried again (CWBA-1127)"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: "^[a-z][a-z0-9-]{1,63}$" } }
+      responses:
+        "200": { description: "The state, with restore: {requestedAt, by}" }
+        "403": { description: Not allowed to manage plugins }
+        "404": { description: Not an installed, enabled samples package }
+        "409": { description: "Nothing imported yet (reason NOTHING_IMPORTED)", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
+    delete:
+      summary: Cancel a Restore samples request the next start hasn't used yet (CWBA-1127)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: "^[a-z][a-z0-9-]{1,63}$" } }
+      responses:
+        "200": { description: "The state, with restore: null" }
+        "403": { description: Not allowed to manage plugins }
+        "404": { description: Not an installed, enabled samples package }
   /sign-in-check:
     post:
       summary: Show that a local administrator signs in without SSO (CWBA-562)
@@ -314,6 +342,7 @@ components:
         data: { type: array, items: { type: string }, description: "Data folders its manifest names, as root:path" }
         signIn: { type: boolean, description: "It takes part in signing in (CWBA-562)" }
         canRollBack: { type: boolean, description: "A previous version is kept" }
+        samples: { type: boolean, description: "A samples package: it has samples/samples.json (CWBA-1127)" }
     Staged:
       type: object
       properties:

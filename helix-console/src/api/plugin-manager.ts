@@ -44,6 +44,8 @@ const pluginSchema = z.object({
   neededBy: z.string().nullish(),
   /** package: installed with the Plugin Manager; helix: comes with Helix; added: copied in by hand. */
   origin: z.enum(['package', 'helix', 'added']).nullish(),
+  /** A samples package (CWBA-1127): it has a Samples item with its state and Restore samples. */
+  samples: z.boolean().nullish(),
 }).transform((p) => ({ ...p, name: readableName(p.name, p.id) }));
 
 /**
@@ -128,6 +130,40 @@ export type LegacyDashboards = z.infer<typeof legacyDashboardsSchema>;
 export const LEGACY_DASHBOARDS_CSV_PATH = `${PLUGIN_MANAGER_ROOT}/legacy-dashboards?format=csv`;
 
 export type InstalledPlugin = z.infer<typeof pluginSchema>;
+
+/** The kinds of a samples package's pieces, in the order the server lists them: what the others need first. */
+export const SAMPLE_PIECE_KINDS = ['role', 'connection', 'domain', 'catalog', 'dataset', 'file'] as const;
+export type SamplePieceKind = (typeof SAMPLE_PIECE_KINDS)[number];
+
+const samplePieceSchema = z.object({
+  /** The record's key, kind:name (file:/public/..., connection:Retail): names only. */
+  piece: z.string(),
+  kind: z.string(),
+  group: z.string(),
+});
+
+/** A samples package's state (CWBA-1127): GET /plugins/{id}/samples. */
+export const samplesStateSchema = z.object({
+  id: z.string(),
+  version: z.string(),
+  lastStart: z.string().nullish(),
+  lastChange: z
+    .object({ at: z.string(), imported: z.number(), adopted: z.number(), kept: z.number(), replaced: z.number(), removed: z.number() })
+    .nullish(),
+  stopped: z.boolean(),
+  failedStarts: z.number(),
+  lastFailure: z.string().nullish(),
+  groups: z.array(z.object({ id: z.string(), state: z.enum(['imported', 'waiting', 'pending']).catch('pending'), waitingFor: z.array(z.string()) })),
+  /** null when the package has no datasets; waitingFor null when they aren't waiting. */
+  datasets: z.object({ waitingFor: z.string().nullish() }).nullish(),
+  kept: z.array(samplePieceSchema.extend({ why: z.string() })),
+  missing: z.array(samplePieceSchema.extend({ restorable: z.boolean(), notNow: z.string().nullish() })),
+  restore: z.object({ requestedAt: z.string().nullish(), by: z.string().nullish() }).nullish(),
+});
+export type SamplesState = z.infer<typeof samplesStateSchema>;
+
+/** The name in a piece's key: file:/public/Retail/Sales.prpt gives /public/Retail/Sales.prpt. */
+export const pieceName = (piece: string) => piece.slice(piece.indexOf(':') + 1);
 export type InstalledPlugins = z.infer<typeof installedPluginsSchema>;
 export type PendingPluginChange = z.infer<typeof pendingSchema>;
 export type FailedPluginChange = z.infer<typeof failedChangeSchema>;
@@ -196,6 +232,12 @@ export interface PluginActions {
   portalOffers(beta: boolean): Promise<PortalOffers>;
   /** Installs or upgrades a plugin from the catalog, through the same staged path as a package file. */
   installFromPortal(id: string, version: string | null, beta: boolean, ticket?: string): Promise<StageResult>;
+  /** A samples package's state (CWBA-1127). */
+  samplesState(id: string): Promise<SamplesState>;
+  /** Restore samples at the next start: what is missing comes back; edited pieces are never touched. */
+  restoreSamples(id: string): Promise<SamplesState>;
+  /** Cancels a Restore samples request the next start hasn't used yet. */
+  cancelRestoreSamples(id: string): Promise<SamplesState>;
 }
 
 /** The server's link to the license portal (CWBA-588). The token itself is never sent back. */
@@ -538,5 +580,18 @@ export const httpPluginActions: PluginActions = {
     const r = stageResultSchema.safeParse(await response.json().catch(() => ({})));
     const d = r.success ? r.data : {};
     return { appliedNow: d.appliedNow === true, connectors: d.connectors ?? [], connectorProblems: d.connectorProblems ?? [] };
+  },
+  async samplesState(id) {
+    return getJson(pluginPath(id, 'samples'), samplesStateSchema);
+  },
+  async restoreSamples(id) {
+    const path = pluginPath(id, 'samples/restore');
+    const response = await ok(await send('POST', path, { accept: 'application/json' }), path);
+    return samplesStateSchema.parse(await response.json());
+  },
+  async cancelRestoreSamples(id) {
+    const path = pluginPath(id, 'samples/restore');
+    const response = await ok(await send('DELETE', path, { accept: 'application/json' }), path);
+    return samplesStateSchema.parse(await response.json());
   },
 };
