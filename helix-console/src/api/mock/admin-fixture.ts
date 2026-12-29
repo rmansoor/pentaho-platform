@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { ApiError } from '../http';
+import type { SamplePackage } from '../sample-packages';
 import { t } from '../../i18n';
 import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SignInLocks, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
@@ -181,8 +182,37 @@ export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
   pending: [{ id: 'studio-pipelines', action: 'install', version: '0.3.0', stagedBy: 'admin', stagedAt: '2026-12-22T09:00:00Z' }],
 };
 
+/**
+ * CWBA-1123: the three samples packages as a demo server has them (packages.properties): the mock app shows Sample
+ * users… with these; a test passes its own, or none.
+ */
+export const DEMO_SAMPLE_PACKAGES: SamplePackage[] = [
+  ['samples-meridian-health', 'Meridian Health'],
+  ['samples-flowboard-saas', 'Flowboard SaaS'],
+  ['samples-retail', 'Retail'],
+].map(([id, business]) => ({
+  id: id!,
+  version: '1.0.0',
+  business: business!,
+  sampleUsers:
+    id === 'samples-meridian-health'
+      ? [
+          { name: 'power', roles: ['Power User', 'Regional Manager West'] },
+          { name: 'analyst', roles: ['Business Analyst', 'Regional Manager Midwest'] },
+          { name: 'author', roles: ['Report Author', 'Finance'] },
+          { name: 'viewer', roles: [] },
+          { name: 'regional', roles: ['Regional Analyst'] },
+        ]
+      : [
+          { name: 'power', roles: ['Power User'] },
+          { name: 'analyst', roles: ['Business Analyst'] },
+          { name: 'author', roles: ['Report Author'] },
+          { name: 'viewer', roles: [] },
+        ],
+}));
+
 export function createFixtureAdminSource(
-  options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; portal?: FixturePortal; sso?: SsoUser[] | null; signInLocks?: SignInLocks | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown> } = {},
+  options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; portal?: FixturePortal; sso?: SsoUser[] | null; signInLocks?: SignInLocks | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown>; samplePackages?: SamplePackage[] } = {},
 ): AdminSource & {
   passwords: Map<string, string>;
   /** Plugin Manager calls, in order. */
@@ -252,6 +282,8 @@ export function createFixtureAdminSource(
     passwords,
     savedMail: () => mail,
     authenticationType: async () => (options.authenticationType === undefined ? 'jackrabbit' : options.authenticationType),
+    // CWBA-1123: no samples package unless the test installs some
+    samplePackages: async () => options.samplePackages ?? [],
     systemRoles: async () => ['Administrator', 'Anonymous', 'Authenticated'],
     listSignInLocks: async () => (locks ? structuredClone(locks) : null),
     async unlockSignIn(lock) {

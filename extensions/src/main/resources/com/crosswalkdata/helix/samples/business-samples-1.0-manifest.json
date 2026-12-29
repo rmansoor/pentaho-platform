@@ -78,7 +78,7 @@
       ],
       "connection": "SaaS",
       "users": [],
-      "database": ""
+      "database": "saas"
     },
     {
       "package": "samples-meridian-health",
@@ -157,7 +157,7 @@
       ],
       "connection": "Healthcare",
       "users": [],
-      "database": ""
+      "database": "healthcare"
     },
     {
       "package": "samples-retail",
@@ -227,7 +227,7 @@
       ],
       "connection": "Retail",
       "users": [],
-      "database": ""
+      "database": "retail"
     }
   ]
 }

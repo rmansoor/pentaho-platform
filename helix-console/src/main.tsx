@@ -35,7 +35,10 @@ const repoSource = mock
 const schedulerSource = mock ? (await import('./api/mock/scheduler-fixture')).createFixtureSchedulerSource() : httpSchedulerSource;
 const dataSourceSource = mock ? (await import('./api/mock/datasource-fixture')).createFixtureDataSourceSource() : httpDataSourceSource;
 const datasetSource = mock ? (await import('./api/mock/dataset-fixture')).createFixtureDatasetSource(undefined, { delayMs: 250 }) : httpDatasetSource;
-const adminSource = mock ? (await import('./api/mock/admin-fixture')).createFixtureAdminSource() : httpAdminSource;
+// the mock app is a demo server with the three samples packages installed (CWBA-1123: Sample users… is offered)
+const adminSource = mock
+  ? await import('./api/mock/admin-fixture').then((m) => m.createFixtureAdminSource({ samplePackages: m.DEMO_SAMPLE_PACKAGES }))
+  : httpAdminSource;
 const pluginMenuSource = mock
   ? await import('./api/mock/plugin-menu-fixture').then((m) => m.createFixturePluginMenuSource([...m.SAMPLE_OVERLAYS, ...m.EXTENSION_OVERLAYS]))
   : httpPluginMenuSource;

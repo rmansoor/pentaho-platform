@@ -25,7 +25,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     found: '找到的设置',
     noMatch: '没有与“{query}”匹配的设置。',
     attention: '需要注意',
-    samplesIntro: '创建五个示例用户，密码由您选择。',
+    samplesIntro: '使用您选择的密码，创建已安装示例包中的示例用户。',
     providersSummary: '{count, plural, =0 {还没有提供程序} one {# 个提供程序} other {# 个提供程序}}',
     rolesSummary: '{count, plural, =0 {没有组规则；所有人获得 {role}} one {# 条组规则；其他人获得 {role}} other {# 条组规则；其他人获得 {role}}}',
     signInOn: '直接转到提供程序',
@@ -620,7 +620,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   samples: {
     open: '示例用户…',
     title: '示例用户',
-    intro: '五个用户，分别对应使用示例的一种方式。在您于此处使用自选密码创建之前，这些用户都不存在；服务器不附带任何密码。power、analyst 和 author 还会获得示例模型用于限制数据的角色（Regional Manager West、Regional Manager Midwest、Finance）；这些角色不授予任何权限。',
+    intro: '每种使用示例的方式对应一个用户，来自已安装的示例包（{packages}）。在您于此处使用自选密码创建之前，这些用户都不存在；服务器不附带任何密码。部分用户还会获得示例模型用于限制数据的角色；示例包会在服务器启动时创建这些角色。',
     list: '示例用户',
     who: {
       power: '编写和发布内容',
@@ -628,6 +628,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       author: '设计报表并为其创建计划',
       viewer: '仅读取共享的内容',
       regional: '仅能看到部分数据，用于行级安全示例',
+      other: '{packages} 的示例用户',
     },
     new: '新建',
     exists: '已存在',
@@ -644,10 +645,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
     create: '创建 {count, plural, one {# 个用户} other {# 个用户}}',
     created: '已创建 {count, plural, one {# 个示例用户} other {# 个示例用户}}',
-    missingRoles: '此服务器没有 {roles} 角色，因此无法创建示例用户。',
+    missingRoles: '此服务器没有 {roles} 角色，因此无法创建示例用户。示例包会在服务器启动时创建其角色；如果用户存储中的角色为只读，请在那里创建。',
     remove: '移除示例用户',
     removeTitle: '移除示例用户？',
-    removeDescription: '将移除以下用户：{names}。请确认它们是示例用户，而不是同名的真实人员。其文件和计划将保留在资源库中。角色 {role} 也会被移除，前提是没有其他人拥有该角色。',
+    removeDescription: '将移除以下用户：{names}。请确认它们是示例用户，而不是同名的真实人员。其文件和计划将保留在资源库中。其角色将保留：示例包的角色会随该包一起移除。',
     removed: '已移除 {count, plural, one {# 个示例用户} other {# 个示例用户}}',
   },
   dialog: {

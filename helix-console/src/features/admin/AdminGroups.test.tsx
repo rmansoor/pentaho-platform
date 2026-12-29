@@ -57,8 +57,10 @@ describe('admin pages', () => {
     expect(findSettings(pages, 'vfs')[0]).toMatchObject({ page: { id: 'connections' }, card: 'VFS connections' });
     expect(findSettings(pages, 'identity')).toEqual([]);
     expect(findSettings(adminPages({ ...BASE, sso: true }), 'identity')[0]).toMatchObject({ page: { id: 'sso' }, card: 'Identity providers' });
-    expect(findSettings(pages, 'sample').map((m) => m.card)).toEqual(['Sample users']);
-    expect(findSettings(adminPages({ ...BASE, usersEditable: false }), 'sample')).toEqual([]);
+    // CWBA-1123: Sample users… only with a local user store and a samples package installed
+    expect(findSettings(pages, 'sample')).toEqual([]);
+    expect(findSettings(adminPages({ ...BASE, sampleUsers: true }), 'sample').map((m) => m.card)).toEqual(['Sample users']);
+    expect(findSettings(adminPages({ ...BASE, usersEditable: false, sampleUsers: true }), 'sample')).toEqual([]);
     expect(findSettings(pages, '   ')).toEqual([]);
   });
 });
@@ -66,14 +68,16 @@ describe('admin pages', () => {
 describe('Administration side list', () => {
   it('opens Connections for the old Settings address, and Maintenance holds the clean-up and Sample users', async () => {
     const user = userEvent.setup();
-    const { router } = await open('/admin?tab=settings');
+    // CWBA-1123: a samples package is installed, so Sample users… is offered
+    const samplePackages = [{ id: 'samples-retail', version: '1.0.0', business: 'Retail', sampleUsers: [] }];
+    const { router } = await open('/admin?tab=settings', createFixtureAdminSource({ samplePackages }));
     expect(await adminPageLink('Connections')).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByRole('heading', { name: 'VFS connections' })).toBeInTheDocument();
     await waitFor(() => expect(router.state.location.search).toEqual({ tab: 'connections' }));
 
     await user.click(await adminPageLink('Maintenance'));
     expect(await screen.findByRole('heading', { name: 'Automatic clean-up' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sample users…' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Sample users…' })).toBeInTheDocument();
     await user.click(await adminPageLink('Users'));
     expect(screen.queryByRole('button', { name: 'Sample users…' })).not.toBeInTheDocument();
   });

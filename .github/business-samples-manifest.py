@@ -9,10 +9,11 @@ Reads the layout the CWBA-1118 tool writes (server/<id>/samples/samples.json and
 per business, what the old first-start import (samples.zip) put on servers:
 - the files, each with the SHA-256 of every version a server may have (the package's and its earlierVersions);
 - the folders, deepest first, and the business folder last;
-- the Mondrian catalogs and metadata models (stored as <id>.xmi), and the connection.
+- the Mondrian catalogs and metadata models (stored as <id>.xmi), and the connection;
+- the database the package declares (CWBA-1122): a server updated from a build that served it serves its files as a
+  legacy database, and removing the business's 1.0 samples renames them once the connection is gone.
 
-No database is named: the sample databases stay with the server until CWBA-1122 moves them into the packages. No user
-is named: the business samples ship none.
+No user is named: the business samples ship none.
 
 The output is committed (extensions/src/main/resources/com/crosswalkdata/helix/samples/
 business-samples-1.0-manifest.json); sample-packages.yml writes it again and fails when it differs.
@@ -72,7 +73,7 @@ def main():
             "domains": sorted(domains),
             "connection": connections[0],
             "users": [],
-            "database": "",
+            "database": index.get("database", {}).get("name", ""),
         })
     if not sets:
         raise SystemExit("no samples.json under %s/server" % layout)

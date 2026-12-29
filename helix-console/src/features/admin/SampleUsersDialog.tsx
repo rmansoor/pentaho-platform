@@ -2,15 +2,15 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Checkbox, Dialog, toast } from '@helix/ui';
 import { adminKeys, useAdminSource, useRoles, useUsers } from '../../api/admin';
 import { useSession } from '../../api/repo-context';
+import { offeredUsers, type OfferedUser } from '../../api/sample-packages';
 import { t } from '../../i18n';
 import {
+  KNOWN_SAMPLE_USERS,
   MIN_PASSWORD_LENGTH,
-  SAMPLE_ROLES,
-  SAMPLE_USERS,
   createSampleUsers,
   passwordProblem,
   removeSampleUsers,
@@ -46,6 +46,23 @@ function PasswordField({ label, value, onChange, problem }: { label: string; val
 
 const problemText = (p: PasswordProblem) => t(`admin.samples.problem.${p}`, { min: MIN_PASSWORD_LENGTH });
 
+export const samplePackagesKey = ['sample-packages'] as const;
+
+/**
+ * CWBA-1123: the installed samples packages and their sample users, for the Maintenance card (offered only when there is
+ * one) and the dialog. Administrators only.
+ */
+export function useSamplePackages(enabled: boolean) {
+  const source = useAdminSource();
+  return useQuery({ queryKey: samplePackagesKey, queryFn: ({ signal }) => source.samplePackages(signal), enabled, retry: false });
+}
+
+/** What a user is for: the known ones have a line of their own; another gets the packages that list it. */
+const whoText = (u: OfferedUser) =>
+  KNOWN_SAMPLE_USERS.includes(u.name)
+    ? t(`admin.samples.who.${u.name as 'power'}`)
+    : t('admin.samples.who.other', { packages: u.businesses.join(', ') });
+
 /**
  * Administration > Server > Maintenance > Sample users (CWBA-525): makes the sample users with passwords the administrator chooses, or
  * removes them. A new server has none of them, and no password is shipped.
@@ -55,8 +72,10 @@ export function SampleUsersDialog({ open, onClose }: { open: boolean; onClose: (
   const queryClient = useQueryClient();
   const users = useUsers();
   const roles = useRoles();
+  const packages = useSamplePackages(open);
+  const offered = useMemo(() => offeredUsers(packages.data ?? []), [packages.data]);
   const me = useSession().data?.userName ?? null;
-  const { present, todo } = useMemo(() => sampleState(users.data ?? []), [users.data]);
+  const { present, todo } = useMemo(() => sampleState(users.data ?? [], offered), [users.data, offered]);
   const [shared, setShared] = useState('');
   const [confirm, setConfirm] = useState('');
   const [separate, setSeparate] = useState(false);
@@ -81,7 +100,8 @@ export function SampleUsersDialog({ open, onClose }: { open: boolean; onClose: (
   // Problems are shown once something is typed; the button stays off until there are none.
   const problems = todo.map((u) => ({ name: u.name, problem: passwordProblem(u.name, passwordOf(u.name)) }));
   const mismatch = !separate && shared !== confirm;
-  const blocked = todo.length === 0 || problems.some((p) => p.problem) || mismatch || users.isPending || roles.isPending;
+  const blocked =
+    todo.length === 0 || problems.some((p) => p.problem) || mismatch || users.isPending || roles.isPending || packages.isPending;
   const shownProblem = (name: string): string | null => {
     const p = problems.find((x) => x.name === name)?.problem;
     return p && passwordOf(name) ? problemText(p) : null;
@@ -125,7 +145,7 @@ export function SampleUsersDialog({ open, onClose }: { open: boolean; onClose: (
         open={open && !removing}
         onClose={onClose}
         title={t('admin.samples.title')}
-        description={t('admin.samples.intro')}
+        description={t('admin.samples.intro', { packages: (packages.data ?? []).map((p) => p.business).join(', ') })}
         actions={
           <>
             {present.length > 0 && (
@@ -146,12 +166,12 @@ export function SampleUsersDialog({ open, onClose }: { open: boolean; onClose: (
       >
         <form id={formId} onSubmit={create} className="flex flex-col gap-3">
           <ul aria-label={t('admin.samples.list')} className="m-0 flex list-none flex-col gap-2.5 p-0">
-            {SAMPLE_USERS.map((u) => (
+            {offered.map((u) => (
               <li key={u.name} className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col">
                   <span className="font-mono font-semibold">{u.name}</span>
                   <span className="text-[13px] text-fg-muted">
-                    {t(`admin.samples.who.${u.name}`)}
+                    {whoText(u)}
                     {u.roles.length > 0 && ` (${u.roles.join(', ')})`}
                   </span>
                 </div>
@@ -196,7 +216,7 @@ export function SampleUsersDialog({ open, onClose }: { open: boolean; onClose: (
         open={open && removing}
         onClose={() => setRemoving(false)}
         title={t('admin.samples.removeTitle')}
-        description={t('admin.samples.removeDescription', { names: present.map((u) => u.name).join(', '), role: SAMPLE_ROLES.join(', ') })}
+        description={t('admin.samples.removeDescription', { names: present.map((u) => u.name).join(', ') })}
         actions={
           <>
             <Button size="sm" onClick={() => setRemoving(false)}>

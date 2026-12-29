@@ -85,6 +85,8 @@ Failed password sign-ins are counted for each account and for each address they 
 
 **Behind a proxy or load balancer:** the address counted is the one Tomcat sees, never a header that the browser sends. Behind a proxy, every user then shares the proxy's address. To count each person's own address, set up Tomcat's `RemoteIpValve` in `tomcat/conf/server.xml` with the proxy's exact addresses, for example `internalProxies="10\.0\.4\.21|10\.0\.4\.22"`. Tomcat then takes the client's address from `X-Forwarded-For`, but only on requests from those proxies. Don't rely on the valve's default `internalProxies`: it trusts whole private networks, so any computer on them could choose its own address.
 
+**Browser security headers over HTTPS:** the server tells browsers to use HTTPS only (`Strict-Transport-Security`, for a year) when the request reached Tomcat over HTTPS. Behind a proxy that ends TLS, Tomcat sees plain HTTP and sends no such header. To send it, add `protocolHeader="X-Forwarded-Proto"` to the same `RemoteIpValve` with the proxy's exact addresses, or let the proxy add the header itself. The length and `includeSubDomains` are init parameters of the Security Headers Filter in `WEB-INF/web.xml` (`hsts-max-age`, in seconds; `0` sends none; `hsts-include-subdomains`).
+
 ### Sign out
 
 Open your user menu (your name at the bottom of the left-hand menu) and choose **Sign out**. With single sign-on this

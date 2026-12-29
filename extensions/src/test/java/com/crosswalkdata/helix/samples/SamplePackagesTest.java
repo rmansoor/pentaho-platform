@@ -43,7 +43,7 @@ public class SamplePackagesTest {
   public TemporaryFolder tmp = new TemporaryFolder();
 
   private static final ObjectMapper JSON = new ObjectMapper();
-  private static final String FOLDER = "/public/Retail";
+  static final String FOLDER = "/public/Retail";
   private static final String REPORT = FOLDER + "/Reports/Sales.prpt";
   private static final String OTHER_REPORT = FOLDER + "/Reports/Stock.prpt";
   private static final String PIPELINE = FOLDER + "/Pipelines/Monthly.ktr";
@@ -52,8 +52,8 @@ public class SamplePackagesTest {
   private static final byte[] REPORT_V3 = "report v3".getBytes( StandardCharsets.UTF_8 );
   private static final byte[] OTHER_BYTES = "stock".getBytes( StandardCharsets.UTF_8 );
   private static final byte[] PIPELINE_BYTES = "<transformation/>".getBytes( StandardCharsets.UTF_8 );
-  private static final byte[] XMI = "<xmi/>".getBytes( StandardCharsets.UTF_8 );
-  private static final byte[] SCHEMA = "<Schema/>".getBytes( StandardCharsets.UTF_8 );
+  static final byte[] XMI = "<xmi/>".getBytes( StandardCharsets.UTF_8 );
+  static final byte[] SCHEMA = "<Schema/>".getBytes( StandardCharsets.UTF_8 );
 
   /** The repository, the records and the importer, in memory. */
   static final class Fake implements SamplePackages.Environment {
@@ -209,6 +209,47 @@ public class SamplePackagesTest {
     @Override
     public String passwordHash( String salt, String password ) {
       return SamplePackages.sha256( ( salt + "\n" + password ).getBytes( StandardCharsets.UTF_8 ) );
+    }
+
+    // CWBA-1123
+    /** Role name to its permissions. */
+    final Map<String, List<String>> roles = new TreeMap<>();
+    final Map<String, List<String>> members = new TreeMap<>();
+    /** As LDAP, JDBC or single sign-on: roles can't be created. */
+    boolean rolesReadOnly;
+    final List<String> deletedRoles = new ArrayList<>();
+    /** How many zips had been imported when each role was created: the roles come before the models. */
+    final Map<String, Integer> zipsBeforeRole = new TreeMap<>();
+
+    @Override
+    public Optional<List<String>> rolePermissions( String role ) {
+      return roles.containsKey( role ) ? Optional.of( roles.get( role ).stream().sorted().distinct().toList() ) : Optional.empty();
+    }
+
+    @Override
+    public boolean createRole( String role, List<String> permissions ) {
+      if ( rolesReadOnly ) {
+        return false;
+      }
+      zipsBeforeRole.put( role, importedZips.size() );
+      roles.put( role, new ArrayList<>( permissions ) );
+      return true;
+    }
+
+    @Override
+    public void setRolePermissions( String role, List<String> permissions ) {
+      roles.put( role, new ArrayList<>( permissions ) );
+    }
+
+    @Override
+    public List<String> roleMembers( String role ) {
+      return members.getOrDefault( role, List.of() );
+    }
+
+    @Override
+    public void deleteRole( String role ) {
+      roles.remove( role );
+      deletedRoles.add( role );
     }
 
     @Override
@@ -383,29 +424,29 @@ public class SamplePackagesTest {
     return folder;
   }
 
-  private static void write( Path samples, String name, byte[] bytes, Map<String, String> sums ) throws IOException {
+  static void write( Path samples, String name, byte[] bytes, Map<String, String> sums ) throws IOException {
     Files.write( samples.resolve( name ), bytes );
     sums.put( "samples/" + name, SamplePackages.sha256( bytes ) );
   }
 
-  private static String manifest( String body ) {
+  static String manifest( String body ) {
     return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><ns2:ExportManifest xmlns:ns2=\"http://www.pentaho.com/schema/\">"
       + "<ExportManifestInformation exportBy=\"admin\" rootFolder=\"/\"/>" + body + "</ns2:ExportManifest>";
   }
 
-  private static String entity( String path, boolean folder ) {
+  static String entity( String path, boolean folder ) {
     String p = path.substring( 1 );
     return "<ExportManifestEntity path=\"" + p + "\"><ExportManifestProperty><EntityMetaData name=\""
       + p.substring( p.lastIndexOf( '/' ) + 1 ) + "\" isFolder=\"" + folder + "\" path=\"" + p
       + "\"/></ExportManifestProperty></ExportManifestEntity>";
   }
 
-  private static String datasource( String name ) {
+  static String datasource( String name ) {
     return "<ExportManifestDatasource><name>" + name + "</name><databaseName>retail</databaseName><password>password</password>"
       + "</ExportManifestDatasource>";
   }
 
-  private static byte[] zip( String manifest, Map<String, byte[]> files ) throws IOException {
+  static byte[] zip( String manifest, Map<String, byte[]> files ) throws IOException {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     try ( ZipOutputStream z = new ZipOutputStream( out ) ) {
       z.putNextEntry( new ZipEntry( "exportManifest.xml" ) );
