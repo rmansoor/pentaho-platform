@@ -111,7 +111,7 @@ describe('catalogs', () => {
   });
 
   /** Product names that stay: the Data Services connection type and the licence line (CWBA-54). */
-  const PENTAHO_ALLOWED = /Pentaho[ -]Data[ -]Services|Pentaho Developer Edition/g;
+  const PENTAHO_ALLOWED = /Pentaho[ -]Data[ -]Services|Pentaho 10\.1/g;
 
   it.each([['en', en], ...TRANSLATIONS])("%s calls the server Helix, not Pentaho (CWBA-54)", (_, catalog) => {
     const named = flatten(catalog).filter(([, text]) => text.replace(PENTAHO_ALLOWED, '').includes('Pentaho'));
