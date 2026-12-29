@@ -61,10 +61,12 @@ public class RepositoryFileAclAdapter extends XmlAdapter<RepositoryFileAclDto, R
     } else {
       builder = new RepositoryFileAcl.Builder( (Serializable) v.getId(), null );
     }
-    builder.entriesInheriting( v.isEntriesInheriting() );
     for ( RepositoryFileAclAceDto fileAclAceDto : v.getAces() ) {
       builder.ace( RepositoryFileAclAceAdapter.toAce( fileAclAceDto ) );
     }
+    // CWBA-958: after the entries, since adding one turns inheriting off; an ACL sent back with inheriting switched on
+    // and its old entries still in it inherits (the entries are not stored then)
+    builder.entriesInheriting( v.isEntriesInheriting() );
     return builder.build();
   }
 
