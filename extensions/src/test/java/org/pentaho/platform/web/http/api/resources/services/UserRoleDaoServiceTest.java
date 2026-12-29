@@ -607,7 +607,8 @@ public class UserRoleDaoServiceTest {
     setupMockSessionUser( SESSION_USER_NAME, true );
     IUserRoleDao roleDao = registerMockUserRoleDao();
 
-    for ( String name : Arrays.asList( "<img src=x onerror=alert(1)>", "%3Cb%3Ex", "%2Fetc", "o'brien", "a b" ) ) {
+    for ( String name : Arrays.asList( "<img src=x onerror=alert(1)>", "<b>x</b>", "a/b", "%3Cb%3Ex", "%2Fetc", "o'brien",
+      "a b" ) ) {
       try {
         userRoleService.createUser( new User( name, "pass" ) );
         Assert.fail( name );
