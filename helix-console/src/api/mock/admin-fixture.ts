@@ -182,6 +182,35 @@ export const SAMPLE_INSTALLED_PLUGINS: InstalledPlugins = {
   pending: [{ id: 'studio-pipelines', action: 'install', version: '0.3.0', stagedBy: 'admin', stagedAt: '2026-12-22T09:00:00Z' }],
 };
 
+/**
+ * CWBA-1123: the three samples packages as a demo server has them (packages.properties): the mock app shows Sample
+ * users… with these; a test passes its own, or none.
+ */
+export const DEMO_SAMPLE_PACKAGES: SamplePackage[] = [
+  ['samples-meridian-health', 'Meridian Health'],
+  ['samples-flowboard-saas', 'Flowboard SaaS'],
+  ['samples-retail', 'Retail'],
+].map(([id, business]) => ({
+  id: id!,
+  version: '1.0.0',
+  business: business!,
+  sampleUsers:
+    id === 'samples-meridian-health'
+      ? [
+          { name: 'power', roles: ['Power User', 'Regional Manager West'] },
+          { name: 'analyst', roles: ['Business Analyst', 'Regional Manager Midwest'] },
+          { name: 'author', roles: ['Report Author', 'Finance'] },
+          { name: 'viewer', roles: [] },
+          { name: 'regional', roles: ['Regional Analyst'] },
+        ]
+      : [
+          { name: 'power', roles: ['Power User'] },
+          { name: 'analyst', roles: ['Business Analyst'] },
+          { name: 'author', roles: ['Report Author'] },
+          { name: 'viewer', roles: [] },
+        ],
+}));
+
 export function createFixtureAdminSource(
   options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; portal?: FixturePortal; sso?: SsoUser[] | null; signInLocks?: SignInLocks | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown>; samplePackages?: SamplePackage[] } = {},
 ): AdminSource & {
