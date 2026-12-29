@@ -403,6 +403,7 @@ export const schedules: Catalog['schedules'] = {
     NOT_FOUND: 'Le fichier de la planification n’existe plus ou a été déplacé.',
     NOT_ALLOWED: 'Le propriétaire de la planification ne peut plus ouvrir ni exécuter son fichier. Un administrateur peut vérifier les autorisations du fichier.',
     INTERRUPTED: 'L’exécution a été interrompue : son serveur s’est arrêté.',
+    APPROVAL_NEEDED: 'L’exécution n’a pas démarré : son fichier doit d’abord être approuvé par un administrateur. Les administrateurs l’examinent sous Approbations dans Studio Pipelines.',
     OTHER: 'L’exécution a échoué sans raison compréhensible. Un administrateur peut consulter le journal du serveur à {when}.',
   },
   lastFailure: {
