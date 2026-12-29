@@ -784,8 +784,17 @@ jobs:
           read -r id sha < <(gh run list -R rmansoor/helix-connectors --workflow build.yml --branch main --status success \
             --limit 1 --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
           echo "rmansoor/helix-connectors@main: run $id ($sha)" | tee -a "$GITHUB_STEP_SUMMARY"
-          for c in postgresql snowflake; do
-            gh run download "$id" -R rmansoor/helix-connectors -n "connector-$c" -D "upgrade/dl-$c"
+          # helix-connectors #39 builds the postgresql connector once per database it is tested on (artifact
+          # connector-postgresql-<database>); this test's database is PostgreSQL. An older run has connector-postgresql.
+          for c in postgresql:connector-postgresql-postgres,connector-postgresql snowflake:connector-snowflake; do
+            got=""
+            for name in $(tr ',' ' ' <<< "${c#*:}"); do
+              if gh run download "$id" -R rmansoor/helix-connectors -n "$name" -D "upgrade/dl-${c%%:*}" 2>/dev/null; then
+                got=$name; break
+              fi
+            done
+            [ -n "$got" ] || { echo "::error::run $id has none of the artifacts ${c#*:}"; exit 1; }
+            echo "${c%%:*}: artifact $got"
           done
           mkdir -p upgrade/packages
           find upgrade/dl-* -name '*.hpk' -exec cp {} upgrade/packages/ \;
@@ -816,9 +825,14 @@ jobs:
       - name: Install the e2e tests
         working-directory: helix-console
         run: npm ci --no-audit --no-fund
+      # Since #657 (CWBA-1124) the business samples come only as samples packages: the upgraded server gets the three
+      # of this commit, as an administrator updating would, so the @smoke tests find Retail's model
+      - name: Build the samples packages
+        run: bash .github/ci-sample-packages.sh upgrade/new/${{ needs.build.outputs.zip-name }} upgrade/samples
       - name: Upgrade the baseline with saved connections to this build
         env:
           PENTAHO_UPGRADE_KEEP: '1'
+          SAMPLES_PACKAGES: upgrade/samples
           PENTAHO_UPGRADE_PREPARE: ${{ github.workspace }}/helix-console/e2e-suite/harness/prepare-server.sh
         run: |
           bash .github/ci-connections-upgrade.sh upgrade/baseline/pentaho-server-ce-*.zip \

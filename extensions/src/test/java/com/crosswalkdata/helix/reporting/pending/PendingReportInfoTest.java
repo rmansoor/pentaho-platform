@@ -45,6 +45,7 @@ import static org.mockito.Mockito.when;
 public class PendingReportInfoTest {
 
   private static final String ADMINS = "Administrator";
+  private static final String REPO_ADMIN = "pentahoRepoAdmin";
 
   private IUnifiedRepository repo;
   private final Map<String, RepositoryFile> byPath = new HashMap<>();
@@ -53,6 +54,8 @@ public class PendingReportInfoTest {
   /** The files of each folder, by the folder's path. */
   private final Map<String, List<RepositoryFile>> children = new HashMap<>();
   private RepositoryFileAcl folderAcl;
+  /** /etc's ACL: owned by the repository's admin user, as the tenant manager makes it. */
+  private RepositoryFileAcl etcAcl = new RepositoryFileAcl.Builder( REPO_ADMIN ).entriesInheriting( false ).build();
   private int systemRuns;
   private PendingReportInfo pending;
 
@@ -87,7 +90,8 @@ public class PendingReportInfoTest {
       byte[] bytes = content.getOrDefault( i.<Serializable>getArgument( 0 ), new byte[ 0 ] );
       return new SimpleRepositoryFileData( new ByteArrayInputStream( bytes ), "UTF-8", "application/zip" );
     } );
-    add( "", "etc", true );
+    RepositoryFile etc = add( "", "etc", true );
+    when( repo.getAcl( etc.getId() ) ).thenAnswer( i -> etcAcl );
     SystemRunner system = new SystemRunner() {
       @Override
       public <T> T run( Callable<T> work ) throws Exception {
@@ -143,6 +147,8 @@ public class PendingReportInfoTest {
     assertNotNull( folder );
     assertTrue( folder.isFolder() );
     assertFalse( "nobody else inherits access to the list", folderAcl.isEntriesInheriting() );
+    assertEquals( "owned like /etc, by the repository's admin user, not by a role name",
+      new RepositoryFileSid( REPO_ADMIN, RepositoryFileSid.Type.USER ), folderAcl.getOwner() );
     assertEquals( 1, folderAcl.getAces().size() );
     assertEquals( new RepositoryFileSid( ADMINS, RepositoryFileSid.Type.ROLE ), folderAcl.getAces().get( 0 ).getSid() );
     assertEquals( java.util.EnumSet.of( RepositoryFilePermission.ALL ), folderAcl.getAces().get( 0 ).getPermissions() );
@@ -160,6 +166,15 @@ public class PendingReportInfoTest {
       .createFile( any(), any( RepositoryFile.class ), any( SimpleRepositoryFileData.class ), any() );
     verify( repo, org.mockito.Mockito.times( 1 ) )
       .createFolder( any(), any( RepositoryFile.class ), any( RepositoryFileAcl.class ), any() );
+  }
+
+  @Test
+  public void withoutAnOwnerOfEtcTheListIsNotMade() {
+    RepositoryFile sales = report( "sales.prpt", "x" );
+    etcAcl = null;
+    IllegalStateException e = assertThrows( IllegalStateException.class, () -> pending.record( sales.getId().toString() ) );
+    assertTrue( e.getMessage(), e.getMessage().contains( "/etc has no owner" ) );
+    assertNull( "no folder with a made-up owner", byPath.get( PendingReportInfo.FOLDER ) );
   }
 
   @Test

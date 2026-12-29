@@ -24,7 +24,9 @@
 #
 # <plugins folder>: plugin zips unzipped into this build's pentaho-solutions/system before its start (the Studio
 # plugins helix-e2e's @smoke tests need). PENTAHO_UPGRADE_PREPARE: a command run with this build's server folder before
-# its start (the e2e suite's prepare-server.sh). PENTAHO_UPGRADE_KEEP=1: this build's server stays up after the checks
+# its start (the e2e suite's prepare-server.sh). SAMPLES_PACKAGES: a folder of samples-*.hpk (ci-sample-packages.sh)
+# installed on this build's server, as an administrator updating would: since #657 (CWBA-1124) the business samples
+# (the Retail model the @smoke tests use) come only with them; the baseline's samples content is adopted. PENTAHO_UPGRADE_KEEP=1: this build's server stays up after the checks
 # passed, for the @smoke tests that follow (the workflow stops it).
 #
 # The test PostgreSQL runs in Docker with TLS on (the postgresql connector asks for sslmode=require by default).
@@ -161,6 +163,17 @@ for id in postgresql snowflake; do
   out=$("$SRV/helix-plugins.sh" install --yes "$hpk" 2>&1); code=$?
   [ "$code" = 3 ] || { echo "$out"; fail "installing $hpk exited $code, not 3 (staged)"; }
 done
+# the business samples come only as samples packages since #657 (CWBA-1124): the @smoke tests need Retail's model
+SAMPLE_IDS=()
+if [ -n "${SAMPLES_PACKAGES:-}" ]; then
+  case "$SAMPLES_PACKAGES" in /*) ;; *) SAMPLES_PACKAGES="$PWD/$SAMPLES_PACKAGES" ;; esac
+  compgen -G "$SAMPLES_PACKAGES/samples-*.hpk" >/dev/null || fail "no samples-*.hpk in $SAMPLES_PACKAGES"
+  for hpk in "$SAMPLES_PACKAGES"/samples-*.hpk; do
+    out=$("$SRV/helix-plugins.sh" install --yes "$hpk" 2>&1); code=$?
+    [ "$code" = 3 ] || { echo "$out"; fail "installing $hpk exited $code, not 3 (staged)"; }
+    id=$(basename "$hpk"); SAMPLE_IDS+=( "${id%-[0-9]*.hpk}" )
+  done
+fi
 if [ -n "$PLUGINS" ]; then
   for z in "$PLUGINS"/*.zip; do
     [ -e "$z" ] || continue
@@ -172,6 +185,21 @@ if [ -n "${PENTAHO_UPGRADE_PREPARE:-}" ]; then
   $PENTAHO_UPGRADE_PREPARE "$SRV" || fail "PENTAHO_UPGRADE_PREPARE ($PENTAHO_UPGRADE_PREPARE) failed"
 fi
 start
+# the samples packages' import (it adopts the baseline's samples) runs in the background after the start;
+# wait for it here, before a check stops the server in the middle of it (step 5) and before the @smoke tests use them
+for id in ${SAMPLE_IDS[@]+"${SAMPLE_IDS[@]}"}; do
+  line=""
+  for (( i = 0; i < 300; i += 2 )); do
+    line=$(grep -h -E "Samples package $id [^ ]+: (imported=|stopped|will be tried again)" "$SRV"/tomcat/logs/pentaho.log* 2>/dev/null | tail -1 || true)
+    [ -z "$line" ] || break
+    sleep 2
+  done
+  case "$line" in
+    *"imported="*) echo "Samples: ${line#*Samples package }" ;;
+    "") fail "the samples package $id wasn't imported within 300s (no line from the importer in pentaho.log)" ;;
+    *) fail "the samples package $id failed: ${line#*Samples package }" ;;
+  esac
+done
 
 # --- 3. the report ----------------------------------------------------------------------------------------------------
 step "3. the upgrade report"
