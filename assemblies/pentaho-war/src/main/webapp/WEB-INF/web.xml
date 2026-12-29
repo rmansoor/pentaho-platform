@@ -55,16 +55,18 @@
       created). The dbName alias (before '@') stays unchanged so datasource URLs
       (hsql://localhost:9001/hibernate) and seed lookup (<dbName>.script) still work.
     -->
-    <param-value>hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb,healthcare@file:./data/hsqldb/healthcaredb,saas@file:./data/hsqldb/saasdb,retail@file:./data/hsqldb/retaildb,datasets@file:./data/hsqldb/datasetsdb</param-value>
+    <param-value>hibernate@file:./data/hsqldb/hibernatedb,quartz@file:./data/hsqldb/quartzdb,jackrabbit@file:./data/hsqldb/jackrabbitdb,datasets@file:./data/hsqldb/datasetsdb</param-value>
   </context-param>
   <context-param>
     <param-name>hsqldb-legacy-databases</param-name>
     <!--
       CWBA-525: databases no build ships any more, served only where their files exist already: a server updated
       from a build that had them keeps its old samples working. A new server has no such files, so they aren't
-      served there. Same form as hsqldb-databases.
+      served there. Same form as hsqldb-databases. CWBA-1122: healthcare, saas and retail come with their samples
+      packages now (each package's samples.json declares its database). A server updated from a build that served
+      them keeps serving their files from here; once the package is installed, the package serves them.
     -->
-    <param-value>sampledata@file:./data/hsqldb/sampledatadb</param-value>
+    <param-value>sampledata@file:./data/hsqldb/sampledatadb,healthcare@file:./data/hsqldb/healthcaredb,saas@file:./data/hsqldb/saasdb,retail@file:./data/hsqldb/retaildb</param-value>
   </context-param>
   <!-- [END HSQLDB DATABASES] -->
   
