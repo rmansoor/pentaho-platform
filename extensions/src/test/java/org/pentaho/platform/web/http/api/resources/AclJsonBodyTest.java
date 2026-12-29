@@ -5,11 +5,16 @@ package org.pentaho.platform.web.http.api.resources;
 
 import org.glassfish.jersey.jackson.internal.jackson.jaxrs.json.JacksonJaxbJsonProvider;
 import org.junit.Test;
+import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
+import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
+import org.pentaho.platform.api.repository2.unified.RepositoryFileSid;
 import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileAclDto;
+import org.pentaho.platform.repository2.unified.webservices.RepositoryFileAclAdapter;
 
 import jakarta.ws.rs.core.MediaType;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.EnumSet;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -51,6 +56,46 @@ public class AclJsonBodyTest {
       + "\"permissions\":[3]}],\"owner\":\"admin\"}" );
     assertFalse( own.isEntriesInheriting() );
     assertEquals( 1, own.getAces().size() );
+  }
+
+  /**
+   * CWBA-958: what a GET gives for a shared folder, with only "entriesInheriting" switched to true and sent back as is
+   * (its entries still in it), is saved as inheriting.
+   */
+  @Test
+  public void aSharedFolderSentBackWithInheritingOnIsSavedAsInheriting() throws Exception {
+    RepositoryFileAcl shared = new RepositoryFileAcl.Builder( "f1", "admin", RepositoryFileSid.Type.USER )
+      .entriesInheriting( false )
+      .ace( new RepositoryFileSid( "suzy" ), EnumSet.of( RepositoryFilePermission.READ ) )
+      .ace( new RepositoryFileSid( "Report Author", RepositoryFileSid.Type.ROLE ),
+        EnumSet.of( RepositoryFilePermission.READ, RepositoryFilePermission.WRITE ) )
+      .build();
+    // as in the report's steps, permissions are sent back as integer arrays (a GET may give one as a plain value)
+    String got = asArrays( write( new RepositoryFileAclAdapter().marshal( shared ) ) );
+    assertTrue( got, got.contains( "\"entriesInheriting\":false" ) );
+
+    RepositoryFileAcl saved = new RepositoryFileAclAdapter().unmarshal(
+      read( got.replace( "\"entriesInheriting\":false", "\"entriesInheriting\":true" ) ) );
+    assertTrue( "stored as inheriting", saved.isEntriesInheriting() );
+
+    // and the other way round: what a GET gives for an inheriting folder, switched off with entries, stays off
+    RepositoryFileAcl inheriting = new RepositoryFileAcl.Builder( "f1", "admin", RepositoryFileSid.Type.USER )
+      .entriesInheriting( true ).build();
+    String fresh = write( new RepositoryFileAclAdapter().marshal( inheriting ) );
+    assertFalse( new RepositoryFileAclAdapter().unmarshal( read( fresh.replace( "\"entriesInheriting\":true",
+      "\"entriesInheriting\":false" ) ) ).isEntriesInheriting() );
+  }
+
+  private static String asArrays( String json ) {
+    return json.replaceAll( "\"permissions\":\"?(\\d+)\"?(?=[,}])", "\"permissions\":[$1]" );
+  }
+
+  @SuppressWarnings( { "unchecked", "rawtypes" } )
+  private static String write( RepositoryFileAclDto dto ) throws Exception {
+    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+    new JacksonJaxbJsonProvider().writeTo( dto, (Class) RepositoryFileAclDto.class, RepositoryFileAclDto.class,
+      new java.lang.annotation.Annotation[0], MediaType.APPLICATION_JSON_TYPE, null, out );
+    return out.toString( StandardCharsets.UTF_8.name() );
   }
 
   @SuppressWarnings( { "unchecked", "rawtypes" } )
