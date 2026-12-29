@@ -142,6 +142,16 @@
 
   <dependencies>
     <dependency>
+      <!-- the repository ITs publish its JAX-WS endpoints in-process: Metro 4 with all its runtime jars, tests only
+           (repository takes webservices-rt without its dependencies; the war gets its JAX-WS runtime in the extensions PR).
+           Declared first on purpose: the repository module's javax jaxb-impl (for Hibernate) carries its own, javax,
+           com.sun.istack.ByteArrayDataSource, and the test class path must find Metro's Jakarta one before it (CWBA-1026). -->
+      <groupId>org.glassfish.metro</groupId>
+      <artifactId>webservices-rt</artifactId>
+      <version>${metro-jakarta.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-repository</artifactId>
       <version>${project.version}</version>
@@ -310,14 +320,6 @@
       <groupId>org.mockito</groupId>
       <artifactId>mockito-core</artifactId>
       <version>${mockito-core.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <!-- the repository ITs publish its JAX-WS endpoints in-process: Metro 4 with all its runtime jars, tests only
-           (repository takes webservices-rt without its dependencies; the war gets its JAX-WS runtime in the extensions PR) -->
-      <groupId>org.glassfish.metro</groupId>
-      <artifactId>webservices-rt</artifactId>
-      <version>${metro-jakarta.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
