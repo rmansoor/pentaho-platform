@@ -59,6 +59,25 @@ def removed_problems(names):
     return sorted(problems)
 
 
+# CWBA-1152: jars nothing in the server uses (CWBA-1149 inventory, group C) stay out of WEB-INF/lib. A name followed
+# by its version, so a look-alike that is used (aopalliance-repackaged) doesn't match; fontbox and mvel2 only at the
+# old versions, so a newer PDFBox fontbox or mvel2 can still come in.
+UNUSED_JAR = re.compile(
+    r'^(annogen|aopalliance|asm-attrs|castor-codegen|castor-xml-schema|enunciate-core-rt|gdata-analytics|'
+    r'gdata-analytics-meta|gdata-client|gdata-client-meta|gdata-core|javacc|jaxrpc-api|jcifs|jempbox|jsonpath|kfs|'
+    r'mstor|resolver|stax-api|wsdl4j-qname|xmlenc)-\d[^/]*\.jar$|^fontbox-0\.[^/]*\.jar$|^mvel2-2\.0\.[^/]*\.jar$')
+
+
+def unused_problems(names):
+    """The unused jars (CWBA-1152) in WEB-INF/lib."""
+    out = []
+    for name in names:
+        w = WEBAPP_LIB.match(name)
+        if w and UNUSED_JAR.match(w.group(1)):
+            out.append(f"{name}: unused, dropped by CWBA-1152 (inventory CWBA-1149)")
+    return out
+
+
 def engine_problems(names):
     """The Reporting engine jars in the web application, or missing from the reporting plugin's lib."""
     problems, in_plugin = [], []
@@ -97,6 +116,18 @@ def self_test():
     assert len(removed_problems([lib + 'hapi-structures-v21-1.1.jar'])) == 1
     assert len(removed_problems([lib + 'feed4j-1.0.jar'])) == 1
     assert removed_problems([lib + 'hapiness-1.0.jar', lib + 'feed4jx-1.0.jar']) == []
+    drop = ['annogen-0.1.0.jar', 'aopalliance-1.0.jar', 'asm-attrs-2.2.3.jar', 'castor-codegen-1.4.1.jar',
+            'castor-xml-schema-1.4.1.jar', 'enunciate-core-rt-1.27.jar', 'fontbox-0.1.0.jar', 'gdata-analytics-2.1.jar',
+            'gdata-analytics-meta-2.1.jar', 'gdata-client-1.41.4.jar', 'gdata-client-meta-1.0.jar', 'gdata-core-1.41.4.jar',
+            'javacc-5.0.jar', 'jaxrpc-api-1.1.jar', 'jcifs-1.3.3.jar', 'jempbox-0.2.0.jar', 'jsonpath-1.0.jar',
+            'kfs-0.3.jar', 'mstor-0.9.13.jar', 'resolver-20050927.jar', 'stax-api-1.0-2.jar', 'wsdl4j-qname-1.6.1.jar',
+            'xmlenc-0.52.jar', 'mvel2-2.0.10.jar']
+    assert len(unused_problems([lib + d for d in drop])) == 24
+    kept = ['aopalliance-repackaged-3.0.6.jar', 'castor-xml-1.4.1.jar', 'castor-core-1.4.1.jar',
+            'enunciate-core-annotations-1.27.jar', 'enunciate-jersey-rt-1.27.jar', 'fontbox-2.0.33.jar', 'mvel2-2.5.2.Final.jar',
+            'json-path-2.9.0.jar', 'sjsxp-1.0.jar', 'pentaho-vfs-1.0.jar', 'xml-resolver-1.2.jar', 'geronimo-stax-api_1.0_spec-1.0.1.jar']
+    assert unused_problems([lib + k for k in kept]) == [], unused_problems([lib + k for k in kept])
+    assert unused_problems(['x/pentaho-solutions/system/kettle/plugins/p/lib/mstor-0.9.13.jar']) == []
     print('check-public-zip self-test passed')
 
 
@@ -138,9 +169,13 @@ def main():
     with zipfile.ZipFile(a.zip) as z:
         engine = engine_problems(z.namelist())
         removed = removed_problems(z.namelist())
+        unused = unused_problems(z.namelist())
     for e in removed:
         print(f"::error title=Removed steps in the zip (CWBA-1150)::{e}")
     problems += removed
+    for e in unused:
+        print(f"::error title=Unused jar in the web application (CWBA-1152)::{e}")
+    problems += unused
     for e in engine:
         print(f"::error title=Reporting engine in the web application (CWBA-877)::{e}")
     problems += engine
