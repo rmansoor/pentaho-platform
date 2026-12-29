@@ -185,6 +185,21 @@ if [ -n "${PENTAHO_UPGRADE_PREPARE:-}" ]; then
   $PENTAHO_UPGRADE_PREPARE "$SRV" || fail "PENTAHO_UPGRADE_PREPARE ($PENTAHO_UPGRADE_PREPARE) failed"
 fi
 start
+# CWBA-1122: the samples packages' import (it adopts the baseline's samples) runs in the background after the start;
+# wait for it here, before a check stops the server in the middle of it (step 5) and before the @smoke tests use them
+for id in ${SAMPLE_IDS[@]+"${SAMPLE_IDS[@]}"}; do
+  line=""
+  for (( i = 0; i < 300; i += 2 )); do
+    line=$(grep -h -E "Samples package $id [^ ]+: (imported=|stopped|will be tried again)" "$LOGS"/pentaho.log* 2>/dev/null | tail -1 || true)
+    [ -z "$line" ] || break
+    sleep 2
+  done
+  case "$line" in
+    *"imported="*) echo "Samples: ${line#*Samples package }" ;;
+    "") fail "the samples package $id wasn't imported within 300s (no line from the importer in pentaho.log)" ;;
+    *) fail "the samples package $id failed: ${line#*Samples package }" ;;
+  esac
+done
 
 # --- 3. the report ----------------------------------------------------------------------------------------------------
 step "3. the upgrade report"
@@ -242,21 +257,6 @@ code=$(tables Sales)
 # --- 6. no customer-data driver in the web application ------------------------------------------------------------------
 step "6. no JDBC driver for customer data in the zip"
 python3 "$HERE/check-drivers.py" "$NEW_ZIP" || fail "the zip has a JDBC driver for customer data"
-
-# CWBA-1122: the samples packages' import (it adopts the baseline's samples), before the @smoke tests use them
-for id in ${SAMPLE_IDS[@]+"${SAMPLE_IDS[@]}"}; do
-  line=""
-  for (( i = 0; i < 300; i += 2 )); do
-    line=$(grep -h -E "Samples package $id [^ ]+: (imported=|stopped|will be tried again)" "$LOGS"/pentaho.log* 2>/dev/null | tail -1 || true)
-    [ -z "$line" ] || break
-    sleep 2
-  done
-  case "$line" in
-    *"imported="*) echo "Samples: ${line#*Samples package }" ;;
-    "") fail "the samples package $id wasn't imported within 300s (no line from the importer in pentaho.log)" ;;
-    *) fail "the samples package $id failed: ${line#*Samples package }" ;;
-  esac
-done
 
 echo
 echo "Connections upgrade: all checks passed"
