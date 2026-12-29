@@ -95,7 +95,7 @@ jobs:
       - name: Build what the ITs need
         run: >
           mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true -DskipTests
-          -pl api,core,repository -am install
+          -pl repository-oak -am install
       - name: Oak integration tests
         run: >
           mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true
