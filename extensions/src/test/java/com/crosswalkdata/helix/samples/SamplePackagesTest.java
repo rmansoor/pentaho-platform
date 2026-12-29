@@ -252,6 +252,22 @@ public class SamplePackagesTest {
       deletedRoles.add( role );
     }
 
+    // CWBA-1126
+    /** data-access's installer; null while it isn't registered. */
+    FakeDatasets datasets;
+    /** data-access's old marker, as stored; null when there is none. */
+    String oldMarker;
+
+    @Override
+    public Optional<SampleDatasetInstaller> datasetInstaller() {
+      return Optional.ofNullable( datasets );
+    }
+
+    @Override
+    public Optional<byte[]> oldDatasetsMarker() {
+      return oldMarker == null ? Optional.empty() : Optional.of( oldMarker.getBytes( StandardCharsets.UTF_8 ) );
+    }
+
     @Override
     public Optional<Set<String>> scheduledFiles() {
       return schedulesFail ? Optional.empty() : Optional.of( scheduled );
@@ -367,6 +383,56 @@ public class SamplePackagesTest {
         connections.put( "Retail", "sha256:" + SamplePackages.packageConnection( zip, "Retail" ) );
         passwords.put( "Retail", SamplePackages.packageConnectionPassword( zip, "Retail" ) );
       }
+    }
+  }
+
+  /** data-access's dataset service, in memory: a dataset needs its connection, and is stored with fields of its own. */
+  static final class FakeDatasets implements SampleDatasetInstaller {
+    final Fake env;
+    final Map<String, String> stored = new TreeMap<>();
+    final List<String> admins = new ArrayList<>( List.of( "Zed", "admin" ) );
+    /** "id as user" or "id as user, replacing", in order. */
+    final List<String> installs = new ArrayList<>();
+    final List<String> deleted = new ArrayList<>();
+    /** Reports that use what a dataset published: data-access then refuses to delete it. */
+    final Map<String, List<String>> usedBy = new TreeMap<>();
+
+    FakeDatasets( Fake env ) {
+      this.env = env;
+    }
+
+    @Override
+    public Optional<String> firstAdministrator() {
+      return admins.stream().min( String.CASE_INSENSITIVE_ORDER );
+    }
+
+    @Override
+    public Optional<String> state( String id ) {
+      return Optional.ofNullable( stored.get( id ) ).map( t -> "sha256:" + SamplePackages.sha256( t.getBytes( StandardCharsets.UTF_8 ) ) );
+    }
+
+    @Override
+    public Optional<String> install( String id, byte[] definition, String user, boolean replace ) throws IOException {
+      String connection = JSON.readTree( definition ).path( "source" ).path( "connection" ).asText();
+      if ( !env.connections.containsKey( connection ) ) {
+        return Optional.empty();
+      }
+      if ( !replace && stored.containsKey( id ) ) {
+        throw new IOException( "a dataset " + id + " exists" );
+      }
+      stored.put( id, new String( definition, StandardCharsets.UTF_8 ) + " owner=" + user );
+      installs.add( id + " as " + user + ( replace ? ", replacing" : "" ) );
+      return state( id );
+    }
+
+    @Override
+    public List<String> delete( String id ) {
+      List<String> users = usedBy.getOrDefault( id, List.of() );
+      if ( users.isEmpty() ) {
+        stored.remove( id );
+        deleted.add( id );
+      }
+      return users;
     }
   }
 
