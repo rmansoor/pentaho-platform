@@ -90,6 +90,7 @@
     <commons-text.version>1.11.0</commons-text.version>
     <commons-lang3.version>3.18.0</commons-lang3.version>
     <jmi.version>200507110943</jmi.version>
+    <pentaho-concurrent.version>1.0.0</pentaho-concurrent.version>
     <xmlunit.version>1.6</xmlunit.version>
     <se-jcr.version>0.9</se-jcr.version>
     <secondstring.version>20060615</secondstring.version>
