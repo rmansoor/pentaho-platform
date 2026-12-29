@@ -13,10 +13,10 @@
   <properties>
     <!-- a module with tests that runs none fails the build (guards against a test engine that finds nothing) -->
     <failIfNoTests>true</failIfNoTests>
-    <!-- helix-10.1: stays at Java 11 until this module's own move (Jackrabbit 2 code uses java.security.acl, gone in 14+) -->
-    <maven.compiler.release>11</maven.compiler.release>
-    <maven.compiler.source>11</maven.compiler.source>
-    <maven.compiler.target>11</maven.compiler.target>
+    <!-- helix-10.1: Java 17 like the other modules (our classes use records and switch expressions) -->
+    <maven.compiler.release>17</maven.compiler.release>
+    <maven.compiler.source>17</maven.compiler.source>
+    <maven.compiler.target>17</maven.compiler.target>
     <asm-attrs.version>2.2.3</asm-attrs.version>
     <license.header.file>${basedir}/../license/templates/LGPL-2.1.txt</license.header.file>
     <maven-failsafe-plugin.reuseForks>false</maven-failsafe-plugin.reuseForks>
@@ -34,6 +34,11 @@
     <commons-io.version>2.22.0</commons-io.version>
   </properties>
   <dependencies>
+    <dependency>
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>helix-plugin-core</artifactId>
+      <version>0.4.0</version>
+    </dependency>
     <dependency>
       <groupId>jakarta.xml.soap</groupId>
       <artifactId>jakarta.xml.soap-api</artifactId>
