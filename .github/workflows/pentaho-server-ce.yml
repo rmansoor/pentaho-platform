@@ -233,6 +233,12 @@ jobs:
       - name: Check that the zip has no JDBC driver for customer data
         run: python3 .github/check-drivers.py "${{ steps.zip.outputs.path }}"
 
+      # CWBA-1202: no OSGi jar in WEB-INF/lib or pentaho-solutions/system (names and contents); one jar warns until CWBA-736
+      - name: Check that the zip has no OSGi jar
+        run: |
+          python3 .github/check-no-osgi.py --self-test
+          python3 .github/check-no-osgi.py "${{ steps.zip.outputs.path }}"
+
       # CWBA-991: no jar under a proprietary licence (the MongoDB plugin was one)
       - name: Check that the zip has no proprietary jar
         run: python3 .github/check-licences.py "${{ steps.zip.outputs.path }}"
