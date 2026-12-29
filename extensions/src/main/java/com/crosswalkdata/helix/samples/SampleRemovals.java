@@ -167,6 +167,8 @@ final class SampleRemovals {
     List<String> domains = new ArrayList<>();
     List<String> connections = new ArrayList<>();
     List<String> roles = new ArrayList<>();
+    List<String> datasets = new ArrayList<>();
+    Optional<SampleDatasetInstaller> installer = Optional.empty();
     for ( String key : keys ) {
       JsonNode e = pieces.path( key );
       int colon = key.indexOf( ':' );
@@ -235,6 +237,25 @@ final class SampleRemovals {
             ( kind.equals( "catalog" ) ? catalogs : domains ).add( name );
           }
         }
+        case "dataset" -> {
+          // CWBA-1126: decided after the files (a report may use its model) and before the connection it uses
+          if ( installer.isEmpty() && ( installer = env.datasetInstaller() ).isEmpty() ) {
+            log.warn( "Samples package {} {}: the dataset {} isn't removed at this start, as data-access isn't there", id,
+              version, name );
+            deferred = true;
+            continue;
+          }
+          Optional<String> now = installer.get().state( name );
+          if ( now.isEmpty() ) {
+            pieces.remove( key );                      // deleted by a user
+          } else if ( !now.get().equals( stored ) ) {
+            pieces.remove( key );
+            counts.kept++;
+            SamplesAudit.line( "kept", id, version, key + " (kept, edited: no longer the package's)" );
+          } else {
+            datasets.add( name );
+          }
+        }
         case "role" -> {
           // CWBA-1123: decided after the models, which name it
           Optional<String> now = SamplePackages.roleState( env, name );
@@ -256,6 +277,14 @@ final class SampleRemovals {
     }
     if ( deferred ) {
       return false;                                    // the models wait too: files that stay may use them
+    }
+
+    // CWBA-1126: the datasets, unless reports that stay use what one published (data-access's rule: it refuses then)
+    for ( String d : datasets ) {
+      List<String> users = installer.get().delete( d );
+      if ( !usedBy( id, version, "dataset:" + d, users, pieces, counts ) ) {
+        removed( id, version, "dataset:" + d, pieces, counts );
+      }
     }
 
     // the models and the connection, only when nothing left uses them

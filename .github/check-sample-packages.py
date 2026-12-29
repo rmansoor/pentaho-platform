@@ -47,7 +47,8 @@ def check_plugin_xml(pid, data):
         fail(f"{pid}: plugin.xml must be a bare <plugin name=\"{pid}\" .../>")
 
 
-BUILT_IN_ROLES = {"Administrator", "Power User", "Report Author", "Business Analyst", "Authenticated", "Anonymous"}
+BUILT_IN_ROLES = {"Administrator", "Power User", "Report Author", "Business Analyst", "Schedule Power User", "Authenticated",
+                  "Anonymous"}
 
 
 def permissions_hash(perms):
@@ -108,6 +109,46 @@ def check_roles(pid, idx, read, names):
     return roles if "roles.json" in names else None
 
 
+def check_datasets(pid, idx, read, names, zips, roles):
+    """The package's datasets: each definition there, as samples.json describes it, with its id, on one of the package's
+    connections, its row rules for the package's roles or the server's own, and no password. Returns the file names."""
+    out = set()
+    connections = set()
+    for z in zips.values():
+        root = ET.fromstring(z.read("exportManifest.xml"))
+        connections |= {e.findtext("name") for e in root.findall("ExportManifestDatasource")}
+    seen = set()
+    for d in idx.get("datasets", []):
+        did = d.get("id", "")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", did) or did in seen:
+            fail(f"{pid}: samples.json's datasets name {did!r} (or twice)")
+            continue
+        seen.add(did)
+        f = d.get("file")
+        if f != f"datasets/{did}.json":
+            fail(f"{pid}: the dataset {did}'s definition must be datasets/{did}.json, not {f}")
+            continue
+        if f not in names and "datasets" not in names:
+            fail(f"{pid}: the dataset {did}'s definition {f} is not in the package")
+            continue
+        data = read(f)
+        if sha(data) != d.get("sha256"):
+            fail(f"{pid}: {f} doesn't have the SHA-256 samples.json gives")
+        definition = json.loads(data)
+        if definition.get("id") != did:
+            fail(f"{pid}: {f} is the dataset {definition.get('id')}, not {did}")
+        conn = definition.get("source", {}).get("connection")
+        if conn != d.get("connection") or conn not in connections:
+            fail(f"{pid}: the dataset {did} is on {conn!r}, which isn't the package's connection ({sorted(connections)})")
+        text = data.decode("utf-8")
+        if re.search(r'"password', text):
+            fail(f"{pid}: {f} has a password field")
+        for r in sorted(set(re.findall(r'"role"\s*:\s*"([^"]+)"', text)) - roles - BUILT_IN_ROLES):
+            fail(f"{pid}: the dataset {did} has a row rule for the role {r}, which is neither the package's nor the server's own")
+        out |= {f, "datasets"}
+    return out
+
+
 def check_package(pid, read, names, manifest_json, samples):
     """read(relative path under server/<id>/samples) -> bytes; names: the files there."""
     meta = json.loads(manifest_json)
@@ -151,6 +192,8 @@ def check_package(pid, read, names, manifest_json, samples):
     roles = check_roles(pid, idx, read, names)
     if roles is not None:
         known.add("roles.json")
+    # CWBA-1126: the sample datasets (definitions in datasets/, listed in samples.json's top-level "datasets")
+    known |= check_datasets(pid, idx, read, names, zips, roles or set())
     for extra in sorted(set(names) - known):
         fail(f"{pid}: {extra} is in the package but in no group")
     seen = set()

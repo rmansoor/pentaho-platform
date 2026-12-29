@@ -215,6 +215,17 @@ public final class SamplePackages {
     List<String> roleMembers( String role ) throws IOException;
 
     void deleteRole( String role ) throws IOException;
+
+    // ---------------------------------------------------------------------------------------------- CWBA-1126
+
+    /** data-access's installer of datasets; empty while none is registered (data-access missing, off, or older). */
+    Optional<SampleDatasetInstaller> datasetInstaller();
+
+    /**
+     * The record data-access's old installer kept of the sample datasets it installed
+     * ({@code /etc/datasets/samples-installed.json}); empty when there is none.
+     */
+    Optional<byte[]> oldDatasetsMarker() throws IOException;
   }
 
   /** Something wrong with one package: logged, counted, and the package is tried again at the next start. */
@@ -459,12 +470,20 @@ public final class SamplePackages {
         missing.forEach( waiting.putArray( n.getKey() )::add );
       }
     }
-    if ( !waiting.equals( record.path( "waiting" ) ) && !( waiting.isEmpty() && record.path( "waiting" ).isMissingNode() ) ) {
+    // CWBA-1126: the datasets' entry is theirs (importDatasets), not a group's
+    JsonNode datasetsWaited = record.path( "waiting" ).path( DATASETS_GROUP );
+    ObjectNode groupsBefore = record.path( "waiting" ).isObject() ? ( (ObjectNode) record.get( "waiting" ) ).deepCopy()
+      : JSON.createObjectNode();
+    groupsBefore.remove( DATASETS_GROUP );
+    if ( !waiting.equals( groupsBefore ) && !( waiting.isEmpty() && groupsBefore.isEmpty() ) ) {
       if ( waiting.isEmpty() ) {
         log.info( "Samples package {} {}: every group's engine is there", p.id(), p.version() );
       } else {
         log.info( "Samples package {} {}: waiting for the content types {} (by group)", p.id(), p.version(), waiting );
       }
+    }
+    if ( !datasetsWaited.isMissingNode() ) {
+      waiting.set( DATASETS_GROUP, datasetsWaited );
     }
     if ( waiting.isEmpty() ) {
       record.remove( "waiting" );
@@ -541,10 +560,19 @@ public final class SamplePackages {
       }
     }
 
+    // CWBA-1126: the datasets, once their connection (shared) is there
+    List<Piece> datasets = datasetPieces( index );
+    if ( !datasets.isEmpty() ) {
+      importDatasets( env, p, record, samples, sums, datasets, pieces, counts );
+    } else {
+      removeWaiting( record, DATASETS_GROUP );
+    }
+
     // CWBA-1121: what the record has and this version hasn't any more goes as on a removal of the package
     Set<String> inIndex = new HashSet<>();
     byGroup.values().forEach( l -> l.forEach( pc -> inIndex.add( pc.key() ) ) );
     roles.forEach( pc -> inIndex.add( pc.key() ) );
+    datasets.forEach( pc -> inIndex.add( pc.key() ) );
     List<String> gone = new ArrayList<>();
     pieces.fieldNames().forEachRemaining( k -> {
       if ( !inIndex.contains( k ) ) {
@@ -645,6 +673,164 @@ public final class SamplePackages {
       }
     }
     return out;
+  }
+
+  // ------------------------------------------------------------------------------------------------ datasets
+
+  /** In {@code waiting}: the datasets, with what they wait for (data-access, an administrator, their connection). */
+  static final String DATASETS_GROUP = "datasets";
+  private static final Pattern DATASET_ID = Pattern.compile( "[a-z0-9][a-z0-9-]{0,63}" );
+
+  /** samples.json's top-level {@code datasets}: one piece each (key {@code dataset:<id>}); their definitions are files. */
+  static List<Piece> datasetPieces( JsonNode index ) throws Failure {
+    List<Piece> out = new ArrayList<>();
+    Set<String> ids = new HashSet<>();
+    for ( JsonNode d : index.path( "datasets" ) ) {
+      String id = d.path( "id" ).asText( "" );
+      if ( !DATASET_ID.matcher( id ).matches() ) {
+        throw new Failure( "samples.json names the dataset '" + id + "'" );
+      }
+      if ( !( "datasets/" + id + ".json" ).equals( d.path( "file" ).asText() ) ) {
+        throw new Failure( "the dataset " + id + "'s definition must be samples/datasets/" + id + ".json" );
+      }
+      if ( !ids.add( id ) ) {
+        throw new Failure( "samples.json has the dataset " + id + " twice" );
+      }
+      out.add( new Piece( DATASETS_GROUP, "dataset", id, d.path( "sha256" ).asText( "" ), d.path( "connection" ).asText( "" ) ) );
+    }
+    return out;
+  }
+
+  private static void waitFor( Installed p, ObjectNode record, String what ) {
+    ObjectNode waiting = record.has( "waiting" ) && record.get( "waiting" ).isObject() ? (ObjectNode) record.get( "waiting" )
+      : record.putObject( "waiting" );
+    if ( !waiting.path( DATASETS_GROUP ).path( 0 ).asText( "" ).equals( what ) ) {
+      log.info( "Samples package {} {}: its datasets wait for {}", p.id(), p.version(), what );
+    }
+    waiting.putArray( DATASETS_GROUP ).add( what );
+  }
+
+  private static void removeWaiting( ObjectNode record, String group ) {
+    if ( record.path( "waiting" ).isObject() ) {
+      ( (ObjectNode) record.get( "waiting" ) ).remove( group );
+      if ( record.get( "waiting" ).isEmpty() ) {
+        record.remove( "waiting" );
+      }
+    }
+  }
+
+  /**
+   * CWBA-1126: the package's sample datasets, through data-access's installer, as the first administrator (who becomes
+   * the owner). They wait, and nothing fails, while data-access isn't there, no administrator is, or a dataset's
+   * connection isn't. A dataset data-access's old installer put there (its marker lists it) is adopted; one it had put
+   * there that an administrator deleted is recorded so that it never comes back. A dataset of that id that is there
+   * otherwise is kept as it is ("kept user version"). One in the record is never installed again; a new version of the
+   * package replaces it only when nobody changed it (the CWBA-1121 rules).
+   */
+  static void importDatasets( Environment env, Installed p, ObjectNode record, Path samples, Map<String, String> sums,
+                              List<Piece> datasets, ObjectNode pieces, Counts counts ) throws Failure, IOException {
+    // the definitions are checked first, whether or not they can be installed at this start
+    Map<String, byte[]> definitions = new LinkedHashMap<>();
+    for ( Piece d : datasets ) {
+      String path = "datasets/" + d.name() + ".json";
+      byte[] bytes = readPlain( samples.resolve( path ) );
+      check( sums, "samples/" + path, bytes );
+      if ( !sha256( bytes ).equals( d.sha256() ) ) {
+        throw new Failure( "the dataset " + d.name() + "'s definition isn't the one samples.json describes" );
+      }
+      definitions.put( d.name(), bytes );
+    }
+    Optional<SampleDatasetInstaller> hook = env.datasetInstaller();
+    if ( hook.isEmpty() ) {
+      waitFor( p, record, "data-access" );               // never installed twice: the old installer, if any, is on its own
+      return;
+    }
+    SampleDatasetInstaller installer = hook.get();
+
+    // once: what data-access's old installer put there (its marker), so a deleted one doesn't come back
+    Set<String> marked = new HashSet<>();
+    Optional<byte[]> marker = env.oldDatasetsMarker();
+    if ( marker.isPresent() ) {
+      try {
+        JSON.readTree( marker.get() ).path( "installed" ).fieldNames().forEachRemaining( marked::add );
+      } catch ( IOException e ) {
+        log.warn( "Samples package {}: data-access's old record of the sample datasets can't be read; none is adopted: {}",
+          p.id(), e.getMessage() );
+      }
+    }
+
+    Optional<String> admin = Optional.empty();
+    boolean waitingForConnection = false;
+    for ( Piece d : datasets ) {
+      JsonNode had = pieces.get( d.key() );
+      Optional<String> now = installer.state( d.name() );
+      if ( had != null ) {
+        // in the record: never installed again; an upgrade replaces it only when nobody changed it
+        if ( !"owned".equals( had.path( "state" ).asText() ) || d.sha256().equals( had.path( "packageSha256" ).asText() )
+          || now.isEmpty() ) {
+          continue;                                    // kept, the same in this version, or deleted by a user
+        }
+        if ( !now.get().equals( had.path( "stored" ).asText() ) ) {
+          pieces.set( d.key(), entry( d, "kept", now.get(), "kept user version" ) );
+          counts.kept++;
+          SamplesAudit.line( "kept", p.id(), p.version(), d.key() + " (kept, edited: not replaced by the new version)" );
+          continue;
+        }
+        if ( admin.isEmpty() && ( admin = installer.firstAdministrator() ).isEmpty() ) {
+          waitFor( p, record, "an administrator" );
+          return;
+        }
+        Optional<String> after = installer.install( d.name(), definitions.get( d.name() ), admin.get(), true );
+        if ( after.isEmpty() ) {
+          waitingForConnection = true;
+          continue;
+        }
+        pieces.set( d.key(), entry( d, "owned", after.get(), "replaced" ) );
+        counts.replaced++;
+        SamplesAudit.line( "replaced", p.id(), p.version(), d.key() );
+        continue;
+      }
+      if ( marked.contains( d.name() ) ) {
+        if ( now.isPresent() ) {
+          pieces.set( d.key(), entry( d, "owned", now.get(), "adopted" ) );
+          counts.adopted++;
+        } else {
+          pieces.set( d.key(), entry( d, "kept", "", "kept: deleted before the samples packages" ) );
+          counts.kept++;
+          SamplesAudit.line( "kept", p.id(), p.version(), d.key() + " (kept: deleted before the samples packages; "
+            + "it doesn't come back)" );
+        }
+        continue;
+      }
+      if ( now.isPresent() ) {
+        pieces.set( d.key(), entry( d, "kept", now.get(), "kept user version" ) );
+        counts.kept++;
+        SamplesAudit.line( "kept", p.id(), p.version(), d.key() + " (kept user version: a dataset of that id is there)" );
+        continue;
+      }
+      if ( admin.isEmpty() && ( admin = installer.firstAdministrator() ).isEmpty() ) {
+        waitFor( p, record, "an administrator" );
+        return;
+      }
+      Optional<String> after;
+      try {
+        after = installer.install( d.name(), definitions.get( d.name() ), admin.get(), false );
+      } catch ( IOException e ) {
+        throw new Failure( "the dataset " + d.name() + " can't be installed: " + e.getMessage(), e );
+      }
+      if ( after.isEmpty() ) {
+        waitingForConnection = true;
+        continue;
+      }
+      pieces.set( d.key(), entry( d, "owned", after.get(), "imported" ) );
+      counts.imported++;
+      SamplesAudit.line( "import", p.id(), p.version(), d.key() + " (as " + admin.get() + ")" );
+    }
+    if ( waitingForConnection ) {
+      waitFor( p, record, "their connection" );
+    } else {
+      removeWaiting( record, DATASETS_GROUP );
+    }
   }
 
   // ------------------------------------------------------------------------------------------------ data roles

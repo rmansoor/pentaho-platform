@@ -498,6 +498,28 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
     }
   }
 
+  // ---------------------------------------------------------------------------------------------- CWBA-1126
+
+  /** data-access's old installer kept here which sample datasets it installed (read once, to adopt them). */
+  static final String OLD_DATASETS_MARKER = "/etc/datasets/samples-installed.json";
+
+  @Override
+  public Optional<SampleDatasetInstaller> datasetInstaller() {
+    return Optional.ofNullable( PentahoSystem.get( SampleDatasetInstaller.class ) );
+  }
+
+  @Override
+  public Optional<byte[]> oldDatasetsMarker() throws IOException {
+    IUnifiedRepository repo = repo();
+    RepositoryFile f = repo.getFile( OLD_DATASETS_MARKER );
+    if ( f == null || f.isFolder() ) {
+      return Optional.empty();
+    }
+    try ( InputStream in = repo.getDataForRead( f.getId(), SimpleRepositoryFileData.class ).getInputStream() ) {
+      return Optional.of( in.readAllBytes() );
+    }
+  }
+
   /** A folder's children, hidden ones too: the records are hidden, and a folder holding only hidden files isn't empty. */
   private static List<RepositoryFile> children( IUnifiedRepository repo, String path ) {
     RepositoryFile folder = repo.getFile( path );
