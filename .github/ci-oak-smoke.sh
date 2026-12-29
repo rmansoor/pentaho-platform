@@ -357,9 +357,16 @@ if unzip -l "$(ls "$SRV"/tomcat/webapps/pentaho/WEB-INF/lib/pentaho-platform-api
   names="; markup names refused"
 fi
 
-# CWBA-958: a folder shared with its own permissions can be put back to inheriting through the ACL API, the way the
-# console does it: GET the ACL, switch entriesInheriting, PUT it back with its entries still in it.
+# CWBA-958: a folder shared with its own permissions can be put back to inheriting through the ACL API: GET the ACL,
+# switch entriesInheriting, PUT it back with its entries still in it (permissions as arrays: CWBA-1267). Only for a zip
+# that has the fix (RepositoryFileAclAdapter.unmarshal sets inheriting after the entries): other workflows run this
+# script against the last published zip, which may predate it.
 inherit=""
+REPO958=$(ls "$SRV"/tomcat/webapps/pentaho/WEB-INF/lib/pentaho-platform-repository-[0-9]*.jar 2>/dev/null | head -1)
+JAVAP958="${JAVA_HOME:+$JAVA_HOME/bin/}javap"
+if [ -n "$REPO958" ] && "$JAVAP958" -c -classpath "$REPO958" \
+    org.pentaho.platform.repository2.unified.webservices.RepositoryFileAclAdapter 2>/dev/null \
+    | awk '/RepositoryFileAcl unmarshal\(/{m=1} m&&/Builder\.(ace|entriesInheriting):/{last=$0} m&&/^$/{m=0} END{exit last ~ /entriesInheriting/ ? 0 : 1}'; then
 B958="http://localhost:$PORT/pentaho/api/repo"
 F958=":public:smoke-958-$(date +%s)"
 acl958() { curl -sS --fail -u admin:password -H 'Accept: application/json' "$B958/files/$F958/acl"; }
@@ -367,6 +374,8 @@ put958() { # $1: true or false; off also gives the folder an entry of its own, a
   acl958 | python3 -c 'import json,sys
 a=json.load(sys.stdin); on=sys.argv[1]=="true"; a["entriesInheriting"]=on
 if not on: a["aces"]=[{"recipient":"Authenticated","recipientType":1,"permissions":[0],"modifiable":True}]
+for e in a.get("aces") or []:
+  p=e.get("permissions"); e["permissions"]=[int(x) for x in (p if isinstance(p,list) else [p])]
 print(json.dumps(a))' "$1" | curl -sS -o /dev/null -w '%{http_code}' -u admin:password -X PUT \
     -H 'Content-Type: application/json' --data-binary @- "$B958/files/$F958/acl"; }
 inheriting958() { acl958 | python3 -c 'import json,sys; print(str(json.load(sys.stdin)["entriesInheriting"]).lower())'; }
@@ -374,12 +383,13 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' -u admin:password -X PUT "$B958/d
 [ "$code" = 200 ] || fail "making $F958 got $code"
 [ "$(inheriting958)" = true ] || fail "a new folder does not inherit"
 [ "$(put958 false)" = 200 ] && [ "$(inheriting958)" = false ] || fail "sharing $F958 did not turn inheriting off"
-[ "$(put958 true)" = 200 ] || fail "switching $F958 back to inheriting was refused"
+code=$(put958 true); [ "$code" = 200 ] || fail "switching $F958 back to inheriting got $code, not 200"
 [ "$(inheriting958)" = true ] || fail "$F958 was saved with inheriting on but reads back as not inheriting"
 id958=$(acl958 | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 curl -sS -o /dev/null -u admin:password -X PUT -H 'Content-Type: text/plain' --data "$id958" "$B958/files/deletepermanent" \
   || true
 inherit="; folder inheriting can be switched back on"
+fi
 
 # CWBA-571: the packages were applied at the start: nothing waiting and nothing failed (exit code 2), each one listed.
 # CWBA-692: PENTAHO_SMOKE_PREINSTALLED names plugins the zip came with (a bundled zip); they are checked the same way.
