@@ -423,6 +423,18 @@
       </modules>
     </profile>
     <profile>
+      <!-- Helix: the Helix console (React), served at /pentaho/console/ (CWBA-932) -->
+      <id>platform-console</id>
+      <activation>
+        <property>
+          <name>!skipDefault</name>
+        </property>
+      </activation>
+      <modules>
+        <module>helix-console</module>
+      </modules>
+    </profile>
+    <profile>
       <id>platform-assemble</id>
       <activation>
         <property>

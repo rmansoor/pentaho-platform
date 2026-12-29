@@ -1,0 +1,16 @@
+{
+  "name": "@helix/diagram",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Read-only picture of a transformation or job, drawn from plain data. Consumed from source.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./diagram.css": "./src/diagram.css"
+  },
+  "peerDependencies": {
+    "@xyflow/react": "^13.1.0",
+    "lucide-react": ">=1.80.0",
+    "react": "^19.3.0"
+  }
+}
