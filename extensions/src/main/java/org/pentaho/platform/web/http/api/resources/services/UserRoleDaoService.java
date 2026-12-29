@@ -200,14 +200,15 @@ public class UserRoleDaoService {
 
   public void createUser( User user ) throws Exception {
     if ( canAdminister() ) {
+      // CWBA-951: a typed name that breaks the rule gets the rule as its answer, checked after decoding so an encoded
+      // character can't slip past, and before the older reserved-character check, which answers without a reason
+      if ( strNotEmpty( user.getUserName() ) && !AccountNames.isValidUserName( decode( user.getUserName() ).trim() ) ) {
+        throw new ValidationFailedException( AccountNames.USER_RULE );
+      }
       if ( userValid( user ) ) {
 
         String userName = decode( user.getUserName() ).trim();
         String password = user.getPassword();
-        // CWBA-951: checked after decoding, so an encoded character can't slip past; said in the answer
-        if ( !AccountNames.isValidUserName( userName ) ) {
-          throw new ValidationFailedException( AccountNames.USER_RULE );
-        }
 
         ValidationFailedException exception = validatePasswordFormat( password );
         if ( exception != null ) {
