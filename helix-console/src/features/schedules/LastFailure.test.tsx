@@ -74,6 +74,18 @@ describe('failed last runs (CWBA-504)', () => {
     expect(parsed[0]!.reasonCode).toBe('NOT_ALLOWED');
   });
 
+  it('says a run on a worker waits for an administrator’s approval (CWDI-532)', async () => {
+    const user = userEvent.setup();
+    const jobs: FixtureJob[] = SAMPLE_JOBS.map((j) =>
+      j.name === 'Orders refresh' ? { ...j, lastFailure: { at: at('2026-11-25T18:00:00.000-05:00'), reason: null, reasonCode: 'APPROVAL_NEEDED' } } : j,
+    );
+    await open('admin', true, createFixtureSchedulerSource({ jobs }));
+    await screen.findByRole('table', { name: 'Schedules' });
+    const orders = rowFor('Orders refresh');
+    await user.click(within(orders).getByText(/^Last run failed, /));
+    expect(within(orders).getByText(/its file needs an administrator’s approval first/)).toBeVisible();
+  });
+
   it("tells someone who isn't the owner or an administrator that only they see why", async () => {
     const user = userEvent.setup();
     await open('suzy', false);

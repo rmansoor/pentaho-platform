@@ -403,6 +403,7 @@ export const schedules: Catalog['schedules'] = {
     NOT_FOUND: '计划的文件已不存在或已被移动。',
     NOT_ALLOWED: '计划的所有者不再有权打开或运行其文件。管理员可以检查该文件的权限。',
     INTERRUPTED: '运行被中断：其服务器已停止。',
+    APPROVAL_NEEDED: '运行未启动：其文件需要先经过管理员批准。管理员在 Studio Pipelines 的“审批”中审核。',
     OTHER: '运行失败，但没有易懂的原因。管理员可以查看 {when} 的服务器日志。',
   },
   lastFailure: {

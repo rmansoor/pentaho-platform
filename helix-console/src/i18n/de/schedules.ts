@@ -402,6 +402,7 @@ export const schedules: Catalog['schedules'] = {
     NOT_FOUND: 'Die Datei des Zeitplans ist nicht mehr vorhanden oder wurde verschoben.',
     NOT_ALLOWED: 'Der Besitzer des Zeitplans darf seine Datei nicht mehr öffnen oder ausführen. Ein Administrator kann die Berechtigungen der Datei prüfen.',
     INTERRUPTED: 'Der Lauf wurde abgebrochen: sein Server wurde beendet.',
+    APPROVAL_NEEDED: 'Der Lauf wurde nicht gestartet: Seine Datei braucht zuerst die Freigabe eines Administrators. Administratoren prüfen sie unter „Freigaben“ in Studio Pipelines.',
     OTHER: 'Der Lauf ist ohne verständliche Begründung fehlgeschlagen. Ein Administrator kann im Serverprotokoll unter {when} nachsehen.',
   },
   lastFailure: {
