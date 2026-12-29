@@ -222,6 +222,7 @@
         <Logger name="org.pentaho.platform.dataaccess.dataset.service.SampleDatasetsStarter" level="INFO"/>
         <!-- [helix] CWBA-1126: the samples packages' datasets, installed through data-access (the two above go with data-access's old installer) -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.service.PackageDatasetInstaller" level="INFO"/>
+        <Logger name="org.pentaho.platform.dataaccess.dataset.service.PackageDatasetInstallerRegistrar" level="INFO"/>
         <!-- [helix] Where uploaded files are loaded (data-access, CWBA-413): kept beside the datasets loaded before, in one of the server's own databases, or without the Datasets data source -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.service.StagingPin" level="WARN"/>
         <Logger name="org.pentaho.platform.dataaccess.dataset.source.StagingDefault" level="WARN"/>
