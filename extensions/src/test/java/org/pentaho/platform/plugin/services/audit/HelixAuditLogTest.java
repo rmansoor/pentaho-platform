@@ -7,14 +7,20 @@ import org.h2.jdbcx.JdbcDataSource;
 import org.junit.Before;
 import org.junit.Test;
 import org.pentaho.platform.api.audit.AuditEvent;
+import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
+import org.pentaho.platform.engine.core.system.StandaloneSession;
 
 import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doThrow;
@@ -52,6 +58,50 @@ public class HelixAuditLogTest {
       TimeUnit.MILLISECONDS.sleep( 100 );
     }
     assertEquals( List.of( "/b", "/a" ), targets() );
+    log.shutdown();
+  }
+
+  // CWBA-1198: at start-up the trail's database may not be reachable yet; nothing recorded meanwhile is lost
+  @Test
+  public void eventsWaitWhileTheStoreIsNotAvailable() throws Exception {
+    AtomicInteger asked = new AtomicInteger();
+    HelixAuditLog log = new HelixAuditLog( () -> {
+      if ( asked.incrementAndGet() == 1 ) {
+        throw new IllegalStateException( "The audit trail's database is not available" );
+      }
+      return store;
+    }, 100 );
+    log.record( event( "/a", 1 ) );
+    log.record( event( "/b", 2 ) );
+    assertEquals( 0, log.flush() );
+    assertEquals( 2, log.flush() );
+    assertEquals( "both kept, and no gap noted", List.of( "/b", "/a" ), targets() );
+    log.shutdown();
+  }
+
+  // CWBA-1198: the first event is often recorded inside runAsSystem, whose session is destroyed right after; the
+  // writer thread must not inherit and keep using it
+  @Test
+  public void theWriterDoesNotUseTheSessionOfTheThreadThatStartedIt() throws Exception {
+    CompletableFuture<IPentahoSession> seen = new CompletableFuture<>();
+    HelixAuditLog log = new HelixAuditLog( () -> {
+      seen.complete( PentahoSessionHolder.getSession() );
+      return store;
+    }, 100 );
+    StandaloneSession startUp = new StandaloneSession( "system" );
+    PentahoSessionHolder.setSession( startUp );
+    try {
+      log.record( event( "/seeded", 1 ) );
+    } finally {
+      PentahoSessionHolder.removeSession();
+      startUp.destroy();
+    }
+    assertNull( seen.get( 10, TimeUnit.SECONDS ) );
+    long until = System.currentTimeMillis() + 10_000;
+    while ( targets().isEmpty() && System.currentTimeMillis() < until ) {
+      TimeUnit.MILLISECONDS.sleep( 100 );
+    }
+    assertEquals( List.of( "/seeded" ), targets() );
     log.shutdown();
   }
 
