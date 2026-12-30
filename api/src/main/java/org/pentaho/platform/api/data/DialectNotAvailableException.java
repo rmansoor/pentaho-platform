@@ -1,9 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 CrossWalk Data
- * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+ * SPDX-License-Identifier: LGPL-2.1-only */
 
-package org.pentaho.platform.engine.services.connection.datasource.dbcp;
-
-import org.pentaho.platform.api.data.DBDatasourceServiceException;
+package org.pentaho.platform.api.data;
 
 /**
  * A connection's type has no dialect on this server, usually because its JDBC driver isn't installed: the dialect

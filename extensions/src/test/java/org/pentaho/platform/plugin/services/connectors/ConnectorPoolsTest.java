@@ -37,7 +37,7 @@ import org.pentaho.database.util.DatabaseTypeHelper;
 import org.pentaho.platform.api.data.IDBDatasourceService;
 import org.pentaho.platform.engine.security.secrets.ServerSecrets;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
-import org.pentaho.platform.engine.services.connection.datasource.dbcp.IConnectorDialect;
+import org.pentaho.platform.api.data.IConnectorDialect;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledDatasourceHelper;
 import org.pentaho.test.platform.engine.core.MicroPlatform;
 

@@ -36,6 +36,7 @@ import org.pentaho.database.service.DatabaseDialectService;
 import org.pentaho.database.service.IDatabaseDialectService;
 import org.pentaho.database.util.DatabaseTypeHelper;
 import org.pentaho.platform.api.data.DBDatasourceServiceException;
+import org.pentaho.platform.api.data.DialectNotAvailableException;
 import org.pentaho.test.platform.engine.core.MicroPlatform;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
