@@ -3,6 +3,7 @@
 
 import { z } from 'zod';
 import { ApiError, getJson, getText, send, sendOk } from './http';
+import { serverHas } from './server-features';
 import { parsePdiRun, pdiJobDetailsPath, pdiJobDetailsSchema, parsePdiStatus, PDI_STATUS_PATH, pdiRunActionPath, PdiRunRefused, pdiRunPath, PDI_RUN_STATES_PATH, pdiRunStatesSchema, refusalOf, withServerStates } from './pdi-status';
 import { httpPluginActions, installedPluginsSchema, PLUGIN_MANAGER_INSTALLED_PATH } from './plugin-manager';
 import { httpDriversApi } from './connector-drivers';
@@ -170,6 +171,7 @@ export const httpAdminSource: AdminSource = {
     }
   },
   listSignInLocks: async (signal) => {
+    if (!(await serverHas('sign-in-locks'))) return null;
     try {
       return await getJson('/sign-in-locks', signInLocksSchema, signal);
     } catch (e) {
@@ -255,6 +257,7 @@ export const httpAdminSource: AdminSource = {
   },
   refreshCache: async (path) => void (await getText(path, undefined, 'text/plain, text/html, */*')),
   async listSsoUsers(signal) {
+    if (!(await serverHas('sso'))) return null;
     try {
       const body = await getJson(SSO_USERS, ssoUsers, signal);
       if (!body.enabled) return null;
@@ -269,6 +272,7 @@ export const httpAdminSource: AdminSource = {
   },
   removeSsoUser: (name) => sendOk('DELETE', `${SSO_USERS}/${encodeURIComponent(name)}`),
   async getSsoSettings(signal) {
+    if (!(await serverHas('sso'))) return null;
     try {
       return toSsoSettings(await getJson(SSO_SETTINGS, ssoSettingsSchema, signal));
     } catch (e) {
