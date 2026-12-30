@@ -31,7 +31,7 @@ import org.pentaho.database.model.IDatabaseType;
 import org.pentaho.database.service.DatabaseDialectService;
 import org.pentaho.database.service.IDatabaseDialectService;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
-import org.pentaho.platform.engine.services.connection.datasource.dbcp.IConnectorDialect;
+import org.pentaho.platform.api.data.IConnectorDialect;
 import org.pentaho.di.core.KettleEnvironment;
 import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceException;
 import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;

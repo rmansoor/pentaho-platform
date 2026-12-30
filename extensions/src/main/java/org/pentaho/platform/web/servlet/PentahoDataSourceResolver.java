@@ -23,7 +23,7 @@ import org.pentaho.platform.api.data.IDBDatasourceService;
 import org.pentaho.platform.api.engine.ObjectFactoryException;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.engine.services.connection.datasource.dbcp.DialectNotAvailableException;
+import org.pentaho.platform.api.data.DialectNotAvailableException;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.NonPooledDatasourceSystemListener;
 import org.pentaho.platform.web.servlet.messages.Messages;
 

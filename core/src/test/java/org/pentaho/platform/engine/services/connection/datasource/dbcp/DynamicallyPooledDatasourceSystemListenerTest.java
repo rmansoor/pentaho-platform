@@ -28,6 +28,7 @@ import org.mockito.Spy;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.pentaho.database.model.IDatabaseConnection;
 import org.pentaho.platform.api.data.DBDatasourceServiceException;
+import org.pentaho.platform.api.data.DialectNotAvailableException;
 import org.pentaho.platform.api.data.IDBDatasourceService;
 import org.pentaho.platform.engine.services.MockDataSourceService;
 

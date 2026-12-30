@@ -24,7 +24,7 @@ import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.apache.commons.text.StringEscapeUtils;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
-import org.pentaho.platform.engine.services.connection.datasource.dbcp.IConnectorDialect;
+import org.pentaho.platform.api.data.IConnectorDialect;
 
 /**
  * The connection type of one JDBC connector (CWBA-619). Its type's short name is {@code CONNECTOR_<ID>}; the URL is

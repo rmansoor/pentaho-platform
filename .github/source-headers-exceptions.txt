@@ -3,6 +3,9 @@
 # Files Helix added that keep what they have: generated files and test data the tests read as it is. The
 # source-headers check exempts them from "every file carries the CrossWalk Data header" only.
 .github/engine-boundary-kettle-base.txt                                                                    # generated
+api/src/main/java/org/pentaho/platform/api/data/DialectNotAvailableException.java                          # CWBA-1285: api additions take the api module's licence (LGPL-2.1-only), as decided
+api/src/main/java/org/pentaho/platform/api/data/IConnectorDialect.java                                     # CWBA-1285: api additions take the api module's licence (LGPL-2.1-only), as decided
+api/src/main/java/org/pentaho/platform/api/engine/ISystemSessions.java                                     # CWBA-1285: api additions take the api module's licence (LGPL-2.1-only), as decided
 assemblies/pentaho-samples/src/main/packages/samples-flowboard-saas/database/saas.script                   # generated
 assemblies/pentaho-samples/src/main/packages/samples-meridian-health/database/healthcare.script            # generated
 assemblies/pentaho-samples/src/main/packages/samples-retail/database/retail.script                         # generated
