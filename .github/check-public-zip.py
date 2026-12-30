@@ -103,6 +103,18 @@ def moved_problems(names):
     return problems
 
 
+# CWBA-1204: dead Pentaho jars that nothing in the server uses (no class links to them, no file names their classes):
+# the capability manager, the version checker, the Swing and HTML XUL bindings, and Doug Lea's concurrent library
+# (pentaho-concurrent, and the original concurrent jar the poms already exclude).
+DEAD_JAR = re.compile(r'^(pentaho-capability-manager|pentaho-versionchecker|commons-xul-html|commons-xul-swing|'
+                      r'pentaho-concurrent|concurrent)-\d[^/]*\.jar$')
+
+
+def dead_problems(names):
+    """The dead jars (CWBA-1204) in WEB-INF/lib."""
+    return [f"{n}: unused, removed by CWBA-1204" for n in names if (w := WEBAPP_LIB.match(n)) and DEAD_JAR.match(w.group(1))]
+
+
 def engine_problems(names):
     """The Reporting engine jars in the web application, or missing from the reporting plugin's lib."""
     problems, in_plugin = [], []
@@ -161,6 +173,13 @@ def self_test():
     assert len(moved_problems(placed + [lib + 'jxl-2.6.12.jar', lib + 'rsyntaxtextarea-1.3.2.jar'])) == 2
     assert len(moved_problems(placed[1:])) == 1  # no jxl in the Excel plugin
     assert moved_problems(placed + [sol + 'system/kettle/plugins/pdi-core-plugins/lib/rsyntaxtextarea-1.3.2.jar']) == []
+    dead = ['pentaho-capability-manager-11.1.0.0-SNAPSHOT.jar', 'pentaho-versionchecker-11.1.0.0-SNAPSHOT.jar',
+            'commons-xul-html-11.1.0.0-SNAPSHOT.jar', 'commons-xul-swing-11.1.0.0-SNAPSHOT.jar', 'pentaho-concurrent-1.0.0.jar',
+            'concurrent-1.3.4.jar']
+    assert len(dead_problems([lib + d for d in dead])) == 6
+    alive = ['commons-xul-core-11.1.0.0-SNAPSHOT.jar', 'commons-xul-swt-11.1.0.0-SNAPSHOT.jar', 'concurrentlinkedhashmap-lru-1.4.2.jar',
+             'pentaho-platform-core-11.1.0.0-SNAPSHOT.jar']
+    assert dead_problems([lib + a for a in alive]) == [], dead_problems([lib + a for a in alive])
     print('check-public-zip self-test passed')
 
 
@@ -204,6 +223,7 @@ def main():
         removed = removed_problems(z.namelist())
         unused = unused_problems(z.namelist())
         moved = moved_problems(z.namelist())
+        dead = dead_problems(z.namelist())
     for e in removed:
         print(f"::error title=Removed steps in the zip (CWBA-1150)::{e}")
     problems += removed
@@ -213,6 +233,9 @@ def main():
     for e in moved:
         print(f"::error title=Jar in the wrong place (CWBA-1151a)::{e}")
     problems += moved
+    for e in dead:
+        print(f"::error title=Dead jar in the web application (CWBA-1204)::{e}")
+    problems += dead
     for e in engine:
         print(f"::error title=Reporting engine in the web application (CWBA-877)::{e}")
     problems += engine
