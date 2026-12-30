@@ -184,7 +184,9 @@
     <javatar.version>2.5</javatar.version>
     <jfreechart.version>1.0.13</jfreechart.version>
     <monetdb-jdbc.version>2.8</monetdb-jdbc.version>
-    <taglibs-standard-impl.version>1.2.5</taglibs-standard-impl.version>
+    <!-- helix-10.1: Jakarta Standard Tag Library 3.0 (Jakarta EE 10, Tomcat 10.1) -->
+    <jakarta.servlet.jsp.jstl.version>3.0.1</jakarta.servlet.jsp.jstl.version>
+    <jakarta.servlet.jsp.jstl-api.version>3.0.0</jakarta.servlet.jsp.jstl-api.version>
     <commons-collections4.version>4.4</commons-collections4.version>
     <gdata-client.version>1.41.4</gdata-client.version>
     <jsonpath.version>1.0</jsonpath.version>
@@ -433,6 +435,8 @@
       </activation>
       <modules>
         <module>api</module>
+        <!-- CWBA-1286: plugins reach the platform through api interfaces only; shipped in WEB-INF/lib -->
+        <module>platform-access</module>
       </modules>
     </profile>
     <profile>
@@ -444,6 +448,8 @@
       </activation>
       <modules>
         <module>core</module>
+        <!-- CWBA-1286: the server side of platform-access; shipped in WEB-INF/lib -->
+        <module>platform-access-bridge</module>
         <module>repository</module>
         <module>repository-jackrabbit2</module>
         <module>repository-oak</module>

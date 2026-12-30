@@ -83,6 +83,15 @@ jobs:
         run: |
           { echo "### Modules built (JDK ${{ matrix.jdk }}, $GITHUB_EVENT_NAME)"; echo '```';
             sed -n '/Reactor Summary/,/BUILD /p' "$RUNNER_TEMP/build.log" 2>/dev/null | grep -E 'SUCCESS|FAILURE|SKIPPED' || echo '(no reactor summary)'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Tests left the source tree clean
+        # Tests write under target/ only (CWBA-1301). A tracked file that changed, or a new untracked file, would also
+        # change the inputs of incremental builds and caches.
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            echo "::error::The build changed files in the source tree. A test must write under target/, not into src/."
+            exit 1
+          fi
       - name: Registry jars match their pins
         # A pull request builds only some modules, so a pinned jar that no built module needs is not resolved: allowed
         # there. A push (the full build) must resolve every pin.

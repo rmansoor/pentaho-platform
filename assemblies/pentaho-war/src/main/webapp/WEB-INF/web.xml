@@ -155,10 +155,6 @@
     <listener-class>org.pentaho.platform.web.http.context.SpringEnvironmentSetupListener</listener-class>
   </listener>
 
-    <listener>
-        <listener-class>org.apache.felix.http.proxy.ProxyListener</listener-class>
-    </listener>
-
   <!--   enables session and request scoped object creation in Spring -->
   <listener>
     <listener-class>org.springframework.web.context.request.RequestContextListener</listener-class>
@@ -194,10 +190,6 @@
 
   <listener>
     <listener-class>org.pentaho.platform.web.http.session.PentahoCacheSessionListener</listener-class>
-  </listener>
-
-  <listener>
-    <listener-class>net.sf.ehcache.constructs.web.ShutdownListener</listener-class>
   </listener>
 
   <!-- insert additional listeners -->
@@ -364,18 +356,7 @@
   </servlet>
 
 
-    <servlet>
-        <servlet-name>proxy</servlet-name>
-        <servlet-class>org.apache.felix.http.proxy.ProxyServlet</servlet-class>
-        <load-on-startup>1</load-on-startup>
-    </servlet>
-
   <!-- insert additional servlets -->
-
-  <servlet-mapping>
-        <servlet-name>proxy</servlet-name>
-        <url-pattern>/osgi/*</url-pattern>
-    </servlet-mapping>
 
 	<servlet-mapping>
     <servlet-name>Carte</servlet-name>
