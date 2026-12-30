@@ -367,7 +367,7 @@ if unzip -l "$(ls "$SRV"/tomcat/webapps/pentaho/WEB-INF/lib/pentaho-platform-rep
   U952="smoke952user"; P952='Smoke952!pass'
   code=$(curl -sS -o /dev/null -w '%{http_code}' -u admin:password -X PUT -H 'Content-Type: application/json' \
     -d "{\"userName\":\"$U952\",\"password\":\"$P952\"}" "$B952/userroledao/createUser") || fail "PUT createUser failed"
-  [ "$code" = 200 ] || fail "making the CWBA-952 check user got $code"
+  case "$code" in 200|204) ;; *) fail "making the CWBA-952 check user got $code" ;; esac
   for path in userrolelist/users userrolelist/roles userrolelist/allRoles userrolelist/permission-users \
       userrolelist/permission-roles userroledao/users userroledao/roles; do
     code=$(curl -sS -o /dev/null -w '%{http_code}' -u "$U952:$P952" -H 'Accept: application/json' "$B952/$path")
