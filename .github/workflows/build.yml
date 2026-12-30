@@ -23,7 +23,7 @@ jobs:
     name: JDK ${{ matrix.jdk }}
     env:
       HELIX_DEPS_TOKEN: ${{ secrets.HELIX_DEPS_TOKEN }}
-      MODULES: api,core,repository,repository-jackrabbit2,repository-oak,repository-oak-upgrade,repository-oak-migration,mondrian-jakarta,helix-security-web,extensions,helix-security-web-plugin
+      MODULES: api,core,repository,repository-jackrabbit2,repository-oak,repository-oak-upgrade,repository-oak-migration,mondrian-jakarta,helix-security-web,extensions,helix-security-web-plugin,helix-sso-plugin
     steps:
       - name: Registry token present
         run: |
