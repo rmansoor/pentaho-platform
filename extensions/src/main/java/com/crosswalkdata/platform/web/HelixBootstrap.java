@@ -26,7 +26,11 @@ public final class HelixBootstrap {
   /** The contract version the console expects. */
   public static final int CONTRACT = 1;
 
-  /** Bootstrap permission to the platform action that decides it (the table is the console's own). */
+  /**
+   * Bootstrap permission to the platform action that decides it (the table is the console's own). {@code canManagePlugins}
+   * is left out: helix-10.1 has no server check for it, no role holds it, and the console treats a missing value as
+   * granted, as the server does.
+   */
   static final Map<String, String> PERMISSION_ACTIONS = permissionActions();
 
   /** Settings of pentaho.xml the console reads. */
@@ -44,7 +48,6 @@ public final class HelixBootstrap {
     m.put( "canSchedule", "org.pentaho.scheduler.manage" );
     m.put( "canExecuteSchedules", "org.pentaho.scheduler.execute" );
     m.put( "hasDataAccess", "org.pentaho.platform.dataaccess.datasource.security.manage" );
-    m.put( "canManagePlugins", "org.pentaho.helix.plugins.manage" );
     return m;
   }
 
