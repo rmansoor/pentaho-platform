@@ -193,7 +193,7 @@
     <!-- CWDI-330: the Tray and the one worker that come with the server; tray/README.txt says how they run -->
     <dependencySet>
       <includes>
-        <include>pentaho:helix-tray-launcher</include>
+        <include>com.crosswalkdata.platform:helix-tray-launcher</include>
       </includes>
       <outputFileNameMapping>helix-tray-launcher.jar</outputFileNameMapping>
       <outputDirectory>tray/lib</outputDirectory>
