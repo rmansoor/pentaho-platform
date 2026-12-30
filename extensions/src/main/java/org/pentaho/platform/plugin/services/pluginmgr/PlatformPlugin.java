@@ -83,6 +83,9 @@ public class PlatformPlugin implements IPlatformPlugin, IPentahoInitializer {
 
   private List<String> requiredPluginIds = new ArrayList<>();
 
+  // CWBA-1089: the required plugins this plugin also loads without
+  private java.util.Set<String> optionalRequiredPluginIds = new java.util.HashSet<>();
+
   private Map<String, List<String>> externalResources = new HashMap<String, List<String>>();
 
   /**
@@ -401,13 +404,44 @@ public class PlatformPlugin implements IPlatformPlugin, IPentahoInitializer {
    *          the id of the required plugin
    */
   public void addRequiredPluginId( String pluginId ) {
-    if ( pluginId != null && !pluginId.trim().isEmpty() && !requiredPluginIds.contains( pluginId.trim() ) ) {
-      requiredPluginIds.add( pluginId.trim() );
+    addRequiredPluginId( pluginId, false );
+  }
+
+  /**
+   * Declares that this plugin needs another plugin, or only uses it when it is installed ({@code optional}, CWBA-1089):
+   * an optional plugin that is installed loads first and its class loader is a parent of this plugin's, like a required
+   * one; one that is missing or not loaded is skipped. A plugin declared both ways is required.
+   *
+   * @param pluginId
+   *          the id of the required plugin
+   * @param optional
+   *          whether this plugin also loads without it
+   */
+  public void addRequiredPluginId( String pluginId, boolean optional ) {
+    if ( pluginId == null || pluginId.trim().isEmpty() ) {
+      return;
+    }
+    String id = pluginId.trim();
+    if ( !requiredPluginIds.contains( id ) ) {
+      requiredPluginIds.add( id );
+      if ( optional ) {
+        optionalRequiredPluginIds.add( id );
+      }
+    } else if ( !optional ) {
+      optionalRequiredPluginIds.remove( id );
     }
   }
 
   /**
-   * @return the ids of the plugins this plugin requires, in the order they were declared; never null
+   * @return whether this plugin also loads without the required plugin {@code pluginId} (CWBA-1089)
+   */
+  public boolean isOptionalRequiredPlugin( String pluginId ) {
+    return optionalRequiredPluginIds.contains( pluginId );
+  }
+
+  /**
+   * @return the ids of the plugins this plugin requires, optional ones included, in the order they were declared; never
+   *         null
    */
   public List<String> getRequiredPluginIds() {
     return requiredPluginIds;
