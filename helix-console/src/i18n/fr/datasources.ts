@@ -140,6 +140,7 @@ export const datasources: Catalog['datasources'] = {
     allowed: "« {name} » est maintenant autorisée dans les rapports",
     removed: "« {name} » n'est plus autorisée dans les rapports",
     failed: "Impossible de modifier « {name} » pour les rapports : {message}",
+    changed: "Un autre administrateur modifie les sources de données des rapports. Réessayez dans un instant.",
   },
 };
 
