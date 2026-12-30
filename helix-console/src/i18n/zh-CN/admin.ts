@@ -359,7 +359,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       missingTitle: '{count, plural, =0 {没有缺失的内容} other {缺失 # 项}}',
       notNow: '提供 {types} 后可通过“恢复示例”恢复',
       notNowDataAccess: 'data-access 可用后可通过“恢复示例”恢复',
-      why: { edited: '已编辑', userVersion: '包之前已存在：保留', scheduled: '有计划任务在运行它', readOnlyRoles: '此服务器的角色为只读' },
+      why: { edited: '已编辑', userVersion: '用户自己的版本：保留', scheduled: '有计划任务在运行它', readOnlyRoles: '此服务器的角色为只读' },
       kinds: { role: '角色', connection: '连接', domain: '模型', catalog: '分析目录', dataset: '数据集', file: '文件' },
       kindsPlural: { role: '{count, plural, other {角色}}', connection: '{count, plural, other {连接}}', domain: '{count, plural, other {模型}}', catalog: '{count, plural, other {分析目录}}', dataset: '{count, plural, other {数据集}}', file: '{count, plural, other {文件}}' },
       confirm: {

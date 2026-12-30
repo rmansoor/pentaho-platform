@@ -87,7 +87,7 @@ describe('Samples dialog (CWBA-1127)', () => {
     expect(dialog).toHaveTextContent('pipelines waiting for ktr');
     expect(dialog).toHaveTextContent('2 pieces kept');
     expect(dialog).toHaveTextContent('File: /public/Retail/Reports/Stock.prpt (edited)');
-    expect(dialog).toHaveTextContent('File: /public/Retail/Reports/Margins.prpt (there before the package: kept)');
+    expect(dialog).toHaveTextContent("File: /public/Retail/Reports/Margins.prpt (someone's own version: kept)");
     expect(dialog).toHaveTextContent('4 pieces missing');
     expect(dialog).toHaveTextContent('Role: Regional Analyst');
     expect(dialog).toHaveTextContent('/public/Retail/Pipelines/Monthly.ktr (comes back with Restore samples once ktr is served)');

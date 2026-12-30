@@ -356,7 +356,7 @@ export const admin = {
       missingTitle: '{count, plural, =0 {Nothing missing} one {# piece missing} other {# pieces missing}}',
       notNow: 'comes back with Restore samples once {types} is served',
       notNowDataAccess: 'comes back with Restore samples once data-access is there',
-      why: { edited: 'edited', userVersion: 'there before the package: kept', scheduled: 'a schedule runs it', readOnlyRoles: 'this server\'s roles are read-only' },
+      why: { edited: 'edited', userVersion: 'someone\'s own version: kept', scheduled: 'a schedule runs it', readOnlyRoles: 'this server\'s roles are read-only' },
       kinds: { role: 'Role', connection: 'Connection', domain: 'Model', catalog: 'Analysis catalog', dataset: 'Dataset', file: 'File' },
       kindsPlural: { role: '{count, plural, one {Role} other {Roles}}', connection: '{count, plural, one {Connection} other {Connections}}', domain: '{count, plural, one {Model} other {Models}}', catalog: '{count, plural, one {Analysis catalog} other {Analysis catalogs}}', dataset: '{count, plural, one {Dataset} other {Datasets}}', file: '{count, plural, one {File} other {Files}}' },
       confirm: {

@@ -358,7 +358,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       missingTitle: '{count, plural, =0 {Nichts fehlt} one {# Teil fehlt} other {# Teile fehlen}}',
       notNow: 'kommt mit „Beispiele wiederherstellen“ zurück, sobald {types} bereitsteht',
       notNowDataAccess: 'kommt mit „Beispiele wiederherstellen“ zurück, sobald data-access da ist',
-      why: { edited: 'bearbeitet', userVersion: 'schon vor dem Paket da: behalten', scheduled: 'ein Zeitplan führt es aus', readOnlyRoles: 'die Rollen dieses Servers sind schreibgeschützt' },
+      why: { edited: 'bearbeitet', userVersion: 'eine eigene Fassung: behalten', scheduled: 'ein Zeitplan führt es aus', readOnlyRoles: 'die Rollen dieses Servers sind schreibgeschützt' },
       kinds: { role: 'Rolle', connection: 'Verbindung', domain: 'Modell', catalog: 'Analysekatalog', dataset: 'Dataset', file: 'Datei' },
       kindsPlural: { role: '{count, plural, one {Rolle} other {Rollen}}', connection: '{count, plural, one {Verbindung} other {Verbindungen}}', domain: '{count, plural, one {Modell} other {Modelle}}', catalog: '{count, plural, one {Analysekatalog} other {Analysekataloge}}', dataset: '{count, plural, one {Dataset} other {Datasets}}', file: '{count, plural, one {Datei} other {Dateien}}' },
       confirm: {
