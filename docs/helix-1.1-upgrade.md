@@ -111,7 +111,7 @@ Back up the repository before the upgrade, as for any upgrade: the samples are i
 - **For a business you don't want,** **Administration > Maintenance > 1.0 business samples…** removes its unchanged 1.0
   samples after a preview. It leaves alone what someone changed, what a schedule runs, and everything of a business
   whose package is installed. Removed files go to the trash. When it removes a sample database's connection, the
-  database's files are renamed to `*.removed` (the dialog's text says the databases stay; CWBA-1347).
+  database's files are renamed to `*.removed`.
 
 **Other changes:**
 - **Sample datasets** come with the packages. The data-access setting `helix.samples.install`

@@ -662,10 +662,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       title: 'Ejemplos de negocio 1.0',
       intro: 'Este servidor tiene los ejemplos de Meridian Health, Flowboard SaaS o Retail que versiones anteriores importaron en el primer inicio, y sus paquetes de ejemplos no están instalados. Vea qué puede quitarse y luego quítelo.',
       short: 'Meridian Health, Flowboard SaaS y Retail, de una versión anterior',
-      description: 'Solo se quita lo que sigue tal como se entregó y no usa nada de lo que se queda. Los archivos van a la papelera. Las bases de datos de ejemplo se quedan en el servidor. Un negocio cuyo paquete de ejemplos está instalado queda a cargo del paquete. No se quita nada hasta que pulse Quitar.',
+      description: 'Solo se quita lo que sigue tal como se entregó y no usa nada de lo que se queda. Los archivos van a la papelera. Una base de datos de ejemplo se renombra, no se elimina, cuando ya nada usa su conexión. Un negocio cuyo paquete de ejemplos está instalado queda a cargo del paquete. No se quita nada hasta que pulse Quitar.',
       nothing: 'No queda nada de los ejemplos de negocio 1.0.',
       removed: '{count, plural, one {Ejemplos de negocio 1.0: # elemento quitado.} other {Ejemplos de negocio 1.0: # elementos quitados.}}',
-      restart: 'Listo. Las bases de datos de ejemplo se quedan en el servidor.',
+      restart: 'Listo. Si se renombró una base de datos de ejemplo, deja de servirse tras el próximo reinicio.',
     },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
