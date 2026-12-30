@@ -117,6 +117,10 @@ public class TrayResource {
   private final Consumer<String> audit;
   private final BooleanSupplier auditOn;
   private final OncePer opened;
+  // CWBA-901: the settings file the Administration form edits, and how its key is sealed; swapped out in tests
+  private Supplier<java.nio.file.Path> settingsFile = TrayResource::settingsPath;
+  private java.util.function.UnaryOperator<String> encrypt = v -> new PasswordHelper().encrypt( v );
+  private java.util.function.UnaryOperator<String> decrypt = v -> new PasswordHelper().getPassword( v );
 
   public TrayResource() {
     this( TrayResource::loadConfig, () -> PentahoSystem.get( IAuthorizationPolicy.class ), TrayResource::currentUser,
@@ -216,6 +220,235 @@ public class TrayResource {
       }
     }
     return json( 200, out );
+  }
+
+  /** For tests: the settings file and how its key is sealed and opened. */
+  TrayResource withSettings( Supplier<java.nio.file.Path> file, java.util.function.UnaryOperator<String> seal,
+                             java.util.function.UnaryOperator<String> open ) {
+    this.settingsFile = file;
+    this.encrypt = seal;
+    this.decrypt = open;
+    return this;
+  }
+
+  /**
+   * CWBA-901: the Tray page's settings as the Administration form shows them: whether Tray is on, its address, whether a
+   * key is saved (never the key) and the timeout. Changes apply on the next request; no restart is needed.
+   */
+  @GET
+  @Path( "/settings" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getSettings() {
+    if ( !isAdmin() ) {
+      return forbidden();
+    }
+    try {
+      return json( 200, settingsBody( TraySettings.read( settingsFile.get() ) ) );
+    } catch ( IOException | RuntimeException e ) {
+      logger.warn( "Can't read the Tray settings: " + e );
+      return error( 500, "settings_unreadable", "The Tray settings can't be read on the server." );
+    }
+  }
+
+  /**
+   * CWBA-901: saves the form. Body {@code {"enabled", "url", "adminToken"?, "removeToken"?, "timeoutMs"?}}; a missing
+   * adminToken keeps the saved one, which is only kept for the address it was saved for. Answers like GET.
+   */
+  @PUT
+  @Path( "/settings" )
+  @Consumes( MediaType.APPLICATION_JSON )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response saveSettings( String body ) {
+    if ( !isAdmin() ) {
+      return forbidden();
+    }
+    TraySettings.Change change = new TraySettings.Change();
+    try {
+      com.fasterxml.jackson.databind.JsonNode in = JSON.readTree( body == null ? "" : body );
+      if ( in == null || !in.isObject() ) {
+        return error( 400, "invalid_request", "Send the settings as a JSON object." );
+      }
+      change.enabled = in.path( "enabled" ).asBoolean( false );
+      change.url = in.hasNonNull( "url" ) ? in.get( "url" ).asText() : null;
+      change.adminToken = in.hasNonNull( "adminToken" ) ? in.get( "adminToken" ).asText() : null;
+      change.removeToken = in.path( "removeToken" ).asBoolean( false );
+      change.timeoutMs = in.hasNonNull( "timeoutMs" ) ? in.get( "timeoutMs" ).asInt() : null;
+    } catch ( IOException e ) {
+      return error( 400, "invalid_request", "Send the settings as a JSON object." );
+    }
+    java.nio.file.Path file = settingsFile.get();
+    try {
+      boolean keyBefore = TraySettings.view( TraySettings.read( file ) ).tokenSet;
+      TraySettings.save( file, change, encrypt );
+      cachedConfig = null; // the proxy reads the new settings on its next request
+      java.util.Properties after = TraySettings.read( file );
+      TraySettings.View v = TraySettings.view( after );
+      String key = change.adminToken != null ? "changed" : keyBefore && !v.tokenSet ? "removed" : "kept";
+      audit.accept( "settings changed: user=" + auditUser() + " enabled=" + v.enabled + " url=" + v.url + " key=" + key );
+      return json( 200, settingsBody( after ) );
+    } catch ( TraySettings.Invalid e ) {
+      Map<String, Object> out = new LinkedHashMap<>();
+      out.put( "error", "invalid_settings" );
+      out.put( "field", e.field );
+      out.put( "message", e.getMessage() );
+      return json( 400, out );
+    } catch ( IOException | RuntimeException e ) {
+      logger.error( "Can't save the Tray settings to " + file + ": " + e );
+      return error( 500, "settings_unsaved", "The Tray settings couldn't be saved on the server. Its log says why." );
+    }
+  }
+
+  /**
+   * CWBA-901: tries an address and key without saving them. Body {@code {"url", "adminToken"?}}; without a key, the
+   * saved one is used, but only for the address it was saved for. Answers {@code {"ok", "message"}} in plain words.
+   */
+  @POST
+  @Path( "/settings/test" )
+  @Consumes( MediaType.APPLICATION_JSON )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response testSettings( String body ) {
+    if ( !isAdmin() ) {
+      return forbidden();
+    }
+    String url;
+    String token;
+    java.util.Properties saved;
+    try {
+      com.fasterxml.jackson.databind.JsonNode in = JSON.readTree( body == null ? "" : body );
+      if ( in == null || !in.isObject() ) {
+        return error( 400, "invalid_request", "Send the address and key as a JSON object." );
+      }
+      saved = TraySettings.read( settingsFile.get() );
+      url = TraySettings.checkUrl( in.hasNonNull( "url" ) ? in.get( "url" ).asText() : null );
+      if ( in.hasNonNull( "adminToken" ) && !in.get( "adminToken" ).asText().trim().isEmpty() ) {
+        token = TraySettings.checkToken( in.get( "adminToken" ).asText() );
+      } else if ( url.equals( TraySettings.savedUrl( saved ) ) && saved.getProperty( "tray.adminToken", "" ).trim().length() > 0 ) {
+        token = decrypt.apply( saved.getProperty( "tray.adminToken" ).trim() );
+      } else {
+        throw new TraySettings.Invalid( "adminToken", url.equals( TraySettings.savedUrl( saved ) )
+          ? "Enter Tray's admin key (tray.admin-token in Tray's settings)." : "Enter the key again for the new address." );
+      }
+    } catch ( TraySettings.Invalid e ) {
+      return json( 200, testResult( false, e.getMessage(), e.field ) );
+    } catch ( IOException | RuntimeException e ) {
+      return error( 400, "invalid_request", "Send the address and key as a JSON object." );
+    }
+    int timeout = TraySettings.view( saved ).timeoutMs;
+    timeout = timeout < 100 ? TrayProxyConfig.DEFAULT_TIMEOUT_MS : timeout;
+    audit.accept( "settings tested: user=" + auditUser() + " url=" + url );
+    return json( 200, tryTray( url, token, timeout ) );
+  }
+
+  private Map<String, Object> tryTray( String url, String token, int timeoutMs ) {
+    HttpRequest request;
+    try {
+      request = HttpRequest.newBuilder( URI.create( url + "/api/v1/environment" ) )
+        .timeout( Duration.ofMillis( timeoutMs ) )
+        .header( "Authorization", "Bearer " + token )
+        .header( "Accept", "application/json" ).GET().build();
+    } catch ( IllegalArgumentException e ) {
+      return testResult( false, "That address or key can't be sent in a request.", null );
+    }
+    HttpClient client = http != null ? http : HttpClient.newBuilder().connectTimeout( Duration.ofMillis( timeoutMs ) )
+      .followRedirects( HttpClient.Redirect.NEVER ).build();
+    HttpResponse<String> response;
+    try {
+      response = client.send( request, HttpResponse.BodyHandlers.ofString( StandardCharsets.UTF_8 ) );
+    } catch ( java.net.http.HttpTimeoutException e ) {
+      return testResult( false, "Tray at " + url + " didn't answer within " + Math.max( 1, timeoutMs / 1000 )
+        + " seconds.", "url" );
+    } catch ( java.net.ConnectException e ) {
+      if ( unknownHost( e ) ) { // the JDK client reports an unresolved host as a ConnectException
+        return testResult( false, "This server doesn't know the host " + URI.create( url ).getHost() + ".", "url" );
+      }
+      return testResult( false, "Nothing answers at " + url + ". Check the address and that Tray is running.", "url" );
+    } catch ( javax.net.ssl.SSLException e ) {
+      return testResult( false, "The secure connection to " + url + " failed. Check Tray's certificate, or whether the "
+        + "address should start with http:// instead of https://.", "url" );
+    } catch ( IOException e ) {
+      if ( unknownHost( e ) ) {
+        return testResult( false, "This server doesn't know the host " + URI.create( url ).getHost() + ".", "url" );
+      }
+      return testResult( false, "Tray at " + url + " can't be reached.", "url" );
+    } catch ( InterruptedException e ) {
+      Thread.currentThread().interrupt();
+      return testResult( false, "The test was interrupted.", null );
+    }
+    int status = response.statusCode();
+    if ( status == 401 || status == 403 ) {
+      // Tray refuses with a JSON {"error": ...}; another server (a sign-in page, a proxy) is not Tray refusing the key
+      if ( !isTrayError( response.body() ) ) {
+        return testResult( false, "Something answers at " + url + ", but it isn't Tray. Check the address.", "url" );
+      }
+      return testResult( false, "Tray refused the key. Copy tray.admin-token from Tray's settings again.", "adminToken" );
+    }
+    if ( status == 404 ) {
+      return testResult( false, "Something answers at " + url + ", but it isn't Tray. Check the address.", "url" );
+    }
+    if ( status >= 300 && status < 400 ) {
+      return testResult( false, "The address sends this server somewhere else. Give Tray's own address.", "url" );
+    }
+    if ( status < 200 || status >= 300 ) {
+      return testResult( false, "Tray answered HTTP " + status + ".", null );
+    }
+    try {
+      com.fasterxml.jackson.databind.JsonNode env = JSON.readTree( response.body() );
+      if ( env == null || !env.isObject() || !env.has( "workers" ) ) {
+        return testResult( false, "Something answers at " + url + ", but it isn't Tray. Check the address.", "url" );
+      }
+      int workers = 0;
+      for ( java.util.Iterator<com.fasterxml.jackson.databind.JsonNode> it = env.get( "workers" ).elements();
+            it.hasNext(); ) {
+        workers += it.next().asInt( 0 );
+      }
+      return testResult( true, "Connected to Tray. It knows " + workers + ( workers == 1 ? " worker." : " workers." ),
+        null );
+    } catch ( IOException e ) {
+      return testResult( false, "Something answers at " + url + ", but it isn't Tray. Check the address.", "url" );
+    }
+  }
+
+  private static boolean unknownHost( Throwable e ) {
+    for ( Throwable c = e; c != null; c = c.getCause() ) {
+      if ( c instanceof java.net.UnknownHostException || c instanceof java.nio.channels.UnresolvedAddressException ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean isTrayError( String body ) {
+    try {
+      com.fasterxml.jackson.databind.JsonNode n = JSON.readTree( body );
+      return n != null && n.isObject() && n.path( "error" ).isTextual();
+    } catch ( IOException | RuntimeException e ) {
+      return false;
+    }
+  }
+
+  private static Map<String, Object> testResult( boolean ok, String message, String field ) {
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put( "ok", ok );
+    out.put( "message", message );
+    if ( field != null ) {
+      out.put( "field", field );
+    }
+    return out;
+  }
+
+  private Map<String, Object> settingsBody( java.util.Properties p ) {
+    TraySettings.View v = TraySettings.view( p );
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put( "enabled", v.enabled );
+    out.put( "url", v.url );
+    out.put( "tokenSet", v.tokenSet );
+    out.put( "timeoutMs", v.timeoutMs );
+    out.put( "appliesWithoutRestart", true );
+    return out;
+  }
+
+  private static java.nio.file.Path settingsPath() {
+    return Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( TrayProxyConfig.FILE ) );
   }
 
   @GET
