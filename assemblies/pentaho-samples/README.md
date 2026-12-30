@@ -58,7 +58,8 @@ installed (CWBA-1119; `com.crosswalkdata.helix.samples.SamplePackages`). The tes
   - **Kept, "kept user version":** anything else. The piece is left as it is, with a `kept` audit line.
 - **Pipelines** (`.ktr`, `.kjb`) that are already there are always "kept user version". The repository keeps them as
   nodes, not as files, so their content can't be compared with the package's. A later package version doesn't update
-  them. The **Restore samples** action (S10 of CWBA-1111) refreshes them.
+  them, and **Restore samples** (CWBA-1127) doesn't either: it brings back only missing pieces. To have the package's
+  version, delete the pipeline, then use Restore samples (CWBA-1343).
 - **Deleted samples stay deleted.** Each package has a record, `/etc/samples/<id>.json`, of what it wrote. A piece in
   the record is never touched again. The repository's REST API doesn't serve `/etc`. With the logger
   `com.crosswalkdata.helix.samples` at `DEBUG`, each start logs the record. It holds no secret.
