@@ -28,6 +28,7 @@ Other guides go into more detail on some parts:
 - [Plugins that take part in signing in](#plugins-that-take-part-in-signing-in)
 - [Available plugins and updates](#available-plugins-and-updates)
 - [What happens when the server starts](#what-happens-when-the-server-starts)
+- [Plugins that use other plugins](#plugins-that-use-other-plugins)
 - [Why a plugin failed, and what to do](#why-a-plugin-failed-and-what-to-do)
 - [Why a package is refused, and what to do](#why-a-package-is-refused-and-what-to-do)
 - [plugins.yaml: the plugins a server must have](#pluginsyaml-the-plugins-a-server-must-have)
@@ -361,6 +362,38 @@ load? A plugin that didn't is shown as **Failed** with the reason, and the failu
 `auto-rollback=true` is set, a failed upgrade is rolled back by itself at the following start.
 
 The server keeps starting in every case. The log has a line for each problem, starting with "Plugin Manager:".
+
+## Plugins that use other plugins
+
+A plugin can use the classes of another plugin. It says so in its `plugin.xml`, directly under `<plugin>`:
+
+```xml
+<requires-plugin id="reporting"/>
+<requires-plugin id="analysis" optional="true"/>
+```
+
+- **Required** (no `optional`): the other plugin loads first, and this plugin sees its classes. If the other plugin
+  isn't installed or doesn't load, this plugin doesn't load either. It is shown as **Failed**, and the server log says
+  "Plugin *x* was not loaded: it requires plugin *y*, which is not installed or could not be loaded".
+- **Optional** (`optional="true"`): when the other plugin is installed and loads, it loads first and this plugin sees
+  its classes, as for a required one. When it isn't there, this plugin loads without it. That is no error: the server
+  writes an INFO line, which the standard log settings don't show.
+- Several `<requires-plugin>` lines are allowed. When two plugins have a class of the same name, the one listed first
+  wins.
+- Plugins that require each other in a circle don't load. The log says "Plugins that require each other in a cycle were
+  not loaded", with the circle. This holds for optional lines too.
+- Installing a plugin that another one uses optionally takes effect at the next start, like every plugin change.
+
+**Reserved ids.** The engine plugins have fixed ids, so other plugins can name them before they are installed:
+
+| Id | Plugin |
+|---|---|
+| `reporting` | Reporting runtime (the report engine, viewer and exports) |
+| `analysis` | Analysis runtime (Mondrian and olap4j) |
+| `pipelines` | Pipelines runtime (the Kettle engine the server uses) |
+
+Don't give another plugin one of these ids. The Reporting runtime plugin uses `analysis` and `pipelines` optionally, for
+reports whose data comes from an analysis model or a pipeline.
 
 ## Why a plugin failed, and what to do
 
