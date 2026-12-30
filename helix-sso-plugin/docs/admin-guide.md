@@ -344,6 +344,8 @@ Edit the entries in the file and restart the server. Each person gets these role
 
 ### Okta
 
+Step by step, with pictures and testing: [Configure Okta for Helix](okta-guide.md).
+
 1. **Applications > Create App Integration > OIDC > Web Application**. Add the redirect URI and the
    sign-out redirect URI above.
 2. Groups: on your authorization server (**Security > API > default > Claims**) add a claim `groups`,
