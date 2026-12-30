@@ -111,3 +111,4 @@ __IntelliJ__
 For issue tracking and bug report please use
 [Jira](http://jira.pentaho.com/browse/biserver). Its master branch is built upon commit
 merges in [Jenkins Continuous Integration](http://ci.pentaho.com/job/BISERVER-CE/)
+// semver-probe, do not merge
