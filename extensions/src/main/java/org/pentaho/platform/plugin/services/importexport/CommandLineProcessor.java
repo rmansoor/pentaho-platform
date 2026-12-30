@@ -15,8 +15,8 @@
 package org.pentaho.platform.plugin.services.importexport;
 
 import com.google.common.annotations.VisibleForTesting;
-import org.pentaho.platform.security.web.client.csrf.CsrfTokenFilter;
-import org.pentaho.platform.security.web.client.csrf.util.SessionCookiesFilter;
+import com.crosswalkdata.platform.security.web.client.csrf.CsrfTokenFilter;
+import com.crosswalkdata.platform.security.web.client.csrf.util.SessionCookiesFilter;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.ClientBuilder;
 import jakarta.ws.rs.client.Entity;
