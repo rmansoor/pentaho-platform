@@ -66,11 +66,13 @@ jobs:
           # workflow and build-utils, counts as a change of the root project and so builds all modules.
           GIB_EXCLUDE: '.*\.md|LICENSE\.txt|\.github/workflows/(codeql-analysis|helix-console|provenance)\.yml'
         run: |
+          # buildUpstreamMode=impacted: also the modules that the downstream modules need (oak-migration needs oak-upgrade,
+          # which nothing changed depends on); without it a clean runner cannot resolve them.
           # "." (the root pom project) is in the list on purpose: GIB fails when the root project changed but is not selected.
           GIB=()
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             GIB=(-Dgib.disable=false "-Dgib.referenceBranch=refs/remotes/origin/$BASE_REF"
-                 -Dgib.disableSelectedProjectsHandling -Dgib.buildUpstream=always -Dgib.skipTestsForUpstreamModules=true
+                 -Dgib.disableSelectedProjectsHandling -Dgib.buildUpstream=always -Dgib.buildUpstreamMode=impacted -Dgib.skipTestsForUpstreamModules=true
                  "-Dgib.excludePathsMatching=$GIB_EXCLUDE")
           fi
           mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true -Dmaven.test.failure.ignore=true \
