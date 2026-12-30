@@ -117,6 +117,21 @@ export class Server {
     expect(removed.ok(), `delete connection ${name}: ${removed.status()}`).toBe(true);
   }
 
+  /**
+   * Takes a connection off Studio Reporting's approved data sources (CWBA-1281), keeping the rest of the list; nothing
+   * happens without Studio Reporting or when it isn't there.
+   */
+  async disallowInReports(name: string) {
+    const sources = '/pentaho/plugin/studio-reporting/api/sources';
+    const response = await this.request.get(sources, { headers: { Accept: 'application/json' } });
+    if (!response.ok()) return;
+    const { approved } = (await response.json()) as { approved: { sql: { name: string }[]; olap: unknown[] } };
+    if (!approved.sql.some((s) => s.name === name)) return;
+    const body = { sql: approved.sql.filter((s) => s.name !== name), olap: approved.olap };
+    const saved = await this.request.put(sources, { data: body, headers: await csrfHeaders(this.request, sources) });
+    expect(saved.ok(), `take ${name} off the report data sources: ${saved.status()}`).toBe(true);
+  }
+
   /** Deletes the schedules with this name. */
   async deleteSchedules(name: string) {
     const jobs = '/pentaho/plugin/scheduler-plugin/api/scheduler';

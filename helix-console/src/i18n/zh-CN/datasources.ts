@@ -132,6 +132,15 @@ export const datasources: Catalog['datasources'] = {
       jndi: '请输入 JNDI 名称',
     },
   },
+  inReports: {
+    badge: "已允许用于报表",
+    toggle: "允许用于报表",
+    toggleNamed: "允许 {name} 用于报表",
+    help: "非管理员的报表作者只能在允许用于报表的连接上编写查询，并且还需要“编写报表查询”权限。关闭某个连接不会更改已保存的报表；它们的查询会在运行时被拒绝。",
+    allowed: "“{name}”现已允许用于报表",
+    removed: "“{name}”已不再允许用于报表",
+    failed: "无法更改“{name}”的报表设置：{message}",
+  },
 };
 
 export const reviewed = false;

@@ -131,4 +131,13 @@ export const datasources: Catalog['datasources'] = {
       jndi: 'Geben Sie den JNDI-Namen ein',
     },
   },
+  inReports: {
+    badge: "In Berichten erlaubt",
+    toggle: "In Berichten erlauben",
+    toggleNamed: "{name} in Berichten erlauben",
+    help: "Berichtsautoren ohne Administratorrechte können Abfragen nur auf Verbindungen schreiben, die in Berichten erlaubt sind, und brauchen außerdem die Berechtigung zum Schreiben von Berichtsabfragen. Wird eine Verbindung ausgeschaltet, bleiben gespeicherte Berichte unverändert; ihre Abfragen werden beim Ausführen abgelehnt.",
+    allowed: "„{name}“ ist jetzt in Berichten erlaubt",
+    removed: "„{name}“ ist nicht mehr in Berichten erlaubt",
+    failed: "„{name}“ konnte für Berichte nicht geändert werden: {message}",
+  },
 };

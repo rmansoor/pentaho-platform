@@ -129,4 +129,13 @@ export const datasources = {
       jndi: 'Enter the JNDI name',
     },
   },
+  inReports: {
+    badge: "Allowed in reports",
+    toggle: "Allow in reports",
+    toggleNamed: "Allow {name} in reports",
+    help: "Report authors who aren't administrators can write queries only on connections allowed in reports, and also need the Write Report Queries permission. Turning a connection off leaves saved reports as they are; their queries are refused when they run.",
+    allowed: "\"{name}\" is now allowed in reports",
+    removed: "\"{name}\" is no longer allowed in reports",
+    failed: "Couldn't change \"{name}\" for reports: {message}",
+  },
 };

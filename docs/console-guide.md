@@ -646,6 +646,17 @@ Permissions a plugin defines in another way appear under **Other**.
 - After an upgrade that adds a permission (such as Use Shared Connections or Write Report Queries), only administrators
   have it. Tick it for the roles that need it.
 
+### Allowing connections in reports
+
+With Studio Reporting installed, administrators see an **Allow in reports** switch on each database connection that
+reports can use, in **Connections and models**. Connections that are on show **Allowed in reports**.
+
+- Report authors who aren't administrators can write SQL queries only on allowed connections, and also need
+  **Write Report Queries**.
+- The switch changes the same list as **Approved data sources…** in the Report Designer, so both always agree.
+- Turning a connection off leaves saved reports as they are. Their queries are refused when they run.
+- Users who aren't administrators don't see the switch.
+
 ### The "Use Shared Connections" permission
 
 PDI clients (Spoon and the command-line tools) read the server's shared database connections (`/etc/pdi/databases`)
