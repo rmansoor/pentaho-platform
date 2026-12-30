@@ -32,6 +32,8 @@
       <outputDirectory>.</outputDirectory>
       <includes>
         <include>*.sh</include>
+        <!-- CWDI-392 -->
+        <include>tray/service/*.sh</include>
       </includes>
       <fileMode>0755</fileMode>
     </fileSet>

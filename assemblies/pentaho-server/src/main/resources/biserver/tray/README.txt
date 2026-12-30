@@ -18,9 +18,11 @@ secure random generator, and only this account can read data/ and the settings t
 token that exists is never replaced. The worker's keys are made at the same time, and Tray approves exactly those keys,
 once, for runs of this server. Keys that change later need an administrator's approval on the Tray page.
 
-The worker runs under the same account as the server. A pipeline can read every file that this account can read,
-including the server's settings and these tokens. For production, run the worker under an account of its own, or use
-workers on other machines (mode=external with your own Tray).
+By default the worker runs under the same account as the server. A pipeline can then read every file that this account
+can read, including the server's settings and these tokens. For production, run the worker under an account of its
+own: service/install-worker-service.sh (Linux, systemd) or service\install-worker-service.ps1 (Windows) sets that up
+(worker.account=separate; the worker's kit is then in worker-service/). Or use workers on other machines
+(mode=external with your own Tray).
 
 Logs: logs/launcher.log, logs/tray.log, logs/worker.log.
 

@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+#
+# CWDI-392: the bundled Tray worker under its own account (tray/service/install-worker-service.sh), in a systemd
+# container: on pull requests that change the launcher, the tray files of the server package or this test, and nightly.
+# The server is the latest published helix-rebrand zip, with this checkout's launcher and tray files.
+name: worker-service
+
+on:
+  pull_request:
+    paths:
+      - helix-tray-launcher/**
+      - assemblies/pentaho-server/src/main/resources/biserver/tray/**
+      - .github/ci-worker-service.sh
+      - .github/workflows/worker-service.yml
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker-service-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  worker-service:
+    name: Worker under its own account
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build the launcher
+        # The launcher needs only the JDK, so it is built without the platform's packages.
+        run: |
+          mkdir -p "$RUNNER_TEMP/launcher/classes"
+          javac -d "$RUNNER_TEMP/launcher/classes" $(find helix-tray-launcher/src/main/java -name '*.java')
+          printf 'Main-Class: org.pentaho.platform.tray.launcher.Launcher\n' > "$RUNNER_TEMP/launcher/manifest.txt"
+          jar cfm "$RUNNER_TEMP/launcher/helix-tray-launcher.jar" "$RUNNER_TEMP/launcher/manifest.txt" -C "$RUNNER_TEMP/launcher/classes" .
+      - name: Get the latest server zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download helix-rebrand-latest -R "$GITHUB_REPOSITORY" -p 'pentaho-server-ce-*.zip' -D "$RUNNER_TEMP/zip"
+      - name: Install, run, check access, stop, refresh, uninstall
+        run: bash .github/ci-worker-service.sh "$(ls "$RUNNER_TEMP"/zip/pentaho-server-ce-*.zip | head -1)" "$RUNNER_TEMP/launcher/helix-tray-launcher.jar"
