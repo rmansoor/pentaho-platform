@@ -11,5 +11,7 @@ extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1
 extensions/src/test/resources/xmla-details/cube.xml                                                        # test data, read by the tests
 helix-console/quality/golden/expected/                                                                     # generated: rendered reports, compared byte for byte (CWBA-1243)
 helix-security-web/src/test/resources/org/pentaho/platform/security/web/spring/namespace-test-context.xml  # test data, read by the tests
+platform-access-bridge/                                                                                    # CWBA-1286: GPL-2.0-only headers and LICENSE, as decided
+platform-access/                                                                                           # CWBA-1286: Apache-2.0 headers and LICENSE, as decided
 repository-jackrabbit2/src/main/java/org/apache/jackrabbit/core/security/user/PentahoUserManagerImpl.java  # generated
 repository/src/test/resources/backend-loader/context.spring.xml                                            # test data, read by the tests
