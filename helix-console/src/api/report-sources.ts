@@ -17,7 +17,8 @@ import { ApiError, getResponse, PLUGIN_ROOT, send } from './http';
  */
 export const REPORT_SOURCES_PATH = `${PLUGIN_ROOT}/studio-reporting/api/sources`;
 
-const entry = z.object({ name: z.string(), label: z.optional(z.string()) });
+// extra keys are kept and sent back as they came, such as the id of the connection an entry was approved for (CWBA-1295)
+const entry = z.looseObject({ name: z.string(), label: z.optional(z.string()) });
 export type ReportSource = z.infer<typeof entry>;
 const list = z.object({ sql: z.array(entry), olap: z.array(entry) });
 export type ReportSourceList = z.infer<typeof list>;

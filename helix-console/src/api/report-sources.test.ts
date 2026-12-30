@@ -22,6 +22,13 @@ describe('report data sources (CWBA-1281)', () => {
     expect(withConnection(approved, 'Sales', true).sql).toHaveLength(2);
   });
 
+  it("keeps what the server stores with each entry, such as its connection's id (CWBA-1295)", async () => {
+    const stored = { approved: { sql: [{ name: 'Sales', label: 'Sales', id: 'id-1' }], olap: [] }, admin: true };
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(stored));
+    const info = await fetchReportSources();
+    expect(withConnection(info!.approved, 'HR', true).sql).toEqual([{ name: 'Sales', label: 'Sales', id: 'id-1' }, { name: 'HR', label: 'HR' }]);
+  });
+
   it('removes only that connection', () => {
     expect(withConnection(approved, 'Sales', false)).toEqual({ sql: [{ name: 'HR', label: 'HR' }], olap: [{ name: 'Cube', label: 'Cube' }] });
     expect(withConnection(approved, 'Nope', false)).toEqual({ sql: approved.sql, olap: approved.olap });

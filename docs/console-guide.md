@@ -655,6 +655,7 @@ reports can use, in **Connections and models**. Connections that are on show **A
   **Write Report Queries**.
 - The switch changes the same list as **Approved data sources…** in the Report Designer, so both always agree.
 - Turning a connection off leaves saved reports as they are. Their queries are refused when they run.
+- A connection that is deleted or renamed leaves the list: one made later with the same name starts off not allowed.
 - Users who aren't administrators don't see the switch.
 
 ### The "Use Shared Connections" permission
