@@ -296,7 +296,9 @@ that this server can run, and installs them through the same staged path as a pa
 renews this server's license, ends it early or revokes it, the portal has a newer revision of the server's activation.
 The server fetches it at start-up, every 6 hours (`license-update-check-hours`, below), or when an administrator clicks
 **Check for a license update** on Administration > License. It installs the update as that page would: at once, with
-no restart, and never an older revision. Each install is in the audit log (`license-update`). If the portal can't be
+no restart, only for this server's own license and organization, and never an older revision. Checks are spread by
+±10% so that many servers don't ask together; while the portal answers errors or can't be reached, the wait doubles,
+up to a day, and returns to normal after the next answer. A failed check never changes the installed license. Each install is in the audit log (`license-update`). If the portal can't be
 reached or refuses the token, the license stays as it is and the server says why once. A server without a link installs
 updates by hand, as before.
 

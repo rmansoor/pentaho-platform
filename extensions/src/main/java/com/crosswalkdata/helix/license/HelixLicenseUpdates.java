@@ -4,6 +4,7 @@
 package com.crosswalkdata.helix.license;
 
 import com.crosswalkdata.license.Activation;
+import com.crosswalkdata.license.LicensePayload;
 import com.crosswalkdata.license.LicenseStatus;
 import com.crosswalkdata.license.LicenseValidationResult;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -143,14 +144,50 @@ public class HelixLicenseUpdates {
       return;
     }
     long every = Math.max( 30_000L, (long) ( hours * 3_600_000L ) );
-    schedule = java.util.concurrent.Executors.newSingleThreadScheduledExecutor( r -> {
+    java.util.concurrent.ScheduledExecutorService s = java.util.concurrent.Executors.newSingleThreadScheduledExecutor( r -> {
       Thread t = new Thread( r, "helix-license-updates" );
       t.setDaemon( true );
       return t;
     } );
+    schedule = s;
     HelixLicenseUpdates updates = server;
-    schedule.scheduleWithFixedDelay( updates::check, Math.min( FIRST_CHECK.toMillis(), every ), every,
+    java.util.Random random = new java.util.Random();
+    int[] failures = { 0 };
+    Runnable[] tick = new Runnable[ 1 ];
+    tick[ 0 ] = () -> {
+      Result r = updates.check();
+      // back off while the portal answers 5xx or can't be reached; any other answer resets it
+      failures[ 0 ] = r.outcome() == Outcome.UNREACHABLE ? Math.min( failures[ 0 ] + 1, 30 ) : 0;
+      if ( !s.isShutdown() ) {
+        s.schedule( tick[ 0 ], nextDelay( every, failures[ 0 ], random.nextDouble() ),
+          java.util.concurrent.TimeUnit.MILLISECONDS );
+      }
+    };
+    s.schedule( tick[ 0 ], jitter( Math.min( FIRST_CHECK.toMillis(), every ), random.nextDouble() ),
       java.util.concurrent.TimeUnit.MILLISECONDS );
+  }
+
+  /** The longest wait after failures (24 hours), unless the interval itself is longer. */
+  static final long MAX_BACK_OFF = Duration.ofHours( 24 ).toMillis();
+
+  /**
+   * The wait before the next check: the interval, doubled for each failed check in a row (a 5xx, a timeout, no
+   * answer) up to {@link #MAX_BACK_OFF}, then ±10% at random so that many servers don't ask the portal together.
+   *
+   * @param random in [0, 1)
+   */
+  static long nextDelay( long every, int failures, double random ) {
+    long cap = Math.max( every, MAX_BACK_OFF );
+    long base = every;
+    for ( int i = 0; i < failures && base < cap; i++ ) {
+      base = Math.min( cap, base * 2 );
+    }
+    return jitter( base, random );
+  }
+
+  /** {@code millis} ±10%, at {@code random} in [0, 1). */
+  static long jitter( long millis, double random ) {
+    return Math.round( millis * ( 0.9 + 0.2 * random ) );
   }
 
   public static synchronized void stopSchedule() {
@@ -242,7 +279,7 @@ public class HelixLicenseUpdates {
       case 204:
         return new Result( Outcome.UP_TO_DATE, "This server has the newest revision (" + revision + ").", revision, null );
       case 200:
-        return install( response.body(), id, revision );
+        return install( response.body(), activation.get() );
       case 401:
       case 403:
         return new Result( Outcome.REFUSED, "The license portal refused the link token (revoked, expired or wrong):"
@@ -256,7 +293,9 @@ public class HelixLicenseUpdates {
     }
   }
 
-  private Result install( String body, UUID id, long revision ) {
+  private Result install( String body, Activation installed ) {
+    UUID id = installed.getActivationId();
+    long revision = installed.getLicense().getRevision();
     String code;
     long newRevision;
     try {
@@ -269,6 +308,24 @@ public class HelixLicenseUpdates {
       }
     } catch ( IOException e ) {
       return new Result( Outcome.UNREACHABLE, "The license portal's answer can't be read.", revision, null );
+    }
+    // Only an update of this server's own license: same license, same organization, a newer revision. The installer
+    // then checks the signature against the key this server already trusts, as for a manual install.
+    try {
+      LicensePayload offered = Activation.decode( code ).getLicense();
+      LicensePayload mine = installed.getLicense();
+      if ( !offered.getLicenseId().equals( mine.getLicenseId() )
+        || !java.util.Objects.equals( offered.getOrganizationId(), mine.getOrganizationId() ) ) {
+        return new Result( Outcome.INSTALL_REFUSED, "The portal's code is for another license or organization; it"
+          + " wasn't installed.", revision, null );
+      }
+      if ( offered.getRevision() <= revision ) {
+        return new Result( Outcome.INSTALL_REFUSED, "The portal's code isn't newer than the installed revision "
+          + revision + "; it wasn't installed.", revision, offered.getRevision() );
+      }
+      newRevision = offered.getRevision();
+    } catch ( com.crosswalkdata.license.LicenseException e ) {
+      return new Result( Outcome.UNREACHABLE, "The license portal's code can't be read.", revision, null );
     }
     try {
       LicenseInstaller i = installer.get();

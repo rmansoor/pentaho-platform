@@ -116,8 +116,12 @@ public class HelixLicenseUpdatesTest {
   private final long issued = System.currentTimeMillis() - DAY;
 
   private LicensePayload payload( long end, int revision ) {
-    return LicensePayload.withEntitlements( licenseId, "Acme Corp", "helix", issued, end, InstanceLimit.NONE, false,
-      orgId, revision, Arrays.asList( new EntitlementGrant( EntitlementId.HELIX_CORE, issued, end ) ) )
+    return payload( licenseId, orgId, end, revision );
+  }
+
+  private LicensePayload payload( UUID license, UUID org, long end, int revision ) {
+    return LicensePayload.withEntitlements( license, "Acme Corp", "helix", issued, end, InstanceLimit.NONE, false,
+      org, revision, Arrays.asList( new EntitlementGrant( EntitlementId.HELIX_CORE, issued, end ) ) )
       .withKeyId( TrustedKeys.idOf( keys.getPublic() ) );
   }
 
@@ -238,5 +242,46 @@ public class HelixLicenseUpdatesTest {
     assertEquals( 0.5, HelixLicenseUpdates.hours( p ), 0 );
     Files.writeString( p, "license-update-check-hours=often\n" );
     assertEquals( 6.0, HelixLicenseUpdates.hours( p ), 0 );
+  }
+
+  @Test
+  public void onlyANewerRevisionOfTheSameLicenseAndOrganizationIsInstalled() throws Exception {
+    Activation installed = installRevisionOne();
+    long end = System.currentTimeMillis() + 3 * DAY;
+    // another organization, same activation and license id
+    answer( installed, Activation.sign( payload( licenseId, UUID.randomUUID(), end, 2 ), installed.getActivationId(),
+      System.currentTimeMillis(), installed.getFingerprint(), keys.getPrivate() ).encode(), 2 );
+    HelixLicenseUpdates.Result r = updates().check();
+    assertEquals( HelixLicenseUpdates.Outcome.INSTALL_REFUSED, r.outcome() );
+    assertTrue( r.message(), r.message().contains( "another license or organization" ) );
+    // another license
+    answer( installed, Activation.sign( payload( UUID.randomUUID(), orgId, end, 2 ), installed.getActivationId(),
+      System.currentTimeMillis(), installed.getFingerprint(), keys.getPrivate() ).encode(), 2 );
+    assertEquals( HelixLicenseUpdates.Outcome.INSTALL_REFUSED, updates().check().outcome() );
+    // the same revision again, whatever the portal says the revision is
+    answer( installed, revision( installed, end, 1, keys ), 5 );
+    r = updates().check();
+    assertEquals( HelixLicenseUpdates.Outcome.INSTALL_REFUSED, r.outcome() );
+    assertTrue( r.message(), r.message().contains( "isn't newer" ) );
+    assertEquals( 1, installedRevision() );
+    assertEquals( licenseId, HelixLicense.get().status().getPayload().get().getLicenseId() );
+    assertTrue( audited.isEmpty() );
+  }
+
+  @Test
+  public void checksAreSpreadByTenPercentAndBackOffAfterFailuresUpToADay() {
+    long six = Duration.ofHours( 6 ).toMillis();
+    long day = Duration.ofHours( 24 ).toMillis();
+    assertEquals( Math.round( six * 0.9 ), HelixLicenseUpdates.nextDelay( six, 0, 0.0 ) );
+    assertEquals( Math.round( six * 1.1 ), HelixLicenseUpdates.nextDelay( six, 0, 1.0 ) );
+    assertEquals( six, HelixLicenseUpdates.nextDelay( six, 0, 0.5 ) );
+    assertEquals( "one failure doubles it", 2 * six, HelixLicenseUpdates.nextDelay( six, 1, 0.5 ) );
+    assertEquals( 4 * six, HelixLicenseUpdates.nextDelay( six, 2, 0.5 ) );
+    assertEquals( "at most a day", day, HelixLicenseUpdates.nextDelay( six, 3, 0.5 ) );
+    assertEquals( day, HelixLicenseUpdates.nextDelay( six, 30, 0.5 ) );
+    assertEquals( Math.round( day * 1.1 ), HelixLicenseUpdates.nextDelay( six, 30, 1.0 ) );
+    long week = Duration.ofDays( 7 ).toMillis();
+    assertEquals( "an interval longer than a day isn't shortened", week, HelixLicenseUpdates.nextDelay( week, 3, 0.5 ) );
+    assertEquals( "the first check is spread too", Math.round( 120_000 * 0.9 ), HelixLicenseUpdates.jitter( 120_000, 0.0 ) );
   }
 }
