@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { lazy, Suspense, useId, useRef, useState, type FormEvent } from 'react';
-import { Copy, Ellipsis, Power, RefreshCw, Trash2, Undo2, Upload } from 'lucide-react';
+import { ArchiveRestore, Copy, Ellipsis, Power, RefreshCw, Trash2, Undo2, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Checkbox, Dialog, IconButton, Menu, cn, toast, type MenuItem } from '@helix/ui';
 import { adminKeys, useAdminSource, useInstalledPlugins } from '../../api/admin';
@@ -27,6 +27,7 @@ import { LegacyDashboardsCheck } from './LegacyDashboardsCheck';
 import { WithdrawnWarnings } from './PortalPlugins';
 import { EnginesCard } from './EnginesCard';
 import { stagedText } from './plugin-change-text';
+import { SamplesDialog } from './SamplesDialog';
 import { t } from '../../i18n';
 
 /** Customer-supplied connector drivers (CWBA-623), loaded with the tab, not the first screen. */
@@ -105,6 +106,7 @@ export function PluginsTab({ onOpenCatalog }: { onOpenCatalog?: () => void } = {
   const [preview, setPreview] = useState<{ file: File; preview: PluginPreview } | null>(null);
   const [removing, setRemoving] = useState<InstalledPlugin | null>(null);
   const [rollingBack, setRollingBack] = useState<InstalledPlugin | null>(null);
+  const [samplesOf, setSamplesOf] = useState<InstalledPlugin | null>(null);
   const [signIn, setSignIn] = useState<Change | null>(null);
   const [refused, setRefused] = useState<{ file?: string; lines: RefusalLine[] } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -248,6 +250,7 @@ export function PluginsTab({ onOpenCatalog }: { onOpenCatalog?: () => void } = {
                     }
                     onRollBack={() => setRollingBack(p)}
                     onRemove={() => setRemoving(p)}
+                    onSamples={() => setSamplesOf(p)}
                   />
                 ))}
               </tbody>
@@ -272,6 +275,7 @@ export function PluginsTab({ onOpenCatalog }: { onOpenCatalog?: () => void } = {
           }}
         />
       )}
+      {samplesOf && <SamplesDialog plugin={samplesOf} actions={actions} describeError={errorText} onClose={() => setSamplesOf(null)} />}
       {rollingBack && (
         <RollBackDialog
           plugin={rollingBack}
@@ -479,6 +483,7 @@ function PluginRow({
   onToggle,
   onRollBack,
   onRemove,
+  onSamples,
 }: {
   plugin: InstalledPlugin;
   neededByName?: string;
@@ -487,6 +492,7 @@ function PluginRow({
   onToggle: (enabled: boolean) => void;
   onRollBack: () => void;
   onRemove: () => void;
+  onSamples: () => void;
 }) {
   const off = p.status === 'disabled';
   return (
@@ -529,6 +535,8 @@ function PluginRow({
           <div className="flex justify-end">
             <Menu
               items={[
+                // CWBA-1127: a samples package's state and Restore samples; the server knows only enabled ones
+                ...(p.samples && !off ? [{ label: t('admin.plugins.samplesItem'), icon: <ArchiveRestore size={15} aria-hidden="true" />, onSelect: onSamples }] : []),
                 // turning off works on a plugin folder in system/; a pdi-only plugin has none (CWBA-589)
                 ...(p.kind !== 'pdi' ? [{ label: t(off ? 'admin.plugins.turnOn' : 'admin.plugins.turnOff'), icon: <Power size={15} aria-hidden="true" />, disabled: busy, onSelect: () => onToggle(off) }] : []),
                 ...(p.canRollBack ? [{ label: t('admin.plugins.rollBack'), icon: <Undo2 size={15} aria-hidden="true" />, disabled: busy, onSelect: onRollBack }] : []),
