@@ -128,7 +128,9 @@ export class Server {
     const { approved } = (await response.json()) as { approved: { sql: { name: string }[]; olap: unknown[] } };
     if (!approved.sql.some((s) => s.name === name)) return;
     const body = { sql: approved.sql.filter((s) => s.name !== name), olap: approved.olap };
-    const saved = await this.request.put(sources, { data: body, headers: await csrfHeaders(this.request, sources) });
+    // CWBA-1391: a save names the version it was made from
+    const version = response.headers()['etag'];
+    const saved = await this.request.put(sources, { data: body, headers: { ...(await csrfHeaders(this.request, sources)), ...(version ? { 'If-Match': version } : {}) } });
     expect(saved.ok(), `take ${name} off the report data sources: ${saved.status()}`).toBe(true);
   }
 
