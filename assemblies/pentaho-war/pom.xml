@@ -63,6 +63,14 @@
     </dependency>
     <!-- endregion -->
 
+    <!-- helix-10.1: the hsw-spring.xsd mapping (META-INF/spring.schemas) that the data-access plugin's plugin.spring.xml needs -->
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>helix-security-web</artifactId>
+      <version>${project.version}</version>
+      <scope>compile</scope>
+    </dependency>
+
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-extensions</artifactId>
