@@ -53,7 +53,7 @@ describe('report data sources (CWBA-1281)', () => {
       expect(JSON.parse(String(init?.body))).toEqual({ sql: [], olap: [] });
       return json({ error: 'Only administrators choose the data sources reports may use' }, 403);
     });
-    await expect(saveReportSources({ sql: [], olap: [] })).rejects.toThrow('Only administrators choose the data sources reports may use');
+    await expect(saveReportSources({ sql: [], olap: [] }, '"v1"')).rejects.toThrow('Only administrators choose the data sources reports may use');
     expect(fetch).toHaveBeenCalled();
   });
 
@@ -70,8 +70,7 @@ describe('report data sources (CWBA-1281)', () => {
     const info = await fetchReportSources();
     expect(info?.version).toBe('"v1"');
     await saveReportSources({ sql: [], olap: [] }, info!.version);
-    await saveReportSources({ sql: [], olap: [] });
-    expect(seen).toEqual(['"v1"', null]);
+    expect(seen).toEqual(['"v1"']);
   });
 
   it('says the list changed, with the list as it is now and its version (CWBA-1283)', async () => {
@@ -88,5 +87,21 @@ describe('report data sources (CWBA-1281)', () => {
     expect(e).toBeInstanceOf(ReportSourcesChanged);
     expect((e as ReportSourcesChanged).approved).toEqual(now);
     expect((e as ReportSourcesChanged).version).toBe('"v3"');
+  });
+
+  it('treats a save that named no version (428, CWBA-1391) like a changed list', async () => {
+    const now = { sql: [{ name: 'Sales', label: 'Sales', id: 'id-s' }], olap: [] };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).includes('/csrf/token')
+        ? csrf()
+        : new Response(JSON.stringify({ error: 'Say which version', code: 'required', approved: now }), {
+            status: 428,
+            headers: { 'Content-Type': 'application/json', ETag: '"v4"' },
+          }),
+    );
+    const e = await saveReportSources({ sql: [], olap: [] }, undefined).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ReportSourcesChanged);
+    expect([(e as ReportSourcesChanged).status, (e as ReportSourcesChanged).version]).toEqual([428, '"v4"']);
+    expect((e as ReportSourcesChanged).approved).toEqual(now);
   });
 });

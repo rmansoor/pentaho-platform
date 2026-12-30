@@ -30,16 +30,19 @@ const info = z.object({
   admin: z.boolean(),
 });
 export type ReportSourcesInfo = z.infer<typeof info> & {
-  /** The list's version (the server's ETag), to save from (CWBA-1283); absent on an older server. */
+  /** The list's version (the server's ETag), to save from (CWBA-1283; a save needs it, CWBA-1391). */
   version?: string;
 };
 
-/** CWBA-1283: someone else saved the list since it was read; holds the list as it is now and its version. */
+/**
+ * CWBA-1283: someone else saved the list since it was read (409), or the save named no version (CWBA-1391: 428); holds
+ * the list as it is now and its version.
+ */
 export class ReportSourcesChanged extends ApiError {
   readonly approved: ReportSourceList;
   readonly version?: string;
-  constructor(message: string, approved: ReportSourceList, version?: string) {
-    super(409, REPORT_SOURCES_PATH, message);
+  constructor(message: string, approved: ReportSourceList, version?: string, status = 409) {
+    super(status, REPORT_SOURCES_PATH, message);
     this.approved = approved;
     this.version = version;
   }
@@ -65,10 +68,10 @@ export function withConnection(approved: ReportSourceList, name: string, allowed
 }
 
 /**
- * Saves the list; the server's own message when it refuses. With `version` (CWBA-1283) only when the list is still that
- * version, else ReportSourcesChanged with the list as it is now.
+ * Saves the list; the server's own message when it refuses. Only when the list is still `version` (CWBA-1283; the
+ * server requires it, CWBA-1391), else ReportSourcesChanged with the list as it is now and its version.
  */
-export async function saveReportSources(next: ReportSourceList, version?: string): Promise<ReportSourceList> {
+export async function saveReportSources(next: ReportSourceList, version: string | undefined): Promise<ReportSourceList> {
   const response = await send('PUT', REPORT_SOURCES_PATH, {
     body: JSON.stringify(next),
     contentType: 'application/json',
@@ -76,9 +79,9 @@ export async function saveReportSources(next: ReportSourceList, version?: string
     headers: version ? { 'If-Match': version } : undefined,
   });
   const body: unknown = await response.json().catch(() => null);
-  if (response.status === 409 && body && typeof body === 'object' && 'approved' in body) {
+  if ((response.status === 409 || response.status === 428) && body && typeof body === 'object' && 'approved' in body) {
     const message = 'error' in body && typeof body.error === 'string' ? body.error : 'The list was changed by someone else.';
-    throw new ReportSourcesChanged(message, list.parse(body.approved), response.headers.get('ETag') ?? undefined);
+    throw new ReportSourcesChanged(message, list.parse(body.approved), response.headers.get('ETag') ?? undefined, response.status);
   }
   if (!response.ok) {
     const message = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : `${response.status} ${response.statusText}`.trim();

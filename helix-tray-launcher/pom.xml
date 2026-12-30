@@ -21,6 +21,8 @@
     <version>11.1.0.0-SNAPSHOT</version>
   </parent>
 
+  <!-- CWBA-1142: CrossWalk-owned module, so its own groupId -->
+  <groupId>com.crosswalkdata.platform</groupId>
   <artifactId>helix-tray-launcher</artifactId>
   <version>11.1.0.0-SNAPSHOT</version>
   <name>Helix Tray Launcher</name>
@@ -49,7 +51,7 @@
         <configuration>
           <archive>
             <manifest>
-              <mainClass>org.pentaho.platform.tray.launcher.Launcher</mainClass>
+              <mainClass>com.crosswalkdata.platform.tray.launcher.Launcher</mainClass>
             </manifest>
           </archive>
         </configuration>
