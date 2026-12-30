@@ -161,6 +161,12 @@
   <!-- insert additional filter-mappings -->
 
 
+  <!-- CWBA-1380: first, so that it stops last (listeners stop in reverse order): stops the Ehcache cache managers and their
+       non-daemon disk-store threads, which keep the process alive after Tomcat stops -->
+  <listener>
+    <listener-class>com.crosswalkdata.platform.web.EhcacheShutdownListener</listener-class>
+  </listener>
+
   <!-- sets System properties used by the Spring context -->
   <listener>
     <listener-class>org.pentaho.platform.web.http.context.SpringEnvironmentSetupListener</listener-class>
