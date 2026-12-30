@@ -137,5 +137,6 @@ export const datasources = {
     allowed: "\"{name}\" is now allowed in reports",
     removed: "\"{name}\" is no longer allowed in reports",
     failed: "Couldn't change \"{name}\" for reports: {message}",
+    changed: "Another administrator is changing the report data sources. Try again in a moment.",
   },
 };
