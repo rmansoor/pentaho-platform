@@ -263,6 +263,8 @@ The script:
 **Where do I see why a run waits?** On the Tray page, in the **Queue**, under **Placement**. The person who started the run sees a short reason too.
 
 **Can other machines use this Tray?** No. It listens on 127.0.0.1 only. Run Tray on its own for several machines.
+The launcher starts it in evaluation mode (`tray.mode=evaluation`). Run on its own, Tray starts in production mode,
+which needs https, strong tokens and approval of new workers; see Tray's admin guide.
 
 ## Screenshots to add
 
