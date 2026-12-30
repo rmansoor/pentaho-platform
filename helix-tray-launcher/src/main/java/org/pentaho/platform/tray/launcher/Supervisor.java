@@ -226,7 +226,12 @@ final class Supervisor {
   /** Tray's command line. */
   List<String> trayCommand() {
     List<String> cmd = new ArrayList<>( jvm( s.trayHeap() ) );
-    cmd.addAll( List.of( "-jar", l.trayJar().toString(), "--server.address=127.0.0.1", "--server.port=" + s.trayPort(),
+    cmd.addAll( List.of( "-jar", l.trayJar().toString(),
+      // CWDI-462: the bundled Tray is the evaluation set-up: it answers on this machine only, approves its own worker
+      // and keeps its own tokens. Standalone, Tray starts in production mode (https, approval, strong tokens). Trays
+      // older than CWDI-462 ignore the setting.
+      "--tray.mode=evaluation",
+      "--server.address=127.0.0.1", "--server.port=" + s.trayPort(),
       "--spring.datasource.url=" + ( s.databaseUrl().isEmpty()
         ? "jdbc:h2:file:" + l.data().resolve( "tray-db" ).toAbsolutePath() : s.databaseUrl() ),
       "--tray.server-runs.servers." + STUDIO_PIPELINES + "=" + serverUrl,

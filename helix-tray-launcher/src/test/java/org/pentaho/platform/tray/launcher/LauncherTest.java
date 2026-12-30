@@ -294,6 +294,15 @@ public class LauncherTest {
    * Pipelines' token, besides the admin token, may name the person a run or scan is for. Tray's own tests show that
    * any other token naming someone still counts as itself.
    */
+  /** CWDI-462: the bundled Tray runs in evaluation mode, on this machine only. */
+  @Test
+  public void trayRunsInEvaluationModeOnLoopback() throws Exception {
+    java.util.List<String> cmd = new Supervisor( l, BundledSettings.from( new Properties() ) ).trayCommand();
+    assertTrue( cmd.toString(), cmd.contains( "--tray.mode=evaluation" ) );
+    assertTrue( cmd.toString(), cmd.contains( "--server.address=127.0.0.1" ) );
+    assertEquals( 1, cmd.stream().filter( a -> a.startsWith( "--tray.mode=" ) ).count() );
+  }
+
   @Test
   public void trayGetsScanLimitsAndOnlyStudioPipelinesActsForOthers() throws Exception {
     Supervisor sup = new Supervisor( l, BundledSettings.from( new Properties() ) );
