@@ -29,3 +29,4 @@ package org.pentaho.platform.scheduler2.recur;
 public interface ITimeRecurrence {
 
 }
+// semver-probe, do not merge
