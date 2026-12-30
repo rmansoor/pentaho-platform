@@ -15,6 +15,7 @@
 package org.pentaho.platform.repository;
 
 import java.io.Serializable;
+import org.pentaho.platform.api.data.IConnectorSecrets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,7 +35,6 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryException;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
 import org.pentaho.platform.api.data.IConnectorDialect;
 import org.pentaho.platform.repository.messages.Messages;
 import org.pentaho.platform.repository2.ClientRepositoryPaths;
@@ -459,8 +459,8 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
       throw new DatasourceMgmtServiceException( "The connector of " + connection.getName() + " isn't installed" );
     }
     try {
-      ConnectorSecrets.beforeSave( (IConnectorDialect) dialect, connection, saved );
-    } catch ( ConnectorSecrets.Refused e ) {
+      PentahoSystem.required( IConnectorSecrets.class ).beforeSave( (IConnectorDialect) dialect, connection, saved );
+    } catch ( IConnectorSecrets.Refused e ) {
       // the cause stays, so callers can tell the sender's mistake from a failure (CWBA-801)
       throw new DatasourceMgmtServiceException( e.getMessage(), e );
     } catch ( IllegalStateException e ) { // the key file

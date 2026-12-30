@@ -17,7 +17,8 @@ import org.pentaho.platform.api.mt.ITenant;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
-import org.pentaho.platform.engine.core.system.SystemSessions;
+import com.crosswalkdata.platform.security.SystemSessions;
+import com.crosswalkdata.platform.security.UserAccountChangeInterceptor;
 import org.pentaho.platform.security.userroledao.ws.ProxyPentahoUser;
 import org.pentaho.platform.security.userroledao.ws.UserRoleWebService;
 import org.pentaho.test.platform.engine.core.MicroPlatform;
@@ -84,7 +85,7 @@ public class UserAccountChangeInterceptorTest {
 
   @Before
   public void setUp() throws java.io.IOException {
-    org.pentaho.platform.engine.security.UserAccountChanges.useCountFile(
+    com.crosswalkdata.platform.security.UserAccountChanges.useCountFile(
       java.nio.file.Files.createTempDirectory( "account-changes" ).resolve( "count" ) );
     platform = new MicroPlatform( "src/test/resources/solution" );
     recorder = new Recorder();
@@ -96,7 +97,7 @@ public class UserAccountChangeInterceptorTest {
 
   @After
   public void tearDown() {
-    org.pentaho.platform.engine.security.UserAccountChanges.useCountFile( null );
+    com.crosswalkdata.platform.security.UserAccountChanges.useCountFile( null );
     registrations.forEach( IPentahoObjectRegistration::remove );
     PentahoSessionHolder.removeSession();
   }

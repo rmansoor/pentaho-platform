@@ -22,7 +22,7 @@ set -uo pipefail
 PORT=${PENTAHO_SMOKE_PORT:-8080}
 BASE="http://localhost:$PORT/pentaho"
 HERE=$(cd "$(dirname "$0")" && pwd)
-# the plugins that bring an engine's runtime or designer (org.pentaho.platform.engine.core.system.Engines)
+# the plugins that bring an engine's runtime or designer (com.crosswalkdata.platform.util.Engines)
 ENGINE_PLUGINS="reporting pdi-platform-plugin analytics-studio studio-reporting studio-pipelines"
 ENGINE_CLASSES='org\.pentaho\.di\.|org\.pentaho\.reporting\.(engine|platform)\.|mondrian\.|org\.olap4j\.'
 

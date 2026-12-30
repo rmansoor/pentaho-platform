@@ -7,8 +7,8 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.audit.AuditEvent;
 import org.pentaho.platform.api.security.ILoginAttemptService;
-import org.pentaho.platform.engine.core.audit.AuditTrail;
-import org.pentaho.platform.engine.security.SignInGuard;
+import com.crosswalkdata.platform.util.AuditTrail;
+import com.crosswalkdata.platform.security.SignInGuard;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;

@@ -75,7 +75,7 @@ public class BearerTokenFilter implements Filter {
         + request.getRemoteAddr() + ": " + e.getMessage() );
       HttpServletResponse response = (HttpServletResponse) res;
       // CWBA-1020: a refused access token names no one (the token is not a name)
-      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
+      com.crosswalkdata.platform.util.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
         .of( org.pentaho.platform.api.audit.AuditEvent.SIGN_IN ).outcome( org.pentaho.platform.api.audit.AuditEvent.Outcome.REFUSED )
         .actor( org.pentaho.platform.api.audit.AuditEvent.UNKNOWN_USER ).clientIp( request.getRemoteAddr() )
         .detail( "access token refused" ) );

@@ -539,7 +539,7 @@
   <!-- [helix] CWBA-956/948: failed password sign-ins are counted per account and per address (the address Tomcat
        sees; behind a proxy, set up Tomcat's RemoteIpValve with the proxy's addresses). A key locks after its
        threshold; each further lock is twice as long, up to the maximum. Lengths in minutes. -->
-  <bean id="loginAttemptService" class="org.pentaho.platform.engine.security.SignInGuard" scope="singleton">
+  <bean id="loginAttemptService" class="com.crosswalkdata.platform.security.SignInGuard" scope="singleton">
     <constructor-arg name="accountThreshold" value="5"/>
     <constructor-arg name="accountFirstLockMinutes" value="1"/>
     <constructor-arg name="accountMaxLockMinutes" value="15"/>
@@ -550,7 +550,7 @@
     <constructor-arg name="quietResetMinutes" value="1440"/>
     <constructor-arg name="maxKeys" value="100000"/>
     <!-- CWBA-1105: published for the administrators' list of locks and Unlock (/api/sign-in-locks) -->
-    <pen:publish as-type="org.pentaho.platform.engine.security.SignInGuard"/>
+    <pen:publish as-type="com.crosswalkdata.platform.security.SignInGuard"/>
   </bean>
 
   <bean id="preventBruteForceAuthenticationFailureListener"
@@ -609,7 +609,7 @@
          1. roleVoter (PentahoSubstringRoleVoter)
          2. authorizationPolicyVoter (AuthorizationPolicyVoter)
        Keep that order: the role check has a say on every attribute, the permission check only on VOTE_AUTHZ_POLICY_*. -->
-  <bean id="httpRequestAccessDecisionManager" class="org.pentaho.platform.engine.security.authorization.AnyCheckGrants">
+  <bean id="httpRequestAccessDecisionManager" class="com.crosswalkdata.platform.security.authorization.AnyCheckGrants">
     <constructor-arg>
       <util:list>
         <ref bean="roleVoter" />

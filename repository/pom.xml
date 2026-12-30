@@ -712,6 +712,20 @@
       <artifactId>pentaho-platform-core</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- CWBA-1285: TEST scope only, until CWBA-1362: the tests load repository.spring.xml, which still names our authorization classes. The enforcer rule below refuses any other scope. -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-services</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- CWBA-1285: TEST scope only: the moved services reach the platform through platform-access -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-access-bridge</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.javassist</groupId>
       <artifactId>javassist</artifactId>
@@ -915,6 +929,34 @@
       <plugin>
         <groupId>com.mycila</groupId>
         <artifactId>license-maven-plugin</artifactId>
+      </plugin>
+      <!-- CWBA-1285: repository has no com.crosswalkdata dependency, except platform-services in TEST scope until CWBA-1362 -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>no-crosswalkdata-dependency</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <bannedDependencies>
+                  <searchTransitive>true</searchTransitive>
+                  <excludes>
+                    <exclude>com.crosswalkdata*:*:*:*:compile</exclude>
+                    <exclude>com.crosswalkdata*:*:*:*:runtime</exclude>
+                    <exclude>com.crosswalkdata*:*:*:*:provided</exclude>
+                    <exclude>com.crosswalkdata*:*:*:*:system</exclude>
+                  </excludes>
+                  <message>This module reaches our own modules only through api interfaces (CWBA-1284).</message>
+                </bannedDependencies>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <artifactId>maven-jar-plugin</artifactId>

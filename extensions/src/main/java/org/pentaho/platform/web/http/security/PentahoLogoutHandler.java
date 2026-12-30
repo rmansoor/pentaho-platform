@@ -46,7 +46,7 @@ public class PentahoLogoutHandler implements LogoutHandler {
     // CWBA-1020: a sign-out by the user (sessions that time out are not recorded)
     String user = authentication != null ? authentication.getName() : userSession != null ? userSession.getName() : null;
     if ( user != null ) {
-      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
+      com.crosswalkdata.platform.util.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
         .of( org.pentaho.platform.api.audit.AuditEvent.SIGN_OUT ).actor( user ).clientIp( request.getRemoteAddr() ) );
     }
     PentahoSystem.invokeLogoutListeners( userSession );

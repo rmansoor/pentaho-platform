@@ -36,7 +36,7 @@ import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceExcep
 import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
-import org.pentaho.platform.engine.core.system.SystemSessions;
+import com.crosswalkdata.platform.security.SystemSessions;
 
 /**
  * CWBA-624b: the server hands Kettle its connectors and resolves a saved connection by name for the session's user, the

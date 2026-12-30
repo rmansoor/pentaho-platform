@@ -17,7 +17,7 @@ import java.util.Set;
 import org.junit.Test;
 import org.pentaho.helix.plugins.manifest.Manifest;
 import org.pentaho.helix.plugins.manifest.ManifestReader;
-import org.pentaho.platform.engine.core.system.Engines;
+import com.crosswalkdata.platform.util.Engines;
 
 /** CWBA-1131: the console's hidden block comes only from what the manifests declare, and from plugins that are out. */
 public class HiddenItemsTest {

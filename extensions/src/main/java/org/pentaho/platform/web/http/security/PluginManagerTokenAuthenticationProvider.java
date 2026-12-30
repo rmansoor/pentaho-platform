@@ -5,7 +5,7 @@ package org.pentaho.platform.web.http.security;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.platform.engine.security.ScopedSignIn;
+import com.crosswalkdata.platform.security.ScopedSignIn;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerTokens;
 import org.pentaho.platform.security.tokens.AccessToken;
 import org.pentaho.platform.security.tokens.AccessTokenStore;

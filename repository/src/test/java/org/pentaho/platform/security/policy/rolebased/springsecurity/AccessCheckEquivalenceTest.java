@@ -26,12 +26,12 @@ import org.junit.Test;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.mt.ITenantManager;
 import org.pentaho.platform.engine.security.PentahoSubstringRoleVoter;
-import org.pentaho.platform.engine.security.authorization.AccessCheck;
-import org.pentaho.platform.engine.security.authorization.AnyCheckGrants;
-import org.pentaho.platform.engine.security.authorization.EveryAttributeGranted;
-import org.pentaho.platform.engine.security.authorization.MethodAccessManager;
-import org.pentaho.platform.engine.security.authorization.PermissionCheck;
-import org.pentaho.platform.engine.security.authorization.RoleCheck;
+import com.crosswalkdata.platform.security.authorization.AccessCheck;
+import com.crosswalkdata.platform.security.authorization.AnyCheckGrants;
+import com.crosswalkdata.platform.security.authorization.EveryAttributeGranted;
+import com.crosswalkdata.platform.security.authorization.MethodAccessManager;
+import com.crosswalkdata.platform.security.authorization.PermissionCheck;
+import com.crosswalkdata.platform.security.authorization.RoleCheck;
 import org.springframework.security.access.AccessDecisionVoter;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.SecurityConfig;
@@ -110,7 +110,7 @@ public class AccessCheckEquivalenceTest {
     }
   }
 
-  private String now( org.pentaho.platform.engine.security.authorization.AccessDecision decision, Authentication who,
+  private String now( com.crosswalkdata.platform.security.authorization.AccessDecision decision, Authentication who,
                       List<String> rule ) {
     asked.clear();
     try {
@@ -150,7 +150,7 @@ public class AccessCheckEquivalenceTest {
     compare( before2, after2 );
   }
 
-  private int compare( AbstractAccessDecisionManager before, org.pentaho.platform.engine.security.authorization.AccessDecision after ) {
+  private int compare( AbstractAccessDecisionManager before, com.crosswalkdata.platform.security.authorization.AccessDecision after ) {
     int n = 0;
     for ( List<String> rule : rules() ) {
       for ( Authentication who : people() ) {

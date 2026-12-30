@@ -15,7 +15,7 @@
 package org.pentaho.platform.web.http.security;
 
 import org.pentaho.platform.api.security.ILoginAttemptService;
-import org.pentaho.platform.engine.security.SignInGuard;
+import com.crosswalkdata.platform.security.SignInGuard;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;

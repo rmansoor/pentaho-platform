@@ -275,6 +275,8 @@
         <module>api</module>
         <!-- CWBA-1286: plugins reach the platform through api interfaces only; shipped in WEB-INF/lib -->
         <module>platform-access</module>
+        <!-- CWBA-1285: our own server services; depends on api and platform-access only; shipped in WEB-INF/lib -->
+        <module>platform-services</module>
       </modules>
     </profile>
     <profile>

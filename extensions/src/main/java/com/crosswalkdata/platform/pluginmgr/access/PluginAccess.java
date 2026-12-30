@@ -36,7 +36,7 @@ public class PluginAccess implements IPluginAccess {
 
   private final Supplier<List<Manifest>> loaded;
   private final Supplier<List<Manifest>> absent;
-  private final Supplier<List<org.pentaho.platform.engine.core.system.Engines.State>> engines;
+  private final Supplier<List<com.crosswalkdata.platform.util.Engines.State>> engines;
   private final PluginRoutes routes;
   private volatile List<Manifest> builtFrom;
   private volatile AccessRules rules = AccessRules.NONE;
@@ -49,7 +49,7 @@ public class PluginAccess implements IPluginAccess {
     }, () -> {
       PluginPermissionRegistrar registrar = PentahoSystem.get( PluginPermissionRegistrar.class );
       return registrar == null ? List.of() : registrar.absent();
-    }, org.pentaho.platform.engine.core.system.Engines::states, new PluginRoutes( PluginRoutes.onThisServer() ) );
+    }, com.crosswalkdata.platform.util.Engines::states, new PluginRoutes( PluginRoutes.onThisServer() ) );
   }
 
   /** With no other routes into plugins than {@code /plugin/} (tests). */
@@ -66,7 +66,7 @@ public class PluginAccess implements IPluginAccess {
    * @param engines the engines' states: an engine without its runtime closes its file types
    */
   public PluginAccess( Supplier<List<Manifest>> loaded, Supplier<List<Manifest>> absent,
-                       Supplier<List<org.pentaho.platform.engine.core.system.Engines.State>> engines,
+                       Supplier<List<com.crosswalkdata.platform.util.Engines.State>> engines,
                        PluginRoutes routes ) {
     this.loaded = loaded;
     this.absent = absent;
@@ -99,7 +99,7 @@ public class PluginAccess implements IPluginAccess {
    */
   public java.util.Map<String, Closed> closed() {
     java.util.Map<String, Closed> out = new java.util.TreeMap<>();
-    for ( org.pentaho.platform.engine.core.system.Engines.State s : engines.get() ) {
+    for ( com.crosswalkdata.platform.util.Engines.State s : engines.get() ) {
       if ( !s.runtime() ) {
         String id = s.engine().id();
         String name = id.substring( 0, 1 ).toUpperCase( Locale.ROOT ) + id.substring( 1 );
@@ -269,14 +269,14 @@ public class PluginAccess implements IPluginAccess {
       }
     }
     if ( need.isEmpty() && lower.equals( "/xmla" ) ) {
-      for ( String type : org.pentaho.platform.engine.core.system.Engines.Engine.ANALYSIS.fileTypes() ) {
+      for ( String type : com.crosswalkdata.platform.util.Engines.Engine.ANALYSIS.fileTypes() ) {
         need = r.forFile( "x." + type, Action.RUN );
         if ( need.isPresent() ) {
           break;
         }
       }
       if ( need.isEmpty() ) {
-        for ( String plugin : org.pentaho.platform.engine.core.system.Engines.Engine.ANALYSIS.runtimePlugins() ) {
+        for ( String plugin : com.crosswalkdata.platform.util.Engines.Engine.ANALYSIS.runtimePlugins() ) {
           need = r.forPlugin( plugin, method );
           if ( need.isPresent() ) {
             break;

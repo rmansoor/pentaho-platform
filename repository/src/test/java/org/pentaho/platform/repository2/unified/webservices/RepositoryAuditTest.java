@@ -15,7 +15,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileSid;
-import org.pentaho.platform.engine.core.audit.AuditTrail;
+import com.crosswalkdata.platform.util.AuditTrail;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.repository2.unified.DataSourceFiles;
 
@@ -43,6 +43,8 @@ public class RepositoryAuditTest {
     log = mock( IAuditLog.class );
     system = mockStatic( PentahoSystem.class );
     system.when( () -> PentahoSystem.get( IAuditLog.class ) ).thenReturn( log );
+    // CWBA-1285: the web service records through the platform's audit trail
+    system.when( PentahoSystem::auditTrail ).thenReturn( new com.crosswalkdata.platform.util.AuditTrail.Provider() );
     repo = mock( IUnifiedRepository.class );
     when( repo.getFileById( "f1" ) ).thenReturn(
       new RepositoryFile.Builder( "f1", "Sales.prpt" ).path( "/public/Sales.prpt" ).build() );
