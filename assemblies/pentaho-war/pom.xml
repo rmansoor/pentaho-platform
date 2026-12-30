@@ -287,12 +287,6 @@
       <version>${icu4j.version}</version>
       <scope>compile</scope>
     </dependency>
-    <dependency>
-      <groupId>org.pentaho</groupId>
-      <artifactId>pentaho-registry</artifactId>
-      <version>${project.version}</version>
-      <scope>runtime</scope>
-    </dependency>
 <!--    <dependency>-->
 <!--      <groupId>pentaho</groupId>-->
 <!--      <artifactId>pentaho-big-data-legacy-core</artifactId>-->
@@ -1007,6 +1001,9 @@
                are the reporting plugin's lib/ folder instead (pentaho-solutions assembly, execution
                reporting-runtime-lib), and the server starts without them. The libraries that other parts of the server
                use too (libbase, libloader, libformula, libfonts, libxml, libcss, libpixie, POI, Batik, JFree...) stay. -->
+          <!-- CWBA-1209: pentaho-registry (the Agile BI metadata registry). Its only user was Kettle's AgileMartUtil, which
+               the MonetDB Bulk Loader called to keep a row count in ~/.kettle/registry.xml; Kettle no longer has it. This
+               exclude also covers the copy that an older kettle-engine snapshot still declares. -->
           <!-- CWBA-1204: dead Pentaho jars, no user anywhere in the server (jdeps over every jar of the war, the server
                plugins and the Kettle plugins, and a search of every file for their package names). The core, extensions
                and repository poms no longer declare them; these exclude the copies other libraries bring in. -->
@@ -1019,7 +1016,7 @@
           <!-- CWBA-1151a: jxl ships in excel-plugins/lib, and castor-core, castor-xml, jakarta-regexp and rsyntaxtextarea in
                system/reporting/lib (pentaho-solutions, execution reporting-runtime-lib): only the Excel steps and the
                Reporting engine use them (inventory CWBA-1149). Exact names; .github/check-public-zip.py checks both places. -->
-          <packagingExcludes>WEB-INF/default-object.xml,WEB-INF/jboss-app.xml,**/datasources/**,WEB-INF/lib/jaxb-runtime-4.*.jar,WEB-INF/lib/jaxb-core-4.*.jar,WEB-INF/lib/txw2-4.*.jar,WEB-INF/lib/jakarta.xml.bind-api-4.*.jar,WEB-INF/lib/classic-*.jar,WEB-INF/lib/legacy-charts-*.jar,WEB-INF/lib/legacy-functions-*.jar,WEB-INF/lib/pentaho-report-wizard-core-*.jar,WEB-INF/lib/wizard-core-*.jar,WEB-INF/lib/libdocbundle-*.jar,WEB-INF/lib/librepository-*.jar,WEB-INF/lib/libformat-*.jar,WEB-INF/lib/libserializer-*.jar,WEB-INF/lib/libswing-*.jar,WEB-INF/lib/libsparkline-*.jar,WEB-INF/lib/barcode4j-*.jar,WEB-INF/lib/bsh-*.jar,WEB-INF/lib/osgi.*.jar,WEB-INF/lib/org.osgi.*.jar,WEB-INF/lib/osgi-resource-locator-*.jar,WEB-INF/lib/annogen-0.1.0.jar,WEB-INF/lib/aopalliance-1.0.jar,WEB-INF/lib/asm-attrs-2.2.3.jar,WEB-INF/lib/castor-codegen-1.4.1.jar,WEB-INF/lib/castor-xml-schema-1.4.1.jar,WEB-INF/lib/enunciate-core-rt-1.27.jar,WEB-INF/lib/fontbox-0.1.0.jar,WEB-INF/lib/gdata-analytics-2.1.jar,WEB-INF/lib/gdata-analytics-meta-2.1.jar,WEB-INF/lib/gdata-client-1.41.4.jar,WEB-INF/lib/gdata-client-meta-1.0.jar,WEB-INF/lib/gdata-core-1.41.4.jar,WEB-INF/lib/javacc-5.0.jar,WEB-INF/lib/jaxrpc-api-1.1.jar,WEB-INF/lib/jcifs-1.3.3.jar,WEB-INF/lib/jempbox-0.2.0.jar,WEB-INF/lib/jsonpath-1.0.jar,WEB-INF/lib/kfs-0.3.jar,WEB-INF/lib/mstor-0.9.13.jar,WEB-INF/lib/resolver-20050927.jar,WEB-INF/lib/stax-api-1.0-2.jar,WEB-INF/lib/wsdl4j-qname-1.6.1.jar,WEB-INF/lib/xmlenc-0.52.jar,WEB-INF/lib/mvel2-2.0.10.jar,WEB-INF/lib/jxl-2.6.12.jar,WEB-INF/lib/castor-core-1.4.1.jar,WEB-INF/lib/castor-xml-1.4.1.jar,WEB-INF/lib/jakarta-regexp-1.2.jar,WEB-INF/lib/rsyntaxtextarea-1.3.2.jar,WEB-INF/lib/pentaho-capability-manager-*.jar,WEB-INF/lib/pentaho-versionchecker-*.jar,WEB-INF/lib/commons-xul-html-*.jar,WEB-INF/lib/commons-xul-swing-*.jar,WEB-INF/lib/pentaho-concurrent-*.jar</packagingExcludes>
+          <packagingExcludes>WEB-INF/default-object.xml,WEB-INF/jboss-app.xml,**/datasources/**,WEB-INF/lib/jaxb-runtime-4.*.jar,WEB-INF/lib/jaxb-core-4.*.jar,WEB-INF/lib/txw2-4.*.jar,WEB-INF/lib/jakarta.xml.bind-api-4.*.jar,WEB-INF/lib/classic-*.jar,WEB-INF/lib/legacy-charts-*.jar,WEB-INF/lib/legacy-functions-*.jar,WEB-INF/lib/pentaho-report-wizard-core-*.jar,WEB-INF/lib/wizard-core-*.jar,WEB-INF/lib/libdocbundle-*.jar,WEB-INF/lib/librepository-*.jar,WEB-INF/lib/libformat-*.jar,WEB-INF/lib/libserializer-*.jar,WEB-INF/lib/libswing-*.jar,WEB-INF/lib/libsparkline-*.jar,WEB-INF/lib/barcode4j-*.jar,WEB-INF/lib/bsh-*.jar,WEB-INF/lib/osgi.*.jar,WEB-INF/lib/org.osgi.*.jar,WEB-INF/lib/osgi-resource-locator-*.jar,WEB-INF/lib/annogen-0.1.0.jar,WEB-INF/lib/aopalliance-1.0.jar,WEB-INF/lib/asm-attrs-2.2.3.jar,WEB-INF/lib/castor-codegen-1.4.1.jar,WEB-INF/lib/castor-xml-schema-1.4.1.jar,WEB-INF/lib/enunciate-core-rt-1.27.jar,WEB-INF/lib/fontbox-0.1.0.jar,WEB-INF/lib/gdata-analytics-2.1.jar,WEB-INF/lib/gdata-analytics-meta-2.1.jar,WEB-INF/lib/gdata-client-1.41.4.jar,WEB-INF/lib/gdata-client-meta-1.0.jar,WEB-INF/lib/gdata-core-1.41.4.jar,WEB-INF/lib/javacc-5.0.jar,WEB-INF/lib/jaxrpc-api-1.1.jar,WEB-INF/lib/jcifs-1.3.3.jar,WEB-INF/lib/jempbox-0.2.0.jar,WEB-INF/lib/jsonpath-1.0.jar,WEB-INF/lib/kfs-0.3.jar,WEB-INF/lib/mstor-0.9.13.jar,WEB-INF/lib/resolver-20050927.jar,WEB-INF/lib/stax-api-1.0-2.jar,WEB-INF/lib/wsdl4j-qname-1.6.1.jar,WEB-INF/lib/xmlenc-0.52.jar,WEB-INF/lib/mvel2-2.0.10.jar,WEB-INF/lib/jxl-2.6.12.jar,WEB-INF/lib/castor-core-1.4.1.jar,WEB-INF/lib/castor-xml-1.4.1.jar,WEB-INF/lib/jakarta-regexp-1.2.jar,WEB-INF/lib/rsyntaxtextarea-1.3.2.jar,WEB-INF/lib/pentaho-capability-manager-*.jar,WEB-INF/lib/pentaho-versionchecker-*.jar,WEB-INF/lib/commons-xul-html-*.jar,WEB-INF/lib/commons-xul-swing-*.jar,WEB-INF/lib/pentaho-concurrent-*.jar,WEB-INF/lib/pentaho-registry-*.jar</packagingExcludes>
         </configuration>
       </plugin>
       <plugin>
