@@ -17,13 +17,15 @@ Related guides:
 
 | What | Permission needed |
 |---|---|
-| Open the Tray page and everything on it | **Administer Security** |
+| Open the Tray page and everything on it, including its settings | **Administer Tray** |
 | Run a transformation or job, on a worker or in the server | **Execute** (Run pipelines) |
 | Schedule a transformation or job | **Execute** and **Schedule Content** |
 | See and stop your own runs, and read their logs | **Execute**; you see only runs you started |
-| See and stop anyone's runs, read any run's log | **Administer Security** |
+| See and stop anyone's runs, read any run's log | **Administer Tray** |
 
-Users without Administer Security who open the Tray page see "You can't see Tray" and "Tray administration needs the Administer Security permission."
+Users without Administer Tray who open the Tray page see "You can't see Tray" and "Tray administration needs the Administer Tray permission."
+
+**Administer Tray** (`tray.admin`) is the Tray plugin's own permission (CWBA-1191), granted in Users & Roles. When the server first reads the plugin, every role with **Administer Security** gets it, so administrators keep the page. The server learns of the permission from the plugin's `helix-plugin.json`, in `pentaho-solutions/system/helix-tray/`. A server package and the Plugin Manager put it there. If you copy the plugin in by hand, copy `helix-plugin.json` too, then restart the server: without it, no role has Administer Tray, and even the administrator sees "You can't see Tray".
 
 ---
 
