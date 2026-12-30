@@ -17,6 +17,6 @@
        xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
 
   <bean id="api" class="org.pentaho.platform.web.servlet.JAXRSPluginServlet"/>
-  <bean class="org.pentaho.platform.tray.TrayResource"/>
+  <bean class="com.crosswalkdata.platform.tray.TrayResource"/>
 
 </beans>
