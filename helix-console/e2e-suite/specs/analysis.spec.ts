@@ -157,8 +157,8 @@ async function startOnRetailSales(page: Page) {
   const picker = page.getByRole('region', { name: 'New analysis' });
   await picker.getByLabel('Search data').fill('Sales');
   // with a dataset on the server (a samples package's, CWBA-1126) the picker opens on Datasets: the model is under All data
-  await picker.getByRole('listbox').or(picker.getByTestId('unusable-dataset')).first().waitFor({ timeout: 60_000 });
   const allData = picker.getByRole('tab', { name: 'All data' });
+  await allData.or(picker.getByRole('listbox')).first().waitFor({ timeout: 60_000 });
   if (await allData.isVisible()) await allData.click();
   await picker.getByRole('group', { name: 'Retail' }).getByRole('option', { name: 'Sales Data' }).click({ timeout: 60_000 });
   await picker.getByRole('button', { name: 'Start analysis' }).click();
