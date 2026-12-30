@@ -360,7 +360,9 @@ public class PortalCatalogTest {
     assertEquals( 401, b.get( "portalStatus" ).asInt() );
     assertFalse( b.toString(), b.toString().contains( "Bearer" ) );
     // which goes to the server log, at INFO
-    assertTrue( logged.toString(), logged.stream().anyMatch( l -> l.startsWith( "INFO " ) && l.contains( PORTAL_TEXT ) ) );
+    // CWBA-1340: the client no longer passes on the portal's 401 text, so the log names the code only
+    assertTrue( logged.toString(), logged.stream().anyMatch( l -> l.startsWith( "INFO " ) && l.contains( "portal-token-refused" ) ) );
+    assertFalse( logged.toString(), logged.stream().anyMatch( l -> l.contains( PORTAL_TEXT ) ) );
   }
 
   /** Runs {@code call}, adding what the Plugin Manager API logs to {@code lines} ("LEVEL message"). */
