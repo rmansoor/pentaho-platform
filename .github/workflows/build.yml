@@ -1,6 +1,10 @@
 # Builds the helix-10.1 modules that build today and runs their unit tests, on JDK 17 and 21. Dependencies come from
 # Maven Central and our dependency registry only (.github/ci/settings.xml). Runtime connectors that compile and unit
 # tests don't need are left out with -Dhelix.ci. A module with tests that runs none fails (failIfNoTests).
+# Path filters (CWBA-1302): a pull request that changes only documentation or helix-console does not start the build; one
+# that changes only modules the Oak integration tests do not use does not start those. The jobs "build gate" and
+# "Oak ITs gate" always report, so they can be required checks (a skipped matrix job would leave "JDK 17" pending).
+# Any path not listed in the filters below runs everything.
 name: build
 
 on:
@@ -12,8 +16,52 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the run of the older one. Pushes to helix-10.1 are never cancelled.
+concurrency:
+  group: build-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.filter.outputs.build }}
+      oak: ${{ steps.filter.outputs.oak }}
+    steps:
+      # A pull request is checked out as its merge commit; its first parent is the base branch, so the diff of the two
+      # is what the pull request changes.
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+      - id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # build: any file except these. Documentation, helix-console (its own workflow) and the other workflows.
+          NOT_BUILD='\.md$|^LICENSE\.txt$|^helix-console/|^\.github/workflows/(helix-console|provenance|codeql-analysis)\.yml$'
+          # oak: any file except the ones above and the modules that "repository-oak -am" does not use (api, core,
+          # repository and repository-jackrabbit2 are used, so are repository-oak and the poms and CI files).
+          NOT_OAK="$NOT_BUILD|^(extensions|mondrian-jakarta|helix-security-web|helix-security-web-plugin|helix-sso-plugin|repository-oak-upgrade|repository-oak-migration)/"
+          build=true; oak=true
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+            echo "$files"
+            # An empty list (for example a merge with no change) runs everything.
+            if [ -n "$files" ]; then
+              echo "$files" | grep -qvE "$NOT_BUILD" || build=false
+              echo "$files" | grep -qvE "$NOT_OAK" || oak=false
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "oak=$oak" >> "$GITHUB_OUTPUT"
+          echo "build needed: $build, Oak ITs needed: $oak" >> "$GITHUB_STEP_SUMMARY"
+
   build:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -79,6 +127,8 @@ jobs:
   # The repository integration tests on Oak (repository/src/it, run by repository-oak's oak-its profile), on JDK 17 and
   # 21. Not a required check yet (CWBA-1016, CWBA-1026). The JAX-WS IT binds localhost:9000.
   oak-its:
+    needs: changes
+    if: needs.changes.outputs.oak == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -115,3 +165,31 @@ jobs:
           name: oak-its-reports-jdk${{ matrix.jdk }}
           path: 'repository-oak/target/surefire-reports/*.txt'
           retention-days: 30
+
+  # Always report, so these can be required checks. Skipped by the path filters counts as passed; a failed or cancelled job
+  # (or a failed "changes" job) fails the gate.
+  build-gate:
+    name: build gate
+    needs: [ changes, build ]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) echo "::error::A build job failed or was cancelled."; exit 1;; esac
+
+  oak-its-gate:
+    name: Oak ITs gate
+    needs: [ changes, oak-its ]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) echo "::error::An Oak IT job failed or was cancelled."; exit 1;; esac
