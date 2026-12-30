@@ -120,4 +120,17 @@ class PipelineRunTypesTest {
     return new PipelineRun( "r1", PipelineKind.JOB, "/a.kjb", "a", "suzy", PipelineRunOrigin.API, null, s, null, null, 0, null, null,
       Instant.EPOCH, null, null );
   }
+
+  @Test
+  void aRunWithoutAnEstimateIsAsBefore() {
+    assertNull( run( PipelineRunState.WAITING ).estimate() );
+  }
+
+  @Test
+  void anEstimateIsNeverNegativeAndMayBeEmpty() {
+    assertThrows( IllegalArgumentException.class, () -> new PipelineRunEstimate( -1L, null, 0, null, null, 0 ) );
+    assertThrows( IllegalArgumentException.class, () -> new PipelineRunEstimate( null, null, 0, null, null, -1 ) );
+    assertTrue( new PipelineRunEstimate( null, null, 0, null, null, 2 ).isEmpty() );
+    assertFalse( new PipelineRunEstimate( null, null, 0, 0L, 60_000L, 0 ).isEmpty() );
+  }
 }

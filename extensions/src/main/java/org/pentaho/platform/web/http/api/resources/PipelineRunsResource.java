@@ -25,6 +25,7 @@ import org.pentaho.platform.api.pipelines.IPipelineRunLogAccess;
 import org.pentaho.platform.api.pipelines.IPipelineRunService;
 import org.pentaho.platform.api.pipelines.PipelineRun;
 import org.pentaho.platform.api.pipelines.PipelineRunControl;
+import org.pentaho.platform.api.pipelines.PipelineRunEstimate;
 import org.pentaho.platform.api.pipelines.PipelineRunOrigin;
 import org.pentaho.platform.api.pipelines.PipelineRunRefused;
 import org.pentaho.platform.api.pipelines.PipelineRunRequest;
@@ -392,6 +393,13 @@ public class PipelineRunsResource extends AbstractJaxRSResource {
       .put( "startedAt", time( run.started() ) ).put( "endedAt", time( run.ended() ) );
     if ( access.isAdministrator() ) {
       json.put( "worker", run.worker() );
+    }
+    // CWDI-369: numbers only, for anyone who may see the run; never which worker or why that one
+    PipelineRunEstimate e = run.estimate();
+    if ( e != null && !e.isEmpty() && !run.state().hasEnded() ) {
+      ObjectNode est = json.putObject( "estimate" );
+      est.put( "usualMs", e.usualMs() ).put( "slowMs", e.slowMs() ).put( "basedOnRuns", e.basedOnRuns() )
+        .put( "waitMinMs", e.waitMinMs() ).put( "waitMaxMs", e.waitMaxMs() ).put( "unknownAhead", e.unknownAhead() );
     }
     return json;
   }

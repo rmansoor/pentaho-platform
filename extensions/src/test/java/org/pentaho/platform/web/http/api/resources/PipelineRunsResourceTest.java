@@ -294,4 +294,34 @@ public class PipelineRunsResourceTest {
     refused( 500, "NOT_SAVED", admin.chooseServerRuns( "{\"allowed\":true}", JSON_TYPE ) );
     assertTrue( changes.isEmpty() );
   }
+
+  /** CWDI-369: what a run on a worker will probably take, as numbers, for anyone who may see the run. */
+  @Test
+  public void aRunCarriesItsEstimateButNotItsWorker() throws Exception {
+    PipelineRun r = run( PipelineRunState.WAITING );
+    when( runs.get( "r 1" ) ).thenReturn( Optional.of( new PipelineRun( r.id(), r.kind(), r.path(), r.name(), r.user(), r.origin(),
+      r.originId(), r.state(), r.reasonCode(), r.reason(), r.errors(), r.exitStatus(), r.worker(), r.submitted(), r.started(),
+      r.ended(), new org.pentaho.platform.api.pipelines.PipelineRunEstimate( 90_000L, 150_000L, 5, 30_000L, null, 1 ) ) ) );
+
+    JsonNode run = body( resource.get( "r 1" ) );
+
+    JsonNode e = run.get( "estimate" );
+    assertEquals( 90_000, e.get( "usualMs" ).asLong() );
+    assertEquals( 150_000, e.get( "slowMs" ).asLong() );
+    assertEquals( 5, e.get( "basedOnRuns" ).asInt() );
+    assertEquals( 30_000, e.get( "waitMinMs" ).asLong() );
+    assertTrue( e.get( "waitMaxMs" ).isNull() ); // open: one run ahead has no history
+    assertEquals( 1, e.get( "unknownAhead" ).asInt() );
+    assertNull( run.get( "worker" ) );
+  }
+
+  @Test
+  public void anEndedRunOrOneWithoutHistoryHasNoEstimate() throws Exception {
+    assertNull( body( resource.get( "r 1" ) ).get( "estimate" ) );
+    PipelineRun r = run( PipelineRunState.FINISHED );
+    when( runs.get( "r 1" ) ).thenReturn( Optional.of( new PipelineRun( r.id(), r.kind(), r.path(), r.name(), r.user(), r.origin(),
+      r.originId(), r.state(), null, null, 0, null, r.worker(), r.submitted(), r.submitted(), r.submitted(),
+      new org.pentaho.platform.api.pipelines.PipelineRunEstimate( 90_000L, 150_000L, 5, null, null, 0 ) ) ) );
+    assertNull( body( resource.get( "r 1" ) ).get( "estimate" ) );
+  }
 }
