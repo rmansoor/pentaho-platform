@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
+<!-- gitflow-incremental-builder (GIB): builds only the modules a pull request changed, plus what depends on them.
+     It is OFF unless -Dgib.disable=false is given (the pom sets gib.disable=true), so local builds are unchanged.
+     CI turns it on for pull requests only (.github/workflows/build.yml). classLoadingStrategy=plugin is needed on Maven 3.9. -->
+<extensions xmlns="http://maven.apache.org/EXTENSIONS/1.0.0">
+  <extension>
+    <groupId>io.github.gitflow-incremental-builder</groupId>
+    <artifactId>gitflow-incremental-builder</artifactId>
+    <version>5.0.1</version>
+    <classLoadingStrategy>plugin</classLoadingStrategy>
+  </extension>
+</extensions>
