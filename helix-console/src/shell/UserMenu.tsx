@@ -14,6 +14,7 @@ import { lazyDialog } from './lazy-sheet';
 const AccessTokensDialog = lazyDialog(() => import('./AccessTokensDialog').then((m) => m.AccessTokensDialog));
 import { pick, toMenuItem, useHelpCommands } from './commands';
 import { useLayoutStore } from './layout-store';
+import { useTabsStore } from './tabs-store';
 import { ApiError } from '../api/http';
 import { LOGOUT_URL } from '../api/http';
 import { currentLanguage, LANGUAGES, t, type Language } from '../i18n';
@@ -72,6 +73,8 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
                 /* storage blocked: no notice */
               }
               resetPluginModal(); // CWBA-829: nothing stays blocked while signing out
+              // the next person to sign in here must not see this user's open documents
+              useTabsStore.getState().closeAll();
               window.location.assign(LOGOUT_URL);
             },
           },
