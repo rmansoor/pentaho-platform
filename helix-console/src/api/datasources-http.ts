@@ -3,6 +3,7 @@
 
 import { z } from 'zod/mini';
 import { getJson, PLUGIN_ROOT, send } from './http';
+import { serverHas } from './server-features';
 import { t } from '../i18n';
 import { connectionFormFrom, describeConnection, describeTest, type DataSourceKind, type DataSourceSource } from './datasources';
 
@@ -125,6 +126,7 @@ export const httpDataSourceSource: Omit<DataSourceSource, 'connectorConnections'
         }),
       ),
     });
+    if (!(await serverHas('connectors'))) return [];
     return (await getJson('/connectors/v1/installed', schema, signal)).connectors;
   },
   async upgradeReport(signal) {
@@ -146,6 +148,7 @@ export const httpDataSourceSource: Omit<DataSourceSource, 'connectorConnections'
         [],
       ),
     });
+    if (!(await serverHas('connectors'))) return null;
     try {
       const r = await getJson('/connectors/v1/upgrade-report', schema, signal);
       return { at: r.at ?? null, connections: r.connections.map((c) => ({ ...c, connector: c.connector ?? null, detail: c.detail ?? null })) };
@@ -171,6 +174,7 @@ export const httpDataSourceSource: Omit<DataSourceSource, 'connectorConnections'
         [],
       ),
     });
+    if (!(await serverHas('connectors'))) return [];
     const list = (await getJson('/connectors/v1/installed', schema, signal)).driverNeeded;
     return list.map((d) => ({
       id: d.id,

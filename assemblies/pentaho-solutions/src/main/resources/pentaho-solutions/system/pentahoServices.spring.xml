@@ -131,6 +131,8 @@
   </bean>
   <bean class="org.pentaho.platform.web.http.api.resources.EmailResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SessionResource" scope="request"/>
+  <!-- CWBA-1379: GET /api/helix/bootstrap, the Helix console's first call -->
+  <bean class="com.crosswalkdata.platform.web.HelixBootstrapResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.RepositoryResource" scope="request">
     <property name="whitelist" ref="RepositoryDownloadWhitelist"/>
   </bean>

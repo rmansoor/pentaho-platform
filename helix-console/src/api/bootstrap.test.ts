@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BOOTSTRAP_CONTRACT, legacySession, sessionFromBootstrap } from './bootstrap';
 import { httpRepoSource } from './repo';
+import { resetServerFeaturesForTests, serverHas } from './server-features';
 
 /** A response shaped like ConsoleBootstrapResource's (see ConsoleBootstrapResourceTest#contractFields). */
 function bootstrapJson(overrides: Record<string, unknown> = {}) {
@@ -69,5 +70,26 @@ describe('httpRepoSource.getSession', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     expect(await httpRepoSource.getSession()).toEqual(legacySession('admin', true));
+  });
+});
+
+describe('bootstrap features (CWBA-1379)', () => {
+  afterEach(resetServerFeaturesForTests);
+
+  it('keeps the list the server sends', async () => {
+    sessionFromBootstrap(bootstrapJson({ features: ['sso'] }));
+    expect(await serverHas('sso')).toBe(true);
+    expect(await serverHas('connectors')).toBe(false);
+  });
+
+  it('treats a bootstrap without the list as serving everything', async () => {
+    sessionFromBootstrap(bootstrapJson());
+    expect(await serverHas('connectors')).toBe(true);
+  });
+
+  it('treats the fallback session as serving everything', async () => {
+    sessionFromBootstrap(bootstrapJson({ features: [] }));
+    legacySession('suzy', false);
+    expect(await serverHas('connectors')).toBe(true);
   });
 });
