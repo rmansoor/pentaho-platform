@@ -261,6 +261,11 @@ public class PentahoSystemPluginManager implements IPluginManager {
             org.pentaho.platform.util.logging.Logger.error( getClass().toString(), msg );
             PluginMessageLogger.add( msg );
           }
+        }, ( id, msg ) -> {
+          // CWBA-1089: an optional plugin that isn't there is no error
+          if ( logged.add( msg ) ) {
+            org.pentaho.platform.util.logging.Logger.info( getClass().toString(), msg );
+          }
         } );
         if ( !refused.isEmpty() ) {
           failedPlugins.addAll( refused );
@@ -284,7 +289,9 @@ public class PentahoSystemPluginManager implements IPluginManager {
               plugin.getId() ) );
         }
 
-        PluginRequirements.assertRequiredPluginsLoaded( plugin, failedPlugins );
+        for ( String skipped : PluginRequirements.assertRequiredPluginsLoaded( plugin, failedPlugins ) ) {
+          org.pentaho.platform.util.logging.Logger.info( getClass().toString(), skipped );
+        }
         final ClassLoader classloader = createClassloader( plugin );
 
         // Register the classloader, Spring App Context and Object Factory with PentahoSystem

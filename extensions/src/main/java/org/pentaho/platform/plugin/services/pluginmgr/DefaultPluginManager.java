@@ -191,7 +191,9 @@ public class DefaultPluginManager implements IPluginManager {
       for ( IPlatformPlugin plugin : providedPlugins ) {
         try {
           registeredPlugins.put( plugin.getId(), plugin );
-          assertRequiredPluginsLoaded( plugin, failedPluginIds );
+          for ( String skipped : assertRequiredPluginsLoaded( plugin, failedPluginIds ) ) {
+            Logger.info( getClass().toString(), skipped );
+          }
           ClassLoader loader = setPluginClassLoader( plugin );
           initializeBeanFactory( plugin, loader );
         } catch ( Throwable t ) {
@@ -600,6 +602,11 @@ public class DefaultPluginManager implements IPluginManager {
       if ( logged.add( msg ) ) {
         logRequirementError( msg );
       }
+    }, ( id, msg ) -> {
+      // CWBA-1089: an optional plugin that isn't there is no error
+      if ( logged.add( msg ) ) {
+        Logger.info( getClass().toString(), msg );
+      }
     } );
   }
 
@@ -608,10 +615,14 @@ public class DefaultPluginManager implements IPluginManager {
     PluginMessageLogger.add( msg );
   }
 
-  /** Refuses a plugin when a plugin it requires failed to load. */
-  private void assertRequiredPluginsLoaded( IPlatformPlugin plugin, Set<String> failedPluginIds )
+  /**
+   * Refuses a plugin when a plugin it requires failed to load.
+   *
+   * @return the messages for the optional requirements that failed to load (CWBA-1089)
+   */
+  private List<String> assertRequiredPluginsLoaded( IPlatformPlugin plugin, Set<String> failedPluginIds )
     throws PlatformPluginRegistrationException {
-    PluginRequirements.assertRequiredPluginsLoaded( plugin, failedPluginIds );
+    return PluginRequirements.assertRequiredPluginsLoaded( plugin, failedPluginIds );
   }
 
   /**
