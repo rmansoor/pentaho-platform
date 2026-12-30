@@ -36,7 +36,7 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.util.Assert;
 
-import org.pentaho.platform.security.web.servlet.util.ManagedBodyServletRequestWrapper;
+import com.crosswalkdata.platform.security.web.servlet.util.ManagedBodyServletRequestWrapper;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;

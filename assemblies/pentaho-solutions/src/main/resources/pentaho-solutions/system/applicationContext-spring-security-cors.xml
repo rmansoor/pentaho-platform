@@ -27,7 +27,7 @@
   <!-- region CORS Configurations -->
 
   <!-- Root/Default CORS configuration -->
-  <bean class="org.pentaho.platform.security.web.model.cors.CorsRequestSetConfigurationPojo">
+  <bean class="com.crosswalkdata.platform.security.web.model.cors.CorsRequestSetConfigurationPojo">
     <pen:publish as-type="INTERFACES" />
 
     <!-- There can be only one root CORS configuration -->
@@ -51,13 +51,13 @@
 
   <!-- Aggregates all registered CORS request set configurations, from the system and plugins -->
   <bean id="aggregatedCorsConfiguration"
-        class="org.pentaho.platform.security.web.model.cors.AggregatedRequestSetCorsConfiguration">
+        class="com.crosswalkdata.platform.security.web.model.cors.AggregatedRequestSetCorsConfiguration">
 
     <!-- Can be used by others to know if CORS is enabled. -->
     <pen:publish as-type="INTERFACES" />
 
     <property name="requestSetConfigurations">
-      <pen:list class="org.pentaho.platform.security.web.model.cors.CorsRequestSetConfiguration" />
+      <pen:list class="com.crosswalkdata.platform.security.web.model.cors.CorsRequestSetConfiguration" />
     </property>
   </bean>
 

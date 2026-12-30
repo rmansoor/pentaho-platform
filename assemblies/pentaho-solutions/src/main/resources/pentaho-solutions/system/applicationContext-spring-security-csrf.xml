@@ -28,7 +28,7 @@
   <!-- region CSRF Configurations -->
 
   <!-- CSRF protected system endpoints -->
-  <bean class="org.pentaho.platform.security.web.model.csrf.CsrfRequestSetConfigurationPojo">
+  <bean class="com.crosswalkdata.platform.security.web.model.csrf.CsrfRequestSetConfigurationPojo">
     <pen:publish as-type="INTERFACES" />
 
     <constructor-arg>
@@ -151,7 +151,7 @@
 
   <!-- Aggregates all registered CSRF request set configurations, from the system and plugins -->
   <bean id="aggregatedCsrfConfiguration"
-        class="org.pentaho.platform.security.web.model.csrf.AggregatedRequestSetCsrfConfiguration">
+        class="com.crosswalkdata.platform.security.web.model.csrf.AggregatedRequestSetCsrfConfiguration">
 
     <!-- Needed by CsrfTokenService in another app context -->
     <pen:publish as-type="INTERFACES" />
@@ -160,7 +160,7 @@
     <property name="enabled" value="${system.csrf-protection-enabled:false}" />
 
     <property name="requestSetConfigurations">
-      <pen:list class="org.pentaho.platform.security.web.model.csrf.CsrfRequestSetConfiguration" />
+      <pen:list class="com.crosswalkdata.platform.security.web.model.csrf.CsrfRequestSetConfiguration" />
     </property>
   </bean>
 
@@ -180,11 +180,11 @@
     Returns 204 with the token headers, which csrfProtectionFilter (on its chain) provides.
     Should not require authentication, so that a token can be obtained for login.
 
-    <bean class="org.pentaho.platform.security.web.jaxrs.csrf.CsrfTokenService" scope="request" />
+    <bean class="com.crosswalkdata.platform.security.web.jaxrs.csrf.CsrfTokenService" scope="request" />
   -->
 
   <!-- Publish the CORS configuration of the CSRF token service -->
-  <bean class="org.pentaho.platform.security.web.model.cors.CorsRequestSetConfigurationPojo">
+  <bean class="com.crosswalkdata.platform.security.web.model.cors.CorsRequestSetConfigurationPojo">
     <pen:publish as-type="INTERFACES" />
     <property name="requestMatcher">
       <!-- /api/csrf/token -->

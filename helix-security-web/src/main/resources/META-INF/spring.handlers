@@ -1,1 +1,1 @@
-http\://www.pentaho.com/schema/security-web=org.pentaho.platform.security.web.spring.SecurityWebNamespaceHandler
+http\://www.pentaho.com/schema/security-web=com.crosswalkdata.platform.security.web.spring.SecurityWebNamespaceHandler

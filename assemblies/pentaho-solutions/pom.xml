@@ -1013,11 +1013,11 @@
                 </replacement>
                 <replacement>
                   <token>com\.hitachivantara\.security\.web\.impl\.model\.csrf\.CsrfRequestSetConfigurationPojo</token>
-                  <value>org.pentaho.platform.security.web.model.csrf.CsrfRequestSetConfigurationPojo</value>
+                  <value>com.crosswalkdata.platform.security.web.model.csrf.CsrfRequestSetConfigurationPojo</value>
                 </replacement>
                 <replacement>
                   <token>com\.hitachivantara\.security\.web\.impl\.model\.cors\.CorsRequestSetConfigurationPojo</token>
-                  <value>org.pentaho.platform.security.web.model.cors.CorsRequestSetConfigurationPojo</value>
+                  <value>com.crosswalkdata.platform.security.web.model.cors.CorsRequestSetConfigurationPojo</value>
                 </replacement>
               </replacements>
               <regex>true</regex>

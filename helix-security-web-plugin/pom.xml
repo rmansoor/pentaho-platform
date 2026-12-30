@@ -21,6 +21,8 @@
     <version>11.1.0.0-SNAPSHOT</version>
   </parent>
 
+  <!-- CWBA-1143: CrossWalk-owned module, so its own groupId -->
+  <groupId>com.crosswalkdata.platform</groupId>
   <artifactId>helix-security-web-plugin</artifactId>
   <version>11.1.0.0-SNAPSHOT</version>
   <name>Helix Security Web Plugin</name>
@@ -41,7 +43,7 @@
     <!-- CE side: model + hsw namespace. Already in WEB-INF/lib; must NOT be re-shipped in the
          plugin lib/ (would load a second copy of the model interfaces -> ClassCastException). -->
     <dependency>
-      <groupId>pentaho</groupId>
+      <groupId>com.crosswalkdata.platform</groupId>
       <artifactId>helix-security-web</artifactId>
       <version>${project.version}</version>
       <scope>provided</scope>
