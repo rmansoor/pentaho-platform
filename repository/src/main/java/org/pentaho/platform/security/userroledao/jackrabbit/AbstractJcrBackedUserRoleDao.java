@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.security.userroledao.jackrabbit;
 
+import com.crosswalkdata.platform.security.AccountNames;
 import com.google.common.annotations.VisibleForTesting;
 import org.apache.commons.collections.map.LRUMap;
 import org.apache.jackrabbit.api.security.user.Authorizable;
@@ -373,6 +374,8 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
       tenant = JcrTenantUtils.getTenant( roleName, false );
       role = JcrTenantUtils.getPrincipalName( roleName, false );
     }
+    // CWBA-951: a new role's name is plain text (existing roles are not checked)
+    AccountNames.checkRoleName( role );
     if ( tenant == null || tenant.getId() == null ) {
       tenant = JcrTenantUtils.getCurrentTenant();
     }
@@ -419,6 +422,8 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
       throw new AlreadyExistsException( Messages.getInstance().getString(
         "AbstractJcrBackedUserRoleDao.ERROR_0010_RESERVED_USER_NAME", user ) );
     }
+    // CWBA-951: a new user's name is plain text (existing users are not checked)
+    AccountNames.checkUserName( user );
     if ( tenant == null || tenant.getId() == null ) {
       tenant = JcrTenantUtils.getCurrentTenant();
     }

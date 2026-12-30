@@ -35,14 +35,15 @@ public class JAXRSApplication extends ResourceConfig {
    * It does this by registering the necessary packages and features.</p><br/>
    * <p>Jersey application will be recursively search into the following packages to find the resources within :
    * <li>"org.pentaho", "com.pentaho" - Pentaho platform.</li>
-   * <li>"com.hitachivantara","org.hitachivantara" - Security-web.</li></p><br/>
+   * <li>"com.hitachivantara","org.hitachivantara" - Security-web.</li>
+   * <li>"com.crosswalkdata.helix" - Helix's own resources (CWBA-1123: the samples packages' sample users).</li></p><br/>
    * <p> Following features are registered as part of Platform Jersey application initialization.
    * <li> MultiPartFeature : Provides support for handling multipart requests.</li>
    * <li> JacksonFeature : Provides support for JSON serialization and deserialization along with JAXB support.</li></p>
    */
 
   public JAXRSApplication() {
-    packages( "com.pentaho", "org.pentaho", "com.hitachivantara", "org.hitachivantara" );
+    packages( "com.pentaho", "org.pentaho", "com.hitachivantara", "org.hitachivantara", "com.crosswalkdata.helix" );
     register( MultiPartFeature.class );
     register( JacksonFeature.class );
 

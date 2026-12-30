@@ -279,6 +279,8 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
   public UserListWrapper getUsers() throws WebApplicationException {
     try {
       return userRoleDaoService.getUsers();
+    } catch ( SecurityException e ) {
+      throw listRefused( e );
     } catch ( Exception e ) {
       logger.warn( e.getMessage(), e );
       throw new WebApplicationException( Response.Status.INTERNAL_SERVER_ERROR );
@@ -424,7 +426,12 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
     } catch ( SecurityException e ) {
       throw new WebApplicationException( Response.Status.FORBIDDEN );
     } catch ( UserRoleDaoService.ValidationFailedException e ) {
-      throw new WebApplicationException( Response.Status.BAD_REQUEST );
+      // CWBA-951: the reason, as createUser gives it
+      Response.ResponseBuilder response = Response.status( Response.Status.BAD_REQUEST );
+      if ( e.getMessage() != null ) {
+        response.header( PUC_VALIDATION_ERROR_MESSAGE, e.getMessage() );
+      }
+      throw new WebApplicationException( response.build() );
     } catch ( Exception e ) {
       // TODO: INTERNAL_SERVER_ERROR(500) returns (FORBIDDEN)403 error instead for unknown reason. To avoid it use
       // PRECONDITION_FAILED
@@ -487,6 +494,8 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
   public RoleListWrapper getRoles() throws Exception {
     try {
       return userRoleDaoService.getRoles();
+    } catch ( SecurityException e ) {
+      throw listRefused( e );
     } catch ( UncategorizedUserRoleDaoException e ) {
       throw new WebApplicationException( Response.Status.INTERNAL_SERVER_ERROR );
     }
@@ -960,5 +969,11 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
    **/
   protected IUserRoleDao getUserRoleDao() {
     return PentahoSystem.get( IUserRoleDao.class, "userRoleDaoProxy", getSession() );
+  }
+
+  /** CWBA-952: 403 with the reason, for a full list asked by someone who doesn't manage security. */
+  private static WebApplicationException listRefused( SecurityException e ) {
+    return new WebApplicationException( Response.status( Response.Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN )
+      .entity( e.getMessage() ).build() );
   }
 }

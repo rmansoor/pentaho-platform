@@ -395,11 +395,13 @@ export function createFixtureRepoSource(
       await wait();
       flags.set(path, { ...next });
     },
-    async listRecipients() {
+    async searchRecipients(text) {
       await wait();
+      const q = text.trim().toLowerCase();
+      const match = (names: string[]) => (q.length < 2 ? [] : names.filter((n) => n.toLowerCase().startsWith(q)).slice(0, 20));
       return {
-        users: ['admin', 'bob', 'pat', 'suzy', 'tiffany'],
-        roles: ['Anonymous', 'Authenticated', 'Business Analyst', 'Power User', 'Report Author'],
+        users: match(['admin', 'bob', 'pat', 'suzy', 'tiffany']),
+        roles: match(['Anonymous', 'Authenticated', 'Business Analyst', 'Power User', 'Report Author']),
       };
     },
     async getUserSetting(key) {

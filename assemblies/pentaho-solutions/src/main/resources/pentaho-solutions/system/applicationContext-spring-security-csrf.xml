@@ -106,6 +106,7 @@
         <!--
           POST   /api/license/request | activation  (CWBA-575: install and renew Helix's license)
           DELETE /api/license/pending               (forget the request)
+          POST   /api/license/update-check          (CWDI-536: fetch a newer revision from the portal)
         -->
         <hsw:regex-request-matcher pattern="^/api/license/.*" methods="POST DELETE" />
 

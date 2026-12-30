@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.web.http.api.resources.services;
 
+import com.crosswalkdata.platform.security.AccountNames;
 import org.pentaho.platform.api.audit.AuditEvent;
 import org.pentaho.platform.engine.core.audit.AuditTrail;
 import com.google.common.annotations.VisibleForTesting;
@@ -85,7 +86,15 @@ public class UserRoleDaoService {
   private ISystemConfig systemConfig = PentahoSystem.get( ISystemConfig.class );
 
   public UserListWrapper getUsers() throws Exception {
+    requireListAll();
     return new UserListWrapper( getRoleDao().getUsers() );
+  }
+
+  /** CWBA-952: every user or role name is for those who manage security; others search /api/userrolelist/search. */
+  private void requireListAll() {
+    if ( !canAdminister() ) {
+      throw new SecurityException( com.crosswalkdata.platform.security.PrincipalLists.LIST_REFUSED );
+    }
   }
 
   public RoleListWrapper getRolesForUser( String user ) throws UncategorizedUserRoleDaoException {
@@ -143,6 +152,10 @@ public class UserRoleDaoService {
   public void createRole( String roleName ) throws Exception {
     if ( canAdminister() ) {
       if ( strNotEmpty( roleName ) ) {
+        // CWBA-951: a plain-text name, said in the answer
+        if ( !AccountNames.isValidRoleName( roleName ) ) {
+          throw new ValidationFailedException( AccountNames.ROLE_RULE );
+        }
         IUserRoleDao roleDao =
             PentahoSystem.get( IUserRoleDao.class, "userRoleDaoProxy", PentahoSessionHolder.getSession() );
         roleDao.createRole( null, roleName, "", new String[0] );
@@ -156,6 +169,7 @@ public class UserRoleDaoService {
   }
 
   public RoleListWrapper getRoles() throws UncategorizedUserRoleDaoException {
+    requireListAll();
     return new RoleListWrapper( getRoleDao().getRoles() );
   }
 
@@ -195,6 +209,11 @@ public class UserRoleDaoService {
 
   public void createUser( User user ) throws Exception {
     if ( canAdminister() ) {
+      // CWBA-951: a typed name that breaks the rule gets the rule as its answer, checked after decoding so an encoded
+      // character can't slip past, and before the older reserved-character check, which answers without a reason
+      if ( strNotEmpty( user.getUserName() ) && !AccountNames.isValidUserName( decode( user.getUserName() ).trim() ) ) {
+        throw new ValidationFailedException( AccountNames.USER_RULE );
+      }
       if ( userValid( user ) ) {
 
         String userName = decode( user.getUserName() ).trim();

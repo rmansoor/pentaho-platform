@@ -7,6 +7,7 @@ import { PLUGIN_ROOT } from './http';
 import type { PdiRun, PdiRunAction, PdiRunDetails, PdiStatus } from './pdi-status';
 import type { InstalledPlugins, PluginActions } from './plugin-manager';
 import type { DriversApi } from './connector-drivers';
+import type { SamplePackage } from './sample-packages';
 import { isEntraMultiTenant, type SsoPreset, type SsoProviderKind } from './sso-providers';
 
 /*
@@ -439,6 +440,8 @@ export interface AdminSource {
   authenticationType(signal?: AbortSignal): Promise<string | null>;
   /** The roles the platform needs (Administrator, Anonymous, Authenticated): they can't be deleted. */
   systemRoles(signal?: AbortSignal): Promise<string[]>;
+  /** CWBA-1123: the installed samples packages and their sample users (names and roles only). */
+  samplePackages(signal?: AbortSignal): Promise<SamplePackage[]>;
 }
 
 /** The HTTP implementation, loaded with the first call (CWBA-597: it isn't needed for the first screen). */
@@ -573,7 +576,7 @@ export function useInstalledPlugins() {
   return useQuery({ queryKey: adminKeys.installedPlugins, queryFn: ({ signal }) => s.getInstalledPlugins(signal) });
 }
 
-export function useRolePermissions() {
+export function useRolePermissions(enabled = true) {
   const s = useAdminSource();
-  return useQuery({ queryKey: adminKeys.permissions, queryFn: ({ signal }) => s.getRolePermissions(signal) });
+  return useQuery({ queryKey: adminKeys.permissions, queryFn: ({ signal }) => s.getRolePermissions(signal), enabled });
 }

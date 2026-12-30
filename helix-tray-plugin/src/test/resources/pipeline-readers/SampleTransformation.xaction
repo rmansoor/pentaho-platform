@@ -1,58 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ******************************************************************************
- *
- * Pentaho
- *
- * Copyright (C) 2026 by Pentaho Canada Inc. : http://www.pentaho.com
- *
- * Use of this software is governed by the Business Source License included
- * in the LICENSE.TXT file.
- *
- * Change Date: 2030-06-15
- ******************************************************************************* -->
-<action-sequence> 
-  <name>SampleTransformation.xaction</name>
-  <title>%title</title>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
+<action-sequence>
+  <title>Run sample.ktr</title>
   <version>1</version>
-  <logging-level>debug</logging-level>
-  <documentation> 
-    <author>Gretchen Moran</author>  
-    <description>%description</description>  
-    <help>%help</help>  
-    <result-type>rule</result-type>  
-    <icon>HelloETL.png</icon> 
+  <documentation>
+    <author>CrossWalk Data</author>
+    <description>Minimal action sequence that runs the sample.ktr transformation stored next to it.</description>
+    <help>Test fixture for PipelineReadersTest.</help>
   </documentation>
-
-  <inputs/>
-
-  <outputs> 
-    <rule-result type="result-set"/>
+  <outputs>
+    <rows type="result-set"/>
   </outputs>
-
-  <resources> 
-    <transformation-file> 
-      <solution-file> 
-        <location>sample.ktr</location>  
-        <mime-type>text/xml</mime-type> 
-      </solution-file> 
-    </transformation-file> 
+  <resources>
+    <transformation-file>
+      <solution-file>
+        <location>sample.ktr</location>
+        <mimetype>text/xml</mimetype>
+      </solution-file>
+    </transformation-file>
   </resources>
-  
-  <actions> 
-    <action-definition> 
+  <actions>
+    <action-definition>
       <component-name>KettleComponent</component-name>
-      <action-type>Execute Kettle Transformation</action-type>
-      <action-inputs/>
-      <action-resources> 
-        <transformation-file type="resource"/> 
-      </action-resources>
-      <action-outputs> 
-        <transformation-output type="result-set" mapping="rule-result"/> 
+      <action-type>Pentaho Data Integration</action-type>
+      <action-outputs>
+        <rows type="result-set"/>
       </action-outputs>
-      <component-definition> 
-        <importstep>XML Output</importstep> 
-      </component-definition> 
+      <component-definition/>
     </action-definition>
- 
-  </actions> 
+  </actions>
 </action-sequence>

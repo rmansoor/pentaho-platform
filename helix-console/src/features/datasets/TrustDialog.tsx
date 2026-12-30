@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck } from 'lucide-react';
 import { Button, Dialog, toast } from '@helix/ui';
 import { datasetKeys, describeError, useDatasetSource, type DatasetSummary } from '../../api/datasets';
-import { useUsers } from '../../api/admin';
+import { useRecipientSearch } from '../../api/repo-context';
 import { formatDateTime } from '../files/format';
 import { t } from '../../i18n';
 
@@ -34,8 +34,9 @@ export function TrustDialog({
 }) {
   const api = useDatasetSource();
   const queryClient = useQueryClient();
-  const users = useUsers();
   const [owner, setOwner] = useState('');
+  // names as the person types (CWBA-952): only those who manage security get the whole list
+  const users = useRecipientSearch(owner);
   const [note, setNote] = useState('');
   const id = useId();
 
@@ -102,7 +103,7 @@ export function TrustDialog({
                 className={`${controlClass} min-w-[200px] flex-1`}
               />
               <datalist id={`${id}-users`}>
-                {(users.data ?? []).map((u) => (
+                {(users.data?.users ?? []).map((u) => (
                   <option key={u} value={u} />
                 ))}
               </datalist>

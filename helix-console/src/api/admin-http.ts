@@ -6,6 +6,7 @@ import { ApiError, getJson, getText, send, sendOk } from './http';
 import { parsePdiRun, pdiJobDetailsPath, pdiJobDetailsSchema, parsePdiStatus, PDI_STATUS_PATH, pdiRunActionPath, PdiRunRefused, pdiRunPath, PDI_RUN_STATES_PATH, pdiRunStatesSchema, refusalOf, withServerStates } from './pdi-status';
 import { httpPluginActions, installedPluginsSchema, PLUGIN_MANAGER_INSTALLED_PATH } from './plugin-manager';
 import { httpDriversApi } from './connector-drivers';
+import { fetchSamplePackages } from './sample-packages';
 import { EMPTY_PRESET, toProviderKind } from './sso-providers';
 import { t } from '../i18n';
 import { encodePassword, mailConfigBody, mailTestResult, parseMailConfig, parseRolePermissions, SECRET_MOVED, ssoSettingsBody, SSO_SETTINGS, SSO_USERS, TOKENS } from './admin';
@@ -153,6 +154,7 @@ const ssoUsers = z.object({
 const BASE = '/userroledao';
 
 export const httpAdminSource: AdminSource = {
+  samplePackages: (signal) => fetchSamplePackages(signal),
   authenticationType: async (signal) => {
     try {
       return (await getJson('/system/authentication-provider', z.object({ authenticationType: z.string().nullish() }), signal)).authenticationType ?? null;

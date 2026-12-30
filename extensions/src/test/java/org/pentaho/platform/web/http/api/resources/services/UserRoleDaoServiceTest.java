@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.web.http.api.resources.services;
 
+import com.crosswalkdata.platform.security.AccountNames;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
@@ -61,6 +62,8 @@ import java.util.Set;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.argThat;
@@ -68,6 +71,8 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -110,6 +115,7 @@ public class UserRoleDaoServiceTest {
 
   @Test
   public void testGetUsers() throws Exception {
+    setupMockSessionUser( "admin", true );
     List<IPentahoUser> userList = new ArrayList<>();
     IUserRoleDao roleDao = mock( IUserRoleDao.class );
     when( roleDao.getUsers() ).thenReturn( userList );
@@ -342,6 +348,7 @@ public class UserRoleDaoServiceTest {
 
   @Test
   public void testGetRoles() throws Exception {
+    setupMockSessionUser( "admin", true );
     List<IPentahoRole> roleList = new ArrayList<>();
     IUserRoleDao roleDao = mock( IUserRoleDao.class );
     when( roleDao.getRoles() ).thenReturn( roleList );
@@ -595,6 +602,47 @@ public class UserRoleDaoServiceTest {
     Assert.assertFalse( validationFailed( service, new User( "normalName", "pass" ) ) );
   }
 
+  /** CWBA-951: names that would be markup, also URL-encoded, are refused with the allowed characters. */
+  @Test
+  public void testCreateUserRefusesMarkupNames() throws Exception {
+    IUnifiedRepository repo = mock( IUnifiedRepository.class );
+    doReturn( Arrays.asList( "/,\\,\t,\r,\n".split( "," ) ) ).when( repo ).getReservedChars();
+    PentahoSystem.registerObject( repo );
+    setupMockSessionUser( SESSION_USER_NAME, true );
+    IUserRoleDao roleDao = registerMockUserRoleDao();
+
+    for ( String name : Arrays.asList( "<img src=x onerror=alert(1)>", "<b>x</b>", "a/b", "%3Cb%3Ex", "%2Fetc", "o'brien",
+      "a b" ) ) {
+      try {
+        userRoleService.createUser( new User( name, "pass" ) );
+        Assert.fail( name );
+      } catch ( UserRoleDaoService.ValidationFailedException e ) {
+        Assert.assertEquals( name, AccountNames.USER_RULE, e.getMessage() );
+      }
+    }
+    verify( roleDao, never() ).createUser( any(), anyString(), anyString(), any(), any() );
+
+    userRoleService.createUser( new User( "first.last%40corp.com", "pass" ) );
+    verify( roleDao ).createUser( any(), eq( "first.last@corp.com" ), eq( "pass" ), any(), any() );
+  }
+
+  @Test
+  public void testCreateRoleRefusesMarkupNames() throws Exception {
+    setupMockSessionUser( SESSION_USER_NAME, true );
+    IUserRoleDao roleDao = registerMockUserRoleDao();
+    for ( String name : Arrays.asList( "<script>", "R&D", "a/b" ) ) {
+      try {
+        userRoleService.createRole( name );
+        Assert.fail( name );
+      } catch ( UserRoleDaoService.ValidationFailedException e ) {
+        Assert.assertEquals( name, AccountNames.ROLE_RULE, e.getMessage() );
+      }
+    }
+    verify( roleDao, never() ).createRole( any(), anyString(), any(), any() );
+    userRoleService.createRole( "Sales (EMEA)" );
+    verify( roleDao ).createRole( any(), eq( "Sales (EMEA)" ), any(), any() );
+  }
+
   private boolean isValidationFailedThrew( String name, String pass, String oldPass ) throws Exception {
     try {
       userRoleService.changeUserPassword( name, pass, oldPass );
@@ -837,6 +885,27 @@ public class UserRoleDaoServiceTest {
     addMockUserToUserRoleDao( roleDao, SESSION_USER_NAME, SESSION_USER_PASSWORD );
 
     userRoleService.updatePassword( new User( SESSION_USER_NAME, A_NEW_PASSWORD ) );
+  }
+
+  /** CWBA-952: every user or role name is for those who manage security. */
+  @Test
+  public void testFullListsNeedAdministerSecurity() throws Exception {
+    setupMockSessionUser( "tiffany", false );
+    IUserRoleDao roleDao = registerMockUserRoleDao();
+    for ( ThrowingRunnable list : java.util.Arrays.<ThrowingRunnable>asList( userRoleService::getUsers,
+      userRoleService::getRoles ) ) {
+      try {
+        list.run();
+        fail( "a full list for someone who doesn't manage security" );
+      } catch ( SecurityException e ) {
+        assertTrue( e.getMessage(), e.getMessage().contains( "Administer Security" ) );
+      }
+    }
+    org.mockito.Mockito.verifyNoInteractions( roleDao );
+  }
+
+  private interface ThrowingRunnable {
+    void run() throws Exception;
   }
 
   private void setupMockSessionUser( String username, boolean canAdminister ) {

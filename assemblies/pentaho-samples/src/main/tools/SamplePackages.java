@@ -107,7 +107,45 @@ public final class SamplePackages {
   }
 
   /** One package of packages.properties. */
-  record Pkg(String id, String business, String folder, List<String> connections, List<String> domains, String database) {
+  record Pkg(String id, String business, String folder, List<String> connections, List<String> domains, String database,
+      Map<String, List<String>> roles, Map<String, List<String>> sampleUsers, List<String> datasets) {
+  }
+
+  /** CWBA-1126: a sample dataset's id, as data-access takes it. */
+  static final java.util.regex.Pattern DATASET_ID = java.util.regex.Pattern.compile("[a-z0-9][a-z0-9-]{0,63}");
+  static final java.util.regex.Pattern DATASET_CONNECTION =
+      java.util.regex.Pattern.compile("\"connection\"\\s*:\\s*\"([^\"]*)\"");
+
+  /** CWBA-1123: a package with data roles is samples.json format 2 (a server reading only 1 refuses it at once). */
+  static final String SAMPLES_JSON_FORMAT_ROLES = "2";
+  static final java.util.regex.Pattern ROLE_NAME = java.util.regex.Pattern.compile("[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}");
+  static final java.util.regex.Pattern PERMISSION = java.util.regex.Pattern.compile("[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+");
+  static final java.util.regex.Pattern USER_NAME = java.util.regex.Pattern.compile("[a-z][a-z0-9_-]{0,30}");
+  /** The server's own roles (defaultUser.spring.xml), which a sample user or a model may name without a package having them. */
+  static final Set<String> BUILT_IN_ROLES = Set.of("Administrator", "Power User", "Report Author", "Business Analyst",
+      "Schedule Power User",
+      "Authenticated", "Anonymous");
+
+  /**
+   * "Name: a, b; Other: c" as name to values, in order. A name with no values is "Name:". Used for a package's roles
+   * (name: permissions) and its sample users (name: roles).
+   */
+  static Map<String, List<String>> namedLists(String text, String what) throws Problem {
+    Map<String, List<String>> out = new LinkedHashMap<>();
+    for (String item : text.split(";")) {
+      if (item.isBlank()) {
+        continue;
+      }
+      int colon = item.indexOf(':');
+      if (colon < 0) {
+        throw new Problem(what + ": '" + item.trim() + "' needs a colon after the name");
+      }
+      String name = item.substring(0, colon).trim();
+      if (out.put(name, list(item.substring(colon + 1))) != null) {
+        throw new Problem(what + " has " + name + " twice");
+      }
+    }
+    return out;
   }
 
   static List<String> build(Path samples, Path packagesDir, Path out) throws Exception {
@@ -129,8 +167,44 @@ public final class SamplePackages {
       if (!database.isEmpty() && !Files.isRegularFile(packagesDir.resolve(id).resolve("database").resolve(database + ".script"))) {
         throw new Problem(id + ".database is " + database + ", but " + id + "/database/" + database + ".script is missing");
       }
-      pkgs.add(new Pkg(id, required(p, id + ".business"), folder, list(required(p, id + ".connections")),
-          list(p.getProperty(id + ".domains", "")), database));
+      // CWBA-1123: the package's data roles and the sample users the console's dialog offers (names and roles only)
+      Map<String, List<String>> roles = namedLists(p.getProperty(id + ".roles", ""), id + ".roles");
+      for (Map.Entry<String, List<String>> r : roles.entrySet()) {
+        if (!ROLE_NAME.matcher(r.getKey()).matches() || BUILT_IN_ROLES.contains(r.getKey())) {
+          throw new Problem(id + ".roles names the role '" + r.getKey() + "'");
+        }
+        for (String perm : r.getValue()) {
+          if (!PERMISSION.matcher(perm).matches()) {
+            throw new Problem(id + ".roles gives " + r.getKey() + " the permission '" + perm + "'");
+          }
+        }
+      }
+      Map<String, List<String>> users = namedLists(p.getProperty(id + ".sampleUsers", ""), id + ".sampleUsers");
+      for (Map.Entry<String, List<String>> u : users.entrySet()) {
+        if (!USER_NAME.matcher(u.getKey()).matches()) {
+          throw new Problem(id + ".sampleUsers names the user '" + u.getKey() + "'");
+        }
+        for (String role : u.getValue()) {
+          if (!roles.containsKey(role) && !BUILT_IN_ROLES.contains(role)) {
+            throw new Problem(id + ".sampleUsers gives " + u.getKey() + " the role " + role
+                + ", which is neither the package's nor the server's own");
+          }
+        }
+      }
+      List<String> connections = list(required(p, id + ".connections"));
+      List<String> datasets = list(p.getProperty(id + ".datasets", ""));
+      for (String d : datasets) {
+        Path def = packagesDir.resolve(id).resolve("datasets").resolve(d + ".json");
+        if (!DATASET_ID.matcher(d).matches() || !Files.isRegularFile(def)) {
+          throw new Problem(id + ".datasets names " + d + ", but " + id + "/datasets/" + d + ".json is missing");
+        }
+        java.util.regex.Matcher c = DATASET_CONNECTION.matcher(Files.readString(def, StandardCharsets.UTF_8));
+        if (!c.find() || !connections.contains(c.group(1))) {
+          throw new Problem(id + "/datasets/" + d + ".json isn't on one of the package's connections " + connections);
+        }
+      }
+      pkgs.add(new Pkg(id, required(p, id + ".business"), folder, connections,
+          list(p.getProperty(id + ".domains", "")), database, roles, users, datasets));
     }
     if (pkgs.isEmpty()) {
       throw new Problem("packages.properties names no package");
@@ -325,7 +399,37 @@ public final class SamplePackages {
         db = new String[] {k.database(), "database/" + k.database() + ".script.gz", sha256(bytes)};
         report.add(k.id() + "/database/" + k.database() + ".script.gz: " + Files.size(seed) + " bytes, " + bytes.length + " gzipped");
       }
-      Files.writeString(dir.resolve("samples.json"), samplesJson(k, groupRows, pieces, earlierHere, db), StandardCharsets.UTF_8);
+      // CWBA-1123: the data roles, each a piece (its hash that of its sorted permissions) and in roles.json
+      if (!k.roles().isEmpty()) {
+        StringBuilder r = new StringBuilder("{\n  \"roles\": [\n");
+        int i = 0;
+        for (Map.Entry<String, List<String>> e : new TreeMap<>(k.roles()).entrySet()) {
+          List<String> perms = new ArrayList<>(new TreeSet<>(e.getValue()));
+          pieces.add(new String[] {"roles", "role", e.getKey(), permissionsHash(perms), ""});
+          r.append("    { \"name\": ").append(json(e.getKey())).append(", \"permissions\": [");
+          for (int j = 0; j < perms.size(); j++) {
+            r.append(j == 0 ? "" : ", ").append(json(perms.get(j)));
+          }
+          r.append("] }").append(++i < k.roles().size() ? ",\n" : "\n");
+        }
+        r.append("  ]\n}\n");
+        Files.writeString(dir.resolve("roles.json"), r.toString(), StandardCharsets.UTF_8);
+        report.add(k.id() + "/roles.json: " + k.roles().size() + " roles");
+      }
+      // CWBA-1126: the sample datasets' definitions, as they are; samples.json lists them with their connection
+      List<String[]> datasetRows = new ArrayList<>();
+      for (String d : k.datasets()) {
+        Path def = packagesDir.resolve(k.id()).resolve("datasets").resolve(d + ".json");
+        byte[] bytes = Files.readAllBytes(def);
+        Files.createDirectories(dir.resolve("datasets"));
+        Files.write(dir.resolve("datasets").resolve(d + ".json"), bytes);
+        java.util.regex.Matcher c = DATASET_CONNECTION.matcher(new String(bytes, StandardCharsets.UTF_8));
+        c.find();
+        datasetRows.add(new String[] {d, "datasets/" + d + ".json", sha256(bytes), c.group(1)});
+        report.add(k.id() + "/datasets/" + d + ".json: " + bytes.length + " bytes, on " + c.group(1));
+      }
+      Files.writeString(dir.resolve("samples.json"), samplesJson(k, groupRows, pieces, earlierHere, db, datasetRows),
+          StandardCharsets.UTF_8);
       // a bare plugin.xml, as the connector-only packages have: the server registers the plugin (with nothing in it),
       // so the Plugin Manager's health check sees it load, lists it, and can turn it off and on
       Files.writeString(out.resolve("server").resolve(k.id()).resolve("plugin.xml"), barePluginXml(k), StandardCharsets.UTF_8);
@@ -585,16 +689,34 @@ public final class SamplePackages {
     return b.append('"').toString();
   }
 
+  /** As the server's SamplePackages.permissionsHash: sha256 of the sorted permissions, without repeats, one per line. */
+  static String permissionsHash(List<String> permissions) {
+    return sha256(String.join("\n", new TreeSet<>(permissions)).getBytes(StandardCharsets.UTF_8));
+  }
+
   static String samplesJson(Pkg k, List<String[]> groups, List<String[]> pieces, Map<String, List<String>> earlier,
-      String[] database) {
+      String[] database, List<String[]> datasets) {
     StringBuilder b = new StringBuilder();
-    b.append("{\n  \"formatVersion\": ").append(SAMPLES_JSON_FORMAT).append(",\n");
+    b.append("{\n  \"formatVersion\": ").append(k.roles().isEmpty() ? SAMPLES_JSON_FORMAT : SAMPLES_JSON_FORMAT_ROLES).append(",\n");
     b.append("  \"id\": ").append(json(k.id())).append(",\n");
     b.append("  \"business\": ").append(json(k.business())).append(",\n");
     b.append("  \"folder\": ").append(json("/" + k.folder())).append(",\n");
     if (database != null) {
       b.append("  \"database\": { \"name\": ").append(json(database[0])).append(", \"seed\": ").append(json(database[1]))
           .append(", \"sha256\": ").append(json(database[2])).append(" },\n");
+    }
+    if (!k.sampleUsers().isEmpty()) {
+      // names and roles only: an administrator chooses the passwords in the console
+      b.append("  \"sampleUsers\": [\n");
+      int n = 0;
+      for (Map.Entry<String, List<String>> u : k.sampleUsers().entrySet()) {
+        b.append("    { \"name\": ").append(json(u.getKey())).append(", \"roles\": [");
+        for (int j = 0; j < u.getValue().size(); j++) {
+          b.append(j == 0 ? "" : ", ").append(json(u.getValue().get(j)));
+        }
+        b.append("] }").append(++n < k.sampleUsers().size() ? ",\n" : "\n");
+      }
+      b.append("  ],\n");
     }
     b.append("  \"groups\": [\n");
     for (int i = 0; i < groups.size(); i++) {
@@ -615,7 +737,19 @@ public final class SamplePackages {
       }
       b.append(" }").append(i + 1 < pieces.size() ? ",\n" : "\n");
     }
-    b.append("  ],\n  \"earlierVersions\": {");
+    b.append("  ],\n");
+    if (!datasets.isEmpty()) {
+      // CWBA-1126: a field of its own, outside pieces: a server from before ignores it (and installs no dataset)
+      b.append("  \"datasets\": [\n");
+      for (int i = 0; i < datasets.size(); i++) {
+        String[] d = datasets.get(i);
+        b.append("    { \"id\": ").append(json(d[0])).append(", \"file\": ").append(json(d[1])).append(", \"sha256\": ")
+            .append(json(d[2])).append(", \"connection\": ").append(json(d[3])).append(" }")
+            .append(i + 1 < datasets.size() ? ",\n" : "\n");
+      }
+      b.append("  ],\n");
+    }
+    b.append("  \"earlierVersions\": {");
     int n = 0;
     for (Map.Entry<String, List<String>> e : earlier.entrySet()) {
       b.append(n++ == 0 ? "\n" : ",\n").append("    ").append(json(e.getKey())).append(": [");

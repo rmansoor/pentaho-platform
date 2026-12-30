@@ -181,6 +181,40 @@ public class LicenseInstallResource {
     return json( installed.status() );
   }
 
+  /** CWDI-536: the server's update check, or null before start-up. Protected for tests. */
+  protected com.crosswalkdata.helix.license.HelixLicenseUpdates updates() {
+    return com.crosswalkdata.helix.license.HelixLicenseUpdates.get();
+  }
+
+  /**
+   * CWDI-536: asks the license portal now for a newer revision of this server's activation (a renewal, an early end,
+   * a revocation) and installs it. {@code {"outcome", "message", "revision", "newRevision", "license"}}: the outcome
+   * and what {@code GET /api/license} answers afterwards. Works only on a server linked to the portal.
+   */
+  @POST
+  @Path( "/update-check" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response updateCheck() throws JsonProcessingException {
+    Response refused = refused();
+    if ( refused != null ) {
+      return refused;
+    }
+    com.crosswalkdata.helix.license.HelixLicenseUpdates updates = updates();
+    if ( updates == null ) {
+      return Response.status( Response.Status.SERVICE_UNAVAILABLE ).build();
+    }
+    // an install is audited by the updater itself, as for the scheduled checks
+    com.crosswalkdata.helix.license.HelixLicenseUpdates.Result r = updates.check();
+    java.util.Map<String, Object> body = new java.util.LinkedHashMap<>( r.toJson() );
+    try {
+      com.crosswalkdata.license.LicenseStatus now = com.crosswalkdata.helix.license.HelixLicense.get().reload();
+      body.put( "license", com.crosswalkdata.helix.license.HelixLicense.toJson( now, System.currentTimeMillis() ) );
+    } catch ( RuntimeException | LinkageError e ) {
+      body.put( "license", null );
+    }
+    return Response.ok( JSON.writeValueAsString( body ), MediaType.APPLICATION_JSON ).build();
+  }
+
   // --- helpers -----------------------------------------------------------------------------------------------------
 
   /** 403 without Administer Security (checked first), 503 when this server has no license library. */

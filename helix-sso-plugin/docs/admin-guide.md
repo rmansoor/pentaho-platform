@@ -102,6 +102,8 @@ or port, register each. Also set `fully-qualified-server-url` in `system/server.
    Use token claim name `groups`, turn **Full group path** off, and add it to the ID token.
 5. In `sso.properties`, either `provider=keycloak` with `base-url=https://<keycloak>` and
    `realm=<realm>`, or the issuer URI `issuer-uri=https://<keycloak>/realms/<realm>`.
+6. Recommended: **Advanced > Advanced settings > Proof Key for Code Exchange Code Challenge Method**: `S256`.
+   Helix sends a PKCE challenge with every sign-in, so Keycloak can then refuse a sign-in without one.
 
 Use one address for Keycloak that works both in people's browsers and on the Helix server. Keycloak
 names its issuer after the address it is called by, and Helix refuses tokens from any other issuer.
@@ -537,6 +539,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.registration.<id>.client-id` | required | The client ID from the IdP. |
 | `sso.registration.<id>.client-secret` | (none) | The client secret, or `env:NAME` to read it from the environment variable `NAME` (recommended). An `ENC:…` value is encrypted with the server's password service; the console writes these. Leave it out for a public client: PKCE is used instead. |
 | `sso.registration.<id>.client-auth` | `client_secret` | `private_key_jwt` signs in to the IdP with a key file instead of a secret. See [A private key instead of a client secret](#a-private-key-instead-of-a-client-secret). Edit it in the file, like the next three. |
+| `sso.registration.<id>.pkce` | `true` | Each sign-in sends a PKCE challenge (S256) and the code exchange its verifier, also for a client with a secret or a key. `false` leaves it out, only for a provider that refuses the extra parameters; the server log says so at start-up. A public client (no secret) always uses PKCE. |
 | `sso.registration.<id>.client-key` | (private_key_jwt: required) | The full path of the PKCS#12 file. |
 | `sso.registration.<id>.client-key-password` | (private_key_jwt: required) | The file's password: `env:NAME` (recommended) or an `ENC:…` value. |
 | `sso.registration.<id>.client-key-id` | (none) | The IdP's id for the key (`kid`), if it needs one. |

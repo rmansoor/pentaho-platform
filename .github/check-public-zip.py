@@ -78,6 +78,47 @@ def unused_problems(names):
     return out
 
 
+# CWBA-1151a, CWBA-1210: jars that only one plugin uses ship in that plugin's folder, not in WEB-INF/lib (inventory
+# CWBA-1149). (name, the folder it must be in, the story)
+DROOLS_LIB = 'system/kettle/plugins/kettle-drools8-plugin/lib'
+MOVED_JAR = [
+    ('jxl', 'system/kettle/plugins/excel-plugins/lib', 'CWBA-1151a'),
+    ('castor-core', 'system/reporting/lib', 'CWBA-1151a'),
+    ('castor-xml', 'system/reporting/lib', 'CWBA-1151a'),
+    ('jakarta-regexp', 'system/reporting/lib', 'CWBA-1151a'),
+    ('rsyntaxtextarea', 'system/reporting/lib', 'CWBA-1151a'),
+    ('drools-core', DROOLS_LIB, 'CWBA-1210'),
+    ('drools-compiler', DROOLS_LIB, 'CWBA-1210'),
+    ('drools-ruleunits-engine', DROOLS_LIB, 'CWBA-1210'),
+]
+
+
+def moved_problems(names):
+    """A moved jar back in WEB-INF/lib, or missing from its plugin folder (CWBA-1151a, CWBA-1210)."""
+    problems = []
+    for jar, folder, story in MOVED_JAR:
+        rx = re.compile(r'^' + re.escape(jar) + r'-\d[^/]*\.jar$')
+        in_webapp = [n for n in names if (w := WEBAPP_LIB.match(n)) and rx.match(w.group(1))]
+        in_folder = [n for n in names if re.match(r'^[^/]+/pentaho-solutions/' + re.escape(folder) + '/', n)
+                     and rx.match(n.rsplit('/', 1)[-1])]
+        problems += [f"{n}: {jar} ships in pentaho-solutions/{folder} ({story}), not in WEB-INF/lib" for n in in_webapp]
+        if not in_folder:
+            problems.append(f"pentaho-solutions/{folder} has no {jar}-<version>.jar ({story})")
+    return problems
+
+
+# CWBA-1204: dead Pentaho jars that nothing in the server uses (no class links to them, no file names their classes):
+# the capability manager, the version checker, the Swing and HTML XUL bindings, and Doug Lea's concurrent library
+# (pentaho-concurrent, and the original concurrent jar the poms already exclude).
+DEAD_JAR = re.compile(r'^(pentaho-capability-manager|pentaho-versionchecker|commons-xul-html|commons-xul-swing|'
+                      r'pentaho-concurrent|concurrent)-\d[^/]*\.jar$')
+
+
+def dead_problems(names):
+    """The dead jars (CWBA-1204) in WEB-INF/lib."""
+    return [f"{n}: unused, removed by CWBA-1204" for n in names if (w := WEBAPP_LIB.match(n)) and DEAD_JAR.match(w.group(1))]
+
+
 def engine_problems(names):
     """The Reporting engine jars in the web application, or missing from the reporting plugin's lib."""
     problems, in_plugin = [], []
@@ -128,6 +169,25 @@ def self_test():
             'json-path-2.9.0.jar', 'sjsxp-1.0.jar', 'pentaho-vfs-1.0.jar', 'xml-resolver-1.2.jar', 'geronimo-stax-api_1.0_spec-1.0.1.jar']
     assert unused_problems([lib + k for k in kept]) == [], unused_problems([lib + k for k in kept])
     assert unused_problems(['x/pentaho-solutions/system/kettle/plugins/p/lib/mstor-0.9.13.jar']) == []
+    sol = 'x/pentaho-solutions/'
+    placed = [sol + 'system/kettle/plugins/excel-plugins/lib/jxl-2.6.12.jar', sol + 'system/reporting/lib/castor-core-1.4.1.jar',
+              sol + 'system/reporting/lib/castor-xml-1.4.1.jar', sol + 'system/reporting/lib/jakarta-regexp-1.2.jar',
+              sol + 'system/reporting/lib/rsyntaxtextarea-1.3.2.jar'] + [
+        sol + DROOLS_LIB + '/' + d + '-8.44.0.Final.jar' for d in ('drools-core', 'drools-compiler', 'drools-ruleunits-engine')]
+    assert moved_problems(placed + [lib + 'castor-xml-schema-1.4.1.jar']) == [], moved_problems(placed)
+    assert len(moved_problems(placed + [lib + 'jxl-2.6.12.jar', lib + 'rsyntaxtextarea-1.3.2.jar'])) == 2
+    assert len(moved_problems(placed[1:])) == 1  # no jxl in the Excel plugin
+    assert moved_problems(placed + [sol + 'system/kettle/plugins/pdi-core-plugins/lib/rsyntaxtextarea-1.3.2.jar']) == []
+    assert len(moved_problems(placed + [lib + 'drools-core-8.44.0.Final.jar'])) == 1
+    assert len(moved_problems([p for p in placed if 'drools-compiler' not in p])) == 1  # not in the Drools plugin
+    assert moved_problems(placed + [lib + 'drools-corex-1.0.jar']) == []
+    dead = ['pentaho-capability-manager-11.1.0.0-SNAPSHOT.jar', 'pentaho-versionchecker-11.1.0.0-SNAPSHOT.jar',
+            'commons-xul-html-11.1.0.0-SNAPSHOT.jar', 'commons-xul-swing-11.1.0.0-SNAPSHOT.jar', 'pentaho-concurrent-1.0.0.jar',
+            'concurrent-1.3.4.jar']
+    assert len(dead_problems([lib + d for d in dead])) == 6
+    alive = ['commons-xul-core-11.1.0.0-SNAPSHOT.jar', 'commons-xul-swt-11.1.0.0-SNAPSHOT.jar', 'concurrentlinkedhashmap-lru-1.4.2.jar',
+             'pentaho-platform-core-11.1.0.0-SNAPSHOT.jar']
+    assert dead_problems([lib + a for a in alive]) == [], dead_problems([lib + a for a in alive])
     print('check-public-zip self-test passed')
 
 
@@ -170,12 +230,20 @@ def main():
         engine = engine_problems(z.namelist())
         removed = removed_problems(z.namelist())
         unused = unused_problems(z.namelist())
+        moved = moved_problems(z.namelist())
+        dead = dead_problems(z.namelist())
     for e in removed:
         print(f"::error title=Removed steps in the zip (CWBA-1150)::{e}")
     problems += removed
     for e in unused:
         print(f"::error title=Unused jar in the web application (CWBA-1152)::{e}")
     problems += unused
+    for e in moved:
+        print(f"::error title=Jar in the wrong place (CWBA-1151a, CWBA-1210)::{e}")
+    problems += moved
+    for e in dead:
+        print(f"::error title=Dead jar in the web application (CWBA-1204)::{e}")
+    problems += dead
     for e in engine:
         print(f"::error title=Reporting engine in the web application (CWBA-877)::{e}")
     problems += engine

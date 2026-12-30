@@ -24,7 +24,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     found: 'Gefundene Einstellungen',
     noMatch: 'Keine Einstellung passt zu „{query}“.',
     attention: 'braucht Aufmerksamkeit',
-    samplesIntro: 'Legen Sie die fünf Beispielbenutzer mit Kennwörtern Ihrer Wahl an.',
+    samplesIntro: 'Legen Sie die Beispielbenutzer der installierten Beispielpakete mit Kennwörtern Ihrer Wahl an.',
     providersSummary: '{count, plural, =0 {Noch keine Anbieter} one {# Anbieter} other {# Anbieter}}',
     rolesSummary: '{count, plural, =0 {Keine Gruppenregeln; alle erhalten {role}} one {# Gruppenregel; alle anderen erhalten {role}} other {# Gruppenregeln; alle anderen erhalten {role}}}',
     signInOn: 'Geht direkt zum Anbieter',
@@ -68,6 +68,18 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       ending: 'Die Lizenz endet am {date}. Bitten Sie CrossWalk Data um eine Verlängerung.',
       grace: 'Die Lizenz ist abgelaufen. Die Kulanzzeit dauert bis {date}. Bitten Sie CrossWalk Data um eine Verlängerung.',
       },
+    update: {
+      check: 'Nach einer Lizenzaktualisierung suchen',
+      checking: 'Wird geprüft…',
+      hint: 'Ein mit dem Lizenzportal verbundener Server prüft außerdem alle 6 Stunden. Er installiert eine Verlängerung, ein vorzeitiges Ende oder einen Widerruf, den CrossWalk Data für diesen Server ausgestellt hat.',
+      installed: 'Die Aktualisierung aus dem Lizenzportal wurde installiert (Revision {revision}).',
+      upToDate: 'Dieser Server hat die neueste Lizenz aus dem Portal.',
+      notLinked: 'Dieser Server ist nicht mit dem Lizenzportal verbunden. Verbinden Sie ihn unter „Plugins aus dem Portal“ oder installieren Sie Aktualisierungen hier von Hand.',
+      noActivation: 'Es ist noch keine Lizenz installiert, daher gibt es nichts zu aktualisieren.',
+      refused: 'Das Lizenzportal hat das Verbindungstoken dieses Servers abgelehnt oder kennt seine Aktivierung nicht. Verbinden Sie den Server erneut mit einem neuen Server-Verbindungstoken.',
+      installRefused: 'Dieser Server hat die Aktualisierung aus dem Lizenzportal abgelehnt. Die Lizenz bleibt unverändert.',
+      unreachable: 'Das Lizenzportal ist gerade nicht erreichbar. Die Lizenz bleibt unverändert.',
+    },
     install: {
       title: 'Installieren oder verlängern',
       intro: 'Installieren Sie eine Lizenz von CrossWalk Data oder verlängern Sie Ihre bestehende. Der Server verwendet sie sofort, ohne Neustart.',
@@ -548,6 +560,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     unlockedAddress: 'Anmeldungen von {address} entsperrt',
     nameLabel: 'Benutzername',
     enterName: 'Geben Sie einen Benutzernamen ein',
+    nameRule: "Ein Benutzername darf nur Buchstaben, Ziffern und . _ - @ + enthalten (keine Leerzeichen, Apostrophe (') oder anderen Zeichen) und muss mit einem Buchstaben oder einer Ziffer beginnen.",
     deleteTitle: 'Benutzer {name} löschen?',
     deleteDescription: 'Der Benutzer kann sich nicht mehr anmelden. Seine Dateien und Zeitpläne bleiben im Repository.',
     sso: {
@@ -583,6 +596,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     deleted: 'Rolle {name} gelöscht',
     nameLabel: 'Rollenname',
     enterName: 'Geben Sie einen Rollennamen ein',
+    nameRule: "Ein Rollenname darf nur Buchstaben, Ziffern, Leerzeichen und . _ - @ ( ) enthalten, muss mit einem Buchstaben oder einer Ziffer beginnen und darf weder auf ein Leerzeichen enden noch zwei Leerzeichen hintereinander haben.",
     deleteTitle: 'Rolle {name} löschen?',
     deleteAdministrator:
       'Mitglieder verlieren ihre Administratorrechte, und Freigaben für diese Rolle werden entfernt. Dadurch kann niemand mehr auf die Verwaltung zugreifen.',
@@ -619,7 +633,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
   samples: {
     open: 'Beispielbenutzer…',
     title: 'Beispielbenutzer',
-    intro: 'Fünf Benutzer, je einer für eine Art, die Beispiele zu nutzen. Es gibt keinen, bis Sie sie hier mit Passwörtern Ihrer Wahl anlegen; der Server liefert kein Passwort mit. power, analyst und author erhalten außerdem die Rollen, nach denen die Beispielmodelle Daten einschränken (Regional Manager West, Regional Manager Midwest, Finance); diese Rollen gewähren keine Berechtigungen.',
+    intro: 'Je ein Benutzer für eine Art, die Beispiele zu nutzen, aus den installierten Beispielpaketen ({packages}). Es gibt keinen, bis Sie sie hier mit Kennwörtern Ihrer Wahl anlegen; mit dem Server wird kein Kennwort ausgeliefert. Einige erhalten auch die Rollen, nach denen die Beispielmodelle Daten einschränken; die Beispielpakete legen diese Rollen beim Start des Servers an.',
     list: 'Beispielbenutzer',
     who: {
       power: 'Schreibt und veröffentlicht Inhalte',
@@ -627,6 +641,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       author: 'Gestaltet Berichte und plant sie',
       viewer: 'Liest nur, was freigegeben ist',
       regional: 'Sieht nur einen Teil der Daten, für das Beispiel zur Zeilensicherheit',
+      other: 'Ein Beispielbenutzer von {packages}',
     },
     new: 'Neu',
     exists: 'Gibt es schon',
@@ -643,10 +658,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
     },
     create: '{count, plural, one {# Benutzer} other {# Benutzer}} anlegen',
     created: '{count, plural, one {# Beispielbenutzer} other {# Beispielbenutzer}} angelegt',
-    missingRoles: 'Auf diesem Server gibt es keine Rolle {roles}, daher lassen sich die Beispielbenutzer nicht anlegen.',
+    missingRoles: 'Auf diesem Server gibt es keine Rolle {roles}, daher lassen sich die Beispielbenutzer nicht anlegen. Die Beispielpakete legen ihre Rollen beim Start des Servers an; wo die Rollen des Benutzerverzeichnisses schreibgeschützt sind, legen Sie sie dort an.',
     remove: 'Beispielbenutzer entfernen',
     removeTitle: 'Beispielbenutzer entfernen?',
-    removeDescription: 'Diese Benutzer werden entfernt: {names}. Prüfen Sie, dass es die Beispielbenutzer sind und keine Personen mit gleichen Namen. Ihre Dateien und Zeitpläne bleiben im Repository. Die Rollen {role} werden mit entfernt, jede, wenn niemand sonst sie hat.',
+    removeDescription: 'Diese Benutzer werden entfernt: {names}. Prüfen Sie, dass es die Beispielbenutzer sind und keine Personen mit gleichem Namen. Ihre Dateien und Zeitpläne bleiben im Repository. Ihre Rollen bleiben: Die Rollen eines Beispielpakets gehen mit dem Paket.',
     removed: '{count, plural, one {# Beispielbenutzer} other {# Beispielbenutzer}} entfernt',
   },
   dialog: {

@@ -10,6 +10,9 @@
 # 2. stop-pentaho.sh stops the worker, the server and Tray, and nothing that the launcher started is left.
 # 3. Second start: the same tokens, the worker still approved.
 # 4. Tray's port taken by another program: the server starts anyway, and the status says which port.
+# 5. CWDI-393 (run as step 3b): start-pentaho-debug.sh starts Tray and the worker too, and stop-pentaho.sh stops them.
+#    The debug scripts (.sh and .bat) carry the same launcher block as the start scripts; the .bat is only compared,
+#    as CI runs no Windows.
 # No request with the server's credentials is made (they can lock the admin account while it starts); Tray is asked
 # with its own admin token, read from the owner-only file and never printed.
 set -uo pipefail
@@ -29,6 +32,16 @@ done
 compgen -G "$T/worker/plugins/pentaho-tray-plugin/pentaho-tray-plugin-core-*.jar" >/dev/null || fail "the zip has no Tray worker plugin"
 [ "$(ls "$T/worker/lib"/jetty-*.jar | wc -l)" -ge 7 ] || fail "the zip lacks the worker's Jetty jars"
 grep -q '^mode=bundled$' "$T/bundled.properties" || fail "a new server must ship mode=bundled"
+
+# CWDI-393: the debug start scripts start the bundled Tray exactly as the start scripts do.
+launcher_block() {  # from the CWDI-330 comment up to where the script goes to Tomcat, line endings ignored
+  tr -d '\r' < "$1" | awk '/CWDI-330/ { on = 1 } /^cd .*tomcat.bin/ { on = 0 } on'
+}
+for ext in sh bat; do
+  a=$(launcher_block "$SRV/start-pentaho.$ext"); b=$(launcher_block "$SRV/start-pentaho-debug.$ext")
+  grep -q 'helix-tray-launcher.jar" wait-ready' <<< "$a" || fail "start-pentaho.$ext has no launcher block"
+  [ "$a" = "$b" ] || { diff <(echo "$a") <(echo "$b"); fail "start-pentaho-debug.$ext doesn't start the bundled Tray as start-pentaho.$ext does"; }
+done
 
 # Other ports, on a machine that already runs a Pentaho server (as ci-oak-smoke.sh): Tomcat's, its shutdown port and
 # HSQLDB's. The server's own address follows, because the worker fetches runs from it.
@@ -50,9 +63,10 @@ export JAVA_XMS=1024m JAVA_XMX=${JAVA_XMX:-4096m}
 stop() { ( cd "$SRV" && ./stop-pentaho.sh >/dev/null 2>&1 ); }
 trap stop EXIT
 
-start_and_wait() {
+start_and_wait() {  # [start script], start-pentaho.sh by default
+  local script=${1:-start-pentaho.sh}
   : > "$LOGS/catalina.out" 2>/dev/null
-  ( cd "$SRV" && ./start-pentaho.sh ) || fail "start-pentaho.sh failed"
+  ( cd "$SRV" && "./$script" ) || fail "$script failed"
   for (( i = 0; i < TIMEOUT; i += 5 )); do
     grep -q 'Server startup in' "$LOGS/catalina.out" 2>/dev/null && return 0
     sleep 5
@@ -116,6 +130,22 @@ start_and_wait
 [ "$(sum < "$T/data/secrets.properties")" = "$SUM1" ] || fail "the tokens changed at the second start"
 wait_approved
 stop
+
+echo "== 3b. debug start: start-pentaho-debug.sh starts Tray and the worker, stop-pentaho.sh stops them (CWDI-393)"
+DEBUG_PORT=8044  # start-pentaho-debug.sh's JDWP port
+[ -z "$(listening $DEBUG_PORT)" ] || fail "port $DEBUG_PORT is taken before the debug start"
+start_and_wait start-pentaho-debug.sh
+[ "$(state)" = running ] || { tail -40 "$T/logs/launcher.log"; fail "after start-pentaho-debug.sh the bundled Tray doesn't run: $(reason)"; }
+wait_approved
+[ -n "$(listening $DEBUG_PORT)" ] || fail "start-pentaho-debug.sh started no debugger port $DEBUG_PORT"
+stop
+for n in worker tray launcher; do
+  v=$(sed -n "s/^$n=//p" "$T/data/pids.properties" 2>/dev/null)
+  [ -n "$v" ] && kill -0 "${v%%@*}" 2>/dev/null && fail "$n (process ${v%%@*}) still runs after stopping a debug start"
+done
+[ "$(state)" = stopped ] || fail "status after stopping a debug start: $(state)"
+for (( i = 0; i < 60; i++ )); do [ -z "$(listening $DEBUG_PORT)" ] && break; sleep 1; done
+[ -z "$(listening $DEBUG_PORT)" ] || fail "the debugger port $DEBUG_PORT still listens after stop-pentaho.sh"
 
 echo "== 4. Tray's port taken: the server starts anyway and says why"
 # CWBA-962: right after a stop, port 8099 may still be held by the Tray that is shutting down, or by its closed

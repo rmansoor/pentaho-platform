@@ -25,6 +25,32 @@
   EngineNotInstalledFilter in `web.xml`. The filter covers every route into a plugin: `/plugin`, `/content`,
   `/api/repos/<plugin>`, `/webservices/plugins`, `/gwtrpc` and `/upload`, as well as the Analysis query service and the xaction servlets.
 
+### User and role names
+
+- **The full user and role lists need Administer Security (CWBA-952).** `GET /api/userrolelist/users`, `/roles`,
+  `/allRoles`, `/permission-users`, `/permission-roles` and `/api/userroledao/users`, `/roles` answer 403 with a short
+  reason to anyone who lacks Read Content, Create Content and Administer Security, like the rest of
+  `/api/userroledao` already did. So do the SOAP `userrolelistservice` calls (`getAllUsers`, `getAllRoles`,
+  `getUserRoleInfo`, `getUsersInRole`, `getRolesForUser` and the per-tenant ones), used by the PDI client's repository
+  permissions dialog: a non-administrator there no longer sees the lists. Administrators see no change.
+- **Pickers search names instead (CWBA-952).** `GET /api/userrolelist/search?q=<start of a name>&type=user|role`
+  answers at most 20 names that start with `q` (any case), for any signed-in user, once `q` has at least 2 characters.
+  Roles are those a permission can be given to. The console's Sharing tab and the datasets' Share and Change owner
+  dialogs use it. **Upgrading:** scripts that read `/api/userrolelist/users` or the other lists as a non-administrator
+  now get 403: use `/api/userrolelist/search`, or run them as an administrator. To offer only whole names, set
+  `<principals-search>exact</principals-search>` in `pentaho-solutions/system/pentaho.xml`: a search then finds a name
+  only when all of it is typed (administrators still search by its start).
+- `login-show-users-list` in `pentaho.xml` only lists users on the sign-in page; it does not affect these calls.
+
+### Single sign-on
+
+- **Every sign-in sends a PKCE challenge (CWBA-953).** Until now only a public client (no secret) did. Now each sign-in
+  through an identity provider sends `code_challenge` with `code_challenge_method=S256`, and the code exchange sends
+  its verifier, also for a client with a secret or a private key. Keycloak, Microsoft Entra ID, Okta and Google accept
+  it; nothing needs changing on upgrade. Afterwards, consider making the provider require it (Keycloak: the client's
+  **Proof Key for Code Exchange Code Challenge Method** = `S256`). For a provider that refuses the extra parameters,
+  `sso.registration.<id>.pkce=false` leaves them out; the server log notes it at start-up.
+
 ### Database drivers
 
 - CWBA-1155: the repository web services (SOAP and GWT `unifiedRepository`, which the PDI client's repository

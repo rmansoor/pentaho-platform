@@ -166,6 +166,9 @@ final class SampleRemovals {
     List<String> catalogs = new ArrayList<>();
     List<String> domains = new ArrayList<>();
     List<String> connections = new ArrayList<>();
+    List<String> roles = new ArrayList<>();
+    List<String> datasets = new ArrayList<>();
+    Optional<SampleDatasetInstaller> installer = Optional.empty();
     for ( String key : keys ) {
       JsonNode e = pieces.path( key );
       int colon = key.indexOf( ':' );
@@ -234,6 +237,38 @@ final class SampleRemovals {
             ( kind.equals( "catalog" ) ? catalogs : domains ).add( name );
           }
         }
+        case "dataset" -> {
+          // CWBA-1126: decided after the files (a report may use its model) and before the connection it uses
+          if ( installer.isEmpty() && ( installer = env.datasetInstaller() ).isEmpty() ) {
+            log.warn( "Samples package {} {}: the dataset {} isn't removed at this start, as data-access isn't there", id,
+              version, name );
+            deferred = true;
+            continue;
+          }
+          Optional<String> now = installer.get().state( name );
+          if ( now.isEmpty() ) {
+            pieces.remove( key );                      // deleted by a user
+          } else if ( !now.get().equals( stored ) ) {
+            pieces.remove( key );
+            counts.kept++;
+            SamplesAudit.line( "kept", id, version, key + " (kept, edited: no longer the package's)" );
+          } else {
+            datasets.add( name );
+          }
+        }
+        case "role" -> {
+          // CWBA-1123: decided after the models, which name it
+          Optional<String> now = SamplePackages.roleState( env, name );
+          if ( now.isEmpty() ) {
+            pieces.remove( key );                      // deleted by a user
+          } else if ( !now.get().equals( stored ) ) {
+            pieces.remove( key );
+            counts.kept++;
+            SamplesAudit.line( "kept", id, version, key + " (kept, edited: its permissions were changed)" );
+          } else {
+            roles.add( name );
+          }
+        }
         default -> pieces.remove( key );
       }
     }
@@ -242,6 +277,14 @@ final class SampleRemovals {
     }
     if ( deferred ) {
       return false;                                    // the models wait too: files that stay may use them
+    }
+
+    // CWBA-1126: the datasets, unless reports that stay use what one published (data-access's rule: it refuses then)
+    for ( String d : datasets ) {
+      List<String> users = installer.get().delete( d );
+      if ( !usedBy( id, version, "dataset:" + d, users, pieces, counts ) ) {
+        removed( id, version, "dataset:" + d, pieces, counts );
+      }
     }
 
     // the models and the connection, only when nothing left uses them
@@ -284,7 +327,46 @@ final class SampleRemovals {
         removed( id, version, "connection:" + c, pieces, counts );
       }
     }
+    removeRoles( env, id, version, roles, !staying.isEmpty(), pieces, counts );
     return true;
+  }
+
+  /**
+   * CWBA-1123: the package's data roles, unchanged since it made them, go when nobody is a member, no other samples
+   * package's record has them, and none of the package's models stayed (a kept model may still grant to them).
+   */
+  static void removeRoles( SamplePackages.Environment env, String id, String version, List<String> roles,
+                           boolean modelsStayed, ObjectNode pieces, SamplePackages.Counts counts ) throws IOException {
+    if ( roles.isEmpty() ) {
+      return;
+    }
+    Set<String> others = new HashSet<>();
+    for ( String other : env.recordIds() ) {
+      if ( other.equals( id ) ) {
+        continue;
+      }
+      ObjectNode record = SamplePackages.readRecord( env, other );
+      record.path( "pieces" ).fieldNames().forEachRemaining( k -> {
+        if ( k.startsWith( "role:" ) ) {
+          others.add( k.substring( "role:".length() ) );
+        }
+      } );
+    }
+    for ( String r : roles ) {
+      String key = "role:" + r;
+      List<String> members = env.roleMembers( r );
+      String why = !members.isEmpty() ? "it has members"
+        : others.contains( r ) ? "another samples package has it"
+        : modelsStayed ? "a model of the package stayed, which may grant to it" : null;
+      if ( why != null ) {
+        pieces.remove( key );
+        counts.kept++;
+        SamplesAudit.line( "kept", id, version, key + " (kept: " + why + ")" );
+      } else {
+        env.deleteRole( r );
+        removed( id, version, key, pieces, counts );
+      }
+    }
   }
 
   private static boolean usedBy( String id, String version, String key, List<String> users, ObjectNode pieces,

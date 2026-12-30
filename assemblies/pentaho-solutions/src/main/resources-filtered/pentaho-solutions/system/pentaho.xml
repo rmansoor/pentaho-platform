@@ -19,6 +19,13 @@
   <login-show-users-list>false</login-show-users-list>
 
   <!--
+    How the user and role pickers (Sharing, dataset sharing) find names for people who don't manage security
+    (CWBA-952): "prefix" offers up to 20 names that start with what was typed (2 characters at least); "exact" only a
+    name typed in full. The full lists are only for those with Administer Security.
+  -->
+  <principals-search>prefix</principals-search>
+
+  <!--
     If true, show a hint about sample users. Off for the same reason: the sample users are made by an administrator
     (Administration > Server > Maintenance > Sample users) with passwords of their own, so there is nothing to hint at.
   -->

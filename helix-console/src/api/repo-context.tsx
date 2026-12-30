@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 CrossWalk Data
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { httpRepoSource, type RepoSource } from './repo';
 import { withoutCsrfLegacyEditors } from './csrf-legacy';
 import { useViewSettings } from './view-settings';
@@ -115,13 +115,32 @@ export function useFlags(path: string) {
   return useQuery({ queryKey: repoKeys.flags(path), queryFn: ({ signal }) => source.getFlags(path, signal) });
 }
 
-export function useRecipients(enabled: boolean) {
+/** Characters a name search needs before it asks the server (CWBA-952). */
+export const RECIPIENT_SEARCH_MIN = 2;
+
+/** `value`, once it has stayed the same for `ms`. */
+export function useDebounced<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+
+/**
+ * Users and roles whose names start with `text`, for a picker (CWBA-952): nobody but those who manage security gets
+ * the whole list, so pickers search as the person types.
+ */
+export function useRecipientSearch(text: string, enabled = true) {
   const source = useContext(RepoSourceContext);
+  const q = useDebounced(text.trim(), 250);
   return useQuery({
-    queryKey: repoKeys.recipients,
-    queryFn: ({ signal }) => source.listRecipients(signal),
-    enabled,
-    staleTime: 5 * 60_000,
+    queryKey: [...repoKeys.recipients, q],
+    queryFn: ({ signal }) => source.searchRecipients(q, signal),
+    enabled: enabled && q.length >= RECIPIENT_SEARCH_MIN,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
 }
 

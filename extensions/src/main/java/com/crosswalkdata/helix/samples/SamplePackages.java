@@ -71,6 +71,13 @@ public final class SamplePackages {
   public static final int MAX_FAILED_STARTS = 3;
   static final int RECORD_FORMAT = 1;
   static final int SAMPLES_FORMAT = 1;
+  /** CWBA-1123: a package with data roles ({@code kind: "role"} pieces, {@code samples/roles.json}) is format 2. */
+  static final int SAMPLES_FORMAT_ROLES = 2;
+  static final String ROLES_JSON = "samples/roles.json";
+  /** A role's name as a package may give it: letters, digits, spaces and a few marks, never a path or a pattern. */
+  private static final Pattern ROLE_NAME = Pattern.compile( "[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}" );
+  /** A permission (logical role) as the server names them: {@code org.pentaho.repository.read} and the like. */
+  private static final Pattern PERMISSION = Pattern.compile( "[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+" );
   /** Files the repository keeps as nodes, not bytes: their state is their version, not a hash. */
   static final Set<String> NODE_FILES = Set.of( "ktr", "kjb" );
   private static final Pattern ID = Pattern.compile( "[a-z0-9][a-z0-9._-]{0,63}" );
@@ -189,6 +196,36 @@ public final class SamplePackages {
     default Instant now() {
       return Instant.now();
     }
+
+    // ---------------------------------------------------------------------------------------------- CWBA-1123
+
+    /** The role's permissions (logical role names), sorted; empty when there is no such role. */
+    Optional<List<String>> rolePermissions( String role ) throws IOException;
+
+    /**
+     * Creates the role with those permissions. False, with nothing created, when this server's user store can't create
+     * roles (LDAP, JDBC, single sign-on): the package's roles are then the user store's to make.
+     */
+    boolean createRole( String role, List<String> permissions ) throws IOException;
+
+    /** Sets the role's permissions to exactly those (an upgrade of a role nobody changed). */
+    void setRolePermissions( String role, List<String> permissions ) throws IOException;
+
+    /** The role's members (user names); empty when it has none or there is no such role. */
+    List<String> roleMembers( String role ) throws IOException;
+
+    void deleteRole( String role ) throws IOException;
+
+    // ---------------------------------------------------------------------------------------------- CWBA-1126
+
+    /** data-access's installer of datasets; empty while none is registered (data-access missing, off, or older). */
+    Optional<SampleDatasetInstaller> datasetInstaller();
+
+    /**
+     * The record data-access's old installer kept of the sample datasets it installed
+     * ({@code /etc/datasets/samples-installed.json}); empty when there is none.
+     */
+    Optional<byte[]> oldDatasetsMarker() throws IOException;
   }
 
   /** Something wrong with one package: logged, counted, and the package is tried again at the next start. */
@@ -346,8 +383,10 @@ public final class SamplePackages {
       "the Plugin Manager's checksums of the package are missing" ) );
     check( sums, "samples/samples.json", indexBytes );
     JsonNode index = parse( indexBytes );
-    if ( index.path( "formatVersion" ).asInt( -1 ) != SAMPLES_FORMAT ) {
-      throw new Failure( "samples.json has format " + index.path( "formatVersion" ) + ", this server reads " + SAMPLES_FORMAT );
+    int format = index.path( "formatVersion" ).asInt( -1 );
+    if ( format != SAMPLES_FORMAT && format != SAMPLES_FORMAT_ROLES ) {
+      throw new Failure( "samples.json has format " + index.path( "formatVersion" ) + ", this server reads " + SAMPLES_FORMAT
+        + " and " + SAMPLES_FORMAT_ROLES );
     }
     if ( !p.id().equals( index.path( "id" ).asText() ) ) {
       throw new Failure( "samples.json is for " + index.path( "id" ).asText() + ", not " + p.id() );
@@ -377,9 +416,18 @@ public final class SamplePackages {
       g.path( "needs" ).forEach( t -> types.add( t.asText().toLowerCase( java.util.Locale.ROOT ) ) );
       needs.put( g.path( "id" ).asText(), types );
     }
+    List<Piece> roles = new ArrayList<>();
     for ( JsonNode n : index.path( "pieces" ) ) {
       String kind = n.path( "kind" ).asText();
       String name = kind.equals( "file" ) ? n.path( "path" ).asText() : n.path( "id" ).asText();
+      if ( kind.equals( "role" ) ) {
+        // CWBA-1123: a data role is in no group zip; its permissions are in roles.json
+        if ( format != SAMPLES_FORMAT_ROLES ) {
+          throw new Failure( "samples.json has a role piece but format " + format + ", not " + SAMPLES_FORMAT_ROLES );
+        }
+        roles.add( new Piece( "roles", kind, name, n.path( "sha256" ).asText( "" ), "" ) );
+        continue;
+      }
       if ( kind.equals( "file" ) && !name.startsWith( folder + "/" ) ) {
         throw new Failure( "the piece " + name + " is outside the package's folder " + folder );
       }
@@ -422,17 +470,30 @@ public final class SamplePackages {
         missing.forEach( waiting.putArray( n.getKey() )::add );
       }
     }
-    if ( !waiting.equals( record.path( "waiting" ) ) && !( waiting.isEmpty() && record.path( "waiting" ).isMissingNode() ) ) {
+    // CWBA-1126: the datasets' entry is theirs (importDatasets), not a group's
+    JsonNode datasetsWaited = record.path( "waiting" ).path( DATASETS_GROUP );
+    ObjectNode groupsBefore = record.path( "waiting" ).isObject() ? ( (ObjectNode) record.get( "waiting" ) ).deepCopy()
+      : JSON.createObjectNode();
+    groupsBefore.remove( DATASETS_GROUP );
+    if ( !waiting.equals( groupsBefore ) && !( waiting.isEmpty() && groupsBefore.isEmpty() ) ) {
       if ( waiting.isEmpty() ) {
         log.info( "Samples package {} {}: every group's engine is there", p.id(), p.version() );
       } else {
         log.info( "Samples package {} {}: waiting for the content types {} (by group)", p.id(), p.version(), waiting );
       }
     }
+    if ( !datasetsWaited.isMissingNode() ) {
+      waiting.set( DATASETS_GROUP, datasetsWaited );
+    }
     if ( waiting.isEmpty() ) {
       record.remove( "waiting" );
     } else {
       record.set( "waiting", waiting );
+    }
+
+    // CWBA-1123: the data roles before the models that name them
+    if ( !roles.isEmpty() ) {
+      importRoles( env, p, samples, sums, roles, pieces, counts );
     }
 
     // shared first (the folder, the data source, models and catalogs), then the others, in the index's order
@@ -499,9 +560,19 @@ public final class SamplePackages {
       }
     }
 
+    // CWBA-1126: the datasets, once their connection (shared) is there
+    List<Piece> datasets = datasetPieces( index );
+    if ( !datasets.isEmpty() ) {
+      importDatasets( env, p, record, samples, sums, datasets, pieces, counts );
+    } else {
+      removeWaiting( record, DATASETS_GROUP );
+    }
+
     // CWBA-1121: what the record has and this version hasn't any more goes as on a removal of the package
     Set<String> inIndex = new HashSet<>();
     byGroup.values().forEach( l -> l.forEach( pc -> inIndex.add( pc.key() ) ) );
+    roles.forEach( pc -> inIndex.add( pc.key() ) );
+    datasets.forEach( pc -> inIndex.add( pc.key() ) );
     List<String> gone = new ArrayList<>();
     pieces.fieldNames().forEachRemaining( k -> {
       if ( !inIndex.contains( k ) ) {
@@ -553,6 +624,341 @@ public final class SamplePackages {
       pieces.set( piece.key(), entry( piece, "kept", now.get(), "kept user version" ) );
       counts.kept++;
       SamplesAudit.line( "kept", p.id(), p.version(), piece.key() + " (kept, edited: not replaced by the new version)" );
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------------ sample users
+
+  /** A sample user an installed package offers: its name and roles, never a password. */
+  public record SampleUser( String name, List<String> roles ) {
+  }
+
+  /** An installed samples package and the sample users it offers (CWBA-1123). */
+  public record Offer( String id, String version, String business, List<SampleUser> users ) {
+  }
+
+  private static final Pattern USER_NAME = Pattern.compile( "[a-z][a-z0-9_-]{0,30}" );
+
+  /**
+   * The installed, enabled samples packages and their {@code sampleUsers}, for the console's Sample users dialog. Only
+   * a {@code samples.json} the Plugin Manager installed as it is; a package whose one can't be read or was changed is
+   * left out, with a WARN. A user name or role that isn't one a package may give is left out too.
+   */
+  public static List<Offer> offers( Environment env ) throws IOException {
+    List<Offer> out = new ArrayList<>();
+    for ( Installed p : env.installed() ) {
+      try {
+        byte[] indexBytes = readPlain( p.folder().resolve( "samples" ).resolve( "samples.json" ) );
+        Map<String, String> sums = env.installedChecksums( p.folder() ).orElseThrow( () -> new Failure(
+          "the Plugin Manager's checksums of the package are missing" ) );
+        check( sums, "samples/samples.json", indexBytes );
+        JsonNode index = parse( indexBytes );
+        List<SampleUser> users = new ArrayList<>();
+        for ( JsonNode u : index.path( "sampleUsers" ) ) {
+          String name = u.path( "name" ).asText( "" );
+          if ( !USER_NAME.matcher( name ).matches() ) {
+            continue;
+          }
+          List<String> roles = new ArrayList<>();
+          u.path( "roles" ).forEach( r -> {
+            if ( ROLE_NAME.matcher( r.asText() ).matches() ) {
+              roles.add( r.asText() );
+            }
+          } );
+          users.add( new SampleUser( name, List.copyOf( roles ) ) );
+        }
+        out.add( new Offer( p.id(), p.version(), index.path( "business" ).asText( "" ), List.copyOf( users ) ) );
+      } catch ( Failure | IOException | RuntimeException e ) {
+        log.warn( "Samples package {}: its sample users can't be offered: {}", p.id(), e.getMessage() );
+      }
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------------------------------------ datasets
+
+  /** In {@code waiting}: the datasets, with what they wait for (data-access, an administrator, their connection). */
+  static final String DATASETS_GROUP = "datasets";
+  private static final Pattern DATASET_ID = Pattern.compile( "[a-z0-9][a-z0-9-]{0,63}" );
+
+  /** samples.json's top-level {@code datasets}: one piece each (key {@code dataset:<id>}); their definitions are files. */
+  static List<Piece> datasetPieces( JsonNode index ) throws Failure {
+    List<Piece> out = new ArrayList<>();
+    Set<String> ids = new HashSet<>();
+    for ( JsonNode d : index.path( "datasets" ) ) {
+      String id = d.path( "id" ).asText( "" );
+      if ( !DATASET_ID.matcher( id ).matches() ) {
+        throw new Failure( "samples.json names the dataset '" + id + "'" );
+      }
+      if ( !( "datasets/" + id + ".json" ).equals( d.path( "file" ).asText() ) ) {
+        throw new Failure( "the dataset " + id + "'s definition must be samples/datasets/" + id + ".json" );
+      }
+      if ( !ids.add( id ) ) {
+        throw new Failure( "samples.json has the dataset " + id + " twice" );
+      }
+      out.add( new Piece( DATASETS_GROUP, "dataset", id, d.path( "sha256" ).asText( "" ), d.path( "connection" ).asText( "" ) ) );
+    }
+    return out;
+  }
+
+  private static void waitFor( Installed p, ObjectNode record, String what ) {
+    ObjectNode waiting = record.has( "waiting" ) && record.get( "waiting" ).isObject() ? (ObjectNode) record.get( "waiting" )
+      : record.putObject( "waiting" );
+    if ( !waiting.path( DATASETS_GROUP ).path( 0 ).asText( "" ).equals( what ) ) {
+      log.info( "Samples package {} {}: its datasets wait for {}", p.id(), p.version(), what );
+    }
+    waiting.putArray( DATASETS_GROUP ).add( what );
+  }
+
+  private static void removeWaiting( ObjectNode record, String group ) {
+    if ( record.path( "waiting" ).isObject() ) {
+      ( (ObjectNode) record.get( "waiting" ) ).remove( group );
+      if ( record.get( "waiting" ).isEmpty() ) {
+        record.remove( "waiting" );
+      }
+    }
+  }
+
+  /**
+   * CWBA-1126: the package's sample datasets, through data-access's installer, as the first administrator (who becomes
+   * the owner). They wait, and nothing fails, while data-access isn't there, no administrator is, or a dataset's
+   * connection isn't. A dataset data-access's old installer put there (its marker lists it) is adopted; one it had put
+   * there that an administrator deleted is recorded so that it never comes back. A dataset of that id that is there
+   * otherwise is kept as it is ("kept user version"). One in the record is never installed again; a new version of the
+   * package replaces it only when nobody changed it (the CWBA-1121 rules).
+   */
+  static void importDatasets( Environment env, Installed p, ObjectNode record, Path samples, Map<String, String> sums,
+                              List<Piece> datasets, ObjectNode pieces, Counts counts ) throws Failure, IOException {
+    // the definitions are checked first, whether or not they can be installed at this start
+    Map<String, byte[]> definitions = new LinkedHashMap<>();
+    for ( Piece d : datasets ) {
+      String path = "datasets/" + d.name() + ".json";
+      byte[] bytes = readPlain( samples.resolve( path ) );
+      check( sums, "samples/" + path, bytes );
+      if ( !sha256( bytes ).equals( d.sha256() ) ) {
+        throw new Failure( "the dataset " + d.name() + "'s definition isn't the one samples.json describes" );
+      }
+      definitions.put( d.name(), bytes );
+    }
+    Optional<SampleDatasetInstaller> hook = env.datasetInstaller();
+    if ( hook.isEmpty() ) {
+      waitFor( p, record, "data-access" );               // never installed twice: the old installer, if any, is on its own
+      return;
+    }
+    SampleDatasetInstaller installer = hook.get();
+
+    // once: what data-access's old installer put there (its marker), so a deleted one doesn't come back
+    Set<String> marked = new HashSet<>();
+    Optional<byte[]> marker = env.oldDatasetsMarker();
+    if ( marker.isPresent() ) {
+      try {
+        JSON.readTree( marker.get() ).path( "installed" ).fieldNames().forEachRemaining( marked::add );
+      } catch ( IOException e ) {
+        log.warn( "Samples package {}: data-access's old record of the sample datasets can't be read; none is adopted: {}",
+          p.id(), e.getMessage() );
+      }
+    }
+
+    Optional<String> admin = Optional.empty();
+    boolean waitingForConnection = false;
+    for ( Piece d : datasets ) {
+      JsonNode had = pieces.get( d.key() );
+      Optional<String> now = installer.state( d.name() );
+      if ( had != null ) {
+        // in the record: never installed again; an upgrade replaces it only when nobody changed it
+        if ( !"owned".equals( had.path( "state" ).asText() ) || d.sha256().equals( had.path( "packageSha256" ).asText() )
+          || now.isEmpty() ) {
+          continue;                                    // kept, the same in this version, or deleted by a user
+        }
+        if ( !now.get().equals( had.path( "stored" ).asText() ) ) {
+          pieces.set( d.key(), entry( d, "kept", now.get(), "kept user version" ) );
+          counts.kept++;
+          SamplesAudit.line( "kept", p.id(), p.version(), d.key() + " (kept, edited: not replaced by the new version)" );
+          continue;
+        }
+        if ( admin.isEmpty() && ( admin = installer.firstAdministrator() ).isEmpty() ) {
+          waitFor( p, record, "an administrator" );
+          return;
+        }
+        Optional<String> after = installer.install( d.name(), definitions.get( d.name() ), admin.get(), true );
+        if ( after.isEmpty() ) {
+          waitingForConnection = true;
+          continue;
+        }
+        pieces.set( d.key(), entry( d, "owned", after.get(), "replaced" ) );
+        counts.replaced++;
+        SamplesAudit.line( "replaced", p.id(), p.version(), d.key() );
+        continue;
+      }
+      if ( marked.contains( d.name() ) ) {
+        if ( now.isPresent() ) {
+          pieces.set( d.key(), entry( d, "owned", now.get(), "adopted" ) );
+          counts.adopted++;
+        } else {
+          pieces.set( d.key(), entry( d, "kept", "", "kept: deleted before the samples packages" ) );
+          counts.kept++;
+          SamplesAudit.line( "kept", p.id(), p.version(), d.key() + " (kept: deleted before the samples packages; "
+            + "it doesn't come back)" );
+        }
+        continue;
+      }
+      if ( now.isPresent() ) {
+        pieces.set( d.key(), entry( d, "kept", now.get(), "kept user version" ) );
+        counts.kept++;
+        SamplesAudit.line( "kept", p.id(), p.version(), d.key() + " (kept user version: a dataset of that id is there)" );
+        continue;
+      }
+      if ( admin.isEmpty() && ( admin = installer.firstAdministrator() ).isEmpty() ) {
+        waitFor( p, record, "an administrator" );
+        return;
+      }
+      Optional<String> after;
+      try {
+        after = installer.install( d.name(), definitions.get( d.name() ), admin.get(), false );
+      } catch ( IOException e ) {
+        throw new Failure( "the dataset " + d.name() + " can't be installed: " + e.getMessage(), e );
+      }
+      if ( after.isEmpty() ) {
+        waitingForConnection = true;
+        continue;
+      }
+      pieces.set( d.key(), entry( d, "owned", after.get(), "imported" ) );
+      counts.imported++;
+      SamplesAudit.line( "import", p.id(), p.version(), d.key() + " (as " + admin.get() + ")" );
+    }
+    if ( waitingForConnection ) {
+      waitFor( p, record, "their connection" );
+    } else {
+      removeWaiting( record, DATASETS_GROUP );
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------------ data roles
+
+  /** {@code sha256} of a permission list, sorted and without repeats, one per line: a role's state and its piece's hash. */
+  static String permissionsHash( java.util.Collection<String> permissions ) {
+    return sha256( String.join( "\n", new java.util.TreeSet<>( permissions ) ).getBytes( StandardCharsets.UTF_8 ) );
+  }
+
+  /** {@code sha256:<hex>} of the role's permissions; empty when there is no such role. */
+  static Optional<String> roleState( Environment env, String role ) throws IOException {
+    return env.rolePermissions( role ).map( l -> "sha256:" + permissionsHash( l ) );
+  }
+
+  /** The package's roles.json, checked against the role pieces: name to permissions. */
+  static Map<String, List<String>> readRoles( Path samples, Map<String, String> sums, List<Piece> roles )
+    throws Failure, IOException {
+    byte[] bytes = readPlain( samples.resolve( "roles.json" ) );
+    check( sums, ROLES_JSON, bytes );
+    JsonNode list;
+    try {
+      list = JSON.readTree( bytes ).path( "roles" );
+    } catch ( IOException e ) {
+      throw new Failure( "roles.json can't be read: " + e.getMessage(), e );
+    }
+    Map<String, List<String>> out = new LinkedHashMap<>();
+    for ( JsonNode r : list ) {
+      String name = r.path( "name" ).asText( "" );
+      if ( !ROLE_NAME.matcher( name ).matches() ) {
+        throw new Failure( "roles.json names the role '" + name + "'" );
+      }
+      List<String> permissions = new ArrayList<>();
+      for ( JsonNode x : r.path( "permissions" ) ) {
+        if ( !PERMISSION.matcher( x.asText() ).matches() ) {
+          throw new Failure( "roles.json gives " + name + " the permission '" + x.asText() + "'" );
+        }
+        permissions.add( x.asText() );
+      }
+      if ( out.put( name, List.copyOf( new java.util.TreeSet<>( permissions ) ) ) != null ) {
+        throw new Failure( "roles.json has the role " + name + " twice" );
+      }
+    }
+    Set<String> declared = new HashSet<>();
+    for ( Piece r : roles ) {
+      List<String> permissions = out.get( r.name() );
+      if ( permissions == null ) {
+        throw new Failure( "samples.json has the role " + r.name() + ", which roles.json hasn't" );
+      }
+      if ( !permissionsHash( permissions ).equals( r.sha256() ) ) {
+        throw new Failure( "the role " + r.name() + " in roles.json isn't the one samples.json describes" );
+      }
+      declared.add( r.name() );
+    }
+    if ( !declared.equals( out.keySet() ) ) {
+      throw new Failure( "roles.json has roles samples.json doesn't describe" );
+    }
+    return out;
+  }
+
+  /**
+   * CWBA-1123: the package's data roles, before its models. A missing role is created with its permissions and read
+   * back ("imported"); an existing one is never changed: "adopted" when it has the package's permissions, "kept user
+   * version" otherwise. Where the user store can't create roles, the role is recorded as kept, with one WARN, and the
+   * package goes on: its models still import, their grants match nobody. At a later start, a role whose permissions
+   * the new version changed gets them only when nobody changed the server's ("replaced"), as files are.
+   */
+  static void importRoles( Environment env, Installed p, Path samples, Map<String, String> sums, List<Piece> roles,
+                           ObjectNode pieces, Counts counts ) throws Failure, IOException {
+    Map<String, List<String>> permissions = readRoles( samples, sums, roles );
+    boolean readOnlyLogged = false;
+    for ( Piece r : roles ) {
+      List<String> wanted = permissions.get( r.name() );
+      JsonNode had = pieces.get( r.key() );
+      if ( had != null ) {
+        if ( !"owned".equals( had.path( "state" ).asText() ) || r.sha256().equals( had.path( "packageSha256" ).asText() ) ) {
+          continue;                                    // kept, or the same in this version
+        }
+        Optional<String> now = roleState( env, r.name() );
+        if ( now.isEmpty() ) {
+          continue;                                    // deleted by a user: stays deleted
+        }
+        if ( now.get().equals( had.path( "stored" ).asText() ) ) {
+          env.setRolePermissions( r.name(), wanted );
+          Optional<String> after = roleState( env, r.name() );
+          if ( after.isEmpty() || !after.get().equals( "sha256:" + r.sha256() ) ) {
+            throw new Failure( "the role " + r.name() + " doesn't have the new version's permissions after the upgrade" );
+          }
+          pieces.set( r.key(), entry( r, "owned", after.get(), "replaced" ) );
+          counts.replaced++;
+          SamplesAudit.line( "replaced", p.id(), p.version(), r.key() );
+        } else {
+          pieces.set( r.key(), entry( r, "kept", now.get(), "kept user version" ) );
+          counts.kept++;
+          SamplesAudit.line( "kept", p.id(), p.version(), r.key() + " (kept, edited: not changed by the new version)" );
+        }
+        continue;
+      }
+      Optional<String> now = roleState( env, r.name() );
+      if ( now.isPresent() ) {
+        if ( now.get().equals( "sha256:" + r.sha256() ) ) {
+          pieces.set( r.key(), entry( r, "owned", now.get(), "adopted" ) );
+          counts.adopted++;
+        } else {
+          pieces.set( r.key(), entry( r, "kept", now.get(), "kept user version" ) );
+          counts.kept++;
+          SamplesAudit.line( "kept", p.id(), p.version(), r.key() + " (kept user version: the role is there already)" );
+        }
+        continue;
+      }
+      if ( !env.createRole( r.name(), wanted ) ) {
+        if ( !readOnlyLogged ) {
+          log.warn( "Samples package {} {}: this server's user store can't create roles, so the package's data roles "
+            + "aren't created; its models are imported, and their role grants match only roles the user store has",
+            p.id(), p.version() );
+          readOnlyLogged = true;
+        }
+        pieces.set( r.key(), entry( r, "kept", "", "kept: roles are read-only here" ) );
+        counts.kept++;
+        SamplesAudit.line( "kept", p.id(), p.version(), r.key() + " (kept: the user store's roles are read-only)" );
+        continue;
+      }
+      Optional<String> after = roleState( env, r.name() );
+      if ( after.isEmpty() ) {
+        throw new Failure( "the role " + r.name() + " isn't there after it was created" );
+      }
+      pieces.set( r.key(), entry( r, "owned", after.get(), "imported" ) );
+      counts.imported++;
+      SamplesAudit.line( "import", p.id(), p.version(), r.key() );
     }
   }
 

@@ -50,8 +50,10 @@ export interface PageContext {
   sso: boolean;
   /** The server has the connector driver store. */
   drivers: boolean;
-  /** Users can be added here (a local user store), so Sample users… is offered. */
+  /** Users can be added here (a local user store). */
   usersEditable: boolean;
+  /** CWBA-1123: and a samples package is installed, so Sample users… is offered. */
+  sampleUsers?: boolean;
   /** CWBA-1034: the Pipelines engine is installed; without it there is no PDI status and no Transformations card. */
   pipelines?: boolean;
 }
@@ -95,7 +97,7 @@ export function adminPages(c: PageContext): AdminPageEntry[] {
       id: 'maintenance',
       group: 'server',
       label: t('admin.pages.maintenance'),
-      cards: [t('admin.refresh.title'), t('admin.settings.deleteTitle'), t('admin.settings.autoTitle'), ...(c.usersEditable ? [t('admin.samples.title')] : [])],
+      cards: [t('admin.refresh.title'), t('admin.settings.deleteTitle'), t('admin.settings.autoTitle'), ...(c.usersEditable && c.sampleUsers ? [t('admin.samples.title')] : [])],
     },
     { id: 'plugins', group: 'plugins', label: t('admin.pages.installed'), cards: [] },
     { id: 'catalog', group: 'plugins', label: t('admin.pages.catalog'), cards: [t('admin.plugins.portal.catalogTitle')] },

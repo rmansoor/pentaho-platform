@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
+import com.crosswalkdata.platform.security.PrincipalLists;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import org.codehaus.enunciate.jaxrs.ResponseCode;
 import org.codehaus.enunciate.jaxrs.StatusCodes;
@@ -29,6 +30,8 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -140,6 +143,7 @@ public class UserRoleListResource extends AbstractJaxRSResource {
   @StatusCodes( { @ResponseCode( code = 200, condition = "Successfully retrieved the list of User objects." ),
     @ResponseCode( code = 500, condition = "Unable to retrieve User objects." ) } )
   public UserListWrapper getPermissionUsers() {
+    requireListAll();
     return getUsers();
   }
 
@@ -166,6 +170,7 @@ public class UserRoleListResource extends AbstractJaxRSResource {
   @Produces( { APPLICATION_XML, APPLICATION_JSON } )
   @StatusCodes( { @ResponseCode( code = 200, condition = "Successfully retrieved the list of permission roles." ) } )
   public RoleListWrapper getPermissionRoles() throws Exception {
+    requireListAll();
     return userRoleListService.getPermissionRoles();
   }
 
@@ -193,6 +198,7 @@ public class UserRoleListResource extends AbstractJaxRSResource {
   @StatusCodes( { @ResponseCode( code = 200, condition = "Successfully retrieved the list of User objects." ),
     @ResponseCode( code = 500, condition = "Unable to retrieve User objects." ) } )
   public UserListWrapper getUsers() {
+    requireListAll();
     return userRoleListService.getUsers();
   }
 
@@ -219,6 +225,7 @@ public class UserRoleListResource extends AbstractJaxRSResource {
   @Produces( { APPLICATION_XML, APPLICATION_JSON } )
   @StatusCodes( { @ResponseCode( code = 200, condition = "Successfully retrieved the list of Role objects." ), } )
   public RoleListWrapper getRoles( @QueryParam( "addExtraRoles" ) String addExtraRoles ) {
+    requireListAll();
     boolean includeExtraRoles = true;
 
     if ( addExtraRoles != null && !addExtraRoles.isEmpty() ) {
@@ -256,6 +263,7 @@ public class UserRoleListResource extends AbstractJaxRSResource {
   @Produces( { APPLICATION_XML, APPLICATION_JSON } )
   @StatusCodes( { @ResponseCode( code = 200, condition = "Successfully retrieved the list of Role objects." ), } )
   public RoleListWrapper getAllRoles( @DefaultValue( "false" ) @QueryParam( "excludeAnonymous" ) boolean excludeAnonymous ) {
+    requireListAll();
     return userRoleListService.getAllRoles( excludeAnonymous );
   }
 
@@ -392,6 +400,49 @@ public class UserRoleListResource extends AbstractJaxRSResource {
     @ResponseCode( code = 500, condition = "Missing the role parameter." ) } )
   public UsersWrapper getUsersInRole( @QueryParam( "role" ) String role ) throws Exception {
     return new UsersWrapper( userRoleListService.doGetUsersInRole( role ) );
+  }
+
+  /**
+   * Finds user or role names for a picker (CWBA-952): at most {@value PrincipalLists#MAX_RESULTS} names, by prefix of
+   * at least {@value PrincipalLists#MIN_QUERY} characters, or only whole names where the {@code principals-search}
+   * setting in pentaho.xml is {@code exact}. Those who manage security search without either limit on the query.
+   * Roles are the ones a permission can be given to, as {@code /permission-roles} lists them.
+   *
+   * @param q    the start of the name
+   * @param type {@code user} (default) or {@code role}
+   * @return {@code {"users": [...]}} or {@code {"roles": [...]}}
+   */
+  @GET
+  @Path( "/search" )
+  @Produces( { APPLICATION_XML, APPLICATION_JSON } )
+  @StatusCodes( { @ResponseCode( code = 200, condition = "The matching names, perhaps none." ),
+    @ResponseCode( code = 400, condition = "The type is neither user nor role." ),
+    @ResponseCode( code = 403, condition = "The caller may not share anything." ) } )
+  public Object search( @QueryParam( "q" ) String q, @DefaultValue( "user" ) @QueryParam( "type" ) String type ) {
+    if ( !PrincipalLists.maySearch() ) {
+      throw refused( Response.Status.FORBIDDEN, "Searching user and role names needs a signed-in user." );
+    }
+    boolean manager = PrincipalLists.mayListAll();
+    boolean exact = PrincipalLists.exactOnly();
+    if ( "role".equalsIgnoreCase( type ) ) {
+      return new RoleListWrapper( PrincipalLists.search( userRoleListService.getPermissionRoles().getRoles(), q,
+        manager, exact ) );
+    }
+    if ( type != null && !"user".equalsIgnoreCase( type ) ) {
+      throw refused( Response.Status.BAD_REQUEST, "type is user or role." );
+    }
+    return new UserListWrapper( PrincipalLists.search( userRoleListService.getUsers().getUsers(), q, manager, exact ) );
+  }
+
+  /** CWBA-952: the full lists are for those who manage security; others search. */
+  private static void requireListAll() {
+    if ( !PrincipalLists.mayListAll() ) {
+      throw refused( Response.Status.FORBIDDEN, PrincipalLists.LIST_REFUSED );
+    }
+  }
+
+  private static WebApplicationException refused( Response.Status status, String message ) {
+    return new WebApplicationException( Response.status( status ).type( TEXT_PLAIN ).entity( message ).build() );
   }
 
 }
