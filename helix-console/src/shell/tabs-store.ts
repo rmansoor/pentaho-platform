@@ -7,7 +7,9 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 /**
  * Opened documents (SHL-02). A tab is a report, dashboard or plugin page the user opened from Files,
  * Home, search or the New menu. Tabs are kept for the browser tab's session (sessionStorage), so they
- * survive a reload but a new window starts clean, as the GWT console did.
+ * survive a reload but a new window starts clean, as the GWT console did. They belong to the user who opened
+ * them: when someone else signs in in the same browser tab, the shell clears them (claim), and Sign out clears
+ * them too, so the next person never sees what the last one had open.
  */
 export type DocumentTab =
   | { id: string; kind: 'view'; path: string; title: string }
@@ -36,6 +38,10 @@ export interface TabsState {
   used: string[];
   /** Bumped by Reload; the page is keyed on it so it mounts again. */
   reloads: Record<string, number>;
+  /** The user the tabs belong to; null until the shell knows who is signed in. */
+  owner: string | null;
+  /** Records the signed-in user; tabs opened by anyone else are closed first. */
+  claim: (user: string) => void;
   /** Adds the tab (or updates its title) and marks it used. Returns its id. */
   open: (input: TabInput) => string;
   close: (id: string) => void;
@@ -52,6 +58,13 @@ export const useTabsStore = create<TabsState>()(
       tabs: [],
       used: [],
       reloads: {},
+      owner: null,
+      claim: (user) => {
+        const { owner } = get();
+        if (owner === user) return;
+        // owner null: tabs opened in this page before the session was known (a deep link) are this user's.
+        set(owner === null ? { owner: user } : { owner: user, tabs: [], used: [], reloads: {} });
+      },
       open: (input) => {
         const id = tabId(input);
         const { tabs, used } = get();
@@ -92,9 +105,12 @@ export const useTabsStore = create<TabsState>()(
     }),
     {
       name: TABS_STORAGE_KEY,
-      version: 1,
+      // Version 2 records the owner. Tabs saved by version 1 have no owner, so nobody can tell whose they
+      // are: they are dropped once, at the upgrade.
+      version: 2,
+      migrate: () => ({ tabs: [], used: [], owner: null }),
       storage: createJSONStorage(() => sessionStorage),
-      partialize: (s) => ({ tabs: s.tabs, used: s.used }),
+      partialize: (s) => ({ tabs: s.tabs, used: s.used, owner: s.owner }),
     },
   ),
 );
