@@ -60,7 +60,7 @@ public class HelixBootstrapTest {
     assertTrue( p.get( "canSchedule" ).asBoolean() );
     assertFalse( p.get( "canAdminister" ).asBoolean() );
     assertFalse( p.get( "canCreate" ).asBoolean() );
-    assertFalse( p.get( "canManagePlugins" ).asBoolean() );
+    assertFalse( "not sent: nothing on helix-10.1 checks it", p.has( "canManagePlugins" ) );
     assertTrue( "no edit-permission set: editing is allowed", p.get( "canEdit" ).asBoolean() );
   }
 
