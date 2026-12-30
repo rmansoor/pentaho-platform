@@ -12,4 +12,3 @@
     <classLoadingStrategy>plugin</classLoadingStrategy>
   </extension>
 </extensions>
-<!-- semver-probe -->
