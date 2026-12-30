@@ -8,6 +8,7 @@ import org.junit.Test;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileSid;
+import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileAclAceDto;
 import org.pentaho.platform.api.repository2.unified.webservices.RepositoryFileAclDto;
 import org.pentaho.platform.repository2.unified.webservices.RepositoryFileAclAdapter;
 
@@ -84,6 +85,30 @@ public class AclJsonBodyTest {
     String fresh = write( new RepositoryFileAclAdapter().marshal( inheriting ) );
     assertFalse( new RepositoryFileAclAdapter().unmarshal( read( fresh.replace( "\"entriesInheriting\":true",
       "\"entriesInheriting\":false" ) ) ).isEntriesInheriting() );
+  }
+
+  /** CWBA-1267: what a GET gives, with a single permission written as a plain value, is read back as it is. */
+  @Test
+  public void aGetAnswerCanBeSentBackAsItIs() throws Exception {
+    RepositoryFileAcl shared = new RepositoryFileAcl.Builder( "f1", "admin", RepositoryFileSid.Type.USER )
+      .entriesInheriting( false )
+      .ace( new RepositoryFileSid( "suzy" ), EnumSet.of( RepositoryFilePermission.READ ) )
+      .ace( new RepositoryFileSid( "Report Author", RepositoryFileSid.Type.ROLE ),
+        EnumSet.of( RepositoryFilePermission.READ, RepositoryFilePermission.WRITE ) )
+      .build();
+    String got = write( new RepositoryFileAclAdapter().marshal( shared ) );
+    assertTrue( "the GET shape is unchanged: one permission is a plain value", got.contains( "\"permissions\":\"0\"" ) );
+
+    RepositoryFileAcl back = new RepositoryFileAclAdapter().unmarshal( read( got ) );
+    assertFalse( back.isEntriesInheriting() );
+    assertEquals( 2, back.getAces().size() );
+    assertEquals( EnumSet.of( RepositoryFilePermission.READ ), back.getAces().get( 0 ).getPermissions() );
+    assertEquals( EnumSet.of( RepositoryFilePermission.READ, RepositoryFilePermission.WRITE ),
+      back.getAces().get( 1 ).getPermissions() );
+
+    RepositoryFileAclAceDto one = read( "{\"aces\":[{\"recipient\":\"suzy\",\"recipientType\":0,\"permissions\":0}],"
+      + "\"entriesInheriting\":false}" ).getAces().get( 0 );
+    assertEquals( "a bare number too", java.util.Collections.singletonList( 0 ), one.getPermissions() );
   }
 
   private static String asArrays( String json ) {
