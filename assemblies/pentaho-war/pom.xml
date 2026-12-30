@@ -340,12 +340,6 @@
       <scope>compile</scope>
     </dependency>
     <dependency>
-      <groupId>jcommon-logging-log4jlog</groupId>
-      <artifactId>jcommon-logging-log4jlog</artifactId>
-      <version>${jcommon-logging-log4jlog.version}</version>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
       <groupId>joda-time</groupId>
       <artifactId>joda-time</artifactId>
       <version>${joda-time.version}</version>
