@@ -139,5 +139,6 @@ export const datasources: Catalog['datasources'] = {
     allowed: "„{name}“ ist jetzt in Berichten erlaubt",
     removed: "„{name}“ ist nicht mehr in Berichten erlaubt",
     failed: "„{name}“ konnte für Berichte nicht geändert werden: {message}",
+    changed: "Ein anderer Administrator ändert gerade die Berichtsdatenquellen. Versuchen Sie es gleich noch einmal.",
   },
 };

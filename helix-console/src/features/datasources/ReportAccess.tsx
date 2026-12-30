@@ -4,7 +4,7 @@
 import { FileChartColumn } from 'lucide-react';
 import { toast } from '@helix/ui';
 import { useSession } from '../../api/repo-context';
-import { useAllowInReports, useReportSources, type ReportSourcesInfo } from '../../api/report-sources';
+import { ReportSourcesChanged, useAllowInReports, useReportSources, type ReportSourcesInfo } from '../../api/report-sources';
 import { t } from '../../i18n';
 
 /**
@@ -54,7 +54,8 @@ export function ReportAccess({ access, name }: { access: ReportAccessState; name
               { name, allowed },
               {
                 onSuccess: () => toast(t(allowed ? 'datasources.inReports.allowed' : 'datasources.inReports.removed', { name })),
-                onError: (err: Error) => toast(t('datasources.inReports.failed', { name, message: err.message }), { tone: 'danger' }),
+                onError: (err: Error) =>
+                  toast(err instanceof ReportSourcesChanged ? t('datasources.inReports.changed') : t('datasources.inReports.failed', { name, message: err.message }), { tone: 'danger' }),
               },
             );
           }}
