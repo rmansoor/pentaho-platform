@@ -2,7 +2,7 @@
 
 For administrators who install, run or upgrade the Helix server.
 
-Helix runs transformations and jobs (pipelines) on **workers**, not inside the server. **Tray** is the service that keeps the list of workers and hands each run to one of them. So that a new server can run pipelines with no extra setup, it brings Tray and one worker in its `tray` folder. `start-pentaho` starts both with the server, and `stop-pentaho` stops them.
+Helix runs transformations and jobs (pipelines) on **workers**, not inside the server. **Tray** is the service that keeps the list of workers and hands each run to one of them. So that a new server can run pipelines with no extra setup, it brings Tray and one worker in its `tray` folder. `start-pentaho` (and `start-pentaho-debug`) starts both with the server, and `stop-pentaho` stops them.
 
 - To see the workers, the queue and the runs, use the console's Tray page: see the [Tray page guide](tray-page-guide.md).
 - To add more workers on other machines, or run Tray on a machine of its own, see the administrator guide in the Tray repository (`docs/admin-guide.md` in kettle-tray).
