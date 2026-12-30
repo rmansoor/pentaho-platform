@@ -274,6 +274,12 @@ Without the plugin the endpoint returns no token and nothing is added.
 The REST client tolerates the JAXB JSON quirks: booleans and numbers as strings, epoch-millisecond date
 strings, and a one-element `children` list sent as a bare object.
 
+## In the server build
+
+The war includes the console by default: `mvn install` at the repository root builds it (the `platform-console`
+profile) and the war takes its `console/` files (the `new-console` profile).
+For an API-only build, pass `-Dhelix.console.skip`: the console is neither built nor added to the war.
+
 ## Develop
 
 ```sh

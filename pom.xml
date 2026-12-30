@@ -476,11 +476,11 @@
       </modules>
     </profile>
     <profile>
-      <!-- Helix: the Helix console (React), served at /pentaho/console/ (CWBA-932) -->
+      <!-- Helix: the Helix console (React), served at /pentaho/console/ (CWBA-932). Built by default; -Dhelix.console.skip leaves it out (CWBA-1351). -->
       <id>platform-console</id>
       <activation>
         <property>
-          <name>!skipDefault</name>
+          <name>!helix.console.skip</name>
         </property>
       </activation>
       <modules>
