@@ -431,6 +431,8 @@
       </activation>
       <modules>
         <module>api</module>
+        <!-- CWBA-1286: plugins reach the platform through api interfaces only; shipped in WEB-INF/lib -->
+        <module>platform-access</module>
       </modules>
     </profile>
     <profile>
@@ -442,6 +444,8 @@
       </activation>
       <modules>
         <module>core</module>
+        <!-- CWBA-1286: the server side of platform-access; shipped in WEB-INF/lib -->
+        <module>platform-access-bridge</module>
         <module>repository</module>
         <module>repository-jackrabbit2</module>
         <module>repository-oak</module>
