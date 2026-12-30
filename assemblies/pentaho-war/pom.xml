@@ -21,7 +21,6 @@
     <hibernate-ehcache.version>5.4.24.Final</hibernate-ehcache.version>
     <maven-resources-plugin.version>3.0.1</maven-resources-plugin.version>
     <c3p0.version>0.9.1.2</c3p0.version>
-    <jcommon-xml.version>1.0.12</jcommon-xml.version>
     <package.resources.directory>${basedir}/src/main/webapp</package.resources.directory>
     <replacer.version>1.5.2</replacer.version>
     <rxjava.version>2.2.3</rxjava.version>
@@ -206,12 +205,6 @@
           <groupId>*</groupId>
         </exclusion>
       </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>org.netbeans</groupId>
-      <artifactId>mdrjdbc</artifactId>
-      <version>${mdrjdbc.version}</version>
-      <scope>compile</scope>
     </dependency>
     <dependency>
       <groupId>org.apache-extras.beanshell</groupId>
@@ -854,11 +847,6 @@
           <groupId>*</groupId>
         </exclusion>
       </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>jcommon</groupId>
-      <artifactId>jcommon-xml</artifactId>
-      <version>${jcommon-xml.version}</version>
     </dependency>
     <dependency>
       <groupId>xml-apis</groupId>
