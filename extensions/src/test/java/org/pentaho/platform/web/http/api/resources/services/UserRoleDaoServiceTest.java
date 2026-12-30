@@ -62,6 +62,8 @@ import java.util.Set;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.argThat;
@@ -113,6 +115,7 @@ public class UserRoleDaoServiceTest {
 
   @Test
   public void testGetUsers() throws Exception {
+    setupMockSessionUser( "admin", true );
     List<IPentahoUser> userList = new ArrayList<>();
     IUserRoleDao roleDao = mock( IUserRoleDao.class );
     when( roleDao.getUsers() ).thenReturn( userList );
@@ -345,6 +348,7 @@ public class UserRoleDaoServiceTest {
 
   @Test
   public void testGetRoles() throws Exception {
+    setupMockSessionUser( "admin", true );
     List<IPentahoRole> roleList = new ArrayList<>();
     IUserRoleDao roleDao = mock( IUserRoleDao.class );
     when( roleDao.getRoles() ).thenReturn( roleList );
@@ -881,6 +885,27 @@ public class UserRoleDaoServiceTest {
     addMockUserToUserRoleDao( roleDao, SESSION_USER_NAME, SESSION_USER_PASSWORD );
 
     userRoleService.updatePassword( new User( SESSION_USER_NAME, A_NEW_PASSWORD ) );
+  }
+
+  /** CWBA-952: every user or role name is for those who manage security. */
+  @Test
+  public void testFullListsNeedAdministerSecurity() throws Exception {
+    setupMockSessionUser( "tiffany", false );
+    IUserRoleDao roleDao = registerMockUserRoleDao();
+    for ( ThrowingRunnable list : java.util.Arrays.<ThrowingRunnable>asList( userRoleService::getUsers,
+      userRoleService::getRoles ) ) {
+      try {
+        list.run();
+        fail( "a full list for someone who doesn't manage security" );
+      } catch ( SecurityException e ) {
+        assertTrue( e.getMessage(), e.getMessage().contains( "Administer Security" ) );
+      }
+    }
+    org.mockito.Mockito.verifyNoInteractions( roleDao );
+  }
+
+  private interface ThrowingRunnable {
+    void run() throws Exception;
   }
 
   private void setupMockSessionUser( String username, boolean canAdminister ) {

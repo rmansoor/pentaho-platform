@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.security.userrole.ws;
 
+import com.crosswalkdata.platform.security.PrincipalLists;
 import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.api.engine.security.userroledao.UserRoleInfo;
 import org.pentaho.platform.core.mt.Tenant;
@@ -64,19 +65,23 @@ public class DefaultUserRoleListWebService implements IUserRoleListWebService {
 
   @Override
   public List<String> getAllRoles() {
+    requireListAll();
     return userRoleListService.getAllRoles();
   }
 
   @Override
   public List<String> getAllUsers() {
+    requireListAll();
     return userRoleListService.getAllUsers();
   }
 
   public List<String> getUsersInRole( String role ) {
+    requireListAll();
     return userRoleListService.getUsersInRole( null, role );
   }
 
   public List<String> getRolesForUser( String username ) {
+    requireListAll();
     return userRoleListService.getRolesForUser( null, username );
   }
 
@@ -90,16 +95,25 @@ public class DefaultUserRoleListWebService implements IUserRoleListWebService {
 
   @Override
   public List<String> getAllRolesForTenant( Tenant tenant ) {
+    requireListAll();
     return userRoleListService.getAllRoles( tenant );
   }
 
   @Override
   public List<String> getAllUsersForTenant( Tenant tenant ) {
+    requireListAll();
     return userRoleListService.getAllUsers( tenant );
   }
 
   @Override
   public void logout() {
     // no-op, handled in PentahoWSSpringServlet
+  }
+
+  /** CWBA-952: user and role names, and who is in which role, are for those who manage security. */
+  protected void requireListAll() {
+    if ( !PrincipalLists.mayListAll() ) {
+      throw new SecurityException( PrincipalLists.LIST_REFUSED );
+    }
   }
 }

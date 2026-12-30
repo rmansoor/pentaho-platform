@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { Button, Dialog, toast } from '@helix/ui';
 import { datasetKeys, describeError, useDatasetSource, useSharing, type DatasetSummary, type Sharing, type SharingEntry } from '../../api/datasets';
-import { useRoles, useUsers } from '../../api/admin';
+import { useRecipientSearch } from '../../api/repo-context';
 import { t } from '../../i18n';
 
 const controlClass = 'h-9 rounded-control border border-border-strong bg-surface px-2.5 text-fg';
@@ -16,14 +16,14 @@ export function ShareDialog({ dataset, onClose }: { dataset: DatasetSummary | nu
   const api = useDatasetSource();
   const queryClient = useQueryClient();
   const current = useSharing(dataset?.id ?? null);
-  const users = useUsers();
-  const roles = useRoles();
   const [sharing, setSharing] = useState<Sharing | null>(null);
   const [draft, setDraft] = useState<SharingEntry>({
     recipient: '',
     type: 'USER',
     access: 'READ',
   });
+  // names as the person types (CWBA-952): only those who manage security get the whole list
+  const found = useRecipientSearch(draft.recipient);
   const id = useId();
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export function ShareDialog({ dataset, onClose }: { dataset: DatasetSummary | nu
     setSharing({ ...sharing, entries: [...others, { ...draft, recipient }] });
     setDraft({ ...draft, recipient: '' });
   };
-  const suggestions = draft.type === 'USER' ? (users.data ?? []) : (roles.data ?? []);
+  const suggestions = draft.type === 'USER' ? (found.data?.users ?? []) : (found.data?.roles ?? []);
 
   return (
     <Dialog
