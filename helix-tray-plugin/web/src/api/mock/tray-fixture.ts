@@ -10,6 +10,7 @@ import {
   workerDetailSchema,
   workerSchema,
   type TrayConfig,
+  type TraySettings,
   type TrayEnvironment,
   type TraySource,
   type MetricPoint,
@@ -100,6 +101,10 @@ export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now 
       : mode === 'incomplete'
         ? { enabled: true, url: URL, usable: false, problem: 'tray.adminToken is not set' }
         : { enabled: true, url: URL, usable: true };
+
+  let settings: TraySettings =
+    mode === 'disabled' ? { enabled: false, url: '', tokenSet: false, timeoutMs: 5000, appliesWithoutRestart: true }
+      : { enabled: true, url: URL, tokenSet: mode !== 'incomplete', timeoutMs: 5000, appliesWithoutRestart: true };
 
   const emptyEnvironment: TrayEnvironment = {
     ...environment,
@@ -198,6 +203,27 @@ export function createFixtureTraySource({ mode = 'normal', keptLogs = 'on', now 
     getConfig: async () => {
       await wait();
       return config;
+    },
+    getSettings: async () => {
+      await wait();
+      return { ...settings };
+    },
+    saveSettings: async (change) => {
+      await wait();
+      const url = change.url.trim().replace(/\/+$/, '');
+      if (change.enabled && !/^https?:\/\/[^/]+/.test(url)) throw new ApiError(400, '/tray/settings', 'The address must start with http:// or https://.', 'invalid_settings');
+      const tokenSet = change.adminToken ? true : change.removeToken || url !== settings.url ? false : settings.tokenSet;
+      if (change.enabled && !tokenSet) throw new ApiError(400, '/tray/settings', url !== settings.url ? 'Enter the key again for the new address.' : "Enter Tray's admin key (tray.admin-token in Tray's settings).", 'invalid_settings');
+      settings = { ...settings, enabled: change.enabled, url, tokenSet };
+      return { ...settings };
+    },
+    testSettings: async ({ url, adminToken }) => {
+      await wait();
+      if (!/^https?:\/\/[^/]+/.test(url)) return { ok: false, message: 'The address must start with http:// or https://.', field: 'url' };
+      if (url.includes('nowhere')) return { ok: false, message: `Nothing answers at ${url}. Check the address and that Tray is running.`, field: 'url' };
+      if (!adminToken && url.replace(/\/+$/, '') !== settings.url) return { ok: false, message: 'Enter the key again for the new address.', field: 'adminToken' };
+      if (adminToken === 'wrong') return { ok: false, message: "Tray refused the key. Copy tray.admin-token from Tray's settings again.", field: 'adminToken' };
+      return { ok: true, message: 'Connected to Tray. It knows 7 workers.' };
     },
     getEnvironment: async () => (failing ? fail() : (await wait(), mode === 'empty' ? emptyEnvironment : environment)),
     listWorkers: async () => (failing ? fail() : (await wait(), mode === 'empty' ? [] : workerList)),

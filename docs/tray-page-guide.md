@@ -189,7 +189,26 @@ From top to bottom, the page has:
 
 ## When Tray isn't set up
 
-The page shows "Tray isn't set up on this server" with the settings to add to `pentaho-solutions/system/helix-tray/tray.properties`. No restart is needed. A server with the bundled Tray fills these in by itself at its first start.
+The page shows "Tray isn't set up on this server" and a form (CWBA-901):
+
+- **Use Tray on this server**: turns the page on.
+- **Tray address**: such as `https://tray.internal:8443`.
+- **Admin key**: Tray's `tray.admin-token`. It is stored encrypted (`ENC:`) and never shown again. The field only says "A key is saved. Type to replace it." **Remove the saved key** clears it.
+
+**Test connection** tries the address and key without saving, and says what's wrong in plain words:
+- "Connected to Tray. It knows {n} workers.";
+- "Nothing answers at {url}. Check the address and that Tray is running.";
+- "This server doesn't know the host {host}.";
+- "Something answers at {url}, but it isn't Tray. Check the address.";
+- "Tray refused the key. Copy tray.admin-token from Tray's settings again.";
+- the secure connection failed (certificate, or http/https);
+- the address sends this server somewhere else.
+
+**Save** writes `pentaho-solutions/system/helix-tray/tray.properties`, readable by the server's account only, and keeps its other lines and comments. It applies at once, with no restart.
+
+A new address needs the key typed again: a saved key is only used, and only tested, with the address it was saved for. Once Tray is set up, the form is behind **Change Tray settings** at the bottom of the page. When Tray can't be reached or refuses the key, it opens under the banner. Only users with Tray administration can see or change the settings. Each save and test is written to the audit log (`org.pentaho.platform.tray.audit`), without the key.
+
+A server with the bundled Tray fills the settings in by itself at its first start. The file can still be edited by hand:
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -198,7 +217,7 @@ The page shows "Tray isn't set up on this server" with the settings to add to `p
 | `tray.adminToken` | empty | Tray's admin token (`tray.admin-token` in Tray). Store it encrypted: an administrator gets the `ENC:` form from `/pentaho/api/password/encrypt` |
 | `tray.timeoutMs` | `5000` | How long the server waits for Tray on each call, in milliseconds (at least 100). Reading a run's log waits at least 10,000 |
 
-If a setting is wrong, the page says "Tray settings are incomplete" and "Fix tray.properties: {problem}." The problem is one of: `tray.url is not set`, `tray.url must be an http or https URL`, `tray.url is not a valid URL`, `tray.adminToken is not set`, `tray.adminToken is empty`, `tray.timeoutMs must be at least 100`, `tray.timeoutMs is not a number`.
+If a setting is wrong, the page says "Tray settings are incomplete" and "Fix the settings below: {problem}." The problem is one of: `tray.url is not set`, `tray.url must be an http or https URL`, `tray.url is not a valid URL`, `tray.adminToken is not set`, `tray.adminToken is empty`, `tray.timeoutMs must be at least 100`, `tray.timeoutMs is not a number`.
 
 ## Where pipelines run
 
@@ -231,8 +250,8 @@ The summary card shows:
 |---|---|
 | "{n} workers have missed heartbeats. Check them before sending work." | Open the stale workers. Check the machine, the network and the worker's log |
 | "{n} workers get no jobs from Tray. Open a worker marked "No jobs" to see why." | See [No jobs](#no-jobs) |
-| "Tray can't be reached" / "The server couldn't contact Tray at {url}. Workers keep running; this page fills in again when Tray answers." | Check that Tray runs and that `tray.url` is right. With the bundled Tray, the page adds why it doesn't run |
-| "Tray refused this server" / "Tray rejected the admin token in tray.properties. Set tray.adminToken to Tray's tray.admin-token." | Correct `tray.adminToken` |
+| "Tray can't be reached" / "The server couldn't contact Tray at {url}. Workers keep running; this page fills in again when Tray answers." | Check that Tray runs and that the address in **Tray settings** (open under the banner) is right; **Test connection** says what's wrong. With the bundled Tray, the page adds why it doesn't run |
+| "Tray refused this server" / "Tray rejected this server's admin key. Enter Tray's tray.admin-token again in Tray settings below." | Enter the key again in **Tray settings** under the banner |
 
 ## Workers
 
@@ -497,7 +516,7 @@ The list has **File**, **Kind** (Report, CDA file, Dashboard, Action sequence), 
 
 **The page says "You can't see Tray".** You need Administer Security.
 
-**The page says "Tray isn't set up on this server".** Fill in `tray.properties` (see [When Tray isn't set up](#when-tray-isnt-set-up)), or use the bundled Tray.
+**The page says "Tray isn't set up on this server".** Fill in the form on the page (see [When Tray isn't set up](#when-tray-isnt-set-up)), or use the bundled Tray.
 
 **A worker is Pending.** Approval is required. Check that you expect this worker, then **Approve** it.
 
