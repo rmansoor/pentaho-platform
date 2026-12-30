@@ -661,10 +661,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       title: 'Geschäftsbeispiele 1.0',
       intro: 'Dieser Server hat die Beispiele Meridian Health, Flowboard SaaS oder Retail, die frühere Versionen beim ersten Start importiert haben, und ihre Beispielpakete sind nicht installiert. Sehen Sie, was entfernt werden kann, und entfernen Sie es dann.',
       short: 'Meridian Health, Flowboard SaaS und Retail, aus einer früheren Version',
-      description: 'Entfernt wird nur, was noch wie ausgeliefert ist und von nichts verwendet wird, das bleibt. Dateien kommen in den Papierkorb. Die Beispieldatenbanken bleiben beim Server. Ein Bereich, dessen Beispielpaket installiert ist, bleibt dem Paket überlassen. Nichts wird entfernt, bevor Sie auf Entfernen klicken.',
+      description: 'Entfernt wird nur, was noch wie ausgeliefert ist und von nichts verwendet wird, das bleibt. Dateien kommen in den Papierkorb. Eine Beispieldatenbank wird umbenannt, nicht gelöscht, sobald nichts mehr ihre Verbindung verwendet. Ein Bereich, dessen Beispielpaket installiert ist, bleibt dem Paket überlassen. Nichts wird entfernt, bevor Sie auf Entfernen klicken.',
       nothing: 'Von den Geschäftsbeispielen 1.0 ist nichts mehr übrig.',
       removed: '{count, plural, one {Geschäftsbeispiele 1.0: # Element entfernt.} other {Geschäftsbeispiele 1.0: # Elemente entfernt.}}',
-      restart: 'Fertig. Die Beispieldatenbanken bleiben beim Server.',
+      restart: 'Fertig. Wurde eine Beispieldatenbank umbenannt, wird sie nach dem nächsten Neustart nicht mehr bereitgestellt.',
     },
   },
   /** Beispielbenutzer (CWBA-525): von einem Administrator mit eigenen Passwörtern angelegt; der Server liefert keine mit. */

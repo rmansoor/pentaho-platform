@@ -202,7 +202,7 @@ describe("Administration › Maintenance: 1.0 business samples (CWBA-1124)", () 
     await user.click(within(dialog).getByRole("button", { name: "Remove 1 item" }));
     expect(
       await within(dialog).findByText(
-        "Done. The sample databases stay with the server.",
+        "Done. If a sample database was renamed, it is no longer served after the next restart.",
       ),
     ).toBeInTheDocument();
     const post = calls.find((c) => c.method === "POST");

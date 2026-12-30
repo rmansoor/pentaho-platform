@@ -662,10 +662,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       title: 'Exemples métier 1.0',
       intro: 'Ce serveur contient les exemples Meridian Health, Flowboard SaaS ou Retail que des versions précédentes importaient au premier démarrage, et leurs paquets d’exemples ne sont pas installés. Voyez ce qui peut partir, puis supprimez-le.',
       short: 'Meridian Health, Flowboard SaaS et Retail, d’une version précédente',
-      description: 'Seul ce qui est encore tel que livré, et utilisé par rien de ce qui reste, est supprimé. Les fichiers vont à la corbeille. Les bases d’exemple restent sur le serveur. Un métier dont le paquet d’exemples est installé est laissé au paquet. Rien n’est supprimé avant que vous cliquiez sur Supprimer.',
+      description: 'Seul ce qui est encore tel que livré, et utilisé par rien de ce qui reste, est supprimé. Les fichiers vont à la corbeille. Une base d’exemple est renommée, pas supprimée, dès que plus rien n’utilise sa connexion. Un métier dont le paquet d’exemples est installé est laissé au paquet. Rien n’est supprimé avant que vous cliquiez sur Supprimer.',
       nothing: 'Il ne reste rien des exemples métier 1.0.',
       removed: '{count, plural, one {Exemples métier 1.0 : # élément supprimé.} other {Exemples métier 1.0 : # éléments supprimés.}}',
-      restart: 'Terminé. Les bases d’exemple restent sur le serveur.',
+      restart: 'Terminé. Si une base d’exemple a été renommée, elle n’est plus servie après le prochain redémarrage.',
     },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */
