@@ -140,6 +140,7 @@ export const datasources: Catalog['datasources'] = {
     allowed: "“{name}”现已允许用于报表",
     removed: "“{name}”已不再允许用于报表",
     failed: "无法更改“{name}”的报表设置：{message}",
+    changed: "另一位管理员正在更改报表数据源。请稍后重试。",
   },
 };
 
