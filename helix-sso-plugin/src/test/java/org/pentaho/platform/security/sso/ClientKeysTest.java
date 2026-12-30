@@ -242,6 +242,11 @@ public class ClientKeysTest {
   // --- the request to the provider ---
 
   private OAuth2AuthorizationCodeGrantRequest codeFor( String id, ClientAuthenticationMethod method, String secret ) {
+    return codeFor( id, method, secret, null );
+  }
+
+  private OAuth2AuthorizationCodeGrantRequest codeFor( String id, ClientAuthenticationMethod method, String secret,
+                                                       String verifier ) {
     String token = "http://127.0.0.1:" + provider.getAddress().getPort() + "/token";
     ClientRegistration.Builder client = ClientRegistration.withRegistrationId( id ).clientId( "helix" )
       .clientAuthenticationMethod( method ).authorizationGrantType( AuthorizationGrantType.AUTHORIZATION_CODE )
@@ -251,7 +256,12 @@ public class ClientKeysTest {
     }
     return new OAuth2AuthorizationCodeGrantRequest( client.build(), new OAuth2AuthorizationExchange(
       OAuth2AuthorizationRequest.authorizationCode().clientId( "helix" ).authorizationUri( "https://idp.example/a" )
-        .redirectUri( "https://helix.example/cb" ).state( "s" ).build(),
+        .redirectUri( "https://helix.example/cb" ).state( "s" )
+        .attributes( a -> {
+          if ( verifier != null ) {
+            a.put( org.springframework.security.oauth2.core.endpoint.PkceParameterNames.CODE_VERIFIER, verifier );
+          }
+        } ).build(),
       OAuth2AuthorizationResponse.success( "the-code" ).redirectUri( "https://helix.example/cb" ).state( "s" ).build() ) );
   }
 
@@ -296,6 +306,23 @@ public class ClientKeysTest {
     SignedJWT okta = assertionSent( settings( "issuer-uri", null, "provider", "okta", "domain", "example.okta.com", "client-key-id", "my-kid" ) );
     assertEquals( "RS256", okta.getHeader().getAlgorithm().getName() );
     assertEquals( "my-kid", okta.getHeader().getKeyID() );
+  }
+
+  /** CWBA-953: the PKCE verifier of the sign-in goes with the code, beside a secret and beside a key alike. */
+  @Test
+  public void theCodeExchangeSendsThePkceVerifier() throws Exception {
+    put( first );
+    keys( settings() ).tokenClient().getTokenResponse( codeFor( "other", ClientAuthenticationMethod.CLIENT_SECRET_BASIC,
+      "other-secret", "verifier-with-secret" ) );
+    assertEquals( "verifier-with-secret", requests.get( requests.size() - 1 ).get( "code_verifier" ) );
+    keys( settings() ).tokenClient().getTokenResponse( codeFor( "idp", ClientAuthenticationMethod.PRIVATE_KEY_JWT, null,
+      "verifier-with-key" ) );
+    Map<String, String> form = requests.get( requests.size() - 1 );
+    assertEquals( "verifier-with-key", form.get( "code_verifier" ) );
+    assertTrue( form.containsKey( "client_assertion" ) );
+    keys( settings() ).tokenClient().getTokenResponse( codeFor( "other", ClientAuthenticationMethod.CLIENT_SECRET_BASIC,
+      "other-secret" ) );
+    assertFalse( "no verifier when the sign-in had none", requests.get( requests.size() - 1 ).containsKey( "code_verifier" ) );
   }
 
   @Test
