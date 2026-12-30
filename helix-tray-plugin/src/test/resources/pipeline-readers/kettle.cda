@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2002 - 2017 Webdetails, a Hitachi Vantara company
+     SPDX-License-Identifier: MPL-2.0
+     An unchanged copy of the CDA sample of the same name (MPL-2.0). -->
 <CDADescriptor>
 
     <!-- DataSource definition.
