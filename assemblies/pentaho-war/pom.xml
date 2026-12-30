@@ -135,18 +135,6 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>org.pentaho.reporting.plugin</groupId>
-      <artifactId>classic-core-platform-plugin</artifactId>
-      <version>${project.version}</version>
-      <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>*</artifactId>
-          <groupId>*</groupId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
       <groupId>org.pentaho.reporting.engine</groupId>
       <artifactId>classic-core</artifactId>
       <version>${project.version}</version>
@@ -220,13 +208,8 @@
     </dependency>
     <dependency>
       <groupId>pentaho</groupId>
-      <artifactId>pentaho-mongodb-plugin</artifactId>
-      <version>${project.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>pentaho</groupId>
       <artifactId>pentaho-mongo-utils</artifactId>
-      <version>${project.version}</version>
+      <version>10.1.0.0-helix1</version>
     </dependency>
     <dependency>
       <groupId>org.mongodb</groupId>
@@ -451,11 +434,6 @@
     <dependency>
       <groupId>org.pentaho.di.plugins</groupId>
       <artifactId>pentaho-metastore-locator-api</artifactId>
-      <version>${project.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.pentaho.di.plugins</groupId>
-      <artifactId>pentaho-kettle-repository-locator-api</artifactId>
       <version>${project.version}</version>
     </dependency>
 
