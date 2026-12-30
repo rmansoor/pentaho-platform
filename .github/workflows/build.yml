@@ -37,7 +37,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # GIB compares with the base branch; it needs the history of pull requests. Pushes build everything.
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+          # ('0' as a string: a number 0 is false in an expression and would give depth 1)
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -79,7 +80,7 @@ jobs:
         shell: bash
         run: |
           { echo "### Modules built (JDK ${{ matrix.jdk }}, $GITHUB_EVENT_NAME)"; echo '```';
-            sed -n '/Reactor Summary/,/BUILD /p' "$RUNNER_TEMP/build.log" | grep -E 'SUCCESS|FAILURE|SKIPPED'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            sed -n '/Reactor Summary/,/BUILD /p' "$RUNNER_TEMP/build.log" 2>/dev/null | grep -E 'SUCCESS|FAILURE|SKIPPED' || echo '(no reactor summary)'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Registry jars match their pins
         # A pull request builds only some modules, so a pinned jar that no built module needs is not resolved: allowed
         # there. A push (the full build) must resolve every pin.
