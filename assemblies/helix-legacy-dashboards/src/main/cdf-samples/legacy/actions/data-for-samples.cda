@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
-     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+<!--
+     SPDX-FileCopyrightText: 2002 - 2017 Webdetails, a Hitachi Vantara company
+     SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: MPL-2.0
      CWBA-1248: rewritten from the CDF sample of the same name for the Retail sample data; the old
      sample database it read is no longer part of the server. -->
 <CDADescriptor>
