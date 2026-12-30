@@ -377,8 +377,11 @@ export interface RepoSource {
   setAcl(path: string, acl: FileAcl): Promise<void>;
   getFlags(path: string, signal?: AbortSignal): Promise<FileFlags>;
   setFlags(path: string, flags: FileFlags): Promise<void>;
-  /** Users and roles that permissions can be granted to. */
-  listRecipients(signal?: AbortSignal): Promise<Recipients>;
+  /**
+   * Users and roles that permissions can be granted to, whose names start with `text` (CWBA-952): the server answers
+   * at most 20 of each, and nothing for fewer than 2 characters unless the caller manages security.
+   */
+  searchRecipients(text: string, signal?: AbortSignal): Promise<Recipients>;
   /** A per-user setting as stored (often JSON), or null when unset. */
   getUserSetting(key: string, signal?: AbortSignal): Promise<string | null>;
   setUserSetting(key: string, value: string): Promise<void>;
@@ -657,12 +660,11 @@ export const httpRepoSource: RepoSource = {
     });
     await sendOk('PUT', `/repo/files/${toPathId(path)}/metadata`, { body, contentType: 'application/json' });
   },
-  async listRecipients(signal) {
-    const usersSchema = z.object({ users: stringList });
-    const rolesSchema = z.object({ roles: stringList });
+  async searchRecipients(text, signal) {
+    const q = encodeURIComponent(text.trim());
     const [users, roles] = await Promise.all([
-      getJson('/userrolelist/permission-users', usersSchema, signal),
-      getJson('/userrolelist/permission-roles', rolesSchema, signal),
+      getJson(`/userrolelist/search?type=user&q=${q}`, z.object({ users: stringList }), signal),
+      getJson(`/userrolelist/search?type=role&q=${q}`, z.object({ roles: stringList }), signal),
     ]);
     return { users: users.users, roles: roles.roles };
   },

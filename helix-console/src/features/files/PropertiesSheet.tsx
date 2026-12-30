@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker } from '@tanstack/react-router';
 import { CalendarClock, Plus, Shield, Users, User, X } from 'lucide-react';
 import { Button, Checkbox, Dialog, IconButton, Switch, Tabs, toast } from '@helix/ui';
-import { repoKeys, useAcl, useFlags, useRecipients, useRepoSource, useSession } from '../../api/repo-context';
+import { RECIPIENT_SEARCH_MIN, repoKeys, useAcl, useFlags, useRecipientSearch, useRepoSource, useSession } from '../../api/repo-context';
 import { useJobs } from '../../api/scheduler-context';
 import { kindLabel, PERMISSIONS, type AclEntry, type FileAcl, type FileFlags, type Permission, type RepoItem } from '../../api/repo';
 import { displayFolder } from './columns';
@@ -354,7 +354,9 @@ function SharingTab({
 }) {
   const [applying, setApplying] = useState(false);
   const refusal = item.folder ? applyRefusal(item.path) : null;
-  const recipients = useRecipients(!acl.inheriting);
+  const [finding, setFinding] = useState('');
+  const recipients = useRecipientSearch(finding, !acl.inheriting);
+  const searched = finding.trim().length >= RECIPIENT_SEARCH_MIN;
   const [adding, setAdding] = useState('');
   const present = new Set(acl.entries.map((e) => `${e.kind}:${e.recipient}`));
   const options = useMemo(
@@ -474,14 +476,34 @@ function SharingTab({
       {!locked && (
         <div className="flex items-end gap-2">
           <label className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span className="text-[12.5px] font-semibold text-fg-muted">{t('files.props.findRecipient')}</span>
+            <input
+              type="search"
+              value={finding}
+              onChange={(e) => {
+                setFinding(e.target.value);
+                setAdding('');
+              }}
+              className="h-9 rounded-control border border-border-strong bg-surface px-2.5 text-fg"
+            />
+          </label>
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5">
             <span className="text-[12.5px] font-semibold text-fg-muted">{t('files.props.addRecipient')}</span>
             <select
               value={adding}
               onChange={(e) => setAdding(e.target.value)}
-              disabled={!recipients.data}
+              disabled={!searched || !recipients.data}
               className="h-9 rounded-control border border-border-strong bg-surface px-2.5 text-fg"
             >
-              <option value="">{recipients.isPending ? t('common.loading') : t('files.props.choose')}</option>
+              <option value="">
+                {!searched
+                  ? t('files.props.typeToFind')
+                  : recipients.isPending
+                    ? t('common.loading')
+                    : options.length
+                      ? t('files.props.choose')
+                      : t('files.props.noneFound')}
+              </option>
               {(['users', 'roles'] as const).map((group) => (
                 <optgroup key={group} label={t(`files.props.${group}`)}>
                   {options

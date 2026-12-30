@@ -112,7 +112,12 @@ describe('Sharing', () => {
 
     await user.click(await within(sheet).findByRole('switch', { name: /Use the folder's permissions/ }));
     const picker = await within(sheet).findByLabelText('Add a user or role');
+    // nothing is listed until 2 letters are typed (CWBA-952)
+    expect(picker).toBeDisabled();
+    expect(within(picker).getByRole('option', { name: 'Type 2 or more letters' })).toBeInTheDocument();
+    await user.type(within(sheet).getByLabelText('Find a user or role'), 'su');
     await waitFor(() => expect(within(picker).getByRole('option', { name: 'suzy' })).toBeInTheDocument());
+    expect(within(picker).queryByRole('option', { name: 'tiffany' })).not.toBeInTheDocument();
     await user.selectOptions(picker, 'user:suzy');
     await user.click(within(sheet).getByRole('button', { name: 'Add' }));
 
@@ -138,7 +143,10 @@ describe('Sharing', () => {
     const table = () => within(sheet).getByRole('table', { name: 'Who has access' });
     expect(within(table()).queryByText('Everyone who can sign in')).not.toBeInTheDocument();
     // It's offered again in the picker.
-    expect(within(within(sheet).getByLabelText('Add a user or role')).getByRole('option', { name: 'Authenticated' })).toBeInTheDocument();
+    await user.type(within(sheet).getByLabelText('Find a user or role'), 'au');
+    await waitFor(() =>
+      expect(within(within(sheet).getByLabelText('Add a user or role')).getByRole('option', { name: 'Authenticated' })).toBeInTheDocument(),
+    );
 
     await user.click(inherit);
     // in plain words, with the role's own name under it (CWBA-785)

@@ -35,7 +35,9 @@ export function NeedsPermission({ missing, card, title }: { missing: Permission[
 }
 
 function usePermissionNames(missing: Permission[]): string[] {
-  const listed = useRolePermissions();
+  // The labels come with the role list, which only those who manage security may read (CWBA-952); others see the ids'
+  // own names
+  const listed = useRolePermissions(!!useSession().data?.permissions.canAdminister);
   return missing.map((p) => {
     const id = PERMISSION_IDS[p] ?? p;
     return listed.data?.permissions.find((x) => x.id === id)?.label ?? id;

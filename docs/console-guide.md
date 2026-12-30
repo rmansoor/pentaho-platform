@@ -348,8 +348,9 @@ changes to that folder reach it. The list then says "Set by the folder …" and 
 To give an item its own access:
 
 1. Turn off **Use the folder's permissions**. The current entries are copied, so nothing changes yet.
-2. Under **Who has access**, change the ticks, remove people with their ✕, or **Add a user or role**: choose **Users** or
-   **Roles**, pick one, and **Add**. "Everyone who can sign in" is the Authenticated role.
+2. Under **Who has access**, change the ticks, remove people with their ✕, or add someone: type at least 2 letters of
+   the name in **Find a user or role**, pick a user or role under **Add a user or role**, and **Add**. Up to 20 names
+   that start with what you typed are offered. "Everyone who can sign in" is the Authenticated role.
 3. Choose **Save**.
 
 Turning **Use the folder's permissions** back on drops the item's own entries.

@@ -44,6 +44,9 @@ test('A file shared with a user is there for them, and is gone once it is not sh
   await readerSees(false);
 
   await sharing();
+  // names are found by typing their start (CWBA-952)
+  await page.getByLabel('Find a user or role').fill(user);
+  await expect(page.getByLabel('Add a user or role').getByRole('option', { name: user })).toBeAttached();
   await page.getByLabel('Add a user or role').selectOption({ label: user });
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: `Read for ${user}` })).toBeChecked();
