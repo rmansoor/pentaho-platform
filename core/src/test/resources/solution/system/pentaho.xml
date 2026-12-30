@@ -114,7 +114,7 @@
 	</connections>
 	
     <audit>
-      <auditLogFile>/PentahoAuditLog.log</auditLogFile>
+      <auditLogFile>/../../../../../../../target/test-classes/PentahoAuditLog.log</auditLogFile>
       <id_separator><![CDATA[\t]]></id_separator>
       <auditDateFormat>yyyy/MM/dd k:mm:ss</auditDateFormat>
     </audit>
