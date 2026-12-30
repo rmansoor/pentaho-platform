@@ -106,3 +106,18 @@ export const installActivation = (code: string) => post(`${LICENSE}/activation`,
 
 /** Forgets the waiting request, to start over with another key. */
 export const cancelPendingRequest = () => sendOk('DELETE', `${LICENSE}/pending`);
+
+// --- Updates from the license portal (CWDI-536) ---------------------------------------------------------------------
+
+export const UPDATE_OUTCOMES = ['INSTALLED', 'UP_TO_DATE', 'NOT_LINKED', 'NO_ACTIVATION', 'REFUSED', 'UNREACHABLE', 'INSTALL_REFUSED'] as const;
+const updateSchema = z.object({
+  outcome: z.string(),
+  message: z.optional(z.string()),
+  revision: z.optional(z.nullable(z.number())),
+  newRevision: z.optional(z.nullable(z.number())),
+  license: z.optional(z.nullable(statusSchema)),
+});
+export type LicenseUpdate = z.infer<typeof updateSchema>;
+
+/** Asks the license portal now for a newer revision of this server's activation, and installs it (a linked server). */
+export const checkForUpdate = () => post(`${LICENSE}/update-check`, {}, updateSchema);

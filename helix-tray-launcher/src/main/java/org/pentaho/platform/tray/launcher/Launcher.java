@@ -21,7 +21,12 @@ import java.util.concurrent.TimeUnit;
  * java -jar helix-tray-launcher.jar stop-worker [server folder]   stop the worker; its runs may finish first
  * java -jar helix-tray-launcher.jar stop        [server folder]   stop the worker, then Tray
  * java -jar helix-tray-launcher.jar status      [server folder]
+ * java -jar helix-tray-launcher.jar worker      [server folder]   run the worker as its own service (CWDI-392)
+ * java -jar helix-tray-launcher.jar worker-stop [server folder]   ask that worker to stop; its runs may finish first
  * </pre>
+ *
+ * {@code worker} and {@code worker-stop} run under the worker's own account (worker.account=separate): they read only
+ * tray/worker-service, end with the worker's exit code, and never read bundled.properties or tray/data.
  *
  * Every command ends with exit code 0 unless it was called wrongly, so a problem here never keeps the server from
  * starting or stopping. Why something doesn't run is in tray/status.properties and on the Tray page.
@@ -33,7 +38,7 @@ public final class Launcher {
 
   public static void main( String[] args ) throws Exception {
     if ( args.length < 1 || args.length > 2 ) {
-      System.err.println( "Usage: helix-tray-launcher run|wait-ready|stop-worker|stop|status [server folder]" );
+      System.err.println( "Usage: helix-tray-launcher run|wait-ready|stop-worker|stop|status|worker|worker-stop [server folder]" );
       System.exit( 2 );
     }
     Layout l = new Layout( Path.of( args.length == 2 ? args[ 1 ] : "." ) );
@@ -41,6 +46,18 @@ public final class Launcher {
   }
 
   static int command( String name, Layout l ) throws IOException, InterruptedException {
+    // CWDI-392: the worker's own account may read only tray/worker-service
+    if ( name.equals( "worker" ) ) {
+      try {
+        return WorkerService.run( l );
+      } catch ( IOException e ) {
+        System.err.println( "The bundled worker can't start: " + e ); // the kind too: "AccessDeniedException: <file>"
+        return 1;
+      }
+    }
+    if ( name.equals( "worker-stop" ) ) {
+      return WorkerService.stop( l );
+    }
     BundledSettings s = BundledSettings.read( l.settings() );
     switch ( name ) {
       case "run":
@@ -137,7 +154,7 @@ public final class Launcher {
   static int stopWorker( Layout l, BundledSettings s ) throws IOException, InterruptedException {
     Optional<ProcessHandle> launcher = Pids.alive( l.pids(), Supervisor.LAUNCHER );
     if ( launcher.isEmpty() ) {
-      Pids.alive( l.pids(), Supervisor.WORKER ).ifPresent( Launcher::end );
+      Pids.alive( l.pids(), Supervisor.WORKER ).ifPresent( w -> endWorker( l, s, w ) );
       return 0;
     }
     Files.writeString( l.stopWorkerRequest(), "" );
@@ -156,7 +173,8 @@ public final class Launcher {
       }
     }
     // What is left, e.g. after the launcher was killed: only the recorded processes, checked by their start time.
-    for ( String name : new String[] { Supervisor.WORKER, Supervisor.TRAY, Supervisor.LAUNCHER } ) {
+    Pids.alive( l.pids(), Supervisor.WORKER ).ifPresent( w -> endWorker( l, s, w ) );
+    for ( String name : new String[] { Supervisor.TRAY, Supervisor.LAUNCHER } ) {
       Pids.alive( l.pids(), name ).ifPresent( Launcher::end );
     }
     Files.deleteIfExists( l.stopRequest() );
@@ -168,6 +186,17 @@ public final class Launcher {
     long until = System.nanoTime() + TimeUnit.SECONDS.toNanos( seconds );
     while ( System.nanoTime() < until && Pids.alive( l.pids(), name ).isPresent() ) {
       Thread.sleep( 500 );
+    }
+  }
+
+  /** A worker whose launcher is gone: asked as the launcher asks it (CWDI-391), then forced. */
+  private static void endWorker( Layout l, BundledSettings s, ProcessHandle w ) {
+    try {
+      Supervisor.endGracefully( w, l.workerStop(), !Supervisor.isWindows(),
+        TimeUnit.SECONDS.toMillis( s.workerStopWaitSeconds() + 15L ) );
+    } catch ( InterruptedException e ) {
+      Thread.currentThread().interrupt();
+      w.destroyForcibly();
     }
   }
 

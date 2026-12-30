@@ -292,6 +292,16 @@ that this server can run, and installs them through the same staged path as a pa
   stages it exactly like a file: signature, checksums, requirements. It applies at the next start.
 - A plugin that takes part in signing in asks for the local administrator check first, as on Installed plugins.
 
+**License updates (CWDI-536).** A linked server also keeps its license in step with the portal. When CrossWalk Data
+renews this server's license, ends it early or revokes it, the portal has a newer revision of the server's activation.
+The server fetches it at start-up, every 6 hours (`license-update-check-hours`, below), or when an administrator clicks
+**Check for a license update** on Administration > License. It installs the update as that page would: at once, with
+no restart, only for this server's own license and organization, and never an older revision. Checks are spread by
+±10% so that many servers don't ask together; while the portal answers errors or can't be reached, the wait doubles,
+up to a day, and returns to normal after the next answer. A failed check never changes the installed license. Each install is in the audit log (`license-update`). If the portal can't be
+reached or refuses the token, the license stays as it is and the server says why once. A server without a link installs
+updates by hand, as before.
+
 **Withdrawn versions.** When the portal withdraws a version this server runs, **Installed plugins** and
 **Plugins from the portal** show a warning with the portal's reason. Update to the version it names. A withdrawn
 version is never offered or installed.
@@ -558,6 +568,7 @@ The Plugin Manager keeps its files in `pentaho-solutions/system/.plugin-manager/
 | Setting | Default | What it does |
 |---|---|---|
 | `allow-unsigned` | `false` | `true` accepts packages without a signature. For test servers only. It never lets a package with a bad signature through. No page or API can turn it on. |
+| `license-update-check-hours` | 6 | Hours between checks for a newer revision of this server's license on the linked portal (CWDI-536). `0` turns the regular checks off; **Check for a license update** still works. |
 | `catalog-mirror` | none | The address of an internal mirror of the portal's plugin catalog (CWBA-568), such as `https://intranet.example/helix-mirror`. **Plugins from the portal** and `helix-plugins available` then read it instead of the portal, with no link. See [An internal mirror](#an-internal-mirror-of-the-catalog). |
 | `auto-rollback` | `false` | `true` rolls back, at the following start, an upgrade whose plugin didn't load. |
 | `live-connectors` | `true` | `false` makes a new connector plugin wait for the next start like any other install. |

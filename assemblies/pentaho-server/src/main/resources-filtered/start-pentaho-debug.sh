@@ -35,6 +35,16 @@ setPentahoEnv "$DIR/jre"
 ### =========================================================== ###
 DI_HOME="$DIR"/pentaho-solutions/system/kettle
 
+### ====================================================================== ###
+## CWDI-330: the Tray and the one worker that come with the server start   ##
+## first, in the background (tray/README.txt, tray/bundled.properties).    ##
+## If they can't start, the server starts anyway.                          ##
+### ====================================================================== ###
+if [ -f "$DIR/tray/lib/helix-tray-launcher.jar" ]; then
+  ( umask 077; nohup "$_PENTAHO_JAVA" -jar "$DIR/tray/lib/helix-tray-launcher.jar" run "$DIR" </dev/null >/dev/null 2>&1 & )
+  "$_PENTAHO_JAVA" -jar "$DIR/tray/lib/helix-tray-launcher.jar" wait-ready "$DIR"
+fi
+
 cd "$DIR/tomcat/bin"
 # Defaults (can be overridden by env vars)
 : "${JAVA_XMS:=2048m}"

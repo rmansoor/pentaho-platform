@@ -48,6 +48,8 @@ final class Supervisor {
   private Child tray;
   private Child worker;
   private boolean workerHeld;
+  /** CWDI-392: why the worker service can't run, when its kit couldn't be written; null otherwise. */
+  private String workerProblem;
 
   Supervisor( Layout l, BundledSettings s ) {
     this.l = l;
@@ -80,6 +82,7 @@ final class Supervisor {
     OwnerOnly.folder( l.data() );
     Files.deleteIfExists( l.stopRequest() );
     Files.deleteIfExists( l.stopWorkerRequest() );
+    Files.deleteIfExists( l.workerStop() );
     Pids.put( l.pids(), LAUNCHER, ProcessHandle.current() );
     Runtime.getRuntime().addShutdownHook( new Thread( () -> {
       boolean running = tray != null && tray.alive() || worker != null && worker.alive();
@@ -119,7 +122,8 @@ final class Supervisor {
     String trayUrl = "http://127.0.0.1:" + s.trayPort();
     secrets = Secrets.loadOrCreate( l.secrets() );
     OwnerOnly.folder( l.logs() );
-    for ( int port : new int[] { s.trayPort(), s.workerPort() } ) {
+    // CWDI-392: a worker that is its own service may already listen on worker.port
+    for ( int port : s.separateWorker() ? new int[] { s.trayPort() } : new int[] { s.trayPort(), s.workerPort() } ) {
       if ( !free( port ) ) {
         return "port " + port + " on 127.0.0.1 is taken by another program; set another tray.port or worker.port in "
           + l.settings();
@@ -130,6 +134,15 @@ final class Supervisor {
       return "the worker's keys couldn't be made or read; see " + l.logs().resolve( "launcher.log" );
     }
     fingerprint = fp;
+    if ( s.separateWorker() ) {
+      String why = WorkerKit.write( l, s, secrets, serverUrl );
+      if ( why != null ) {
+        workerProblem = why;
+        Log.line( "The worker service can't get its kit: " + why );
+      } else {
+        Log.line( "Wrote the worker service's kit in " + l.serviceEnv() + "." );
+      }
+    }
     if ( ServerSettings.fillTrayPage( l.trayPluginSettings(), trayUrl, secrets.get( Secrets.ADMIN ) ) ) {
       Log.line( "Set up the Tray page for the bundled Tray." );
     }
@@ -168,15 +181,18 @@ final class Supervisor {
       }
       if ( Files.exists( l.stopWorkerRequest() ) && !workerHeld ) {
         workerHeld = true;
-        stop( worker, s.workerStopWaitSeconds() );
+        stopWorker();
       }
       String problem = null;
       if ( !tray.alive() ) {
         problem = startTray();
+      } else if ( s.separateWorker() ) {
+        problem = workerProblem; // the worker runs as its own service (CWDI-392)
       } else if ( !worker.alive() && !workerHeld ) {
         problem = startWorker();
       }
-      String state = problem == null && tray.alive() && ( worker.alive() || workerHeld ) ? Status.RUNNING : Status.NOT_RUNNING;
+      boolean workerOk = s.separateWorker() ? workerProblem == null : worker.alive() || workerHeld;
+      String state = problem == null && tray.alive() && workerOk ? Status.RUNNING : Status.NOT_RUNNING;
       String key = state + "|" + problem;
       if ( !key.equals( lastState ) && ( problem != null || state.equals( Status.RUNNING ) ) ) {
         Status.write( l.status(), state, problem );
@@ -210,7 +226,12 @@ final class Supervisor {
   /** Tray's command line. */
   List<String> trayCommand() {
     List<String> cmd = new ArrayList<>( jvm( s.trayHeap() ) );
-    cmd.addAll( List.of( "-jar", l.trayJar().toString(), "--server.address=127.0.0.1", "--server.port=" + s.trayPort(),
+    cmd.addAll( List.of( "-jar", l.trayJar().toString(),
+      // CWDI-462: the bundled Tray is the evaluation set-up: it answers on this machine only, approves its own worker
+      // and keeps its own tokens. Standalone, Tray starts in production mode (https, approval, strong tokens). Trays
+      // older than CWDI-462 ignore the setting.
+      "--tray.mode=evaluation",
+      "--server.address=127.0.0.1", "--server.port=" + s.trayPort(),
       "--spring.datasource.url=" + ( s.databaseUrl().isEmpty()
         ? "jdbc:h2:file:" + l.data().resolve( "tray-db" ).toAbsolutePath() : s.databaseUrl() ),
       "--tray.server-runs.servers." + STUDIO_PIPELINES + "=" + serverUrl,
@@ -276,11 +297,26 @@ final class Supervisor {
       return "the worker's folders can't be set up: " + e.getMessage();
     }
     ProcessBuilder pb = new ProcessBuilder( workerCommand() ).directory( l.workerRun().toFile() );
-    Map<String, String> env = pb.environment();
-    env.put( "KETTLE_HOME", l.workerHome().toString() );
+    workerEnvironment( pb.environment(), s, secrets.get( Secrets.REGISTRATION ), serverUrl, l.workerHome(), l.workerStop() );
+    try {
+      Files.deleteIfExists( l.workerStop() );
+    } catch ( IOException e ) {
+      return "the worker's old stop request " + l.workerStop() + " can't be removed: " + e.getMessage();
+    }
+    connectorSettings( pb.environment(), l, s );
+    return start( worker, pb ) ? null : "the worker can't start; see " + log( WORKER );
+  }
+
+  /**
+   * The worker's environment, the same whether it is this launcher's child or its own service (CWDI-392). Tokens go
+   * through the environment, so the process list doesn't show them.
+   */
+  static void workerEnvironment( Map<String, String> env, BundledSettings s, String registrationToken, String serverUrl,
+                                 Path home, Path stopFile ) {
+    env.put( "KETTLE_HOME", home.toString() );
     env.put( "TRAY_ENABLED", "true" );
     env.put( "TRAY_URL", "http://127.0.0.1:" + s.trayPort() );
-    env.put( "TRAY_TOKEN", secrets.get( Secrets.REGISTRATION ) );
+    env.put( "TRAY_TOKEN", registrationToken );
     env.put( "TRAY_WORKER_ID", Layout.WORKER_ID );
     env.put( "TRAY_ADVERTISED_URL", "http://127.0.0.1:" + s.workerPort() );
     env.put( "TRAY_SLOTS", Integer.toString( s.workerSlots() ) );
@@ -288,9 +324,8 @@ final class Supervisor {
     env.put( "TRAY_SERVER_RUNS_ONLY", "Y" );
     env.put( "TRAY_PENTAHO_SERVERS", serverUrl );
     env.put( "TRAY_SHUTDOWN_WAIT_SECONDS", Integer.toString( s.workerStopWaitSeconds() ) );
+    env.put( "TRAY_STOP_FILE", stopFile.toString() ); // CWDI-391: how it is asked to stop on Windows
     env.remove( "TRAY_WORKER_SECRET" );
-    connectorSettings( env, l, s );
-    return start( worker, pb ) ? null : "the worker can't start; see " + log( WORKER );
   }
 
   /** The worker's command line. */
@@ -385,10 +420,67 @@ final class Supervisor {
   /** Stops the worker, then Tray. Each is asked first and forced only after its wait. */
   synchronized void stopAll() {
     if ( worker != null ) {
-      stop( worker, s.workerStopWaitSeconds() );
+      stopWorker();
     }
     if ( tray != null ) {
       stop( tray, 30 );
+    }
+  }
+
+  /**
+   * CWDI-391: the worker is asked through its stop file on every system, and with SIGTERM too where there is one, so
+   * on Windows (where destroy() ends a process at once) its running pipelines also get worker.stop-wait-seconds.
+   */
+  private void stopWorker() {
+    if ( !worker.alive() ) {
+      return;
+    }
+    Log.line( "Stopping " + worker.name + " (waits up to " + s.workerStopWaitSeconds() + " s)." );
+    try {
+      if ( !endGracefully( worker.process.toHandle(), l.workerStop(), !isWindows(),
+        TimeUnit.SECONDS.toMillis( s.workerStopWaitSeconds() + 15L ) ) ) {
+        Log.line( worker.name + " didn't stop in time; forced it." );
+      }
+    } catch ( InterruptedException e ) {
+      Thread.currentThread().interrupt();
+      worker.process.destroyForcibly();
+    }
+    worker.started = null;
+    Pids.remove( l.pids(), worker.name );
+  }
+
+  /**
+   * Asks a worker to stop: writes its stop file, and sends SIGTERM when {@code sigterm} (not on Windows, where that is
+   * a hard stop). Forces it when it hasn't ended after {@code waitMs}: its own wait for running work, and a little more
+   * to tell Tray and leave.
+   *
+   * @return true when it ended by itself
+   */
+  static boolean endGracefully( ProcessHandle p, Path stopFile, boolean sigterm, long waitMs ) throws InterruptedException {
+    try {
+      Files.writeString( stopFile, "" );
+    } catch ( IOException e ) {
+      Log.line( "Can't write the stop request " + stopFile + ": " + e.getMessage() );
+    }
+    if ( sigterm ) {
+      p.destroy();
+    }
+    if ( ended( p, waitMs ) ) {
+      return true;
+    }
+    p.destroyForcibly();
+    ended( p, 10_000 );
+    return false;
+  }
+
+  private static boolean ended( ProcessHandle p, long ms ) throws InterruptedException {
+    try {
+      p.onExit().get( ms, TimeUnit.MILLISECONDS );
+      return true;
+    } catch ( java.util.concurrent.TimeoutException e ) {
+      return !p.isAlive();
+    } catch ( java.util.concurrent.ExecutionException e ) {
+      return !p.isAlive();
     }
   }
 

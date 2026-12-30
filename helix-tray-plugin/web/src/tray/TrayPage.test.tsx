@@ -116,7 +116,8 @@ describe('Tray page', () => {
   it('explains the setup when Tray is not configured', async () => {
     await openTrayPage('disabled');
     expect(await screen.findByRole('heading', { name: 'Tray isn’t set up on this server' })).toBeInTheDocument();
-    expect(screen.getByText(/tray\.adminToken=/)).toBeInTheDocument();
+    expect(await screen.findByLabelText('Tray address')).toBeInTheDocument(); // CWBA-901: a form, not a file to edit
+    expect(screen.queryByText(/tray\.adminToken=/)).toBeNull();
     expect(screen.getByText(/<tray>/)).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
   });
@@ -124,7 +125,7 @@ describe('Tray page', () => {
   it('names the missing setting when the configuration is incomplete', async () => {
     await openTrayPage('incomplete');
     expect(await screen.findByRole('heading', { name: 'Tray settings are incomplete' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Fix tray.properties: tray.adminToken is not set.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Fix the settings below: tray.adminToken is not set.');
   });
 
   it('says so when Tray is down, without hiding Try again', async () => {

@@ -35,7 +35,7 @@ import org.pentaho.platform.api.repository2.unified.UnifiedRepositoryException;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
-import org.pentaho.platform.engine.services.connection.datasource.dbcp.IConnectorDialect;
+import org.pentaho.platform.api.data.IConnectorDialect;
 import org.pentaho.platform.repository.messages.Messages;
 import org.pentaho.platform.repository2.ClientRepositoryPaths;
 

@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 CrossWalk Data
- * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+ * SPDX-License-Identifier: LGPL-2.1-only */
 
-package org.pentaho.platform.engine.services.connection.datasource.dbcp;
+package org.pentaho.platform.api.data;
 
 import java.sql.Driver;
 import java.util.Map;
@@ -26,7 +26,7 @@ public interface IConnectorDialect extends IDatabaseDialect, IDriverLocator {
 
   /**
    * The settings marked secret in the connector's descriptor (CWBA-620). {@code password} is the connection's password
-   * field; the others are attributes of the connection. Stored encrypted ({@link ConnectorSecrets}), never returned.
+   * field; the others are attributes of the connection. Stored encrypted, never returned.
    */
   Set<String> secretProperties();
 

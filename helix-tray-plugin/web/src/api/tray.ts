@@ -36,6 +36,27 @@ export const trayConfigSchema = z.object({
 });
 export type TrayConfig = z.infer<typeof trayConfigSchema>;
 
+/** CWBA-901: the Tray page's settings as the Administration form edits them; the key itself never comes back. */
+export const traySettingsSchema = z.object({
+  enabled: z.boolean(),
+  url: z.string(),
+  tokenSet: z.boolean(),
+  timeoutMs: z.number(),
+  appliesWithoutRestart: z.boolean().optional(),
+});
+export type TraySettings = z.infer<typeof traySettingsSchema>;
+
+/** A change to save: `adminToken` absent keeps the saved key (only for the address it was saved for). */
+export interface TraySettingsChange {
+  enabled: boolean;
+  url: string;
+  adminToken?: string;
+  removeToken?: boolean;
+}
+
+export const traySettingsTestSchema = z.object({ ok: z.boolean(), message: z.string(), field: z.string().optional() });
+export type TraySettingsTest = z.infer<typeof traySettingsTestSchema>;
+
 export const metricsSchema = z.object({
   heapUsedBytes: z.number(),
   heapMaxBytes: z.number(),
@@ -512,6 +533,9 @@ const RUNS_IN_SERVER_API = `${CONTEXT_ROOT}/api/pipeline-runs/server-runs`;
 
 export interface TraySource {
   getConfig(signal?: AbortSignal): Promise<TrayConfig>;
+  getSettings(signal?: AbortSignal): Promise<TraySettings>;
+  saveSettings(change: TraySettingsChange): Promise<TraySettings>;
+  testSettings(test: { url: string; adminToken?: string }): Promise<TraySettingsTest>;
   getEnvironment(signal?: AbortSignal): Promise<TrayEnvironment>;
   listWorkers(signal?: AbortSignal): Promise<TrayWorker[]>;
   getWorker(id: string, signal?: AbortSignal): Promise<TrayWorkerDetail>;
@@ -554,6 +578,9 @@ const keptPath = (workerId: string, carteId: string) => `${TRAY_API}/runs/${enco
 
 export const httpTraySource: TraySource = {
   getConfig: (signal) => getApiJson(`${TRAY_API}/config`, trayConfigSchema, signal),
+  getSettings: (signal) => getApiJson(`${TRAY_API}/settings`, traySettingsSchema, signal),
+  saveSettings: (change) => sendApiJson('PUT', `${TRAY_API}/settings`, traySettingsSchema, change),
+  testSettings: (test) => sendApiJson('POST', `${TRAY_API}/settings/test`, traySettingsTestSchema, test),
   getEnvironment: (signal) => getApiJson(`${TRAY_API}/environment`, environmentSchema, signal),
   listWorkers: async (signal) => (await getApiJson(`${TRAY_API}/workers`, workerList, signal)).workers,
   getWorker: (id, signal) => getApiJson(`${TRAY_API}/workers/${encodeURIComponent(id)}`, workerDetailSchema, signal),
@@ -617,6 +644,7 @@ export const useTraySource = () => useContext(Context);
 export const trayKeys = {
   all: ['tray'] as const,
   config: ['tray', 'config'] as const,
+  settings: ['tray', 'settings'] as const,
   environment: ['tray', 'environment'] as const,
   workers: ['tray', 'workers'] as const,
   worker: (id: string) => ['tray', 'worker', id] as const,
@@ -637,6 +665,29 @@ const POLL_MS = 10_000;
 export function useTrayConfig() {
   const s = useTraySource();
   return useQuery({ queryKey: trayKeys.config, queryFn: ({ signal }) => s.getConfig(signal) });
+}
+
+export function useTraySettings() {
+  const s = useTraySource();
+  return useQuery({ queryKey: trayKeys.settings, queryFn: ({ signal }) => s.getSettings(signal) });
+}
+
+/** Saves the form; afterwards everything on the page is read again, with the new settings. */
+export function useSaveTraySettings() {
+  const s = useTraySource();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (change: TraySettingsChange) => s.saveSettings(change),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(trayKeys.settings, saved);
+      void queryClient.invalidateQueries({ queryKey: trayKeys.all });
+    },
+  });
+}
+
+export function useTestTraySettings() {
+  const s = useTraySource();
+  return useMutation({ mutationFn: (test: { url: string; adminToken?: string }) => s.testSettings(test) });
 }
 
 export function useTrayEnvironment(enabled: boolean) {

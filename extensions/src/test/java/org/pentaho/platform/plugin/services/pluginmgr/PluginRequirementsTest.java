@@ -4,6 +4,7 @@
 package org.pentaho.platform.plugin.services.pluginmgr;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -332,5 +333,141 @@ public class PluginRequirementsTest {
     p.unLoaded();
     assertEquals( Arrays.asList( "first.init", "second.init", "first.loaded", "second.loaded", "first.unLoaded",
       "second.unLoaded" ), HEARD );
+  }
+
+  // ---- optional requirements (CWBA-1089): used when installed, skipped when not
+
+  private static PlatformPlugin optional( String id, String... optionalRequires ) {
+    PlatformPlugin plugin = plugin( id );
+    for ( String required : optionalRequires ) {
+      plugin.addRequiredPluginId( required, true );
+    }
+    return plugin;
+  }
+
+  @Test
+  public void anOptionalRequirementIsListedInOrderAndMarked() {
+    PlatformPlugin plugin = plugin( "reporting", "base" );
+    plugin.addRequiredPluginId( "analysis", true );
+    assertEquals( Arrays.asList( "base", "analysis" ), plugin.getRequiredPluginIds() );
+    assertTrue( plugin.isOptionalRequiredPlugin( "analysis" ) );
+    assertFalse( plugin.isOptionalRequiredPlugin( "base" ) );
+  }
+
+  @Test
+  public void aPluginDeclaredRequiredAndOptionalIsRequired() {
+    PlatformPlugin first = optional( "a", "x" );
+    first.addRequiredPluginId( "x" );
+    assertFalse( first.isOptionalRequiredPlugin( "x" ) );
+    PlatformPlugin second = plugin( "b", "x" );
+    second.addRequiredPluginId( "x", true );
+    assertFalse( second.isOptionalRequiredPlugin( "x" ) );
+    assertEquals( Collections.singletonList( "x" ), second.getRequiredPluginIds() );
+  }
+
+  @Test
+  public void anInstalledOptionalPluginLoadsFirst() {
+    assertEquals( Arrays.asList( "analysis", "reporting" ), order( optional( "reporting", "analysis" ), plugin( "analysis" ) ) );
+  }
+
+  @Test
+  public void aPluginLoadsWithoutAMissingOptionalPluginAndThatIsNoError() {
+    List<String> refused = new ArrayList<>();
+    List<String> skipped = new ArrayList<>();
+    List<IPlatformPlugin> ordered = PluginRequirements.order(
+      Arrays.<IPlatformPlugin>asList( optional( "reporting", "analysis", "pipelines" ), plugin( "pipelines" ) ),
+      ( id, msg ) -> refused.add( id ), ( id, msg ) -> skipped.add( msg ) );
+    assertEquals( Arrays.asList( "pipelines", "reporting" ), ids( ordered ) );
+    assertTrue( refused.isEmpty() );
+    assertEquals( 1, skipped.size() );
+    assertTrue( skipped.get( 0 ), skipped.get( 0 ).contains( "reporting" ) && skipped.get( 0 ).contains( "analysis" ) );
+  }
+
+  @Test
+  public void theManagerLogsNoErrorForAMissingOptionalPlugin() {
+    PluginMessageLogger.clear();
+    assertEquals( Collections.singletonList( "reporting" ), order( optional( "reporting", "analysis" ) ) );
+    assertTrue( PluginMessageLogger.prettyPrint(), PluginMessageLogger.getAll().isEmpty() );
+  }
+
+  @Test
+  public void aPluginLoadsWithoutAnOptionalPluginThatIsRefusedItself() {
+    // analysis requires olap, which is not installed: analysis is refused, reporting still loads
+    List<String> refused = new ArrayList<>();
+    List<IPlatformPlugin> ordered = PluginRequirements.order(
+      Arrays.<IPlatformPlugin>asList( optional( "reporting", "analysis" ), plugin( "analysis", "olap" ) ),
+      ( id, msg ) -> refused.add( id ), ( id, msg ) -> { } );
+    assertEquals( Collections.singletonList( "reporting" ), ids( ordered ) );
+    assertEquals( Collections.singletonList( "analysis" ), refused );
+  }
+
+  @Test
+  public void aHardRequirementNextToAMissingOptionalOneIsStillEnforced() {
+    PlatformPlugin reporting = optional( "reporting", "analysis" );
+    reporting.addRequiredPluginId( "base" );
+    assertEquals( Collections.emptyList(), order( reporting ) );
+  }
+
+  @Test
+  public void aCycleThroughAnOptionalRequirementIsStillRefused() {
+    List<String> refused = new ArrayList<>();
+    List<IPlatformPlugin> ordered = PluginRequirements.order(
+      Arrays.<IPlatformPlugin>asList( optional( "reporting", "analysis" ), plugin( "analysis", "reporting" ), plugin( "other" ) ),
+      ( id, msg ) -> refused.add( id ), ( id, msg ) -> { } );
+    assertEquals( Collections.singletonList( "other" ), ids( ordered ) );
+    assertEquals( 2, refused.size() );
+    assertTrue( refused.containsAll( Arrays.asList( "reporting", "analysis" ) ) );
+  }
+
+  @Test
+  public void anOptionalPluginThatFailedToLoadIsSkippedAtRegistration() throws Exception {
+    List<String> skipped = PluginRequirements.assertRequiredPluginsLoaded( optional( "reporting", "analysis" ),
+      new java.util.HashSet<>( Collections.singletonList( "analysis" ) ) );
+    assertEquals( 1, skipped.size() );
+    try {
+      PluginRequirements.assertRequiredPluginsLoaded( plugin( "reporting", "analysis" ),
+        new java.util.HashSet<>( Collections.singletonList( "analysis" ) ) );
+      fail( "a required plugin that failed to load refuses the plugin" );
+    } catch ( PlatformPluginRegistrationException expected ) {
+      // expected
+    }
+  }
+
+  @Test
+  public void anInstalledOptionalPluginsLoaderIsTheParentAndItsClassesAreVisible() throws Exception {
+    PluginClassLoader analysis = loaderFor( "analysis", pluginWithClass( "analysis", "olap.Cube",
+      "package olap; public class Cube { }" ) );
+    ClassLoader parent = manager.getParentLoaderFor( optional( "reporting", "analysis" ) );
+    assertSame( analysis, parent );
+    PluginClassLoader reporting = new PluginClassLoader( temp.newFolder( "reporting" ), parent );
+    assertSame( analysis, reporting.loadClass( "olap.Cube" ).getClassLoader() );
+  }
+
+  @Test
+  public void withoutTheOptionalPluginTheParentIsTheWebApplicationAndItsClassesAreNotThere() throws Exception {
+    ClassLoader parent = manager.getParentLoaderFor( optional( "reporting", "analysis" ) );
+    assertSame( DefaultPluginManager.class.getClassLoader(), parent );
+    PluginClassLoader reporting = new PluginClassLoader( temp.newFolder( "reporting" ), parent );
+    try {
+      reporting.loadClass( "olap.Cube" );
+      fail( "no analysis plugin, no olap.Cube" );
+    } catch ( ClassNotFoundException expected ) {
+      // expected
+    }
+  }
+
+  @Test
+  public void aMissingOptionalPluginLeavesTheOtherRequiredLoaders() throws Exception {
+    PluginClassLoader base = loaderFor( "base", pluginWithClass( "base", "base.Base", "package base; public class Base { }" ) );
+    PlatformPlugin reporting = optional( "reporting", "analysis" );
+    reporting.addRequiredPluginId( "base" );
+    assertSame( base, manager.getParentLoaderFor( reporting ) );
+    PluginClassLoader pipelines = loaderFor( "pipelines", pluginWithClass( "pipelines", "pdi.Step",
+      "package pdi; public class Step { }" ) );
+    PlatformPlugin three = optional( "three", "analysis", "pipelines" );
+    three.addRequiredPluginId( "base" );
+    PluginClassLoader loader = new PluginClassLoader( temp.newFolder( "three" ), manager.getParentLoaderFor( three ) );
+    assertSame( pipelines, loader.loadClass( "pdi.Step" ).getClassLoader() );
+    assertSame( base, loader.loadClass( "base.Base" ).getClassLoader() );
   }
 }

@@ -5,8 +5,8 @@ Pipelines run on Tray workers, not inside the Pentaho Server. So that a new serv
 this folder holds Tray (lib/tray-server.jar) and one worker: a Carte made from the server's own Kettle libraries and
 plugins (../tomcat/webapps/pentaho/WEB-INF), with the Tray plugin (worker/plugins) and Jetty (worker/lib).
 
-start-pentaho starts them before the server, and stop-pentaho stops them: the worker first, so the pipelines it runs can
-finish (worker.stop-wait-seconds), then the server, then Tray. If they can't start, the server starts anyway; pipelines
+start-pentaho (and start-pentaho-debug) starts them before the server, and stop-pentaho stops them: the worker first,
+so the pipelines it runs can finish (worker.stop-wait-seconds), then the server, then Tray. If they can't start, the server starts anyway; pipelines
 then wait, and status.properties and the Tray page say why. Only the processes that the launcher started are stopped.
 
 Settings: bundled.properties (mode, ports, memory, database).
@@ -18,9 +18,11 @@ secure random generator, and only this account can read data/ and the settings t
 token that exists is never replaced. The worker's keys are made at the same time, and Tray approves exactly those keys,
 once, for runs of this server. Keys that change later need an administrator's approval on the Tray page.
 
-The worker runs under the same account as the server. A pipeline can read every file that this account can read,
-including the server's settings and these tokens. For production, run the worker under an account of its own, or use
-workers on other machines (mode=external with your own Tray).
+By default the worker runs under the same account as the server. A pipeline can then read every file that this account
+can read, including the server's settings and these tokens. For production, run the worker under an account of its
+own: service/install-worker-service.sh (Linux, systemd) or service\install-worker-service.ps1 (Windows) sets that up
+(worker.account=separate; the worker's kit is then in worker-service/). Or use workers on other machines
+(mode=external with your own Tray).
 
 Logs: logs/launcher.log, logs/tray.log, logs/worker.log.
 

@@ -9,12 +9,15 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
@@ -64,8 +67,27 @@ public final class FreshSignInRequests {
     private final OAuth2AuthorizationRequestResolver delegate;
     private final Clock clock;
 
-    public Resolver( ClientRegistrationRepository registrations ) {
-      this( new DefaultOAuth2AuthorizationRequestResolver( registrations, START ), Clock.systemUTC() );
+    public Resolver( ClientRegistrationRepository registrations, SsoSettings settings ) {
+      this( withPkce( new DefaultOAuth2AuthorizationRequestResolver( registrations, START ), settings ), Clock.systemUTC() );
+    }
+
+    /**
+     * CWBA-953: every sign-in sends a PKCE challenge (S256) and keeps its verifier for the code exchange, also for a
+     * client with a secret or key, unless the registration says {@code pkce=false}. Spring adds it on its own only for
+     * a public client.
+     */
+    static DefaultOAuth2AuthorizationRequestResolver withPkce( DefaultOAuth2AuthorizationRequestResolver resolver,
+                                                                SsoSettings settings ) {
+      Consumer<OAuth2AuthorizationRequest.Builder> pkce = OAuth2AuthorizationRequestCustomizers.withPkce();
+      resolver.setAuthorizationRequestCustomizer( builder -> {
+        String[] id = new String[ 1 ];
+        builder.attributes( a -> id[ 0 ] = (String) a.get( OAuth2ParameterNames.REGISTRATION_ID ) );
+        SsoSettings.Registration r = id[ 0 ] == null ? null : settings.registration( id[ 0 ] );
+        if ( r == null || r.pkce ) {
+          pkce.accept( builder );
+        }
+      } );
+      return resolver;
     }
 
     Resolver( OAuth2AuthorizationRequestResolver delegate, Clock clock ) {

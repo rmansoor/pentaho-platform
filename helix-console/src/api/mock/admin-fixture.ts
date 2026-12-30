@@ -7,7 +7,7 @@ import { t } from '../../i18n';
 import { MAIL_SECRETS, sameMailDestination, parseMailConfig, parseRolePermissions, type AccessTokenInfo, type AdminSource, type MailConfig, SAVED_SECRET, type SsoProvider, type SsoSecret, type SignInLocks, type SsoSettings, type SsoUser } from '../admin';
 import { EMPTY_PRESET, PRESET_CLAIMS, PRESET_FIELDS, REQUIRED_FIELDS, isEntraMultiTenant, presetIssuer } from '../sso-providers';
 import { parsePdiStatus, pdiRunActionPath, pdiRunEnded, PdiRunRefused, type PdiRun, type PdiRunDetails, type PdiStep } from '../pdi-status';
-import type { InstalledPlugins, LegacyDashboards, PluginActions } from '../plugin-manager';
+import type { InstalledPlugins, LegacyDashboards, PluginActions, SamplesState } from '../plugin-manager';
 import { createFixturePluginActions, type FixturePortal } from './plugin-fixture';
 
 const pdiStep = (name: string, status: string, rows: number, seconds: number, more: Partial<PdiStep> = {}): PdiStep => ({
@@ -212,7 +212,7 @@ export const DEMO_SAMPLE_PACKAGES: SamplePackage[] = [
 }));
 
 export function createFixtureAdminSource(
-  options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; portal?: FixturePortal; sso?: SsoUser[] | null; signInLocks?: SignInLocks | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown>; samplePackages?: SamplePackage[] } = {},
+  options: { plugins?: InstalledPlugins; legacyDashboards?: LegacyDashboards; portal?: FixturePortal; sso?: SsoUser[] | null; signInLocks?: SignInLocks | null; tokens?: string | null; ssoSettings?: SsoSettings | null; authenticationType?: string | null; mail?: Record<string, unknown>; samplePackages?: SamplePackage[]; samplesStates?: Record<string, SamplesState> } = {},
 ): AdminSource & {
   passwords: Map<string, string>;
   /** Plugin Manager calls, in order. */
@@ -244,6 +244,7 @@ export function createFixtureAdminSource(
     current: structuredClone(options.plugins ?? SAMPLE_INSTALLED_PLUGINS),
     legacy: options.legacyDashboards == null ? undefined : structuredClone(options.legacyDashboards),
     portal: options.portal == null ? undefined : structuredClone(options.portal),
+    samples: options.samplesStates == null ? undefined : structuredClone(options.samplesStates),
   };
   const pluginActions = createFixturePluginActions(pluginState, passwords);
   const PERMS = [

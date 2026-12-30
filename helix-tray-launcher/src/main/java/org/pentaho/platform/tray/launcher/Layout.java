@@ -49,8 +49,64 @@ record Layout( Path server ) {
     return data().resolve( "stop-worker.request" );
   }
 
+  /** CWDI-391: the worker stops gracefully when this file appears (TRAY_STOP_FILE); Windows has no SIGTERM. */
+  Path workerStop() {
+    return data().resolve( "worker.stop" );
+  }
+
   Path logs() {
     return tray().resolve( "logs" );
+  }
+
+  /**
+   * CWDI-392: the kit of a worker that runs under its own account. {@code env/} is written by the launcher and only
+   * read by the worker (its group); {@code state/} is the worker's own, and the launcher never runs anything from it.
+   */
+  Path workerService() {
+    return tray().resolve( "worker-service" );
+  }
+
+  Path serviceEnv() {
+    return workerService().resolve( "env" );
+  }
+
+  /** The worker's settings and the two secrets it needs: the registration token and its Carte password. */
+  Path serviceSettings() {
+    return serviceEnv().resolve( "worker.properties" );
+  }
+
+  /**
+   * The worker's keys ({@code tray-run-keys-*}), made by the launcher so Tray knows their fingerprint before the worker
+   * first starts. In env/ itself: a sub-folder the launcher made would lose env/'s group, as Java can't keep setgid.
+   */
+  Path serviceKeys() {
+    return serviceEnv();
+  }
+
+  /** The server plugins whose connectors the worker loads (HELIX_CONNECTOR_PLUGINS), so it never lists system/. */
+  Path serviceConnectorPlugins() {
+    return serviceEnv().resolve( "connector-plugins.txt" );
+  }
+
+  Path serviceState() {
+    return workerService().resolve( "state" );
+  }
+
+  Path serviceHome() {
+    return serviceState().resolve( "home" );
+  }
+
+  Path serviceRun() {
+    return serviceState().resolve( "run" );
+  }
+
+  Path serviceLogs() {
+    return serviceState().resolve( "logs" );
+  }
+
+  /** The service's stop request (CWDI-391): systemd sends SIGTERM, Windows' service wrapper writes this file. */
+  Path serviceStop() {
+    return serviceState().resolve( "worker.stop" );
   }
 
   Path trayJar() {

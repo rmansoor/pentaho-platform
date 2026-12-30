@@ -126,8 +126,8 @@ export async function postApiJson<T>(url: string, schema: z.ZodType<T>): Promise
   return schema.parse(await response.json());
 }
 
-/** PUT or DELETE with the CSRF handshake, like {@link postApiJson}, with an optional JSON body; validates the JSON answer. */
-export async function sendApiJson<T>(method: 'PUT' | 'DELETE', url: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+/** PUT, DELETE or POST with the CSRF handshake, like {@link postApiJson}, with an optional JSON body; validates the JSON answer. */
+export async function sendApiJson<T>(method: 'PUT' | 'DELETE' | 'POST', url: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
   const attempt = async (refresh: boolean) =>
     doFetch(url, {
       method,

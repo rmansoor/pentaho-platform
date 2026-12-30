@@ -67,6 +67,84 @@ public class FreshSignInRequestsTest {
       new InMemoryClientRegistrationRepository( KC ), FreshSignInRequests.START ), CLOCK );
   }
 
+  // ---- PKCE (CWBA-953)
+
+  private static SsoSettings settings( String pkce ) {
+    java.util.Properties p = new java.util.Properties();
+    p.setProperty( "sso.registrations", "kc" );
+    p.setProperty( "sso.registration.kc.issuer-uri", "https://idp.example/realms/helix" );
+    p.setProperty( "sso.registration.kc.client-id", "helix-server" );
+    p.setProperty( "sso.registration.kc.client-secret", "not-used" );
+    if ( pkce != null ) {
+      p.setProperty( "sso.registration.kc.pkce", pkce );
+    }
+    return new SsoSettings( p, n -> null );
+  }
+
+  private static FreshSignInRequests.Resolver pkceResolver( SsoSettings settings, ClientRegistration... clients ) {
+    return new FreshSignInRequests.Resolver( FreshSignInRequests.Resolver.withPkce(
+      new org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver(
+        new InMemoryClientRegistrationRepository( clients ), FreshSignInRequests.START ), settings ), CLOCK );
+  }
+
+  private static void assertPkce( OAuth2AuthorizationRequest r ) throws Exception {
+    String verifier = (String) r.getAttributes().get( org.springframework.security.oauth2.core.endpoint.PkceParameterNames.CODE_VERIFIER );
+    assertNotNull( "the verifier is kept for the code exchange", verifier );
+    assertEquals( "S256", r.getAdditionalParameters().get( "code_challenge_method" ) );
+    String challenge = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString( java.security.MessageDigest
+      .getInstance( "SHA-256" ).digest( verifier.getBytes( java.nio.charset.StandardCharsets.US_ASCII ) ) );
+    assertEquals( challenge, r.getAdditionalParameters().get( "code_challenge" ) );
+    assertTrue( r.getAuthorizationRequestUri(), r.getAuthorizationRequestUri().contains( "code_challenge=" + challenge ) );
+    assertTrue( r.getAuthorizationRequestUri(), r.getAuthorizationRequestUri().contains( "code_challenge_method=S256" ) );
+  }
+
+  @Test
+  public void aClientWithASecretSendsAPkceChallenge() throws Exception {
+    OAuth2AuthorizationRequest r = pkceResolver( settings( null ), KC ).resolve( request( "/oauth2/authorization/kc", null ) );
+    assertPkce( r );
+    assertNotNull( r.getAttributes().get( "nonce" ) );
+    OAuth2AuthorizationRequest again = pkceResolver( settings( null ), KC ).resolve( request( "/oauth2/authorization/kc", null ) );
+    assertFalse( "a new verifier for each sign-in", again.getAdditionalParameters().get( "code_challenge" )
+      .equals( r.getAdditionalParameters().get( "code_challenge" ) ) );
+  }
+
+  @Test
+  public void aFreshSignInKeepsItsPkceChallenge() throws Exception {
+    OAuth2AuthorizationRequest r = pkceResolver( settings( "true" ), KC )
+      .resolve( request( "/oauth2/authorization/kc", "reauth=1" ) );
+    assertPkce( r );
+    assertEquals( "login", r.getAdditionalParameters().get( "prompt" ) );
+    assertEquals( "0", r.getAdditionalParameters().get( "max_age" ) );
+  }
+
+  @Test
+  public void pkceCanBeTurnedOffForAProviderThatRefusesIt() {
+    OAuth2AuthorizationRequest r = pkceResolver( settings( "false" ), KC ).resolve( request( "/oauth2/authorization/kc", null ) );
+    assertNotNull( r );
+    assertFalse( r.getAdditionalParameters().containsKey( "code_challenge" ) );
+    assertFalse( r.getAuthorizationRequestUri().contains( "code_challenge" ) );
+  }
+
+  @Test
+  public void aPublicClientAlwaysHasPkce() throws Exception {
+    ClientRegistration open = ClientRegistration.withClientRegistration( KC ).clientSecret( null )
+      .clientAuthenticationMethod( org.springframework.security.oauth2.core.ClientAuthenticationMethod.NONE ).build();
+    assertPkce( pkceResolver( settings( "false" ), open ).resolve( request( "/oauth2/authorization/kc", null ) ) );
+  }
+
+  @Test
+  public void thePkceSettingIsTrueOrFalse() {
+    assertTrue( settings( null ).registration( "kc" ).pkce );
+    assertTrue( settings( " TRUE " ).registration( "kc" ).pkce );
+    assertFalse( settings( "false" ).registration( "kc" ).pkce );
+    try {
+      settings( "no" );
+      org.junit.Assert.fail( "pkce=no was accepted" );
+    } catch ( IllegalStateException e ) {
+      assertTrue( e.getMessage(), e.getMessage().contains( "sso.registration.kc.pkce must be true or false" ) );
+    }
+  }
+
   // ---- asking the provider
 
   @Test

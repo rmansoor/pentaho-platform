@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { LicenseInstallPanel } from './LicenseInstallPanel';
+import { LicenseInstallPanel, updateText } from './LicenseInstallPanel';
 import { LICENSE_KEY } from '../../api/license';
 import { loadTexts } from '../../i18n';
 
@@ -32,7 +32,7 @@ interface Call {
 }
 
 /** A fake server: what each route answers, and every call made, with its body. */
-function server(routes: { pending?: string | null; pendingStatus?: number; request?: Response; activation?: Response } = {}) {
+function server(routes: { pending?: string | null; pendingStatus?: number; request?: Response; activation?: Response; update?: Response } = {}) {
   let pending = routes.pending ?? null;
   const calls: Call[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -59,6 +59,7 @@ function server(routes: { pending?: string | null; pendingStatus?: number; reque
       if (r.ok) pending = null;
       return r;
     }
+    if (url.pathname.endsWith('/license/update-check')) return routes.update ?? json({ outcome: 'UP_TO_DATE', message: '', revision: 1, newRevision: null, license: licensed });
     if (url.pathname.endsWith('/api/license')) return json(licensed);
     return new Response('{}', { status: 404 });
   });
@@ -209,5 +210,26 @@ describe('Install or renew the license (CWBA-575)', () => {
     server();
     renderPanel();
     expect(await screen.findByText(/helix-license\.sh \(helix-license\.bat on Windows\)/)).toBeInTheDocument();
+  });
+});
+
+describe('Updates from the license portal (CWDI-536)', () => {
+  it('the button asks the server to check the portal now, with a POST', async () => {
+    const calls = server({ update: json({ outcome: 'INSTALLED', message: '', revision: 1, newRevision: 2, license: licensed }) });
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(await screen.findByRole('button', { name: 'Check for a license update' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/license/update-check'))).toBe(true));
+    expect(screen.getByText(/also checks every 6 hours/)).toBeInTheDocument();
+  });
+
+  it('says what each outcome means, and marks failures', () => {
+    expect(updateText({ outcome: 'INSTALLED', newRevision: 3 }).text).toBe('Installed the update from the license portal (revision 3).');
+    expect(updateText({ outcome: 'UP_TO_DATE' })).toEqual({ text: 'This server has the newest license from the portal.' });
+    expect(updateText({ outcome: 'NOT_LINKED' }).text).toMatch(/isn't linked to the license portal/);
+    expect(updateText({ outcome: 'NO_ACTIVATION' }).text).toMatch(/nothing to update/);
+    expect(updateText({ outcome: 'REFUSED' }).tone).toBe('danger');
+    expect(updateText({ outcome: 'INSTALL_REFUSED' }).tone).toBe('danger');
+    expect(updateText({ outcome: 'UNREACHABLE' })).toEqual({ text: "The license portal can't be reached right now. The license stays as it is.", tone: 'danger' });
   });
 });

@@ -132,5 +132,14 @@ export const datasources: Catalog['datasources'] = {
       jndi: 'Introduzca el nombre JNDI',
     },
   },
+  inReports: {
+    badge: "Permitida en informes",
+    toggle: "Permitir en informes",
+    toggleNamed: "Permitir {name} en informes",
+    help: "Los autores de informes que no son administradores solo pueden escribir consultas en las conexiones permitidas en informes, y además necesitan el permiso para escribir consultas de informes. Si se desactiva una conexión, los informes guardados no cambian; sus consultas se rechazan al ejecutarse.",
+    allowed: "\"{name}\" ahora está permitida en informes",
+    removed: "\"{name}\" ya no está permitida en informes",
+    failed: "No se pudo cambiar \"{name}\" para los informes: {message}",
+  },
 };
 export const reviewed = false;

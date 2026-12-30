@@ -2,7 +2,7 @@
 
 For administrators who install, run or upgrade the Helix server.
 
-Helix runs transformations and jobs (pipelines) on **workers**, not inside the server. **Tray** is the service that keeps the list of workers and hands each run to one of them. So that a new server can run pipelines with no extra setup, it brings Tray and one worker in its `tray` folder. `start-pentaho` starts both with the server, and `stop-pentaho` stops them.
+Helix runs transformations and jobs (pipelines) on **workers**, not inside the server. **Tray** is the service that keeps the list of workers and hands each run to one of them. So that a new server can run pipelines with no extra setup, it brings Tray and one worker in its `tray` folder. `start-pentaho` (and `start-pentaho-debug`) starts both with the server, and `stop-pentaho` stops them.
 
 - To see the workers, the queue and the runs, use the console's Tray page: see the [Tray page guide](tray-page-guide.md).
 - To add more workers on other machines, or run Tray on a machine of its own, see the administrator guide in the Tray repository (`docs/admin-guide.md` in kettle-tray).
@@ -118,7 +118,7 @@ The worker uses the connector plugins installed on this server. It reads only ea
 - **While running:** if Tray or the worker stops by itself, the launcher starts it again. The wait between attempts doubles each time, up to five minutes. A process that ran for ten minutes starts the count over.
 - **Stop:** `stop-pentaho` stops the worker first. Its running pipelines get `worker.stop-wait-seconds` (60) to finish, and it takes no new ones. Then it stops the server, then Tray. Only the processes that the launcher started are stopped; each is recognised by its process id and start time.
 
-On Windows, the worker is stopped at once, without waiting for its pipelines.
+The launcher asks the worker to stop by creating the file `tray/data/worker.stop` (only the server's account can write there), and also sends SIGTERM on Linux and macOS. So on Windows too, where there is no SIGTERM, running pipelines get `worker.stop-wait-seconds` to finish (CWDI-391). The worker exits by itself once its pipelines are done. If it hasn't ended 15 seconds after that wait, it is stopped at once. A `worker.stop` file left over from a crash is removed when the worker starts.
 
 ### Commands
 
@@ -169,9 +169,72 @@ You can also keep `mode=bundled` and add more workers on other machines to the s
 ## Security
 
 - Tray and the worker listen on 127.0.0.1 only, and the tokens are in files only the server's account can read.
-- The worker runs under the same operating-system account as the server. A pipeline can therefore read every file that account can read, including the server's settings. For production, run workers under an account of their own, or on other machines (`mode=external`).
+- By default the worker runs under the same operating-system account as the server. A pipeline can then read every file that account can read, including the server's settings and Tray's tokens. For production, run the worker under an account of its own (next section), or use workers on other machines (`mode=external`).
 - Back up `tray/data` with the server. Treat it like a password file.
 - Fair sharing counts runs and scans per person. Only Studio Pipelines' token (and Tray's admin token) may tell Tray which person a run or scan is for (`tray.fairness.submit-on-behalf`). Any other token that names a person is ignored, and the run counts as that token's own.
+
+## Run the worker under its own account
+
+With `worker.account=separate` the worker runs as its own service under an account that can read only what it loads (CWDI-392). The launcher still starts Tray and approves the worker. It no longer starts the worker; at each start it writes the worker's **kit** to `tray/worker-service/`:
+
+| Folder | Written by | Holds |
+|---|---|---|
+| `env/` | the launcher (the server's account); the worker can only read it | `worker.properties` (ports, memory, slots, stop wait, the server's address, the **registration token** and the worker's Carte password; never Tray's admin or submit token), `keys/` (the worker's keys, so they match what Tray approved), `connector-plugins.txt` (the server plugins with connectors) |
+| `state/` | the worker's account only | its Kettle home, working folder, `logs/worker.log`, and its stop file |
+
+The worker reads nothing else of the server folder: no `tray/data`, no `bundled.properties`, nothing in `pentaho-solutions/system` other than the Kettle plugins and each plugin's `connectors/` folder. It is told which plugins to look at (`HELIX_CONNECTOR_PLUGINS`), so it never lists `system/`.
+
+### Linux (systemd)
+
+Stop the server, then, as root:
+
+```sh
+sudo tray/service/install-worker-service.sh          # --user NAME, --java PATH if needed
+./start-pentaho.sh                                   # as the server's account: writes the kit
+sudo systemctl start helix-tray-worker
+```
+
+The script:
+- creates the system account `helix-worker`, with no login and no home;
+- **closes the server folder to every other account**: `chmod -R o-rwx`, plus a default access list so files added later (a plugin, an upgrade) are closed too;
+- uses access lists (`setfacl`, from the `acl` package; the script refuses without it) to give `helix-worker` read access to:
+  - `WEB-INF/lib` and `WEB-INF/classes`;
+  - the database drivers in `tomcat/lib`;
+  - `tray/worker` and the launcher jar;
+  - `pentaho-solutions/system/kettle/plugins`;
+  - each plugin's `connectors/` folder and its checksum file;
+  - the folders above them, which it can pass through but not list;
+- installs `helix-tray-worker.service`:
+  - `User=helix-worker`;
+  - `KillMode=mixed`, so a stop lets running pipelines finish (`worker.stop-wait-seconds`);
+  - `Restart=on-failure`;
+  - `ProtectSystem=strict`, so only `tray/worker-service/state` is writable;
+  - `PrivateTmp`, `NoNewPrivileges`;
+- sets `worker.account=separate`.
+
+After installing a connector plugin, run `sudo tray/service/install-worker-service.sh --refresh` so the worker can read it.
+
+`--uninstall` removes the service, the account, its access lists and the kit, and sets `worker.account=server` again. It does **not** give other accounts back their access to the server folder: the install removed it, and that is usually what you want anyway.
+
+`stop-pentaho.sh` doesn't stop the worker service; stop it with `systemctl stop helix-tray-worker`. It keeps running while the server restarts and reconnects to Tray by itself.
+
+### Windows
+
+Stop the server, then, in an elevated PowerShell:
+
+```powershell
+tray\service\install-worker-service.ps1                 # -Java C:\path\to\bin\java.exe if needed
+start-pentaho.bat                                        # writes the kit
+Start-Service HelixTrayWorker
+```
+
+The script:
+- installs the service `HelixTrayWorker` under the virtual account `NT SERVICE\HelixTrayWorker`, which has no password to manage. The service wrapper is Tomcat's procrun, copied to `tray\service\helix-tray-worker.exe`.
+- Its stop runs `worker-stop`, which asks the worker through its stop file to let running pipelines finish.
+- It removes Users, Authenticated Users and Everyone from the server folder, and keeps the server's account, Administrators and SYSTEM.
+- It grants the worker read access to the same folders as on Linux, and modify access to `tray\worker-service\state`.
+
+`-Refresh` and `-Uninstall` work as on Linux.
 
 ## Troubleshooting
 
@@ -200,6 +263,8 @@ You can also keep `mode=bundled` and add more workers on other machines to the s
 **Where do I see why a run waits?** On the Tray page, in the **Queue**, under **Placement**. The person who started the run sees a short reason too.
 
 **Can other machines use this Tray?** No. It listens on 127.0.0.1 only. Run Tray on its own for several machines.
+The launcher starts it in evaluation mode (`tray.mode=evaluation`). Run on its own, Tray starts in production mode,
+which needs https, strong tokens and approval of new workers; see Tray's admin guide.
 
 ## Screenshots to add
 

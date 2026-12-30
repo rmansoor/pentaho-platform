@@ -149,6 +149,11 @@ public class SsoSettings {
     final Set<String> adminTenants;
     /** More issuers of this provider's access tokens ({@link BearerTokens}); with several Entra tenants, with {@code {tenantid}}. */
     final List<String> bearerIssuers;
+    /**
+     * CWBA-953: send a PKCE challenge (S256) with each sign-in ({@code pkce}, default true). Off only for a provider
+     * that refuses the extra parameters; a public client gets PKCE anyway.
+     */
+    public final boolean pkce;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
@@ -158,7 +163,7 @@ public class SsoSettings {
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
       this( id, displayName, issuerUri, clientId, clientSecret, scopes, bearerAudience, serviceAccounts,
-        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of(), null, Map.of(), Set.of(), List.of() );
+        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of(), null, Map.of(), Set.of(), List.of(), true );
     }
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
@@ -168,7 +173,7 @@ public class SsoSettings {
                   Map<String, String> tenantDomains, boolean allowUnlistedDomains, String graphHost,
                   Map<String, List<String>> userRoles, ClientKey clientKey,
                   Map<String, Map<String, List<String>>> tenantRoleMaps, Set<String> adminTenants,
-                  List<String> bearerIssuers ) {
+                  List<String> bearerIssuers, boolean pkce ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
@@ -192,6 +197,7 @@ public class SsoSettings {
       this.tenantRoleMaps = tenantRoleMaps;
       this.adminTenants = adminTenants;
       this.bearerIssuers = bearerIssuers;
+      this.pkce = pkce;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
@@ -354,6 +360,12 @@ public class SsoSettings {
 
   public static SsoSettings load( String path ) throws IOException {
     SsoSettings settings = new SsoSettings( read( Path.of( path ) ) );
+    for ( Registration r : settings.registrations() ) {
+      if ( !r.pkce ) {
+        logger.info( "SSO: identity provider " + r.id + " signs in without PKCE (sso.registration." + r.id
+          + ".pkce=false in " + path + "). Turn it back on unless the provider refuses it." );
+      }
+    }
     if ( !settings.v.skippedShippedDefaults.isEmpty() ) {
       logger.error( "SSO: identity provider " + settings.v.skippedShippedDefaults + " in " + path + " is the example that"
         + " earlier versions of the plugin shipped (a local test Keycloak), so it is not offered for sign-in and its"
@@ -656,7 +668,7 @@ public class SsoSettings {
           Boolean.parseBoolean( get( prefix + "allow-unlisted-domains", "false" ) ), graphHost,
           userRoles( prefix + "user-roles.", issuer, userNameClaim ), clientKey( prefix, environment, decrypt ),
           tenantRoleMaps( prefix + "tenant-role-map." ), adminTenants( prefix + "admin-tenants" ),
-          bearerIssuers( prefix, audience, multiTenant ) ) );
+          bearerIssuers( prefix, audience, multiTenant ), trueOrFalse( prefix + "pkce", true ) ) );
       }
       return out;
     }
@@ -880,6 +892,22 @@ public class SsoSettings {
     String get( String key, String fallback ) {
       String value = properties.getProperty( key );
       return value == null || value.isBlank() ? fallback : value.trim();
+    }
+
+    /** A setting that must be true or false when given. */
+    boolean trueOrFalse( String key, boolean fallback ) {
+      String v = get( key, null );
+      if ( v == null || v.isBlank() ) {
+        return fallback;
+      }
+      switch ( v.trim().toLowerCase( Locale.ROOT ) ) {
+        case "true":
+          return true;
+        case "false":
+          return false;
+        default:
+          throw invalid( key + " must be true or false" );
+      }
     }
 
     private String required( String key ) {

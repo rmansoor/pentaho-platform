@@ -20,10 +20,22 @@ import java.time.Instant;
  * @param worker     the worker that has it, for people to read; null while it waits
  * @param started    when a worker started it; null while it waits
  * @param ended      null until it has ended
+ * @param estimate   for a run on a worker that hasn't ended: what it will probably take, and how long it will probably
+ *                   wait (CWDI-369); null when nothing is known
  */
 public record PipelineRun( String id, PipelineKind kind, String path, String name, String user, PipelineRunOrigin origin,
                            String originId, PipelineRunState state, String reasonCode, String reason, long errors,
-                           Integer exitStatus, String worker, Instant submitted, Instant started, Instant ended ) {
+                           Integer exitStatus, String worker, Instant submitted, Instant started, Instant ended,
+                           PipelineRunEstimate estimate ) {
+
+  /** A run without an estimate, as before CWDI-369. */
+  public PipelineRun( String id, PipelineKind kind, String path, String name, String user, PipelineRunOrigin origin,
+                      String originId, PipelineRunState state, String reasonCode, String reason, long errors,
+                      Integer exitStatus, String worker, Instant submitted, Instant started, Instant ended ) {
+    this( id, kind, path, name, user, origin, originId, state, reasonCode, reason, errors, exitStatus, worker, submitted,
+      started, ended, null );
+  }
+
 
   /** Whether it ended, and ended well. */
   public boolean succeeded() {

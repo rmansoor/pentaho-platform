@@ -42,6 +42,15 @@
   only when all of it is typed (administrators still search by its start).
 - `login-show-users-list` in `pentaho.xml` only lists users on the sign-in page; it does not affect these calls.
 
+### Single sign-on
+
+- **Every sign-in sends a PKCE challenge (CWBA-953).** Until now only a public client (no secret) did. Now each sign-in
+  through an identity provider sends `code_challenge` with `code_challenge_method=S256`, and the code exchange sends
+  its verifier, also for a client with a secret or a private key. Keycloak, Microsoft Entra ID, Okta and Google accept
+  it; nothing needs changing on upgrade. Afterwards, consider making the provider require it (Keycloak: the client's
+  **Proof Key for Code Exchange Code Challenge Method** = `S256`). For a provider that refuses the extra parameters,
+  `sso.registration.<id>.pkce=false` leaves them out; the server log notes it at start-up.
+
 ### Database drivers
 
 - CWBA-1155: the repository web services (SOAP and GWT `unifiedRepository`, which the PDI client's repository

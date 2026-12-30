@@ -109,7 +109,13 @@ public class PluginManagerV1Resource {
       List<InstalledPlugin> plugins = inventory.list();
       Map<String, Object> body = new LinkedHashMap<>();
       body.put( "restartNeeded", inventory.restartNeeded() );
-      body.put( "plugins", plugins );
+      // CWBA-1127: a samples package says so, for the Plugins page's Samples item
+      com.fasterxml.jackson.databind.node.ArrayNode listed = JSON.valueToTree( plugins );
+      for ( com.fasterxml.jackson.databind.JsonNode n : listed ) {
+        ( (com.fasterxml.jackson.databind.node.ObjectNode) n ).put( "samples",
+          samplesPackage( inventory.system(), n.path( "id" ).asText( "" ) ) );
+      }
+      body.put( "plugins", listed );
       body.put( "pending", inventory.pendingChanges() );
       // staged changes that could not be applied at a start, until dismissed (CWBA-839)
       body.put( "failedChanges", inventory.failedChanges() );
@@ -610,6 +616,119 @@ public class PluginManagerV1Resource {
       log.error( "Plugin Manager: the roll back of {} could not be staged", id, e );
       return Response.serverError().build();
     }
+  }
+
+  // ------------------------------------------------------------------------------------------------ CWBA-1127
+
+  /**
+   * A samples package's state: the groups imported or waiting for an engine (by content type), the datasets' wait,
+   * the pieces kept and why, the missing ones (what Restore samples brings back), the last change, and a pending
+   * Restore samples request. Piece names only: no file content, no connection details, no password. 404 when the id
+   * isn't an installed, enabled samples package.
+   */
+  @GET
+  @Path( "/plugins/{id}/samples" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response samples( @PathParam( "id" ) String id ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();   // before any lookup
+    }
+    return samplesCall( id, "read", env -> com.crosswalkdata.helix.samples.SampleState.describe( env, id ) );
+  }
+
+  /**
+   * Restore samples (CWBA-1127): at the next start, the package's missing pieces come back as the package has them;
+   * edited ones are never touched. A stopped package is tried again. 409 when nothing was imported yet.
+   */
+  @POST
+  @Path( "/plugins/{id}/samples/restore" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response restoreSamples( @PathParam( "id" ) String id ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    String user = user();
+    return samplesCall( id, "restore", env -> {
+      com.fasterxml.jackson.databind.node.ObjectNode state =
+        com.crosswalkdata.helix.samples.SampleState.requestRestore( env, id, user );
+      PluginAudit.line( "restore-samples", id, state.path( "version" ).asText( null ), user, "from the next start" );
+      return state;
+    } );
+  }
+
+  /** Cancels a Restore samples request the next start hasn't used yet (CWBA-1127). */
+  @DELETE
+  @Path( "/plugins/{id}/samples/restore" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response cancelRestoreSamples( @PathParam( "id" ) String id ) {
+    if ( !allowed() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    String user = user();
+    return samplesCall( id, "cancel the restore", env -> {
+      com.fasterxml.jackson.databind.node.ObjectNode state =
+        com.crosswalkdata.helix.samples.SampleState.cancelRestore( env, id );
+      PluginAudit.line( "cancel-restore-samples", id, state.path( "version" ).asText( null ), user, null );
+      return state;
+    } );
+  }
+
+  /** One samples call, as the system (the records are the system's), as JSON with no caching. */
+  @FunctionalInterface
+  protected interface SamplesWork {
+    com.fasterxml.jackson.databind.node.ObjectNode run( com.crosswalkdata.helix.samples.SamplePackages.Environment env )
+      throws Exception;
+  }
+
+  private Response samplesCall( String id, String what, SamplesWork work ) {
+    if ( id == null || !PLUGIN_ID.matcher( id ).matches() ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    }
+    try {
+      com.fasterxml.jackson.databind.node.ObjectNode out = asSystem( () -> work.run( samplesEnvironment() ) );
+      CacheControl none = new CacheControl();
+      none.setNoStore( true );
+      return Response.ok( JSON.writeValueAsString( out ), APPLICATION_JSON ).cacheControl( none ).build();
+    } catch ( com.crosswalkdata.helix.samples.SampleState.NotFound e ) {
+      return Response.status( Response.Status.NOT_FOUND ).build();
+    } catch ( com.crosswalkdata.helix.samples.SampleState.NothingToRestore e ) {
+      return refusedResponse( Response.Status.CONFLICT, "NOTHING_IMPORTED", e.getMessage() );
+    } catch ( Exception e ) {
+      log.error( "Plugin Manager: samples of {}: can't {}: {}", id, what, e.toString() );
+      return Response.serverError().build();
+    }
+  }
+
+  /** {@code {"refusals": [{"reason", "message"}]}}, as the other refusals. */
+  private static Response refusedResponse( Response.Status status, String reason, String message ) {
+    try {
+      return Response.status( status ).type( APPLICATION_JSON ).entity( JSON.writeValueAsString(
+        Map.of( "refusals", List.of( Map.of( "reason", reason, "message", message ) ) ) ) ).build();
+    } catch ( IOException e ) {
+      return Response.status( status ).build();
+    }
+  }
+
+  /** True when the plugin is a samples package: it has {@code samples/samples.json}. */
+  protected static boolean samplesPackage( java.nio.file.Path system, String id ) {
+    if ( id == null || !PLUGIN_ID.matcher( id ).matches() ) {
+      return false;
+    }
+    java.nio.file.Path f = system.resolve( id ).resolve( "samples" ).resolve( "samples.json" );
+    return Files.isRegularFile( f, java.nio.file.LinkOption.NOFOLLOW_LINKS );
+  }
+
+  /** The samples importer's view of the server, for reading and writing a package's record. */
+  protected com.crosswalkdata.helix.samples.SamplePackages.Environment samplesEnvironment() {
+    return new com.crosswalkdata.helix.samples.PlatformSamplesEnvironment( folders().system(), null );
+  }
+
+  /** Runs as the system: the samples records are read and written only so. */
+  protected <T> T asSystem( java.util.concurrent.Callable<T> work ) throws Exception {
+    return org.pentaho.platform.engine.security.SecurityHelper.getInstance().runAsSystem( work );
   }
 
   /** Turns a plugin off from the next start; its files and data stay (CWBA-560). */

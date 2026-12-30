@@ -265,13 +265,15 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
 
   /**
    * Reads the plugins this plugin needs: {@code <requires-plugin id="reporting"/>}, one element per required plugin,
-   * directly under {@code <plugin>}.
+   * directly under {@code <plugin>}. With {@code optional="true"} (CWBA-1089) the plugin also loads without it.
    */
   protected void processRequiredPlugins( PlatformPlugin plugin, Document doc ) {
     List<Node> nodes = doc.selectNodes( "/plugin/requires-plugin" ); //$NON-NLS-1$
     if ( nodes != null ) {
       for ( Node node : nodes ) {
-        plugin.addRequiredPluginId( ( (Element) node ).attributeValue( "id" ) ); //$NON-NLS-1$
+        Element element = (Element) node;
+        plugin.addRequiredPluginId( element.attributeValue( "id" ), //$NON-NLS-1$
+          "true".equalsIgnoreCase( element.attributeValue( "optional" ) ) ); //$NON-NLS-1$ //$NON-NLS-2$
       }
     }
   }

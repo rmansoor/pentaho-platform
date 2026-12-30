@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.pentaho.database.model.IDatabaseConnection;
+import org.pentaho.platform.api.data.IConnectorDialect;
 import org.pentaho.platform.engine.security.secrets.ServerSecrets;
 
 /**

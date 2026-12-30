@@ -157,3 +157,49 @@ test('Test connection tells a right password from a wrong one, and uses the save
     await server.deleteConnection(name);
   }
 });
+
+test('An administrator allows a connection in reports on Connections, and the Report Designer offers it', { tag: ['@CON-06'] }, async ({ page, server }) => {
+  test.setTimeout(120_000); // the Report Designer loads in the middle
+  const name = 'e2e report connection';
+  await server.disallowInReports(name);
+  await server.deleteConnection(name);
+  try {
+    await page.goto('/pentaho/console/connections');
+    await page.getByRole('button', { name: 'New database connection' }).click();
+    const sheet = page.getByRole('dialog', { name: 'New database connection' });
+    await fillConnection(sheet, name, 'password');
+    await sheet.getByRole('button', { name: 'Create connection' }).click();
+    await expect(page.getByText(`Created connection "${name}"`)).toBeVisible();
+
+    const row = page.getByRole('list', { name: 'Databases and models' }).getByRole('listitem').filter({ hasText: name });
+    const toggle = row.getByRole('switch', { name: `Allow ${name} in reports` });
+    await expect(toggle).not.toBeChecked();
+    await toggle.click();
+    await expect(page.getByText(`"${name}" is now allowed in reports`)).toBeVisible();
+    await page.reload();
+    await expect(toggle).toBeChecked();
+    await expect(row.getByText('Allowed in reports')).toBeVisible();
+
+    // the Report Designer reads the same list: a new SQL data source can use the connection
+    await page.getByRole('banner').getByRole('button', { name: 'New', exact: true }).click();
+    const entry = page.getByRole('menuitem', { name: /^(Studio )?Report$/ });
+    const item = (await entry.textContent())!.trim();
+    await entry.click();
+    const designer = page.frameLocator(`iframe[title="${item}"]`);
+    const chooser = designer.getByRole('dialog', { name: 'New report' });
+    await chooser.getByRole('radio', { name: /^Blank canvas/ }).check({ timeout: 30_000 });
+    await chooser.getByRole('button', { name: 'Create report' }).click();
+    await designer.getByRole('tablist', { name: 'Structure' }).getByRole('tab', { name: 'Data' }).click({ timeout: 30_000 });
+    await designer.getByRole('button', { name: 'Add an SQL data source' }).click();
+    await expect(designer.getByLabel('JNDI connection').getByRole('option', { name })).toBeAttached();
+
+    // and taking it off here takes it off there
+    await page.goto('/pentaho/console/connections');
+    await toggle.click();
+    await expect(page.getByText(`"${name}" is no longer allowed in reports`)).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+  } finally {
+    await server.disallowInReports(name);
+    await server.deleteConnection(name);
+  }
+});
