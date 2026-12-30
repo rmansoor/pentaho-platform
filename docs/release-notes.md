@@ -63,7 +63,17 @@
   which isn't installed on this server" instead of a stack trace.
 
 The full list of drivers that changed in 1.1, and what to do for each, is in
-[Upgrading to Helix 1.1: database drivers](helix-1.1-upgrade.md).
+[Upgrading to Helix 1.1](helix-1.1-upgrade.md).
+
+### Samples
+
+- **Samples are optional packages (CWBA-1111).** A new server has no samples. Each demo business (Meridian Health,
+  Flowboard SaaS, Retail) is a samples package you install with the Plugin Manager; a group whose plugin isn't
+  installed waits for it. Edits always win, a deleted sample stays deleted, and **Restore samples…** in a package's
+  **Samples…** dialog brings deleted ones back at the next start. An upgraded 1.0 server keeps its samples until you
+  install a package or use **1.0 business samples…**. `helix.samples.install` is retired. Details:
+  [Samples packages](plugin-manager-guide.md#samples-packages) and
+  [Upgrading to Helix 1.1](helix-1.1-upgrade.md#samples-are-now-packages).
 
 ### Pipelines
 

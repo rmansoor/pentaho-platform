@@ -163,11 +163,9 @@ else with "Failed to parse query".
 
 ## Servers that already exist
 
-Nothing is added to an existing server by itself. An administrator can import `samples.zip` without overwriting: that adds
-what is missing and leaves every file that is there as it is. It also leaves the two metadata domains as they are, and
-in servers set up before CWBA-445 those are for administrators only. To let others run the reports, import
-`healthcare.xmi` and `saas.xmi` again as metadata data sources and replace the old ones (changes made to them are lost),
-or give the roles access in the models.
+The samples come with the samples packages (CWBA-1111): installing a business's package on a server adopts the 1.0
+samples that are still as shipped and keeps the rest as they are. `samples.zip` is no longer imported at a first start
+and isn't meant to be imported by hand. See the samples packages section of `docs/plugin-manager-guide.md`.
 
 ## How the seed scripts load
 

@@ -34,6 +34,7 @@ Other guides go into more detail on some parts:
 - [The command line](#the-command-line)
 - [Tokens for scripts](#tokens-for-scripts)
 - [Legacy dashboards](#legacy-dashboards)
+- [Samples packages](#samples-packages)
 - [Licences](#licences)
 - [For administrators: settings and files](#for-administrators-settings-and-files)
 - [Troubleshooting and questions](#troubleshooting-and-questions)
@@ -549,6 +550,120 @@ Install them in this order: `pentaho-cdf`, `cda`, `cgg`, restart, then `pentaho-
 CDE needs the other three to be in place, not just waiting. Remove them in the opposite order. The details, including
 the samples they import and how to replace copies added by hand, are in [Legacy dashboards](legacy-dashboards.md).
 
+## Samples packages
+
+The demo content of three made-up businesses comes as three optional packages. A new server installs none of them;
+install one for a demonstration, a training server or a trial.
+
+| Package | Business | Folder | Also brings |
+|---|---|---|---|
+| `samples-meridian-health` | Meridian Health (a hospital group) | `/public/Meridian Health` | the roles Finance, Board, Regional Manager West, Regional Manager Midwest and Regional Analyst; a dataset |
+| `samples-flowboard-saas` | Flowboard SaaS (a software company) | `/public/Flowboard SaaS` | a dataset |
+| `samples-retail` | Retail (a shop chain) | `/public/Retail` | the role Regional Analyst; a dataset |
+
+Each package also has its business's sample database and its connection, a metadata model and an analysis model.
+
+### Add a samples package
+
+Install it like any plugin (see [Install or upgrade a plugin](#install-or-upgrade-a-plugin)), then restart. At that
+start the server imports the package's samples, in groups:
+
+- **shared**: the folder, the database and its connection, the models, and the package's roles. It needs nothing else.
+- **reports**, **analyses**, **dashboards** and **pipelines**: each needs a plugin that opens its files (`.prpt`,
+  `.xview`, `.xboard`, `.ktr`). Reports and pipelines open with plugins that come with the server. Analyses need
+  Analytics Studio, and dashboards need Studio Dashboards.
+- **datasets**: they need data-access and an administrator. Each is installed and published as the administrator with
+  the lowest name, who becomes its owner.
+
+A group whose plugin isn't installed **waits**. Nothing fails. At the first start after you install that plugin, the
+group is imported. For example, with Retail installed and no Analytics Studio, Retail's analyses come at the start after
+you install Analytics Studio.
+
+A role the package names is created with the package's permissions only when there is none of that name. An existing
+role is never changed. The users for the samples aren't in the packages: make them with **Sample users…** on
+**Administration > Maintenance**, with passwords you choose (see the console guide).
+
+### See what a package did: Samples…
+
+On the Plugins page, a samples package's menu has **Samples…**. It isn't offered while the package is turned off.
+
+![The Samples dialog of the Retail package](images/plugin-manager/samples-dialog.png)
+
+It shows:
+
+- **Last change**: when a start last changed something, with what it imported, adopted, kept, replaced and removed.
+- **Groups**: each group **imported**, **waiting for** a content type, or **at the next start** before the first one.
+- **Kept**: samples the server leaves alone, and why: **edited** (changed since the import), **someone's own version:
+  kept** (a file of that name was there before the package, or was edited before an upgrade), **a schedule runs it**.
+- **Missing**: samples the package imported that aren't on the server any more, deleted or moved by someone.
+
+Only users with Manage Plugins see it. It names the samples only: no file content and no connection details.
+
+### Edits win, and a deleted sample stays deleted
+
+- **A sample you change is never overwritten**, by an upgrade of the package or anything else.
+- **A sample you delete doesn't come back** by itself, also after an upgrade.
+- **An upgrade** of a package replaces the samples nobody changed, keeps the ones someone edited, and leaves deleted ones
+  deleted. The audit log has a line for each (`action=replaced` or `action=kept`).
+
+### Bring deleted samples back: Restore samples
+
+In **Samples…**, **Restore samples…** lists what will come back, by kind, roles and connections first. Confirm with
+**Restore at the next start**.
+
+![The Restore samples confirmation](images/plugin-manager/samples-restore.png)
+
+At the next start the missing samples come back as the package has them now:
+
+- An edited sample stays as it is.
+- A role comes back with the package's permissions and no members.
+- A connection of that name that is there is never overwritten.
+- A sample that was moved or renamed counts as missing, so it comes back as a second copy.
+- What belongs to a waiting group, or a dataset while data-access isn't there, stays missing. Restore again once the
+  plugin is there.
+- A package that stopped after three failed starts is tried again.
+
+Until that start, the dialog says who asked for it, and **Cancel restore** takes it back. The request and the start
+that uses it are both in the audit log.
+
+### Remove a samples package
+
+Remove it like any plugin (see [Remove a plugin](#remove-a-plugin)), then restart. At that start the server removes
+the samples it imported, in this order: the files, then the datasets, the models, the connection, the roles. It keeps:
+
+- samples someone changed, and the models and connection they use;
+- samples a schedule runs;
+- a role that has members, that someone changed, or that another samples package also has;
+- anything another package or your own content still uses.
+
+The audit log names each removed and kept sample, and why. The sample database isn't deleted: its files
+(`tomcat/bin/data/hsqldb/<name>db.*`) are renamed to `*.removed`, and the server no longer serves it. A report you
+kept that uses it then has no data. To bring the database back, rename the files back and restart, or install the
+package again. The sample users are never removed with a package: remove them with **Sample users…**.
+
+### Where the server keeps track
+
+- Each package has a record, `/etc/samples/<package id>.json`, in the repository. Only administrators and the server
+  can read it. It is backed up and restored with the repository.
+- Each import, adoption, kept sample, replacement, removal and Restore writes a line to the audit log
+  `helix.audit.samples`: `action=<what> package=<id> version=<version> ...`. Restore samples and its cancelling are also
+  in the Plugin Manager's log, with the user (`action=restore-samples`, `action=cancel-restore-samples`).
+- The same state is at `GET /api/plugin-manager/v1/plugins/<id>/samples`. `POST` and `DELETE` on
+  `.../samples/restore` ask for Restore samples and cancel it. See the
+  [API description](api/plugin-manager-v1.openapi.yaml).
+
+### Samples from an earlier version
+
+A server upgraded from Helix 1.0 already has the three businesses' samples: 1.0 imported them all at its first start.
+They stay as they are. See [Upgrading to Helix 1.1](helix-1.1-upgrade.md#samples-are-now-packages).
+
+- **Install a business's package** to have the server look after its samples. Each 1.0 sample that is still as
+  shipped is adopted: from then on, upgrades replace it and removal removes it. A 1.0 sample someone changed is kept
+  as theirs. A 1.0 pipeline is always kept, because the server can't compare a pipeline with the package's. To have
+  the package's pipeline, delete the 1.0 one, then use Restore samples.
+- **For a business you don't want,** use **1.0 business samples…** on **Administration > Maintenance**. It removes the
+  unchanged 1.0 samples of the businesses whose package isn't installed, after a preview (see the console guide).
+
 ## Licences
 
 Each package names the licence that unlocks it (in its manifest, for example `helix.studio-reporting`, or `none`).
@@ -655,6 +770,11 @@ comes with Helix is upgraded with the server. One added by hand can be replaced 
 
 **I don't understand why a package is refused.** Run `./helix-plugins.sh verify <file.hpk>`. It runs the same checks,
 gives the same reason, and changes nothing.
+
+**A samples package's samples didn't come.** Open **Samples…** on its row: a group that waits names the content type
+it needs; install the plugin that opens it and restart. When the dialog says the package stopped after three failed
+starts, the reason is there and in the server log. Fix the cause, then use **Restore samples…**, or install another
+version of the package. Either tries it again.
 
 **The server stopped while applying a change.** Start it again. The change is finished from the step where it stopped.
 `./helix-plugins.sh status` shows a change that was cut off.

@@ -576,8 +576,10 @@ and their cards. A page that needs attention is marked.
 - When users come from LDAP or another directory, Users and Roles are read-only here ("Users and roles come from … on
   this server"). Change them in the directory.
 
-**Sample users…** (on Maintenance) makes five users for the samples (power, analyst, author, viewer, regional), with
-passwords you choose. No password ships with the server. Passwords need at least 10 characters, can't be a well-known
+**Sample users…** (on Maintenance) makes the users of the installed samples packages (power, analyst, author and
+viewer, and regional with Meridian Health), with their roles and passwords you choose. It is offered only when a
+samples package is installed and users are stored on this server; see
+[Samples packages](plugin-manager-guide.md#samples-packages). No password ships with the server. Passwords need at least 10 characters, can't be a well-known
 password, and can't contain the user name. **Remove sample users** removes them again.
 
 ### Roles
@@ -797,6 +799,11 @@ stored encrypted for this server: after a move to another server, type them agai
 - **Sample users:** see [Users](#users).
 - **Old samples** shows only on a server updated from a version that had the Steel Wheels samples and the SampleData
   database. A new server never has them. See [Old samples](#old-samples).
+- **1.0 business samples** shows only on a server updated from Helix 1.0 that still has unchanged Meridian Health,
+  Flowboard SaaS or Retail samples of a business whose samples package isn't installed. It works as Old samples, after
+  a preview: files still as shipped go to the trash, an edited one or one a schedule runs stays, a business whose
+  package is installed shows as one line that stays. When it removes a sample database's connection, the database's
+  files are renamed to `*.removed`. See also [Samples packages](plugin-manager-guide.md#samples-packages).
 
 #### Old samples
 
