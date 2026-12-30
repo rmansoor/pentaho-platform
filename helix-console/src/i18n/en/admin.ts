@@ -66,6 +66,18 @@ export const admin = {
       ending: 'The license ends on {date}. Ask CrossWalk Data to renew it.',
       grace: 'The license has ended. Its grace period lasts until {date}. Ask CrossWalk Data to renew it.',
       },
+    update: {
+      check: 'Check for a license update',
+      checking: 'Checking…',
+      hint: 'A server linked to the license portal also checks every 6 hours. It installs a renewal, an early end or a revocation that CrossWalk Data issued for this server.',
+      installed: 'Installed the update from the license portal (revision {revision}).',
+      upToDate: 'This server has the newest license from the portal.',
+      notLinked: 'This server isn\'t linked to the license portal. Link it under Plugins from the portal, or install updates here by hand.',
+      noActivation: 'No license is installed yet, so there is nothing to update.',
+      refused: 'The license portal refused this server\'s link token, or doesn\'t know its activation. Link the server again with a new server link token.',
+      installRefused: 'The license portal\'s update was refused by this server. The license stays as it was.',
+      unreachable: 'The license portal can\'t be reached right now. The license stays as it is.',
+    },
     install: {
       title: 'Install or renew',
       intro: 'Install a license from CrossWalk Data, or renew the one you have. The server uses it at once: no restart.',

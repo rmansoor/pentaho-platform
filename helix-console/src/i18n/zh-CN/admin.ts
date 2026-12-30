@@ -69,6 +69,18 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       ending: '许可证将于 {date} 到期。请联系 CrossWalk Data 续订。',
       grace: '许可证已到期，宽限期至 {date}。请联系 CrossWalk Data 续订。',
       },
+    update: {
+      check: '检查许可证更新',
+      checking: '正在检查…',
+      hint: '已关联许可证门户的服务器还会每 6 小时检查一次，并安装 CrossWalk Data 为此服务器签发的续期、提前终止或吊销。',
+      installed: '已从许可证门户安装更新（修订版 {revision}）。',
+      upToDate: '此服务器已拥有门户中最新的许可证。',
+      notLinked: '此服务器未关联许可证门户。请在“门户中的插件”中关联，或在此处手动安装更新。',
+      noActivation: '尚未安装许可证，因此没有可更新的内容。',
+      refused: '许可证门户拒绝了此服务器的关联令牌，或不认识其激活。请使用新的服务器关联令牌重新关联服务器。',
+      installRefused: '此服务器拒绝了许可证门户的更新。许可证保持原样。',
+      unreachable: '目前无法访问许可证门户。许可证保持原样。',
+    },
     install: {
       title: '安装或续订',
       intro: '安装来自 CrossWalk Data 的许可证，或续订现有许可证。服务器会立即使用，无需重启。',

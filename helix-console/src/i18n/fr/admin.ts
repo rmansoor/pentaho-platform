@@ -69,6 +69,18 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       ending: 'La licence se termine le {date}. Demandez son renouvellement à CrossWalk Data.',
       grace: 'La licence est terminée. Sa période de grâce dure jusqu’au {date}. Demandez son renouvellement à CrossWalk Data.',
       },
+    update: {
+      check: 'Rechercher une mise à jour de la licence',
+      checking: 'Vérification…',
+      hint: 'Un serveur relié au portail des licences vérifie aussi toutes les 6 heures. Il installe un renouvellement, une fin anticipée ou une révocation émis par CrossWalk Data pour ce serveur.',
+      installed: 'La mise à jour du portail des licences a été installée (révision {revision}).',
+      upToDate: 'Ce serveur a la licence la plus récente du portail.',
+      notLinked: 'Ce serveur n’est pas relié au portail des licences. Reliez-le dans Plugins du portail, ou installez les mises à jour ici à la main.',
+      noActivation: 'Aucune licence n’est encore installée : il n’y a rien à mettre à jour.',
+      refused: 'Le portail des licences a refusé le jeton de liaison de ce serveur, ou ne connaît pas son activation. Reliez de nouveau le serveur avec un nouveau jeton de liaison.',
+      installRefused: 'Ce serveur a refusé la mise à jour du portail des licences. La licence reste comme elle était.',
+      unreachable: 'Le portail des licences est injoignable pour le moment. La licence reste telle quelle.',
+    },
     install: {
       title: 'Installer ou renouveler',
       intro: 'Installez une licence de CrossWalk Data ou renouvelez la vôtre. Le serveur l’utilise aussitôt, sans redémarrage.',
