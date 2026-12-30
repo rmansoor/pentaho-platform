@@ -1,6 +1,9 @@
 # Builds the helix-10.1 modules that build today and runs their unit tests, on JDK 17 and 21. Dependencies come from
 # Maven Central and our dependency registry only (.github/ci/settings.xml). Runtime connectors that compile and unit
 # tests don't need are left out with -Dhelix.ci. A module with tests that runs none fails (failIfNoTests).
+# Pull requests build only the modules they changed and the modules that depend on them (gitflow-incremental-builder,
+# .mvn/extensions.xml, CWBA-1303); the modules those need are built with tests skipped. A push to helix-10.1 always
+# builds and tests every module. A change to the parent pom, .mvn/, .github/ci/, build.yml or build-utils builds all.
 name: build
 
 on:
@@ -32,6 +35,9 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v4
+        with:
+          # GIB compares with the base branch; it needs the history of pull requests. Pushes build everything.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -52,12 +58,36 @@ jobs:
           fi
           echo "registry authentication OK"
       - name: Build and test
-        run: >
-          mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true
-          -Dmaven.test.failure.ignore=true
-          -pl "$MODULES" install
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          # Files that never change a build result. Everything else, including the root pom, .mvn/, .github/ci/, this
+          # workflow and build-utils, counts as a change of the root project and so builds all modules.
+          GIB_EXCLUDE: '.*\.md|LICENSE\.txt|\.github/workflows/(codeql-analysis|helix-console|provenance)\.yml'
+        run: |
+          GIB=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            GIB=(-Dgib.disable=false "-Dgib.referenceBranch=refs/remotes/origin/$BASE_REF"
+                 -Dgib.disableSelectedProjectsHandling -Dgib.buildUpstream=always -Dgib.skipTestsForUpstreamModules=true
+                 "-Dgib.excludePathsMatching=$GIB_EXCLUDE")
+          fi
+          mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true -Dmaven.test.failure.ignore=true \
+            "${GIB[@]}" -pl "$MODULES" install 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Modules built
+        if: always()
+        shell: bash
+        run: |
+          { echo "### Modules built (JDK ${{ matrix.jdk }}, $GITHUB_EVENT_NAME)"; echo '```';
+            sed -n '/Reactor Summary/,/BUILD /p' "$RUNNER_TEMP/build.log" | grep -E 'SUCCESS|FAILURE|SKIPPED'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Registry jars match their pins
-        run: python3 .github/ci/check-registry-pins.py .github/ci/registry-pins.txt
+        # A pull request builds only some modules, so a pinned jar that no built module needs is not resolved: allowed
+        # there. A push (the full build) must resolve every pin.
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            python3 .github/ci/check-registry-pins.py --allow-missing .github/ci/registry-pins.txt
+          else
+            python3 .github/ci/check-registry-pins.py .github/ci/registry-pins.txt
+          fi
       - name: Known failures only
         run: python3 .github/ci/check-known-failures.py .github/ci/known-failures.txt
       - uses: actions/upload-artifact@v4

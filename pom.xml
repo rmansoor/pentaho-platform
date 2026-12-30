@@ -241,6 +241,8 @@
     <classmate.version>1.6.0</classmate.version>
     <javax.persistence-api.version>2.2</javax.persistence-api.version>
     <byte-buddy.version>1.14.11</byte-buddy.version>
+    <!-- gitflow-incremental-builder (.mvn/extensions.xml) is off by default; CI pull-request builds switch it on -->
+    <gib.disable>true</gib.disable>
   </properties>
 
   <dependencyManagement>
