@@ -974,12 +974,18 @@
   <profiles>
     <profile>
       <!--
-        CWBA-340: the Helix console in the server zip, served at /pentaho/console/ (the Console Page Filter in
-        web.xml answers its deep links). The old console stays the default until cutover (CWBA-57/58). Only the
-        console's files are taken from the helix-console war; build with -Pnew-console and with helix-console in the reactor
-        (the root pom's platform-console profile).
+        CWBA-340, CWBA-1351: the Helix console in the server zip, served at /pentaho/console/ (the Console Page
+        Filter in web.xml answers its deep links). It is part of the war by default. Only the console's files are
+        taken from the helix-console war (the root pom's platform-console profile builds it).
+        For an API-only build that leaves the console out, pass -Dhelix.console.skip: it turns off this profile
+        and the platform-console profile. The profile id is still accepted as -Pnew-console.
       -->
       <id>new-console</id>
+      <activation>
+        <property>
+          <name>!helix.console.skip</name>
+        </property>
+      </activation>
       <dependencies>
         <dependency>
           <groupId>pentaho</groupId>
