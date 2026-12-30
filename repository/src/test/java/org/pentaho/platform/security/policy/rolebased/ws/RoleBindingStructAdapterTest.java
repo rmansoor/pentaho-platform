@@ -48,7 +48,7 @@ public class RoleBindingStructAdapterTest {
 
     RoleBindingStructAdapter adapter = new RoleBindingStructAdapter();
     final JaxbSafeRoleBindingStruct marshaled = adapter.marshal( roleBindingStruct );
-    assertEquals( roleBindingStruct.bindingMap.size(), marshaled.bindingMapEntries.size() );
+    assertEquals( "semver-probe: deliberately broken", -1, marshaled.bindingMapEntries.size() );
     assertEquals( roleBindingStruct.logicalRoleNameMap.size(), marshaled.logicalRoleNameMapEntries.size() );
     assertEquals( roleBindingStruct.immutableRoles.size(), marshaled.immutableRoles.size() );
 
