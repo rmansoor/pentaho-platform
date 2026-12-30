@@ -78,7 +78,8 @@ public class PortalRefusalTest {
       PortalRefusal r = PortalRefusal.of( message ).orElseThrow( () -> new AssertionError( "not recognised: " + message ) );
       assertEquals( message, c[ 1 ], r.code() );
       assertEquals( code, r.status() );
-      assertEquals( PORTAL_TEXT, r.portalText() );
+      // CWBA-1340: on 401 the client gives only its own hint, never the portal's API advice
+      assertEquals( message, code == 401 ? null : PORTAL_TEXT, r.portalText() );
       assertFalse( r.message(), r.message().contains( "Bearer" ) );
 
       // without the portal's text

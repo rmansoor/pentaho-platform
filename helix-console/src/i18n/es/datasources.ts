@@ -140,6 +140,7 @@ export const datasources: Catalog['datasources'] = {
     allowed: "\"{name}\" ahora está permitida en informes",
     removed: "\"{name}\" ya no está permitida en informes",
     failed: "No se pudo cambiar \"{name}\" para los informes: {message}",
+    changed: "Otro administrador está cambiando los orígenes de datos de informes. Inténtelo de nuevo en un momento.",
   },
 };
 export const reviewed = false;
