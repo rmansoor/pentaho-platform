@@ -137,7 +137,7 @@ public final class Launcher {
   static int stopWorker( Layout l, BundledSettings s ) throws IOException, InterruptedException {
     Optional<ProcessHandle> launcher = Pids.alive( l.pids(), Supervisor.LAUNCHER );
     if ( launcher.isEmpty() ) {
-      Pids.alive( l.pids(), Supervisor.WORKER ).ifPresent( Launcher::end );
+      Pids.alive( l.pids(), Supervisor.WORKER ).ifPresent( w -> endWorker( l, s, w ) );
       return 0;
     }
     Files.writeString( l.stopWorkerRequest(), "" );
@@ -156,7 +156,8 @@ public final class Launcher {
       }
     }
     // What is left, e.g. after the launcher was killed: only the recorded processes, checked by their start time.
-    for ( String name : new String[] { Supervisor.WORKER, Supervisor.TRAY, Supervisor.LAUNCHER } ) {
+    Pids.alive( l.pids(), Supervisor.WORKER ).ifPresent( w -> endWorker( l, s, w ) );
+    for ( String name : new String[] { Supervisor.TRAY, Supervisor.LAUNCHER } ) {
       Pids.alive( l.pids(), name ).ifPresent( Launcher::end );
     }
     Files.deleteIfExists( l.stopRequest() );
@@ -168,6 +169,17 @@ public final class Launcher {
     long until = System.nanoTime() + TimeUnit.SECONDS.toNanos( seconds );
     while ( System.nanoTime() < until && Pids.alive( l.pids(), name ).isPresent() ) {
       Thread.sleep( 500 );
+    }
+  }
+
+  /** A worker whose launcher is gone: asked as the launcher asks it (CWDI-391), then forced. */
+  private static void endWorker( Layout l, BundledSettings s, ProcessHandle w ) {
+    try {
+      Supervisor.endGracefully( w, l.workerStop(), !Supervisor.isWindows(),
+        TimeUnit.SECONDS.toMillis( s.workerStopWaitSeconds() + 15L ) );
+    } catch ( InterruptedException e ) {
+      Thread.currentThread().interrupt();
+      w.destroyForcibly();
     }
   }
 
