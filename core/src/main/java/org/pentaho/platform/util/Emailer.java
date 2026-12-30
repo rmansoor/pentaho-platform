@@ -23,6 +23,7 @@ import java.util.Properties;
 
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.email.IEmailService;
@@ -347,11 +348,20 @@ public class Emailer {
       final Object content = bodyPart.getContent();
       //Main HTML body
       if ( content instanceof String ) {
-        final String newContent = body + "<br/><br/>" + content;
+        // the schedule's message is text: escaped, its line breaks kept, above the report's own HTML
+        final String newContent = messageAsHtml( body ) + "<br/><br/>" + content;
         bodyPart.setText( newContent, StandardCharsets.UTF_8.name(), "html" );
         msg.saveChanges();
         break;
       }
     }
+  }
+
+  /** A plain-text message for the top of an HTML mail: escaped, each line break a {@code <br/>}. */
+  static String messageAsHtml( String message ) {
+    if ( message == null ) {
+      return "";
+    }
+    return StringEscapeUtils.escapeHtml4( message ).replaceAll( "\\r\\n|\\r|\\n", "<br/>" );
   }
 }

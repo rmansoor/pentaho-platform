@@ -254,4 +254,13 @@ public class EmailerTest {
     assertFalse( testInstance.setup() ); // will throw exception
   }
 
+
+  @Test
+  public void theMessageAboveAnHtmlReportIsText() {
+    assertEquals( "", Emailer.messageAsHtml( null ) );
+    assertEquals( "Weekly sales<br/><br/>Totals: 3 &lt; 5 &amp; &quot;up&quot;",
+      Emailer.messageAsHtml( "Weekly sales\n\nTotals: 3 < 5 & \"up\"" ) );
+    assertEquals( "a<br/>b<br/>c", Emailer.messageAsHtml( "a\r\nb\rc" ) );
+    assertEquals( "&lt;b&gt;x&lt;/b&gt;", Emailer.messageAsHtml( "<b>x</b>" ) );
+  }
 }
