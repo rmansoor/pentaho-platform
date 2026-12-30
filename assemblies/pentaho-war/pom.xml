@@ -63,6 +63,14 @@
     </dependency>
     <!-- endregion -->
 
+    <!-- CWBA-1376: the data-access plugin (ModelSourceGuard, analysis import) uses org.apache.commons.text; the version is the one
+         managed by the parent pom (1.10.0) -->
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-text</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+
     <!-- helix-10.1: the hsw-spring.xsd mapping (META-INF/spring.schemas) that the data-access plugin's plugin.spring.xml needs -->
     <dependency>
       <groupId>pentaho</groupId>
