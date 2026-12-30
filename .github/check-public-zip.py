@@ -109,9 +109,10 @@ def moved_problems(names):
 
 # CWBA-1204: dead Pentaho jars that nothing in the server uses (no class links to them, no file names their classes):
 # the capability manager, the version checker, the Swing and HTML XUL bindings, and Doug Lea's concurrent library
-# (pentaho-concurrent, and the original concurrent jar the poms already exclude).
+# (pentaho-concurrent, and the original concurrent jar the poms already exclude). CWBA-1209: pentaho-registry, the Agile BI
+# metadata registry.
 DEAD_JAR = re.compile(r'^(pentaho-capability-manager|pentaho-versionchecker|commons-xul-html|commons-xul-swing|'
-                      r'pentaho-concurrent|concurrent)-\d[^/]*\.jar$')
+                      r'pentaho-concurrent|concurrent|pentaho-registry)-\d[^/]*\.jar$')
 
 
 def dead_problems(names):
@@ -183,8 +184,8 @@ def self_test():
     assert moved_problems(placed + [lib + 'drools-corex-1.0.jar']) == []
     dead = ['pentaho-capability-manager-11.1.0.0-SNAPSHOT.jar', 'pentaho-versionchecker-11.1.0.0-SNAPSHOT.jar',
             'commons-xul-html-11.1.0.0-SNAPSHOT.jar', 'commons-xul-swing-11.1.0.0-SNAPSHOT.jar', 'pentaho-concurrent-1.0.0.jar',
-            'concurrent-1.3.4.jar']
-    assert len(dead_problems([lib + d for d in dead])) == 6
+            'concurrent-1.3.4.jar', 'pentaho-registry-11.1.0.0-SNAPSHOT.jar']
+    assert len(dead_problems([lib + d for d in dead])) == 7
     alive = ['commons-xul-core-11.1.0.0-SNAPSHOT.jar', 'commons-xul-swt-11.1.0.0-SNAPSHOT.jar', 'concurrentlinkedhashmap-lru-1.4.2.jar',
              'pentaho-platform-core-11.1.0.0-SNAPSHOT.jar']
     assert dead_problems([lib + a for a in alive]) == [], dead_problems([lib + a for a in alive])
