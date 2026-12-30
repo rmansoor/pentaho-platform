@@ -46,3 +46,4 @@ jobs:
           python3 .github/provenance/scan.py --branch HEAD
           --t10 "$T10" --pre "$PRE" --bsl "$BSL" --upstream-refs 'refs/remotes/upstream/*'
           --rebrand refs/remotes/origin/helix-rebrand --post "$POST"
+# probe
