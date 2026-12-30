@@ -162,6 +162,7 @@
           <constructor-arg>
             <bean class="org.pentaho.platform.security.sso.FreshSignInRequests$Resolver">
               <constructor-arg ref="clientRegistrationRepository"/>
+              <constructor-arg ref="ssoSettings"/>
             </bean>
           </constructor-arg>
         </bean>

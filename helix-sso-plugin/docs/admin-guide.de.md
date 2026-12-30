@@ -110,6 +110,8 @@ erreichbar ist, registrieren Sie jede davon. Setzen Sie außerdem `fully-qualifi
    dem ID-Token hinzu.
 5. In `sso.properties` entweder `provider=keycloak` mit `base-url=https://<keycloak>` und
    `realm=<realm>`, oder die Aussteller-URI `issuer-uri=https://<keycloak>/realms/<realm>`.
+6. Empfohlen: **Advanced > Advanced settings > Proof Key for Code Exchange Code Challenge Method**: `S256`.
+   Helix sendet bei jeder Anmeldung eine PKCE-Challenge, sodass Keycloak dann eine Anmeldung ohne sie ablehnen kann.
 
 Verwenden Sie für Keycloak eine Adresse, die sowohl in den Browsern der Benutzer als auch auf dem
 Helix-Server funktioniert. Keycloak benennt seinen Aussteller nach der Adresse, unter der es aufgerufen
@@ -579,6 +581,7 @@ Einstellungen brauchen immer einen Neustart: `sso.user-store` und `sso.post-logi
 | `sso.registration.<id>.client-id` | Pflicht | Die Client-ID vom Identitätsanbieter. |
 | `sso.registration.<id>.client-secret` | (keines) | Das Client-Geheimnis, oder `env:NAME`, um es aus der Umgebungsvariablen `NAME` zu lesen (empfohlen). Ein Wert `ENC:…` ist mit dem Passwortdienst des Servers verschlüsselt; die Konsole schreibt solche Werte. Lassen Sie es bei einem öffentlichen Client weg: Dann wird PKCE verwendet. |
 | `sso.registration.<id>.client-auth` | `client_secret` | `private_key_jwt` meldet Helix beim Anbieter mit einer Schlüsseldatei statt mit einem Geheimnis an. Siehe [Ein privater Schlüssel statt eines Client-Geheimnisses](#ein-privater-schlüssel-statt-eines-client-geheimnisses). In der Datei bearbeiten, wie die nächsten drei. |
+| `sso.registration.<id>.pkce` | `true` | Jede Anmeldung sendet eine PKCE-Challenge (S256) und der Code-Austausch den zugehörigen Verifier, auch für einen Client mit Geheimnis oder Schlüssel. `false` lässt sie weg, nur für einen Anbieter, der die zusätzlichen Parameter ablehnt; das Serverprotokoll meldet es beim Start. Ein öffentlicher Client (ohne Geheimnis) verwendet immer PKCE. |
 | `sso.registration.<id>.client-key` | (private_key_jwt: Pflicht) | Der vollständige Pfad der PKCS#12-Datei. |
 | `sso.registration.<id>.client-key-password` | (private_key_jwt: Pflicht) | Das Passwort der Datei: `env:NAME` (empfohlen) oder ein Wert `ENC:…`. |
 | `sso.registration.<id>.client-key-id` | (keine) | Die ID des Schlüssels beim Anbieter (`kid`), falls er eine braucht. |
