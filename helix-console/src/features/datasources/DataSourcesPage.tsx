@@ -28,6 +28,7 @@ import { t } from '../../i18n';
 import { entryState } from '../../api/plugin-extensions';
 import { datasetKeys, useDatasetSource } from '../../api/datasets';
 import { useSession } from '../../api/repo-context';
+import { ReportAccess, ReportAccessHelp, useReportAccess } from './ReportAccess';
 
 const ICON: Record<DataSourceKind, LucideIcon> = { jdbc: Cable, analysis: Boxes, metadata: FileCode2, dsw: Database };
 const ORDER: DataSourceKind[] = ['jdbc', 'analysis', 'metadata', 'dsw'];
@@ -49,6 +50,8 @@ export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?
   const editable = useEditableModels(designer ? editor : undefined).data;
   const api = useDataSourceSource();
   const queryClient = useQueryClient();
+  // CWBA-1281: administrators allow connections in reports here (Studio Reporting's approved data sources)
+  const reportAccess = useReportAccess();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<'' | DataSourceKind>('');
   const [deleting, setDeleting] = useState<DataSource | null>(null);
@@ -207,6 +210,7 @@ export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?
                     const href = source.kind === 'jdbc' ? undefined : modelEditUrl(source, editable, designer ? editor : undefined);
                     return (
                       <>
+                        {source.kind === 'jdbc' && <ReportAccess access={reportAccess} name={source.id} />}
                         {source.kind === 'jdbc' && (
                           <Button size="sm" icon={<Pencil size={15} aria-hidden="true" />} aria-label={t('datasources.editNamed', { name })} onClick={() => setEditing({ kind: 'edit', name: source.id })}>
                             {t('common.edit')}
@@ -241,6 +245,7 @@ export function DataSourcesPage({ tab, onTab }: { tab?: 'cloud' | 'apis'; onTab?
             })}
           </ul>
         )}
+        <ReportAccessHelp access={reportAccess} />
       </Card>
 
       <ConnectorConnectionsCard />

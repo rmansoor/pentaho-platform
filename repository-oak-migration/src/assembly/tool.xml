@@ -50,6 +50,8 @@
         <include>org.apache.jackrabbit:jackrabbit-core</include>
         <include>org.apache.jackrabbit:jackrabbit-data</include>
         <include>org.apache.jackrabbit:oak-segment</include>
+        <!-- jackrabbit-core's locks (EDU.oswego), which the WAR no longer has (CWBA-1204) -->
+        <include>pentaho:pentaho-concurrent</include>
         <include>net.sf.jopt-simple:jopt-simple</include>
         <include>cglib:cglib</include>
         <include>com.sun.activation:jakarta.activation</include>

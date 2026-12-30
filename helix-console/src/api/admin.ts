@@ -576,7 +576,7 @@ export function useInstalledPlugins() {
   return useQuery({ queryKey: adminKeys.installedPlugins, queryFn: ({ signal }) => s.getInstalledPlugins(signal) });
 }
 
-export function useRolePermissions() {
+export function useRolePermissions(enabled = true) {
   const s = useAdminSource();
-  return useQuery({ queryKey: adminKeys.permissions, queryFn: ({ signal }) => s.getRolePermissions(signal) });
+  return useQuery({ queryKey: adminKeys.permissions, queryFn: ({ signal }) => s.getRolePermissions(signal), enabled });
 }

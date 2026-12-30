@@ -78,8 +78,11 @@ public class LicenseInstallResourceTest {
     }
   }
 
+  private com.crosswalkdata.helix.license.HelixLicenseUpdates updates;
+
   @Before
   public void setUp() {
+    updates = null;
     admin = true;
     noLibrary = false;
     installer = new FakeInstaller();
@@ -96,6 +99,10 @@ public class LicenseInstallResourceTest {
 
       @Override protected String caller() {
         return "admin";
+      }
+
+      @Override protected com.crosswalkdata.helix.license.HelixLicenseUpdates updates() {
+        return updates;
       }
     };
   }
@@ -244,5 +251,29 @@ public class LicenseInstallResourceTest {
     assertEquals( 503, resource.pending().getStatus() );
     assertEquals( 503, resource.request( key( KEY ) ).getStatus() );
     assertEquals( 503, resource.activation( code( ACTIVATION ) ).getStatus() );
+  }
+
+  // --- CWDI-536: check the portal for a newer revision now ------------------------------------------------------------
+
+  @Test
+  public void theUpdateCheckNeedsAdministerSecurityAndTheLicenseLibrary() throws Exception {
+    admin = false;
+    assertEquals( 403, resource.updateCheck().getStatus() );
+    admin = true;
+    noLibrary = true;
+    assertEquals( 503, resource.updateCheck().getStatus() );
+    noLibrary = false;
+    assertEquals( "before start-up configured the updater", 503, resource.updateCheck().getStatus() );
+  }
+
+  @Test
+  public void theUpdateCheckAnswersWhatItDid() throws Exception {
+    updates = new com.crosswalkdata.helix.license.HelixLicenseUpdates( Optional::empty, () -> null, () -> installer,
+      java.net.http.HttpClient.newHttpClient(), r -> { } );
+    Response r = resource.updateCheck();
+    assertEquals( 200, r.getStatus() );
+    JsonNode b = body( r );
+    assertEquals( "NOT_LINKED", b.path( "outcome" ).asText() );
+    assertTrue( b.has( "license" ) );
   }
 }

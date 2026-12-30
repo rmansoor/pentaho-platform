@@ -80,6 +80,7 @@ final class Supervisor {
     OwnerOnly.folder( l.data() );
     Files.deleteIfExists( l.stopRequest() );
     Files.deleteIfExists( l.stopWorkerRequest() );
+    Files.deleteIfExists( l.workerStop() );
     Pids.put( l.pids(), LAUNCHER, ProcessHandle.current() );
     Runtime.getRuntime().addShutdownHook( new Thread( () -> {
       boolean running = tray != null && tray.alive() || worker != null && worker.alive();
@@ -168,7 +169,7 @@ final class Supervisor {
       }
       if ( Files.exists( l.stopWorkerRequest() ) && !workerHeld ) {
         workerHeld = true;
-        stop( worker, s.workerStopWaitSeconds() );
+        stopWorker();
       }
       String problem = null;
       if ( !tray.alive() ) {
@@ -288,6 +289,12 @@ final class Supervisor {
     env.put( "TRAY_SERVER_RUNS_ONLY", "Y" );
     env.put( "TRAY_PENTAHO_SERVERS", serverUrl );
     env.put( "TRAY_SHUTDOWN_WAIT_SECONDS", Integer.toString( s.workerStopWaitSeconds() ) );
+    env.put( "TRAY_STOP_FILE", l.workerStop().toString() ); // CWDI-391: how it is asked to stop on Windows
+    try {
+      Files.deleteIfExists( l.workerStop() );
+    } catch ( IOException e ) {
+      return "the worker's old stop request " + l.workerStop() + " can't be removed: " + e.getMessage();
+    }
     env.remove( "TRAY_WORKER_SECRET" );
     connectorSettings( env, l, s );
     return start( worker, pb ) ? null : "the worker can't start; see " + log( WORKER );
@@ -385,10 +392,67 @@ final class Supervisor {
   /** Stops the worker, then Tray. Each is asked first and forced only after its wait. */
   synchronized void stopAll() {
     if ( worker != null ) {
-      stop( worker, s.workerStopWaitSeconds() );
+      stopWorker();
     }
     if ( tray != null ) {
       stop( tray, 30 );
+    }
+  }
+
+  /**
+   * CWDI-391: the worker is asked through its stop file on every system, and with SIGTERM too where there is one, so
+   * on Windows (where destroy() ends a process at once) its running pipelines also get worker.stop-wait-seconds.
+   */
+  private void stopWorker() {
+    if ( !worker.alive() ) {
+      return;
+    }
+    Log.line( "Stopping " + worker.name + " (waits up to " + s.workerStopWaitSeconds() + " s)." );
+    try {
+      if ( !endGracefully( worker.process.toHandle(), l.workerStop(), !isWindows(),
+        TimeUnit.SECONDS.toMillis( s.workerStopWaitSeconds() + 15L ) ) ) {
+        Log.line( worker.name + " didn't stop in time; forced it." );
+      }
+    } catch ( InterruptedException e ) {
+      Thread.currentThread().interrupt();
+      worker.process.destroyForcibly();
+    }
+    worker.started = null;
+    Pids.remove( l.pids(), worker.name );
+  }
+
+  /**
+   * Asks a worker to stop: writes its stop file, and sends SIGTERM when {@code sigterm} (not on Windows, where that is
+   * a hard stop). Forces it when it hasn't ended after {@code waitMs}: its own wait for running work, and a little more
+   * to tell Tray and leave.
+   *
+   * @return true when it ended by itself
+   */
+  static boolean endGracefully( ProcessHandle p, Path stopFile, boolean sigterm, long waitMs ) throws InterruptedException {
+    try {
+      Files.writeString( stopFile, "" );
+    } catch ( IOException e ) {
+      Log.line( "Can't write the stop request " + stopFile + ": " + e.getMessage() );
+    }
+    if ( sigterm ) {
+      p.destroy();
+    }
+    if ( ended( p, waitMs ) ) {
+      return true;
+    }
+    p.destroyForcibly();
+    ended( p, 10_000 );
+    return false;
+  }
+
+  private static boolean ended( ProcessHandle p, long ms ) throws InterruptedException {
+    try {
+      p.onExit().get( ms, TimeUnit.MILLISECONDS );
+      return true;
+    } catch ( java.util.concurrent.TimeoutException e ) {
+      return !p.isAlive();
+    } catch ( java.util.concurrent.ExecutionException e ) {
+      return !p.isAlive();
     }
   }
 

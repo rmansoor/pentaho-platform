@@ -39,6 +39,11 @@ public class UserDetailsRoleListWebServiceBase {
     microPlatform = new MicroPlatform( getSolutionPath() );
     microPlatform.define( IUserRoleListService.class, MockUserRoleListService.class );
     microPlatform.defineInstance( "useMultiByteEncoding", new Boolean( false ) );
+    // CWBA-952: the lists are for those who manage security; these tests call as such a user
+    org.pentaho.platform.api.engine.IAuthorizationPolicy policy =
+      org.mockito.Mockito.mock( org.pentaho.platform.api.engine.IAuthorizationPolicy.class );
+    org.mockito.Mockito.when( policy.isAllowed( org.mockito.ArgumentMatchers.anyString() ) ).thenReturn( true );
+    microPlatform.defineInstance( org.pentaho.platform.api.engine.IAuthorizationPolicy.class, policy );
   }
 
   public IUserRoleListWebService getUserRoleListWebService() {

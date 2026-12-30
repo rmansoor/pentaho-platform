@@ -69,6 +69,18 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       ending: 'La licencia termina el {date}. Pida a CrossWalk Data que la renueve.',
       grace: 'La licencia ha terminado. El período de gracia dura hasta el {date}. Pida a CrossWalk Data que la renueve.',
       },
+    update: {
+      check: 'Buscar una actualización de la licencia',
+      checking: 'Comprobando…',
+      hint: 'Un servidor vinculado al portal de licencias también comprueba cada 6 horas. Instala una renovación, un fin anticipado o una revocación que CrossWalk Data haya emitido para este servidor.',
+      installed: 'Se instaló la actualización del portal de licencias (revisión {revision}).',
+      upToDate: 'Este servidor tiene la licencia más reciente del portal.',
+      notLinked: 'Este servidor no está vinculado al portal de licencias. Vincúlelo en Plugins del portal, o instale las actualizaciones aquí a mano.',
+      noActivation: 'Todavía no hay ninguna licencia instalada, así que no hay nada que actualizar.',
+      refused: 'El portal de licencias rechazó el token de vínculo de este servidor o no conoce su activación. Vuelva a vincular el servidor con un nuevo token de vínculo de servidor.',
+      installRefused: 'Este servidor rechazó la actualización del portal de licencias. La licencia sigue como estaba.',
+      unreachable: 'No se puede acceder al portal de licencias en este momento. La licencia sigue como está.',
+    },
     install: {
       title: 'Instalar o renovar',
       intro: 'Instale una licencia de CrossWalk Data o renueve la que tiene. El servidor la usa al momento, sin reiniciar.',

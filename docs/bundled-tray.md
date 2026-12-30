@@ -2,7 +2,7 @@
 
 For administrators who install, run or upgrade the Helix server.
 
-Helix runs transformations and jobs (pipelines) on **workers**, not inside the server. **Tray** is the service that keeps the list of workers and hands each run to one of them. So that a new server can run pipelines with no extra setup, it brings Tray and one worker in its `tray` folder. `start-pentaho` starts both with the server, and `stop-pentaho` stops them.
+Helix runs transformations and jobs (pipelines) on **workers**, not inside the server. **Tray** is the service that keeps the list of workers and hands each run to one of them. So that a new server can run pipelines with no extra setup, it brings Tray and one worker in its `tray` folder. `start-pentaho` (and `start-pentaho-debug`) starts both with the server, and `stop-pentaho` stops them.
 
 - To see the workers, the queue and the runs, use the console's Tray page: see the [Tray page guide](tray-page-guide.md).
 - To add more workers on other machines, or run Tray on a machine of its own, see the administrator guide in the Tray repository (`docs/admin-guide.md` in kettle-tray).
@@ -118,7 +118,7 @@ The worker uses the connector plugins installed on this server. It reads only ea
 - **While running:** if Tray or the worker stops by itself, the launcher starts it again. The wait between attempts doubles each time, up to five minutes. A process that ran for ten minutes starts the count over.
 - **Stop:** `stop-pentaho` stops the worker first. Its running pipelines get `worker.stop-wait-seconds` (60) to finish, and it takes no new ones. Then it stops the server, then Tray. Only the processes that the launcher started are stopped; each is recognised by its process id and start time.
 
-On Windows, the worker is stopped at once, without waiting for its pipelines.
+The launcher asks the worker to stop by creating the file `tray/data/worker.stop` (only the server's account can write there), and also sends SIGTERM on Linux and macOS. So on Windows too, where there is no SIGTERM, running pipelines get `worker.stop-wait-seconds` to finish (CWDI-391). The worker exits by itself once its pipelines are done. If it hasn't ended 15 seconds after that wait, it is stopped at once. A `worker.stop` file left over from a crash is removed when the worker starts.
 
 ### Commands
 

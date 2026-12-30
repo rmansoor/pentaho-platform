@@ -132,6 +132,15 @@ export const datasources: Catalog['datasources'] = {
       jndi: 'Saisissez le nom JNDI',
     },
   },
+  inReports: {
+    badge: "Autorisée dans les rapports",
+    toggle: "Autoriser dans les rapports",
+    toggleNamed: "Autoriser {name} dans les rapports",
+    help: "Les auteurs de rapports qui ne sont pas administrateurs ne peuvent écrire des requêtes que sur les connexions autorisées dans les rapports, et ont aussi besoin de l'autorisation d'écrire des requêtes de rapport. Désactiver une connexion ne modifie pas les rapports enregistrés ; leurs requêtes sont refusées à l'exécution.",
+    allowed: "« {name} » est maintenant autorisée dans les rapports",
+    removed: "« {name} » n'est plus autorisée dans les rapports",
+    failed: "Impossible de modifier « {name} » pour les rapports : {message}",
+  },
 };
 
 export const reviewed = false;

@@ -279,6 +279,8 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
   public UserListWrapper getUsers() throws WebApplicationException {
     try {
       return userRoleDaoService.getUsers();
+    } catch ( SecurityException e ) {
+      throw listRefused( e );
     } catch ( Exception e ) {
       logger.warn( e.getMessage(), e );
       throw new WebApplicationException( Response.Status.INTERNAL_SERVER_ERROR );
@@ -492,6 +494,8 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
   public RoleListWrapper getRoles() throws Exception {
     try {
       return userRoleDaoService.getRoles();
+    } catch ( SecurityException e ) {
+      throw listRefused( e );
     } catch ( UncategorizedUserRoleDaoException e ) {
       throw new WebApplicationException( Response.Status.INTERNAL_SERVER_ERROR );
     }
@@ -965,5 +969,11 @@ public class UserRoleDaoResource extends AbstractJaxRSResource {
    **/
   protected IUserRoleDao getUserRoleDao() {
     return PentahoSystem.get( IUserRoleDao.class, "userRoleDaoProxy", getSession() );
+  }
+
+  /** CWBA-952: 403 with the reason, for a full list asked by someone who doesn't manage security. */
+  private static WebApplicationException listRefused( SecurityException e ) {
+    return new WebApplicationException( Response.status( Response.Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN )
+      .entity( e.getMessage() ).build() );
   }
 }

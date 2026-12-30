@@ -5,8 +5,8 @@ Pipelines run on Tray workers, not inside the Pentaho Server. So that a new serv
 this folder holds Tray (lib/tray-server.jar) and one worker: a Carte made from the server's own Kettle libraries and
 plugins (../tomcat/webapps/pentaho/WEB-INF), with the Tray plugin (worker/plugins) and Jetty (worker/lib).
 
-start-pentaho starts them before the server, and stop-pentaho stops them: the worker first, so the pipelines it runs can
-finish (worker.stop-wait-seconds), then the server, then Tray. If they can't start, the server starts anyway; pipelines
+start-pentaho (and start-pentaho-debug) starts them before the server, and stop-pentaho stops them: the worker first,
+so the pipelines it runs can finish (worker.stop-wait-seconds), then the server, then Tray. If they can't start, the server starts anyway; pipelines
 then wait, and status.properties and the Tray page say why. Only the processes that the launcher started are stopped.
 
 Settings: bundled.properties (mode, ports, memory, database).

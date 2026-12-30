@@ -68,6 +68,18 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       ending: 'Die Lizenz endet am {date}. Bitten Sie CrossWalk Data um eine Verlängerung.',
       grace: 'Die Lizenz ist abgelaufen. Die Kulanzzeit dauert bis {date}. Bitten Sie CrossWalk Data um eine Verlängerung.',
       },
+    update: {
+      check: 'Nach einer Lizenzaktualisierung suchen',
+      checking: 'Wird geprüft…',
+      hint: 'Ein mit dem Lizenzportal verbundener Server prüft außerdem alle 6 Stunden. Er installiert eine Verlängerung, ein vorzeitiges Ende oder einen Widerruf, den CrossWalk Data für diesen Server ausgestellt hat.',
+      installed: 'Die Aktualisierung aus dem Lizenzportal wurde installiert (Revision {revision}).',
+      upToDate: 'Dieser Server hat die neueste Lizenz aus dem Portal.',
+      notLinked: 'Dieser Server ist nicht mit dem Lizenzportal verbunden. Verbinden Sie ihn unter „Plugins aus dem Portal“ oder installieren Sie Aktualisierungen hier von Hand.',
+      noActivation: 'Es ist noch keine Lizenz installiert, daher gibt es nichts zu aktualisieren.',
+      refused: 'Das Lizenzportal hat das Verbindungstoken dieses Servers abgelehnt oder kennt seine Aktivierung nicht. Verbinden Sie den Server erneut mit einem neuen Server-Verbindungstoken.',
+      installRefused: 'Dieser Server hat die Aktualisierung aus dem Lizenzportal abgelehnt. Die Lizenz bleibt unverändert.',
+      unreachable: 'Das Lizenzportal ist gerade nicht erreichbar. Die Lizenz bleibt unverändert.',
+    },
     install: {
       title: 'Installieren oder verlängern',
       intro: 'Installieren Sie eine Lizenz von CrossWalk Data oder verlängern Sie Ihre bestehende. Der Server verwendet sie sofort, ohne Neustart.',

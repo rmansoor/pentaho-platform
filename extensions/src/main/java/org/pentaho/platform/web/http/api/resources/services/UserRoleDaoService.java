@@ -86,7 +86,15 @@ public class UserRoleDaoService {
   private ISystemConfig systemConfig = PentahoSystem.get( ISystemConfig.class );
 
   public UserListWrapper getUsers() throws Exception {
+    requireListAll();
     return new UserListWrapper( getRoleDao().getUsers() );
+  }
+
+  /** CWBA-952: every user or role name is for those who manage security; others search /api/userrolelist/search. */
+  private void requireListAll() {
+    if ( !canAdminister() ) {
+      throw new SecurityException( com.crosswalkdata.platform.security.PrincipalLists.LIST_REFUSED );
+    }
   }
 
   public RoleListWrapper getRolesForUser( String user ) throws UncategorizedUserRoleDaoException {
@@ -161,6 +169,7 @@ public class UserRoleDaoService {
   }
 
   public RoleListWrapper getRoles() throws UncategorizedUserRoleDaoException {
+    requireListAll();
     return new RoleListWrapper( getRoleDao().getRoles() );
   }
 

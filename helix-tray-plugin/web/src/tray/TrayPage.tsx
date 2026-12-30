@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 CrossWalk Data
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { Button, Card, IconButton } from '@helix/ui';
@@ -18,10 +18,7 @@ import { t } from '../i18n';
 import { PipelineReaders } from './PipelineReaders';
 import { RunsInServer } from './RunsInServer';
 import { PluginsSection } from './PluginsSection';
-
-const PROPERTIES_SNIPPET = `tray.enabled=true
-tray.url=https://tray.internal:8443
-tray.adminToken=<Tray's tray.admin-token>`;
+import { TraySettingsForm } from './TraySettingsForm';
 
 const CARTE_SNIPPET = `<tray>
   <url>https://tray.internal:8443</url>
@@ -32,16 +29,38 @@ function Snippet({ text }: { text: string }) {
   return <pre className="m-0 overflow-x-auto rounded-control bg-bg px-3 py-2.5 font-mono text-[12.5px] text-fg">{text}</pre>;
 }
 
-/** Tray isn't configured, or its settings are incomplete: what to put where. */
+/** Tray isn't configured, or its settings are incomplete: the settings form (CWBA-901), then how workers join. */
 function Setup({ problem }: { problem?: string }) {
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="m-0 text-[15px] font-bold">{problem ? t('tray.setup.incomplete') : t('tray.setup.title')}</h2>
       {problem && <p role="alert" className="m-0 text-danger-fg">{t('tray.setup.incompleteHint', { problem })}</p>}
       <p className="m-0 text-fg-soft">{t('tray.setup.intro')}</p>
-      <Snippet text={PROPERTIES_SNIPPET} />
-      <p className="m-0 text-fg-soft">{t('tray.setup.carte')}</p>
+      <TraySettingsForm />
+      <p className="m-0 border-t border-divider pt-4 text-fg-soft">{t('tray.setup.carte')}</p>
       <Snippet text={CARTE_SNIPPET} />
+    </Card>
+  );
+}
+
+/** CWBA-901: the settings form behind a button, for a Tray that is set up (or can't be reached with its settings). */
+function SettingsSection({ startOpen = false }: { startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
+  const id = useId();
+  return (
+    <Card className="flex flex-col gap-3 p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="mr-auto">
+          <h2 className="m-0 text-[15px] font-bold">{t('tray.settings.title')}</h2>
+          <p className="m-0 text-[13px] text-fg-muted">{t('tray.settings.intro')}</p>
+        </div>
+        <Button size="sm" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+          {open ? t('tray.settings.close') : t('tray.settings.open')}
+        </Button>
+      </div>
+      <div id={id} hidden={!open}>
+        {open && <TraySettingsForm />}
+      </div>
     </Card>
   );
 }
@@ -140,16 +159,22 @@ function TrayStatus() {
     const code = trayErrorCode(failure);
     if (code === 'tray_unreachable' || code === 'tray_error') {
       return (
-        <Banner tone="danger" title={t('tray.banners.unreachable')} onRetry={refresh}>
-          {t('tray.banners.unreachableHint', { url: config.data.url ?? '' })}
-        </Banner>
+        <div className="flex flex-col gap-4">
+          <Banner tone="danger" title={t('tray.banners.unreachable')} onRetry={refresh}>
+            {t('tray.banners.unreachableHint', { url: config.data.url ?? '' })}
+          </Banner>
+          <SettingsSection startOpen />
+        </div>
       );
     }
     if (code === 'tray_auth_failed') {
       return (
-        <Banner tone="danger" title={t('tray.banners.authFailed')} onRetry={refresh}>
-          {t('tray.banners.authFailedHint')}
-        </Banner>
+        <div className="flex flex-col gap-4">
+          <Banner tone="danger" title={t('tray.banners.authFailed')} onRetry={refresh}>
+            {t('tray.banners.authFailedHint')}
+          </Banner>
+          <SettingsSection startOpen />
+        </div>
       );
     }
     if (code === 'tray_disabled') return <Setup problem={failure.message} />;
@@ -197,6 +222,7 @@ function TrayStatus() {
         headingRef={runsHeading}
       />
       <PluginsSection now={now} />
+      <SettingsSection />
       <WorkerSheet workerId={place.workerId} worker={list.find((w) => w.workerId === place.workerId)} now={now} onClose={() => goTo({})} />
       {/* After the worker's sheet: a run opened from it lies on top. */}
       <RunSheet run={place.run} from={place.workerId} workers={list} now={now} />

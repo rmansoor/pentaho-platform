@@ -49,6 +49,11 @@ record Layout( Path server ) {
     return data().resolve( "stop-worker.request" );
   }
 
+  /** CWDI-391: the worker stops gracefully when this file appears (TRAY_STOP_FILE); Windows has no SIGTERM. */
+  Path workerStop() {
+    return data().resolve( "worker.stop" );
+  }
+
   Path logs() {
     return tray().resolve( "logs" );
   }

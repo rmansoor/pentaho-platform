@@ -24,8 +24,12 @@ public class HelixLicenseSystemListener implements IPentahoSystemListener {
   @Override
   public boolean startup( IPentahoSession session ) {
     try {
-      HelixLicense.configure( Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) ) );
+      java.nio.file.Path system = Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) );
+      HelixLicense.configure( system );
       LicenseStatus status = HelixLicense.get().reload();
+      // CWDI-536: a server linked to the portal fetches newer revisions of its activation
+      HelixLicenseUpdates.configure( system );
+      HelixLicenseUpdates.startSchedule( system );
       log.info( HelixLicense.logLine( status ) );
       for ( Map<String, String> w : HelixLicense.warnings( status ) ) {
         log.warn( "Helix license: {}", w.get( "text" ) );
@@ -38,6 +42,6 @@ public class HelixLicenseSystemListener implements IPentahoSystemListener {
 
   @Override
   public void shutdown() {
-    // nothing held
+    HelixLicenseUpdates.stopSchedule();
   }
 }

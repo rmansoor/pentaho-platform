@@ -65,6 +65,13 @@
         </exclusion>
       </exclusions>
     </dependency>
+    <!-- jackrabbit-core's locks need EDU.oswego.cs.dl.util.concurrent: Pentaho's repackaged copy instead of the excluded
+         concurrent:concurrent. Jackrabbit 2 only, so the server doesn't ship it (CWBA-1204). -->
+    <dependency>
+      <groupId>pentaho</groupId>
+      <artifactId>pentaho-concurrent</artifactId>
+      <version>${pentaho-concurrent.version}</version>
+    </dependency>
     <!-- the repository module's test helpers (SimpleJcrTestUtils, MockUserRoleDao...) -->
     <dependency>
       <groupId>pentaho</groupId>

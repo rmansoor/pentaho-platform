@@ -17,6 +17,8 @@ const ANSWERS: Array<{ path: RegExp; type: string; body: string }> = [
   { path: /^\/pentaho\/plugin\/reporting\/api\/jobs\/config$/, type: 'application/json', body: '{"supportAsync":false}' },
   { path: /^\/pentaho\/api\/repos\/[^/]+\/report$/, type: 'text/html', body: frame('Sample report') },
   { path: /^\/pentaho\/plugin\/sample\/page$/, type: 'text/html', body: frame('Sample plugin page') },
+  // Studio Reporting's approved data sources (CWBA-1281): one connection allowed in reports, seen by an administrator
+  { path: /^\/pentaho\/plugin\/studio-reporting\/api\/sources$/, type: 'application/json', body: '{"approved":{"sql":[{"name":"SampleData","label":"SampleData"}],"olap":[]},"admin":true}' },
   // the old samples' preview (CWBA-525): nothing left, as on a new server, so Maintenance shows no clean-up card
   { path: /^\/pentaho\/api\/system\/legacy-samples$/, type: 'application/json', body: '{"items":[],"dryRun":true,"applied":false}' },
 ];

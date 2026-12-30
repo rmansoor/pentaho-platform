@@ -348,8 +348,9 @@ changes to that folder reach it. The list then says "Set by the folder …" and 
 To give an item its own access:
 
 1. Turn off **Use the folder's permissions**. The current entries are copied, so nothing changes yet.
-2. Under **Who has access**, change the ticks, remove people with their ✕, or **Add a user or role**: choose **Users** or
-   **Roles**, pick one, and **Add**. "Everyone who can sign in" is the Authenticated role.
+2. Under **Who has access**, change the ticks, remove people with their ✕, or add someone: type at least 2 letters of
+   the name in **Find a user or role**, pick a user or role under **Add a user or role**, and **Add**. Up to 20 names
+   that start with what you typed are offered. "Everyone who can sign in" is the Authenticated role.
 3. Choose **Save**.
 
 Turning **Use the folder's permissions** back on drops the item's own entries.
@@ -644,6 +645,18 @@ Permissions a plugin defines in another way appear under **Other**.
 - On a narrow screen the table scrolls sideways; the role column stays in place, and a shadow shows there is more.
 - After an upgrade that adds a permission (such as Use Shared Connections or Write Report Queries), only administrators
   have it. Tick it for the roles that need it.
+
+### Allowing connections in reports
+
+With Studio Reporting installed, administrators see an **Allow in reports** switch on each database connection that
+reports can use, in **Connections and models**. Connections that are on show **Allowed in reports**.
+
+- Report authors who aren't administrators can write SQL queries only on allowed connections, and also need
+  **Write Report Queries**.
+- The switch changes the same list as **Approved data sources…** in the Report Designer, so both always agree.
+- Turning a connection off leaves saved reports as they are. Their queries are refused when they run.
+- A connection that is deleted or renamed leaves the list: one made later with the same name starts off not allowed.
+- Users who aren't administrators don't see the switch.
 
 ### The "Use Shared Connections" permission
 
