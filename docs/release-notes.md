@@ -2,6 +2,21 @@
 
 ## Helix 1.1
 
+### Repository on PostgreSQL (CWBA-1398)
+
+- **The repository database on PostgreSQL must use collation `C`.** With `oak.store=document` on a PostgreSQL database
+  that sorts by language (`en_US.UTF-8`, the usual default), users other than the administrator were refused their
+  files and the next start failed with `OakMerge0004`. The server now refuses such a database at start, with a message
+  saying how to create it, and so does the migration tool for its target. `data/postgresql/create_jcr_postgresql.sql`
+  creates it with `C`. **Check before you upgrade, if the repository is on PostgreSQL:**
+  `SELECT datcollate FROM pg_database WHERE datname = 'jackrabbit';` must say `C` (or `POSIX`, `C.UTF-8`). Otherwise
+  create a new database with collation `C` and restore the repository into it (see the Oak administrator guide). The
+  file store (`oak.store=segment`, the default) is not affected.
+- **The first start on PostgreSQL failed** with "Cannot change transaction read-only property in the middle of a
+  transaction". The server now ends Oak's transactions itself, whatever the connection pool is set to, and the shipped
+  `context.xml` sets `rollbackOnReturn="true"` on `jdbc/jackrabbit`.
+- `data/mysql/create_jcr_mysql.sql` now creates the database with `utf8mb4` / `utf8mb4_bin`, as the guide already said.
+
 ### Plugin permissions
 
 - **Plugins can declare their own permissions (CWBA-1114).** They show on **Administration > Permissions** in a group
