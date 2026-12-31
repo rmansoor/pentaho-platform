@@ -14,8 +14,8 @@ import org.pentaho.platform.api.repository2.unified.data.node.DataNode;
 import org.pentaho.platform.api.repository2.unified.data.node.DataProperty;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.security.tokens.RecordSeal;
-import org.pentaho.platform.security.tokens.SystemRunner;
+import com.crosswalkdata.platform.security.tokens.RecordSeal;
+import com.crosswalkdata.platform.security.tokens.SystemRunner;
 
 import java.util.Iterator;
 import java.util.Map;

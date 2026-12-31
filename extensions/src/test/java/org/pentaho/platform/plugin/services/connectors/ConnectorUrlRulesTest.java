@@ -49,7 +49,7 @@ public class ConnectorUrlRulesTest {
     connector( system, "h2", "jdbc:h2:tcp:", "h2", true );
     connector( system, "h2off", "jdbc:h2:ssl:", "h2", true );
     Files.writeString( system.resolve( "connector-h2off" ).resolve(
-      org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles.MARKER ), "off" );
+      com.crosswalkdata.platform.pluginmgr.manager.PluginToggles.MARKER ), "off" );
     connector( system, "h2gone", "jdbc:h2:mem:", "h2", true );
     Files.writeString( system.resolve( "connector-h2gone/.plugin-manager-delete" ), "" );
 

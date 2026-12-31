@@ -3,7 +3,7 @@
 
 package org.pentaho.platform.security.sso;
 
-import org.pentaho.platform.security.tokens.AccessTokenStore;
+import com.crosswalkdata.platform.security.tokens.AccessTokenStore;
 import jakarta.ws.rs.core.Response;
 import org.junit.Test;
 

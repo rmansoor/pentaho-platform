@@ -6,8 +6,8 @@ package com.crosswalkdata.platform.pluginmgr.permissions;
 import org.pentaho.helix.plugins.PackageRefusedException;
 import org.pentaho.helix.plugins.manifest.Manifest;
 import org.pentaho.helix.plugins.manifest.ManifestReader;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginInventory;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginManagerFolders;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

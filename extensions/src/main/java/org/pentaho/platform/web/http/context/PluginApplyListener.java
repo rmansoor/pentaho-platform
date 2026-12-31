@@ -5,7 +5,7 @@ package org.pentaho.platform.web.http.context;
 
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginStartup;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginStartup;
 import org.pentaho.platform.web.http.PentahoHttpSessionHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

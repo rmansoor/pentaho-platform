@@ -22,8 +22,8 @@ import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.plugin.services.audit.AuditStore;
-import org.pentaho.platform.plugin.services.audit.HelixAuditLog;
+import com.crosswalkdata.platform.audit.AuditStore;
+import com.crosswalkdata.platform.audit.HelixAuditLog;
 
 import java.io.BufferedWriter;
 import java.io.IOException;

@@ -10,7 +10,7 @@ import org.junit.rules.TemporaryFolder;
 import org.pentaho.helix.plugins.manifest.Manifest;
 import org.pentaho.helix.plugins.manifest.ManifestReader;
 import org.pentaho.platform.plugin.services.pluginmgr.PentahoSystemPluginManager;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.LoadedPlugins;
+import com.crosswalkdata.platform.pluginmgr.manager.LoadedPlugins;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
