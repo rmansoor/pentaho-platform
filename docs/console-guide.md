@@ -805,6 +805,18 @@ On **Connections**, administrators also find:
   `vfs.local.roots` to the folders that may be chosen (separated by `:` on Linux and macOS, `;` on Windows) and restarts
   it; the card says so. Inside those, administrators choose folders; the server's own folders are always refused. Each
   choice is written to the audit log.
+- **Connector data folders** (administrators only, CWBA-1371): the server folder each DuckDB or SQLite connection's
+  files live in, where it comes from, and a field to choose another. The connector looks in this order, and the first
+  one set wins: its system property (`-Dhelix.duckdb.root`, `-Dhelix.sqlite.root`), its environment variable
+  (`HELIX_DUCKDB_ROOT`, `HELIX_SQLITE_ROOT`), the folder chosen here, then its default
+  (`pentaho-solutions/system/connector-duckdb-data` or `connector-sqlite-data`). When the property or the variable is
+  set, the card says it wins; the choice is kept and applies once it is removed. A choice needs no restart: new
+  connections use it at once, and open ones keep their files. It must be a full path to an existing folder that the
+  server can read and write, not a link, not the file system's root or the home folder (a folder inside it is fine), and
+  not one of the server's own folders (pentaho-solutions, with the repository; the data folder, with HSQLDB; Tomcat;
+  Java), a folder inside one, or a folder holding one. **Files aren't moved**: connections whose files stay in the old
+  folder fail until the files are moved or the choice is changed back, so the card asks before it saves. **Use the
+  default** clears the choice. Each change is written to the audit log with the old and new folder.
 - **VFS connections**: deleting one that a dataset reads from first lists those datasets ("1 dataset reads from it and
   will fail to fetch:") and offers **Delete anyway**; **Cancel** keeps it.
 - **Former cloud connections file**: after the upgrade to VFS connections, the old file stays so that the previous

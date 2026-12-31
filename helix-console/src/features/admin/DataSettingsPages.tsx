@@ -13,6 +13,7 @@ import { VfsConnectionsCard } from '../datasets/VfsConnectionsCard';
 import { FileConnectionAccessCard } from '../datasets/FileConnectionAccessCard';
 import { FormerCloudConnectionsCard } from '../datasets/FormerCloudConnectionsCard';
 import { ServerFoldersCard } from '../datasets/ServerFoldersCard';
+import { ConnectorDataFoldersCard } from './ConnectorDataFoldersCard';
 import { TransformationSettingsCard } from '../datasets/TransformationSettingsCard';
 import { GuardedCard } from './NeedsPermission';
 
@@ -34,6 +35,7 @@ export function ConnectionsPage() {
         {t('datasources.shared.seeAsUsers')}
       </Link>
       <ServerFoldersCard />
+      <ConnectorDataFoldersCard />
       <VfsConnectionsCard />
       <FormerCloudConnectionsCard />
       <GuardedCard card="api-connections" title={t('datasets.apiConnections.title')}>
