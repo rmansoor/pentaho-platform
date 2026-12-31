@@ -464,6 +464,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "En el catálogo del portal",
       beta: "Incluir versiones preliminares (beta)",
       catalogFailed: "No se puede leer el catálogo del portal: {why}",
+      mirrorProblem: {
+        MIRROR_UNREACHABLE: "No se puede acceder al espejo del catálogo {mirror}. Compruebe que está en marcha y que este servidor puede acceder a él, o cambie catalog-mirror en plugin-manager.properties.",
+        MIRROR_NOT_ALLOWED: "La dirección del espejo del catálogo {mirror} no está permitida: debe ser https://host[/path], o http solo a este equipo. Cambie catalog-mirror en plugin-manager.properties.",
+      },
       // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
       refused: {
         'portal-token-refused': "El portal rechazó el token de vinculación de este servidor: se revocó, caducó o es incorrecto. Vuelva a vincularlo con un nuevo token de vinculación de servidor.",

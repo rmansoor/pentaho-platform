@@ -14,7 +14,7 @@ export interface FixturePortal {
 
 /** A linked server with one plugin to install, one update and a withdrawn version in use. */
 export const SAMPLE_PORTAL: FixturePortal = {
-  link: { linked: true, portal: 'https://licensing.example.test', linkedAt: '2026-12-24T10:00:00Z', linkedBy: 'admin', catalogKeys: 1, mirror: null },
+  link: { linked: true, portal: 'https://licensing.example.test', linkedAt: '2026-12-24T10:00:00Z', linkedBy: 'admin', catalogKeys: 1, mirror: null, mirrorProblem: null },
   offers: {
     portal: 'https://licensing.example.test',
     generatedAt: '2026-12-24T09:00:00Z',
@@ -194,7 +194,7 @@ export function createFixturePluginActions(
       return structuredClone(state.legacy ?? { installed: false, files: [] });
     },
     async portalLink() {
-      return structuredClone(state.portal?.link ?? { linked: false, portal: null, linkedAt: null, linkedBy: null, catalogKeys: 1, mirror: null });
+      return structuredClone(state.portal?.link ?? { linked: false, portal: null, linkedAt: null, linkedBy: null, catalogKeys: 1, mirror: null, mirrorProblem: null });
     },
     async linkPortal(portal, token) {
       calls.push(`link-portal ${portal}`);
@@ -202,14 +202,14 @@ export function createFixturePluginActions(
       if (!/^pdil_[A-Za-z0-9_-]+$/.test(token)) {
         throw new ApiError(400, portal, "That isn't a portal API token (they start with pdil_); create a server link token under API tokens in the portal");
       }
-      const link = { linked: true, portal, linkedAt: '2026-12-24T10:00:00Z', linkedBy: 'admin', catalogKeys: 1, mirror: null };
+      const link = { linked: true, portal, linkedAt: '2026-12-24T10:00:00Z', linkedBy: 'admin', catalogKeys: 1, mirror: null, mirrorProblem: null };
       state.portal = { link, offers: state.portal?.offers ?? { portal, generatedAt: null, ageDays: null, old: false, available: [], updates: [], withdrawn: [], notOffered: [] } };
       return structuredClone(link);
     },
     async unlinkPortal() {
       calls.push('unlink-portal');
       if (!state.portal?.link.linked) throw new ApiError(404, 'portal', '404 Not Found');
-      state.portal.link = { linked: false, portal: null, linkedAt: null, linkedBy: null, catalogKeys: 1, mirror: null };
+      state.portal.link = { linked: false, portal: null, linkedAt: null, linkedBy: null, catalogKeys: 1, mirror: null, mirrorProblem: null };
     },
     async portalOffers(beta) {
       calls.push(`portal-offers${beta ? ' beta' : ''}`);
