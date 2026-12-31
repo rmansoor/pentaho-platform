@@ -3,6 +3,7 @@
 
 import { hiddenSchema, type Hidden } from './hidden';
 import { z } from 'zod/mini';
+import { setServerFeatures } from './server-features';
 
 /**
  * GET /api/helix/bootstrap (CWBA-9): who the user is and what they may do, in one call. The server
@@ -62,6 +63,11 @@ export const bootstrapSchema = z.object({
   userSettings: z.record(z.string(), z.nullish(z.string())),
   /** A few system settings (pentaho.xml): documentation-url, startup-perspective, show-only-perspective. */
   system: z.nullish(z.record(z.string(), z.nullish(z.string()))),
+  /**
+   * CWBA-1379: the optional features the server serves ('connectors', 'sign-in-locks', 'sso'); missing from older
+   * servers (then every feature counts as served). The console doesn't call an endpoint of a feature that isn't listed.
+   */
+  features: z.nullish(z.array(z.string())),
 });
 
 export type Bootstrap = z.infer<typeof bootstrapSchema>;
@@ -115,6 +121,7 @@ export interface EngineState {
 
 export function sessionFromBootstrap(json: unknown): Session {
   const b = bootstrapSchema.parse(json);
+  setServerFeatures(b.features);
   if (b.contract !== BOOTSTRAP_CONTRACT) {
     // A newer server may have changed a field's meaning; the parse above still guards the shape.
     console.warn(`helix-console: bootstrap contract ${b.contract}, expected ${BOOTSTRAP_CONTRACT}`);
@@ -141,6 +148,7 @@ export function sessionFromBootstrap(json: unknown): Session {
  * permission but Administer reads as granted), as before the endpoint existed.
  */
 export function legacySession(userName: string, isAdministrator: boolean): Session {
+  setServerFeatures(undefined);
   return {
     userName,
     isAdministrator,

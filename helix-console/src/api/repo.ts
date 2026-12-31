@@ -590,6 +590,41 @@ async function refusal(response: Response): Promise<string> {
   return text.replace(/\s+/g, ' ').trim().slice(0, 300);
 }
 
+let sessionRequest: Promise<Session> | undefined;
+
+async function fetchSession(): Promise<Session> {
+  try {
+    return sessionFromBootstrap(await getJson('/helix/bootstrap', z.unknown()));
+  } catch (e) {
+    // A server from before CWBA-9 has no bootstrap endpoint: fall back to the two old calls.
+    if (!(e instanceof ApiError) || e.status !== 404) throw e;
+  }
+  const [userName, admin] = await Promise.all([
+    getText('/session/userName', undefined, 'text/plain'),
+    getText('/mantle/isAdministrator', undefined, 'text/plain').catch(() => 'false'),
+  ]);
+  return legacySession(userName.trim(), admin.trim() === 'true');
+}
+
+/** The promise's answer, or the signal's abort, whichever comes first. */
+function raceAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (v) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(v);
+      },
+      (e) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(e);
+      },
+    );
+  });
+}
+
 export const httpRepoSource: RepoSource = {
   async listFolder(path, signal, options) {
     const query = `depth=1&showHidden=${options?.showHidden === true}&filter=*`;
@@ -759,17 +794,17 @@ export const httpRepoSource: RepoSource = {
     if (!response.ok) throw new ApiError(response.status, path, (response.status === 403 && (await refusal(response))) || `${response.status} ${response.statusText}`.trim());
     return response.text();
   },
-  async getSession(signal) {
-    try {
-      return sessionFromBootstrap(await getJson('/helix/bootstrap', z.unknown(), signal));
-    } catch (e) {
-      // A server from before CWBA-9 has no bootstrap endpoint: fall back to the two old calls.
-      if (!(e instanceof ApiError) || e.status !== 404) throw e;
+  getSession(signal) {
+    // Calls made while a request is out share it (the feature check asks too, api/server-features.ts); it is not tied
+    // to the first caller's signal, so one page leaving doesn't fail the others.
+    if (!sessionRequest) {
+      const request = fetchSession();
+      sessionRequest = request;
+      const done = () => {
+        if (sessionRequest === request) sessionRequest = undefined;
+      };
+      request.then(done, done);
     }
-    const [userName, admin] = await Promise.all([
-      getText('/session/userName', signal, 'text/plain'),
-      getText('/mantle/isAdministrator', signal, 'text/plain').catch(() => 'false'),
-    ]);
-    return legacySession(userName.trim(), admin.trim() === 'true');
+    return signal ? raceAbort(sessionRequest, signal) : sessionRequest;
   },
 };
