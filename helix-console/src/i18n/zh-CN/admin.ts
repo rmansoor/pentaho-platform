@@ -464,6 +464,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "门户目录中的内容",
       beta: "包含预发布版本（测试版）",
       catalogFailed: "无法读取门户目录：{why}",
+      mirrorProblem: {
+        MIRROR_UNREACHABLE: "无法连接目录镜像 {mirror}。请检查它是否在运行、此服务器能否访问它，或修改 plugin-manager.properties 中的 catalog-mirror。",
+        MIRROR_NOT_ALLOWED: "不允许使用目录镜像地址 {mirror}：必须是 https://host[/path]，http 仅限本机。请修改 plugin-manager.properties 中的 catalog-mirror。",
+      },
       // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
       refused: {
         'portal-token-refused': "门户拒绝了此服务器的关联令牌：令牌已被撤销、已过期或不正确。请使用新的服务器关联令牌重新关联。",
@@ -875,6 +879,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       claimHint: '留空则使用 {claim}。',
       trustUnverified: '接受提供程序未验证的电子邮件地址',
       trustUnverifiedHint: '仅适用于发送其自身控制的地址的提供程序。此时未验证地址的域也会计入允许的域。',
+      requireMappedGroup: '仅允许其组可获得角色的用户登录',
+      requireMappedGroupHint: '关闭：所在组未映射到任何角色的用户仅以默认角色登录。开启：此类用户会被拒绝，并被提示联系管理员；每次拒绝都会记入审计日志。',
     },
     secret: {
       keep: '保留当前密钥（{current}）',

@@ -480,7 +480,8 @@ with the Administer Security permission.
   (required with `organizations` or `common`). For several tenants, **User names by tenant** sets
   `tenant-domains`, and a checkbox sets `allow-unlisted-domains`. If tenants have role maps of their own in the
   file, a note says so: the rows under **Roles** don't count for them. **Advanced** has the user-name and groups claims, an
-  issuer override and `trust-unverified-email`. **Test connection** checks that the server can
+  issuer override and `trust-unverified-email`. **Only let in users whose groups give them a role** sets
+  `require-mapped-group`. **Test connection** checks that the server can
   read the issuer's discovery document and signing keys. It doesn't check the client ID or secret:
   sign in once to check those.
 - **Client secret:** choose one of three:
@@ -536,6 +537,7 @@ server. The console screen above applies its own changes at once. Two settings a
 | `sso.registration.<id>.graph-groups` | `false` | Entra: read the groups of people in more than 200 from Microsoft Graph. See [Reading groups from Microsoft Graph](#reading-groups-from-microsoft-graph). Edit it in the file. |
 | `sso.registration.<id>.graph-host` | from the sign-in address | Entra: the Microsoft Graph address for `graph-groups`. Only Microsoft's own addresses are accepted. Needed for the US Government DoD cloud. Edit it in the file. |
 | `sso.registration.<id>.trust-unverified-email` | `false` | With `user-name-claim=email`, accept an address the IdP doesn't mark `email_verified`. Leave it off unless the IdP only ever sends addresses it controls. It also lets an unverified email's domain count for `allowed-domains`. |
+| `sso.registration.<id>.require-mapped-group` | `false` | Refuse people whose groups (or app roles) give them no role beyond `sso.default-role`, and who have no role by name (`user-roles`). They see "your account isn't in a group that gives access to Helix" on the sign-in page; their access tokens are refused too. Off: they sign in with the default role only. See [Only people with a mapped group](#only-people-with-a-mapped-group). |
 | `sso.registration.<id>.client-id` | required | The client ID from the IdP. |
 | `sso.registration.<id>.client-secret` | (none) | The client secret, or `env:NAME` to read it from the environment variable `NAME` (recommended). An `ENC:…` value is encrypted with the server's password service; the console writes these. Leave it out for a public client: PKCE is used instead. |
 | `sso.registration.<id>.client-auth` | `client_secret` | `private_key_jwt` signs in to the IdP with a key file instead of a secret. See [A private key instead of a client secret](#a-private-key-instead-of-a-client-secret). Edit it in the file, like the next three. |
@@ -609,6 +611,27 @@ none. The default role permissions catch many sites out:
 Either map your groups to roles that have the permissions people need, or give those roles the
 permissions. Roles are refreshed every time someone signs in, so a group change at the IdP applies
 at their next sign-in, and to their access tokens straight away.
+
+### Only people with a mapped group
+
+By default, anyone the identity provider lets in can sign in, with at least the default role
+(`sso.default-role`, usually **Authenticated**). To let in only people whose groups give them a role,
+turn on **Only let in users whose groups give them a role** for the provider (in **Configure in the
+console**, or `sso.registration.<id>.require-mapped-group=true`). It is set per provider, and never
+affects local accounts. With it on:
+
+- someone whose groups map to no role, and who has no role by name, is refused. The sign-in page
+  says their account isn't in a group that gives access to Helix and to ask an administrator; it
+  never names their groups. Nothing is recorded for them as an SSO user.
+- their access tokens are refused as well (401), so API access ends when their groups stop giving a
+  role. A role by name counts for a token as it did at the user's last browser sign-in, while
+  `user-roles` still gives it.
+- each refusal is in **Administration > Audit** (a refused sign-in, with the user and the provider),
+  and in the server log with the groups the provider sent, to help you fix a role map.
+- each change of the setting is in the audit too: who turned it on or off, for which provider.
+
+With Entra, people in more than 200 groups send none in the token: turn on `graph-groups`, or they
+are refused.
 
 ## Moving an existing site to SSO
 

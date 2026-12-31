@@ -131,6 +131,16 @@ describe('Session ended: sign in again in place', () => {
     expect(await within(dialog).findByText(/Sign in with your company account/)).toBeInTheDocument();
   });
 
+  it('says when the account is in no group that gives access, without naming any group (CWBA-1389)', async () => {
+    const user = userEvent.setup();
+    methods = [...methods, { id: 'keycloak', type: 'oidc', displayName: 'Keycloak', url: 'sso/oidc/keycloak' }];
+    const location = { origin: window.location.origin, pathname: '/pentaho/Login', search: '?sso_error=no_role' };
+    vi.spyOn(window, 'open').mockReturnValue({ closed: false, location, close: () => {}, focus: () => {} } as unknown as Window);
+    const { dialog } = await sessionEnds();
+    await user.click(await within(dialog).findByRole('button', { name: 'Sign in with Keycloak' }));
+    expect(await within(dialog).findByText('Single sign-on couldn’t sign you in: your account isn’t in a group that gives access to Helix. Ask your administrator to add you to one.')).toBeInTheDocument();
+  });
+
   it('"Not now" lets the call fail, and stops asking until the next reload', async () => {
     const user = userEvent.setup();
     const { recovered, dialog } = await sessionEnds();

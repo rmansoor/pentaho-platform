@@ -356,11 +356,13 @@ public final class SamplePackages {
                 byte[] b = readPiece(samples, e.getAttribute("file"));
                 files.put(e.getAttribute("file"), b);
                 pieces.add(new String[] {g, "domain", e.getAttribute("domainId"), sha256(b), ""});
+                earlierModel(earlier, earlierHere, e.getAttribute("file"), "domain:" + e.getAttribute("domainId"));
               }
               case "ExportManifestMondrian" -> {
                 byte[] b = readPiece(samples, e.getAttribute("file"));
                 files.put(e.getAttribute("file"), b);
                 pieces.add(new String[] {g, "catalog", text(e, "catalogName"), sha256(b), catalogDataSource(e)});
+                earlierModel(earlier, earlierHere, e.getAttribute("file"), "catalog:" + text(e, "catalogName"));
               }
               default -> throw new IllegalStateException(e.getTagName());
             }
@@ -586,6 +588,17 @@ public final class SamplePackages {
       throw new Problem("packages.properties has no " + key);
     }
     return v.strip();
+  }
+
+  /**
+   * CWBA-1431: a model's or catalog's earlier versions, keyed {@code domain:<id>} or {@code catalog:<name>} (a file's
+   * key is its path, which always starts with "/", so the two can't meet).
+   */
+  static void earlierModel(Map<String, List<String>> earlier, Map<String, List<String>> here, String file, String key) {
+    List<String> was = earlier.getOrDefault(file, List.of());
+    if (!was.isEmpty()) {
+      here.put(key, was);
+    }
   }
 
   /** earlier-versions.txt: "{@code <sha256> <path>}" lines (scripts/earlier-versions.sh writes it from git). */

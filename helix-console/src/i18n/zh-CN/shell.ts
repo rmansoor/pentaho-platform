@@ -118,6 +118,7 @@ export const shell: Catalog['shell'] = {
     orPassword: '或使用用户名和密码',
     wrongPassword: '用户名或密码无效。请重试。',
     ssoCompanyAccount: '此 Google 帐户无法在此使用。请使用您的公司帐户登录。',
+    ssoNoRole: '单点登录无法让您登录：您的帐户不在任何可访问 Helix 的组中。请让管理员将您添加到这样的组。',
     ssoRefused: '单点登录未能让您登录。请重试，或使用密码登录。',
     notSignedIn: '您尚未登录。请重试。',
     notNow: '以后再说',

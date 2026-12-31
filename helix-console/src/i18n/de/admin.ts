@@ -463,6 +463,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "Im Katalog des Portals",
       beta: "Vorabversionen einbeziehen (Beta)",
       catalogFailed: "Der Katalog des Portals kann nicht gelesen werden: {why}",
+      mirrorProblem: {
+        MIRROR_UNREACHABLE: "Der Katalog-Spiegel {mirror} ist nicht erreichbar. Prüfen Sie, ob er läuft und ob dieser Server ihn erreicht, oder ändern Sie catalog-mirror in plugin-manager.properties.",
+        MIRROR_NOT_ALLOWED: "Die Adresse des Katalog-Spiegels {mirror} ist nicht erlaubt: Sie muss https://host[/path] lauten, http nur zu diesem Computer. Ändern Sie catalog-mirror in plugin-manager.properties.",
+      },
       // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
       refused: {
         'portal-token-refused': "Das Portal hat das Verknüpfungstoken dieses Servers abgelehnt: Es wurde widerrufen, ist abgelaufen oder falsch. Verknüpfen Sie den Server erneut mit einem neuen Server-Verknüpfungstoken.",
@@ -874,6 +878,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       claimHint: 'Leer verwendet {claim}.',
       trustUnverified: 'E-Mail-Adressen akzeptieren, die der Anbieter nicht bestätigt hat',
       trustUnverifiedHint: 'Nur für einen Anbieter, der nur Adressen sendet, die er selbst kontrolliert. Dann zählt auch die Domain einer unbestätigten Adresse für die zulässigen Domains.',
+      requireMappedGroup: 'Nur Benutzer anmelden, deren Gruppen ihnen eine Rolle geben',
+      requireMappedGroupHint: 'Aus: Wer in keiner zugeordneten Gruppe ist, meldet sich nur mit der Standardrolle an. An: Diese Personen werden abgewiesen und gebeten, sich an einen Administrator zu wenden; jede Abweisung steht im Audit-Protokoll.',
     },
     secret: {
       keep: 'Aktuelles Geheimnis behalten ({current})',

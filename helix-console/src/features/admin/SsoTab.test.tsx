@@ -373,6 +373,20 @@ describe('Single sign-on settings', () => {
     expect(edit('organizations', {})).toMatchObject({ tenantDomains: [{ tenant: HOME, domains: ['example.com'] }], allowUnlistedDomains: false });
   });
 
+  it('turns on refusing users whose groups give no role, per provider; an older plugin shows no such setting (CWBA-1389)', async () => {
+    const { user, admin } = await openSso();
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const d = within(await screen.findByRole('dialog', { name: /^Edit / }));
+    const box = d.getByRole('checkbox', { name: 'Only let in users whose groups give them a role' });
+    expect(box).not.toBeChecked();
+    expect(d.getByText(/On: they are refused and told to ask an administrator/)).toBeInTheDocument();
+    await user.click(box);
+    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Single sign-on settings saved/);
+    expect((await admin.getSsoSettings())?.registrations[0]?.requireMappedGroup).toBe(true);
+  });
+
   it('sends only what the server reads', () => {
     const body = JSON.parse(
       ssoSettingsBody({
@@ -430,5 +444,33 @@ describe('Single sign-on settings', () => {
       bearerAudience: null,
       secret: { kind: 'keep' },
     });
+  });
+
+  it('sends require-mapped-group only where the plugin reported it (CWBA-1389)', () => {
+    const edit = (requireMappedGroup?: boolean) =>
+      JSON.parse(
+        ssoSettingsBody({
+          version: 'v1',
+          registrations: [
+            {
+              ...structuredClone(SAMPLE_SSO_SETTINGS.registrations[0]!),
+              ...(requireMappedGroup === undefined ? {} : { requireMappedGroup }),
+              secret: { kind: 'keep' },
+              current: { kind: 'value' },
+            },
+          ],
+          roleMap: [],
+          defaultRole: 'Authenticated',
+          autoRedirect: false,
+        }),
+      ).registrations[0];
+    expect(edit(true).requireMappedGroup).toBe(true);
+    expect(edit(false).requireMappedGroup).toBe(false);
+    const older = structuredClone(SAMPLE_SSO_SETTINGS.registrations[0]!);
+    delete older.requireMappedGroup;
+    expect(
+      JSON.parse(ssoSettingsBody({ version: 'v1', registrations: [{ ...older, secret: { kind: 'keep' }, current: { kind: 'value' } }], roleMap: [], defaultRole: 'Authenticated', autoRedirect: false }))
+        .registrations[0],
+    ).not.toHaveProperty('requireMappedGroup');
   });
 });

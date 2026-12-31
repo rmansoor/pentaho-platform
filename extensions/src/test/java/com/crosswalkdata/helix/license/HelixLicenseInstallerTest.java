@@ -43,7 +43,7 @@ public class HelixLicenseInstallerTest {
 
   private static final long DAY = 24L * 60 * 60 * 1000;
   private static final String[] PROPERTIES = { LicenseStore.FILE_PROPERTY, LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY,
-    LicenseEnforcement.LICENSE_KEY_SYSTEM_PROPERTY, LicenseEnforcement.SERVER_SAFE_PROPERTY, "KETTLE_HOME" };
+    LicenseEnforcement.LICENSE_KEY_SYSTEM_PROPERTY, "helix.license.server-safe", "KETTLE_HOME" };
 
   @Rule
   public TemporaryFolder temp = new TemporaryFolder();

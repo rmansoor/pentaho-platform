@@ -20,7 +20,8 @@ after an install or upgrade, lists it, and can turn it off. Its `server/samples/
 
 - `samples.json`: the index the samples importer reads (CWBA-1119): the groups and the content type each needs, every
   piece (file, metadata model, Mondrian catalog, data source) with its SHA-256, and the SHA-256 of every earlier version
-  of each file (`earlierVersions`), for adopting what servers imported from `samples.zip`;
+  of each file, catalog and metadata model (`earlierVersions`; a catalog's key is `catalog:<name>`, a model's
+  `domain:<id>`), for adopting what servers imported from `samples.zip`;
 - one repository export zip per group: `shared.zip` (the business folder, its data source, models and schemas),
   `reports.zip` (`.prpt`), `analyses.zip` (`.xview`), `dashboards.zip` (`.xboard`), `pipelines.zip` (`.ktr`). Each
   has an `exportManifest.xml` with only its own entries, copied from the module's.
@@ -56,8 +57,11 @@ installed (CWBA-1119; `com.crosswalkdata.helix.samples.SamplePackages`). The tes
   - **Adopted:** the piece is the package's version, or an earlier one. For a data source, adopted means the same type,
     host, database, user and access. The port and the password are never compared.
   - **Kept, "kept user version":** anything else. The piece is left as it is, with a `kept` audit line.
-- **Pipelines** (`.ktr`, `.kjb`) that are already there are always "kept user version". The repository keeps them as
-  nodes, not as files, so their content can't be compared with the package's. A later package version doesn't update
+- **Pipelines** (`.ktr`, `.kjb`) that are already there are "kept user version", with one exception. The repository
+  keeps them as nodes, not as files, so their content can't be compared with the package's. The exception (CWBA-1431):
+  a pipeline at a path an earlier `samples.zip` shipped (it has `earlierVersions`) that nobody saved after the server
+  imported it (last changed within 5 seconds of its creation) is adopted. This is the rule the 1.0 samples clean-up
+  uses for "as imported, never saved since". A later package version doesn't update
   them, and **Restore samples** (CWBA-1127) doesn't either: it brings back only missing pieces. To have the package's
   version, delete the pipeline, then use Restore samples (CWBA-1343).
 - **Deleted samples stay deleted.** Each package has a record, `/etc/samples/<id>.json`, of what it wrote. A piece in

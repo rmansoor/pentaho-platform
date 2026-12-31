@@ -68,4 +68,16 @@ public class ServerFolderDenyListTest {
     assertTrue( deny.paths().contains( solutions.resolve( "system" ) ) );
     assertTrue( deny.paths().contains( install.resolve( "tomcat" ) ) );
   }
+
+  /** CWBA-1285: with no solution path yet, the server's list isn't built partial: it refuses. */
+  @org.junit.Test
+  public void withoutASolutionPathTheServersListRefusesInsteadOfBeingPartial() {
+    com.crosswalkdata.platform.access.PlatformAccess.install( new com.crosswalkdata.platform.access.MapBridge() );
+    try {
+      IllegalStateException e = org.junit.Assert.assertThrows( IllegalStateException.class, ServerFolderDenyList::forServer );
+      org.junit.Assert.assertTrue( e.getMessage(), e.getMessage().contains( "no solution path" ) );
+    } finally {
+      com.crosswalkdata.platform.access.PlatformAccess.reset();
+    }
+  }
 }

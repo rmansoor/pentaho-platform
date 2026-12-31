@@ -458,8 +458,15 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
     if ( !( dialect instanceof IConnectorDialect ) ) {
       throw new DatasourceMgmtServiceException( "The connector of " + connection.getName() + " isn't installed" );
     }
+    IConnectorSecrets secrets;
     try {
-      PentahoSystem.required( IConnectorSecrets.class ).beforeSave( (IConnectorDialect) dialect, connection, saved );
+      secrets = PentahoSystem.required( IConnectorSecrets.class );
+    } catch ( IllegalStateException e ) { // CWBA-1285: nothing provides them on this server
+      throw new DatasourceMgmtServiceException( "The connection's secrets couldn't be stored: this server has no "
+        + "connector secrets service (" + e.getMessage() + ")" );
+    }
+    try {
+      secrets.beforeSave( (IConnectorDialect) dialect, connection, saved );
     } catch ( IConnectorSecrets.Refused e ) {
       // the cause stays, so callers can tell the sender's mistake from a failure (CWBA-801)
       throw new DatasourceMgmtServiceException( e.getMessage(), e );

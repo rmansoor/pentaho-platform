@@ -250,6 +250,8 @@ export interface PortalLink {
   catalogKeys: number;
   /** The internal mirror the catalog comes from instead of the portal (CWBA-568), or null. */
   mirror: string | null;
+  /** CWBA-1432: NOT_ALLOWED when catalog-mirror names an address the server won't use; then `mirror` is as written. */
+  mirrorProblem: 'NOT_ALLOWED' | null;
 }
 
 export interface PortalOffer {
@@ -289,6 +291,18 @@ export class PortalRefusedError extends ApiError {
   constructor(status: number, url: string, message: string, readonly code: PortalRefusalCode, readonly portalStatus: number) {
     super(status, url, message);
     this.name = 'PortalRefusedError';
+  }
+}
+
+/** What is wrong with the catalog mirror set in plugin-manager.properties (CWBA-1432). */
+export const MIRROR_PROBLEMS = ['MIRROR_UNREACHABLE', 'MIRROR_NOT_ALLOWED'] as const;
+export type MirrorProblemCode = (typeof MIRROR_PROBLEMS)[number];
+
+/** The catalog mirror can't be reached, or its address isn't allowed: the mirror, not the portal (CWBA-1432). */
+export class MirrorProblemError extends ApiError {
+  constructor(status: number, url: string, message: string, readonly code: MirrorProblemCode, readonly mirror: string) {
+    super(status, url, message);
+    this.name = 'MirrorProblemError';
   }
 }
 
@@ -359,6 +373,7 @@ const portalLinkSchema = z.object({
   linkedBy: z.string().nullish(),
   catalogKeys: z.number().nullish(),
   mirror: z.string().nullish(),
+  mirrorProblem: z.string().nullish(),
 });
 const toPortalLink = (r: z.infer<typeof portalLinkSchema>): PortalLink => ({
   linked: r.linked,
@@ -367,6 +382,7 @@ const toPortalLink = (r: z.infer<typeof portalLinkSchema>): PortalLink => ({
   linkedBy: r.linkedBy ?? null,
   catalogKeys: r.catalogKeys ?? 0,
   mirror: r.mirror ?? null,
+  mirrorProblem: r.mirrorProblem === 'NOT_ALLOWED' ? 'NOT_ALLOWED' : null,
 });
 
 const portalOfferSchema = z.object({
@@ -456,6 +472,8 @@ async function ok(response: Response, path: string): Promise<Response> {
   if (!response.ok) {
     // the portal calls answer {"error": "..."}: the reason is worth showing (CWBA-588)
     const json = await response.clone().json().catch(() => null);
+    const mirror = z.object({ error: z.string(), code: z.enum(MIRROR_PROBLEMS), mirror: z.string() }).safeParse(json);
+    if (mirror.success) throw new MirrorProblemError(response.status, response.url || path, mirror.data.error, mirror.data.code, mirror.data.mirror);
     const refused = z.object({ error: z.string(), code: z.enum(PORTAL_REFUSALS), portalStatus: z.number().int() }).safeParse(json);
     if (refused.success) throw new PortalRefusedError(response.status, response.url || path, refused.data.error, refused.data.code, refused.data.portalStatus);
     const body = z.object({ error: z.string() }).safeParse(json);

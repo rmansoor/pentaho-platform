@@ -5,8 +5,6 @@ package com.crosswalkdata.platform.util;
 
 import com.crosswalkdata.platform.access.PlatformAccess;
 import org.pentaho.platform.api.engine.IServerFolderDenyList;
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -30,7 +28,6 @@ import java.util.Set;
  */
 public final class ServerFolderDenyList implements IServerFolderDenyList {
 
-  private static final Log LOG = LogFactory.getLog( ServerFolderDenyList.class );
 
   private final List<Path> paths;
 
@@ -81,14 +78,23 @@ public final class ServerFolderDenyList implements IServerFolderDenyList {
     return IServerFolderDenyList.canonical( p );
   }
 
-  /** This server's: where it is installed (found through pentaho-solutions), tomcat, and the Kettle home. */
+  /**
+   * This server's: where it is installed (found through pentaho-solutions), tomcat, and the Kettle home.
+   *
+   * @throws IllegalStateException while the solution path isn't known yet: a partial list would let the server's own
+   *                               folders through, so the lookup refuses instead and the singleton isn't built partial
+   *                               (CWBA-1285)
+   */
   public static ServerFolderDenyList forServer() {
-    String solutions = null;
+    String solutions;
     try {
       var ctx = PlatformAccess.applicationContext();
       solutions = ctx == null ? null : ctx.getSolutionPath( "" );
     } catch ( RuntimeException | LinkageError e ) {
-      LOG.warn( "The server's own folders couldn't be found, so only the Kettle home and tomcat are kept out", e );
+      throw new IllegalStateException( "The server's own folders can't be found yet (no solution path)", e );
+    }
+    if ( solutions == null || solutions.isBlank() ) {
+      throw new IllegalStateException( "The server's own folders can't be found yet (no solution path)" );
     }
     return forServer( solutions );
   }

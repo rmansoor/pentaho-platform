@@ -71,6 +71,32 @@ public class HelixOidcUserService extends OidcUserService {
   /** Google, with {@code allowed-domains}: a personal account, or one of another company. The sign-in page says so. */
   public static final String COMPANY_ACCOUNT_NEEDED = "company_account_needed";
   public static final String DOMAIN_NOT_ALLOWED = "domain_not_allowed";
+  /** CWBA-1389: require-mapped-group is on and the user's groups give them no role. */
+  public static final String NO_MAPPED_GROUP = "no_mapped_group";
+
+  /**
+   * CWBA-1389: the refusal of someone whose groups give them no role. Their name and the provider passed every other
+   * check, so the audit can say who it was; the groups themselves go to the log only.
+   */
+  public static final class NoMappedGroup extends OAuth2AuthenticationException {
+    private static final long serialVersionUID = 1L;
+    private final String userName;
+    private final String registrationId;
+
+    NoMappedGroup( String userName, String registrationId ) {
+      super( new OAuth2Error( NO_MAPPED_GROUP, "'" + userName + "' is in no group that gives a Helix role", null ) );
+      this.userName = userName;
+      this.registrationId = registrationId;
+    }
+
+    public String userName() {
+      return userName;
+    }
+
+    public String registrationId() {
+      return registrationId;
+    }
+  }
 
   /** Whether a name belongs to an existing local (non-federated) account. */
   public interface LocalUsers {
@@ -225,6 +251,12 @@ public class HelixOidcUserService extends OidcUserService {
     }
     Set<String> roles = new LinkedHashSet<>( tenantRoles.rolesFor( registration, tenantOf( user ), groups, name ) );
     roles.addAll( namedRoles.rolesFor( registration, user, name, store ) );
+    if ( registration.requireMappedGroup && tenantRoles.onlyDefault( roles ) ) {
+      // before anything is recorded: the person never becomes a Helix user
+      logger.warn( "SSO sign-in as '" + name + "' through '" + registrationId + "' refused: the groups " + groups
+        + " give no role, and sso.registration." + registrationId + ".require-mapped-group is on" );
+      throw new NoMappedGroup( name, registrationId );
+    }
     List<GrantedAuthority> authorities = new ArrayList<>();
     for ( String role : roles ) {
       authorities.add( new SimpleGrantedAuthority( role ) );

@@ -266,7 +266,8 @@ reports and analyses. A .csv kept in Files is only a file: reports can't read fr
 | "Can't be stored in Files: its type isn't one Helix keeps here." | The type isn't in **Which files can be uploaded?**. For a data file, use **Make a dataset**; otherwise ask your administrator. |
 | "That type of file can't be stored in the repository." | The file type isn't allowed on this server. Ask your administrator. |
 | "You don't have permission to upload here." | Upload into your home folder, or ask for Publish Content or write access to the folder. |
-| "The server could not import the file. It may be damaged or not a valid file of its type." | Choose **Show the server's import log**: it says why. A transformation or job that uses steps Helix no longer ships is refused this way, and the log names them, for example "Could not import: this file uses the MongoDB steps MongoDbInput, which Helix no longer includes. Read MongoDB data through the MongoDB connector instead." Otherwise check that the file opens on your computer, then try again. |
+| "Could not import: …" followed by a reason, for example "Could not import: this file uses the MongoDB steps MongoDbInput, which Helix no longer includes. Read MongoDB data through the MongoDB connector instead." | The server refused the file and says why: a transformation or job that uses steps Helix no longer ships or plugins the server doesn't have, or a name the repository doesn't allow. Do what the message says. When a .zip has several such files, each is named. |
+| "The server could not import the file. It may be damaged or not a valid file of its type." | Choose **Show the server's import log**: it says what went wrong. Check that the file opens on your computer, then try again. |
 
 ### Rename, move, copy and paste
 
@@ -930,6 +931,8 @@ On the server, `helix-license.sh` (`helix-license.bat` on Windows) does the same
 file: `request <key>`, `install <activation code>`, `status`, or `activate` for both steps with questions. Run it as the
 user the server runs as. The license is kept in `pentaho-solutions/system/helix-license` unless `HELIX_LICENSE_FILE`
 names another file; set it for the script too.
+The key it checks licenses with is `license-public-key.der` in the same folder, which the package ships; to use another
+key (for tests), start the server with `-Dcrosswalk.license.publicKeyFile=<file>`. An upgrade puts the shipped file back.
 
 Each request, install and refusal writes a line to the audit log (security), with the license id but never a key or
 code.

@@ -220,7 +220,7 @@ paths:
     get:
       summary: Whether this server is linked to the license portal (CWBA-588); the token is never answered
       responses:
-        "200": { description: "{linked, portal, linkedAt, linkedBy, catalogKeys, mirror}; mirror is catalog-mirror from plugin-manager.properties (CWBA-568), or null" }
+        "200": { description: "{linked, portal, linkedAt, linkedBy, catalogKeys, mirror, mirrorProblem}; mirror is catalog-mirror from plugin-manager.properties (CWBA-568), or null; mirrorProblem is NOT_ALLOWED when that address isn't one the server uses (https://host[/path], http only to this computer), with mirror as written (CWBA-1432), else null" }
         "403": { description: Not allowed to manage plugins }
     post:
       summary: Link this server to the license portal with a server link token (CWBA-588); people only
@@ -255,9 +255,9 @@ paths:
       responses:
         "200": { description: "{portal, source (portal or mirror), mirror, signedBy, generatedAt, available: [Offer], updates: [Offer], withdrawn: [{id, version, reason}], notOffered: [string], skipped: [string]}; an Offer is {id, name, installed, version, channel, size, published, license, newerVersion, newerNotHere}" }
         "403": { description: Not allowed to manage plugins }
-        "409": { description: "{error}: the server isn't linked and has no catalog mirror" }
+        "409": { description: "{error}: the server isn't linked and has no catalog mirror; or {error, code: MIRROR_NOT_ALLOWED, mirror}: catalog-mirror names an address the server won't use (CWBA-1432)" }
         "422": { description: "The catalog's signature failed (SIGNATURE, UNSIGNED) or it can't be read", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
-        "502": { description: "{error}: the portal can't be reached, or refused the token" }
+        "502": { description: "{error}: the portal can't be reached, or refused the token; or {error, code: MIRROR_UNREACHABLE, mirror}: the catalog mirror can't be read (CWBA-1432)" }
   /install-from-portal:
     post:
       summary: Install or upgrade a plugin from the portal's catalog, through the staged path of /install (CWBA-588)

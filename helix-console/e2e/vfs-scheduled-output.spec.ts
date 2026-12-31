@@ -83,6 +83,26 @@ test('a scheduled report writes its output into a VFS connection', { tag: ['@SCH
     const file = readdirSync(out)[0]!;
     expect(readFileSync(join(out, file)).length).toBeGreaterThan(0);
 
+    // CWBA-1428: kept at the default type, a schedule has no output-target and the report's HTML is saved as well
+    const html = await r.post(`${SCHEDULER}/job`, {
+      headers: { ...(await json(r, `${SCHEDULER}/job`)), Accept: 'text/plain' },
+      data: {
+        jobName: `${JOB} html`, inputFile: REPORT, outputFile: `cloud:${id}/lc-D2-393`, timeZone: 'UTC',
+        simpleJobTrigger: { uiPassParam: 'RUN_ONCE', repeatInterval: 0, repeatCount: 0, startHour: now.getHours(), startMin: now.getMinutes(), startYear: now.getFullYear() - 1900, startMonth: now.getMonth(), startDay: now.getDate(), endTime: null },
+        jobParameters: [
+          { name: 'autoCreateUniqueFilename', type: 'boolean', stringValue: ['true'] },
+          { name: 'ActionAdapterQuartzJob-ActionUser', type: 'string', stringValue: ['admin'] },
+        ],
+      },
+    });
+    expect(html.ok(), `create the HTML job: ${html.status()} ${await html.text()}`).toBe(true);
+    const htmlId = (await html.text()).trim();
+    const htmlRun = await r.post(`${SCHEDULER}/triggerNow`, { data: { jobId: htmlId }, headers: { ...(await json(r, `${SCHEDULER}/triggerNow`)), Accept: 'text/plain' } });
+    expect(htmlRun.ok(), `run the HTML job now: ${htmlRun.status()}`).toBe(true);
+    await expect.poll(() => readdirSync(out).filter((f) => f.endsWith('.html')).join(','), { timeout: 90_000 }).toMatch(/lc-D2-393.*\.html/);
+    const page = readFileSync(join(out, readdirSync(out).find((f) => f.endsWith('.html'))!), 'utf8');
+    expect(page).toContain('<html');
+
     // without the SCHEDULED_OUTPUT share the schedule is refused when it is saved
     const id2 = id;
     const conn = (await (await r.get(`${VFS}/${encodeURIComponent(id2)}`, { headers: { Accept: 'application/json' } })).json()) as Record<string, unknown>;
@@ -96,6 +116,7 @@ test('a scheduled report writes its output into a VFS connection', { tag: ['@SCH
   } finally {
     await server.deleteSchedules(JOB);
     await server.deleteSchedules(`${JOB} 2`);
+    await server.deleteSchedules(`${JOB} html`);
     await deleteConnections(r, NAME);
     await server.deleteFile(REPORT);
     await r.put(FOLDERS, { data: { folders: before.chosen }, headers: await json(r, FOLDERS) });
