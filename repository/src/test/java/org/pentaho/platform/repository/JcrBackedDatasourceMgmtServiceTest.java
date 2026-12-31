@@ -118,15 +118,33 @@ public class JcrBackedDatasourceMgmtServiceTest {
     connectorSecrets.remove();
   }
 
-  /** CWBA-1285: with nothing providing the connector secrets, a connector connection isn't saved (fail closed). */
+  /**
+   * CWBA-1285: with nothing providing the connector secrets, a connector connection isn't saved (fail closed), and the
+   * message says the service is missing rather than blaming the key file.
+   */
   @Test
-  public void withoutConnectorSecretsAConnectorConnectionIsNotSaved() {
+  public void withoutConnectorSecretsAConnectorConnectionIsNotSaved() throws Exception {
     connectorSecrets.remove();
     try {
-      IllegalStateException e = org.junit.Assert.assertThrows( IllegalStateException.class,
-        () -> org.pentaho.platform.engine.core.system.PentahoSystem.required(
-          org.pentaho.platform.api.data.IConnectorSecrets.class ) );
-      Assert.assertTrue( e.getMessage(), e.getMessage().contains( "IConnectorSecrets" ) );
+      IUnifiedRepository repo = mock( IUnifiedRepository.class );
+      doReturn( new RepositoryFile.Builder( "123", "databases" ).folder( true ).build() ).when( repo ).getFile(
+        "/etc/pdi/databases" );
+      doReturn( reservedChars ).when( repo ).getReservedChars();
+      IConnectorDialect dialect = mock( IConnectorDialect.class );
+      IDatabaseDialectService dialects = mock( IDatabaseDialectService.class );
+      IDatabaseConnection c = connectorConnection( "pw-plain-123" );
+      org.mockito.Mockito.lenient().when( dialects.getDatabaseTypes() ).thenReturn( List.of( c.getDatabaseType() ) );
+      org.mockito.Mockito.lenient().when( dialects.getDialect( any( IDatabaseConnection.class ) ) ).thenReturn( dialect );
+      JcrBackedDatasourceMgmtService spy = spy( new JcrBackedDatasourceMgmtService( repo, dialects ) );
+      when( spy.hasDataAccessPermission() ).thenReturn( true );
+      try {
+        spy.createDatasource( c );
+        Assert.fail( "saved without a connector secrets service" );
+      } catch ( DatasourceMgmtServiceException e ) {
+        Assert.assertTrue( e.getMessage(), e.getMessage().contains( "no connector secrets service" ) );
+        Assert.assertTrue( e.getMessage(), e.getMessage().contains( "IConnectorSecrets" ) );
+      }
+      verify( repo, org.mockito.Mockito.never() ).createFile( any(), any(), any(), any() );
     } finally {
       connectorSecrets = org.pentaho.platform.engine.core.system.PentahoSystem.registerObject(
         new ConnectorSecrets.Provider(), org.pentaho.platform.api.data.IConnectorSecrets.class );
