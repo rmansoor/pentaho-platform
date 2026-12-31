@@ -339,6 +339,18 @@ the portal. Every package must have the catalog's SHA-256 and passes the usual c
 (`BAD_CHECKSUM`), and so is a changed catalog. No token is sent to the mirror. A mirror address must be https, or http
 to this computer only.
 
+Before you rely on a mirror (checked live on 31 December 2026):
+
+- The server needs the catalog's public key in `.plugin-manager/catalog-keys.json`. The server zip doesn't ship that
+  file yet (CWBA-1107). Without it, **Plugins from the portal** says "This server trusts no catalog key
+  (catalog-keys.json), so no catalog is accepted."
+- If the mirror can't be reached, the page says "The portal's catalog can't be read: 500", and
+  `helix-plugins available` prints the Java error (`java.net.ConnectException`). Check that the server can reach the
+  mirror address.
+- If the address isn't allowed (http to another computer), the command line names the rule ("The mirror address must
+  be https://host[/path] (http only to this computer)"), but the page shows only "500". Fix `catalog-mirror` in
+  `plugin-manager.properties`.
+
 ## What happens when the server starts
 
 At every start, before any plugin loads, the Plugin Manager:

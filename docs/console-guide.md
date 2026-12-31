@@ -680,7 +680,13 @@ permissions guards. The server enforces it, whatever screen or tool the request 
   them. Opening one by its address answers "You need the *name* permission". Running, scheduling and exporting it
   can need another permission, and so can editing and saving it. Folder and file permissions still apply on top: a
   plugin permission only takes away.
-- **A plugin's server addresses** answer the same message to someone without the permission.
+- **A plugin's server addresses** answer the same message to someone without the permission, through every route
+  into the plugin (`/plugin/…`, `/content/…`, `/api/repos/<plugin>/…`). The message is a 403 answer with the code
+  `permission-required`, the permission's id and its label in the user's language. An address the server can't
+  read safely (for example with an encoded `/` or `..`) is refused with 400.
+- **The console hides what the server would refuse:** the plugin's area in the side menu, its Administration page and
+  its **New** items are left out for someone without the permission that guards them. A user whose role has only
+  part of a plugin's permissions sees only that part (for example the area, but not the Administration page).
 - **Schedules** of a file whose owner no longer has the permission to run it are paused, never deleted or failing.
   **Schedules** shows "Paused: needs the *name* permission", with a line above the list counting them. They resume by
   themselves within a few minutes of the owner getting the permission back; due times missed meanwhile aren't made up.
