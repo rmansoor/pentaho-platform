@@ -146,7 +146,7 @@ public class WorkerServiceTest {
 
     ProcessBuilder pb = WorkerService.prepare( l, fromKit, kit );
 
-    assertEquals( new Supervisor( l, s ).workerCommand(), pb.command() );
+    assertEquals( new Supervisor( l, s ).workerCommand( l.serviceSyncedPlugins() ), pb.command() );
     Map<String, String> env = pb.environment();
     assertEquals( l.serviceHome().toString(), env.get( "KETTLE_HOME" ) );
     assertEquals( secrets.get( Secrets.REGISTRATION ), env.get( "TRAY_TOKEN" ) );
@@ -166,6 +166,35 @@ public class WorkerServiceTest {
       assertEquals( "rw-------", mode( key ) );
       assertEquals( "rwx------", mode( l.serviceState() ) );
     }
+  }
+
+  /**
+   * CWDI-636: the worker service keeps its plugins in step in its own state/, with the server's trusted keys, which
+   * the launcher copies into env/ (the service's account can't read system/).
+   */
+  @Test
+  public void theServiceKeepsItsPluginsInStepInItsOwnFolder() throws Exception {
+    installed();
+    Files.createDirectories( l.serverTrustedKeys().getParent() );
+    Files.writeString( l.serverTrustedKeys(), "{\"keys\":[\"server\"]}" );
+    assertNull( WorkerKit.write( l, s, secrets, "http://localhost:8080/pentaho/" ) );
+    assertEquals( "{\"keys\":[\"server\"]}", Files.readString( l.serviceTrustedKeys() ) );
+    Properties kit = WorkerKit.read( l );
+
+    ProcessBuilder pb = WorkerService.prepare( l, BundledSettings.from( kit ), kit );
+    Map<String, String> env = pb.environment();
+    assertEquals( l.serviceSyncedPlugins().toString(), env.get( PluginSync.FOLDER_ENV ) );
+    assertEquals( l.pluginManagerJar().toString(), env.get( PluginSync.CLASSPATH_ENV ) );
+    Path keys = l.serviceSyncedPlugins().resolve( ".plugin-manager/trusted-keys.json" );
+    assertEquals( "{\"keys\":[\"server\"]}", Files.readString( keys ) );
+    assertFalse( "read-only", Files.isWritable( keys ) );
+
+    // the server no longer has the file: neither has the worker, at its next start
+    Files.delete( l.serverTrustedKeys() );
+    assertNull( WorkerKit.write( l, s, secrets, "http://localhost:8080/pentaho/" ) );
+    assertFalse( Files.exists( l.serviceTrustedKeys() ) );
+    WorkerService.prepare( l, BundledSettings.from( kit ), kit );
+    assertFalse( Files.exists( keys ) );
   }
 
   @Test

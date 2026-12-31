@@ -81,9 +81,11 @@ grant() {
   WEBINF="$SERVER/tomcat/webapps/pentaho/WEB-INF"
   SYSTEM="$SERVER/pentaho-solutions/system"
   traverse "$SERVER" "$SERVER/tomcat" "$SERVER/tomcat/webapps" "$SERVER/tomcat/webapps/pentaho" "$WEBINF" \
-    "$SERVER/tomcat/lib" "$SERVER/pentaho-solutions" "$SYSTEM" "$SYSTEM/kettle" "$SERVER/tray" "$SERVER/tray/lib"
+    "$SERVER/tomcat/lib" "$SERVER/pentaho-solutions" "$SYSTEM" "$SYSTEM/kettle" "$SERVER/tray" "$SERVER/tray/lib" \
+    "$SERVER/plugin-manager" "$SERVER/plugin-manager/lib"
+  # CWDI-636: the Plugin Manager's command line, which the worker keeps its plugins in step with
   readable "$WEBINF/lib" "$WEBINF/classes" "$SERVER/tray/worker" "$SYSTEM/kettle/plugins" \
-    "$SERVER/tray/lib/helix-tray-launcher.jar"
+    "$SERVER/tray/lib/helix-tray-launcher.jar" "$SERVER/plugin-manager/lib/helix-plugins.jar"
   # the database drivers Tomcat has, as the launcher puts them on the worker's class path
   for jar in "$SERVER"/tomcat/lib/hsqldb*.jar "$SERVER"/tomcat/lib/postgresql*.jar "$SERVER"/tomcat/lib/mysql-connector*.jar; do
     [ -f "$jar" ] && setfacl -m "u:$WORKER_USER:r" "$jar"

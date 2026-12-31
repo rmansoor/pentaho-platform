@@ -223,6 +223,7 @@ jobs:
 
       # CWBA-400: the libraries we patch keep one SNAPSHOT version, so a stock jar goes unnoticed. No zip without the fixes.
       # CWDI-635: the same for the Tray worker plugin in tray/worker/plugins (pentaho-kettle #84, CWDI-617).
+      # CWDI-636: and the Plugin Manager command line the bundled worker keeps its plugins in step with.
       - name: Check that the zip has our library fixes
         run: python3 .github/check-patched-jars.py "${{ steps.zip.outputs.path }}"
 

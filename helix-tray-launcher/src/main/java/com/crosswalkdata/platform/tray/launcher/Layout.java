@@ -123,6 +123,34 @@ record Layout( Path server ) {
     return tray().resolve( "worker" ).resolve( "plugins" );
   }
 
+  /**
+   * CWDI-636: the plugin folder the bundled worker keeps in step with Tray, when it is this launcher's child: its own,
+   * never the server's {@code system/kettle/plugins}.
+   */
+  Path workerSyncedPlugins() {
+    return data().resolve( "worker-plugins" );
+  }
+
+  /** CWDI-636: the same for the worker service, in the worker's own state/. */
+  Path serviceSyncedPlugins() {
+    return serviceState().resolve( "plugins" );
+  }
+
+  /** CWDI-636: the server's trusted package keys, copied by the launcher for the worker service, which can't read system/. */
+  Path serviceTrustedKeys() {
+    return serviceEnv().resolve( "trusted-keys.json" );
+  }
+
+  /** The Plugin Manager's command line, all its dependencies inside (CWBA-564). */
+  Path pluginManagerJar() {
+    return server.resolve( "plugin-manager" ).resolve( "lib" ).resolve( "helix-plugins.jar" );
+  }
+
+  /** The keys the server trusts packages signed with. */
+  Path serverTrustedKeys() {
+    return system().resolve( ".plugin-manager" ).resolve( "trusted-keys.json" );
+  }
+
   /** Database drivers an administrator adds for the worker. */
   Path workerDrivers() {
     return tray().resolve( "worker" ).resolve( "drivers" );
