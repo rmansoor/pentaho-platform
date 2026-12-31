@@ -296,6 +296,9 @@ public class DefaultUnifiedRepositoryBase implements ApplicationContextAware {
         this.repositoryFileDao ) );
     mp.defineInstance( "ITenantedPrincipleNameResolver", new DefaultTenantedPrincipleNameResolver() );
     mp.defineInstance( "useMultiByteEncoding", multiByteEncoding );
+    // CWBA-1285: the platform marks its own sessions (tenant manager, lifecycle) through ISystemSessions
+    mp.defineInstance( org.pentaho.platform.api.engine.ISystemSessions.class,
+      new com.crosswalkdata.platform.security.SystemSessions.Provider() );
     mp.defineInstance( IUnifiedRepository.class, repo );
     mp.defineInstance( IRepositoryFileAclDao.class, repositoryFileAclDao );
     IUserRoleListService userRoleListService = mock( IUserRoleListService.class );

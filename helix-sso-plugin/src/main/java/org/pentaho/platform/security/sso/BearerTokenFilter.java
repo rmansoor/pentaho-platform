@@ -77,7 +77,7 @@ public class BearerTokenFilter implements Filter {
       // CWBA-1020: a refused access token names no one (the token is not a name); CWBA-1389: but one refused only for
       // its groups passed every other check, so it names its user and provider (never the groups)
       BearerTokenAuthenticator.NoMappedGroup noRole = e instanceof BearerTokenAuthenticator.NoMappedGroup n ? n : null;
-      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
+      com.crosswalkdata.platform.util.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
         .of( org.pentaho.platform.api.audit.AuditEvent.SIGN_IN ).outcome( org.pentaho.platform.api.audit.AuditEvent.Outcome.REFUSED )
         .actor( noRole != null ? noRole.userName : org.pentaho.platform.api.audit.AuditEvent.UNKNOWN_USER )
         .clientIp( request.getRemoteAddr() )

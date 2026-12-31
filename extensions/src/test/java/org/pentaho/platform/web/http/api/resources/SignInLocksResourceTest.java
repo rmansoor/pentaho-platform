@@ -12,7 +12,7 @@ import org.mockito.ArgumentCaptor;
 import org.pentaho.platform.api.audit.AuditEvent;
 import org.pentaho.platform.api.audit.IAuditLog;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.engine.security.SignInGuard;
+import com.crosswalkdata.platform.security.SignInGuard;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

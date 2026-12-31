@@ -11,7 +11,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.pentaho.platform.api.vfs.IVfsConnectionUsage.VfsConnectionUse;
-import org.pentaho.platform.util.ServerFolderDenyList;
+import com.crosswalkdata.platform.util.ServerFolderDenyList;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;

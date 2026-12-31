@@ -15,7 +15,7 @@ package org.pentaho.platform.web.http.security;
 
 import org.junit.Before;
 import org.junit.Test;
-import org.pentaho.platform.engine.security.SignInGuard;
+import com.crosswalkdata.platform.security.SignInGuard;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 import jakarta.servlet.http.HttpServletRequest;

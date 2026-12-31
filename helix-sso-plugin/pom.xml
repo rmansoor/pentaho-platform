@@ -72,6 +72,20 @@
       <version>${project.version}</version>
       <scope>provided</scope>
     </dependency>
+    <!-- CWBA-1285: our own server services, in WEB-INF/lib -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-services</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <!-- CWBA-1285: the server side of platform-access, for tests (the war ships it) -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-access-bridge</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <!-- IRoleAuthorizationPolicyRoleBindingDao: which roles have which permissions -->
     <dependency>
       <groupId>pentaho</groupId>

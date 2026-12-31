@@ -48,7 +48,7 @@ import org.pentaho.platform.plugin.action.mondrian.catalog.IMondrianCatalogServi
 import org.pentaho.platform.plugin.action.mondrian.catalog.MondrianCatalog;
 import org.pentaho.platform.plugin.action.mondrian.catalog.MondrianCatalogServiceException;
 import org.pentaho.platform.plugin.action.mondrian.catalog.MondrianCatalogServiceException.Reason;
-import org.pentaho.platform.util.ConnectString;
+import org.pentaho.platform.api.util.ConnectString;
 import org.pentaho.platform.util.xml.XMLParserFactoryProducer;
 import org.xml.sax.InputSource;
 import org.xml.sax.helpers.DefaultHandler;

@@ -30,7 +30,7 @@ import org.pentaho.database.model.IDatabaseConnection;
 import org.pentaho.database.model.IDatabaseType;
 import org.pentaho.database.service.DatabaseDialectService;
 import org.pentaho.database.service.IDatabaseDialectService;
-import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
+import com.crosswalkdata.platform.secrets.ConnectorSecrets;
 import org.pentaho.platform.api.data.IConnectorDialect;
 import org.pentaho.di.core.KettleEnvironment;
 import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceException;
@@ -106,10 +106,49 @@ public class JcrBackedDatasourceMgmtServiceTest {
     if ( !KettleEnvironment.isInitialized() ) {
       throw new Exception( "Kettle Environment not initialized" );
     }
+    // CWBA-1285: the service finds the connector secrets through the platform
+    connectorSecrets = org.pentaho.platform.engine.core.system.PentahoSystem.registerObject(
+      new ConnectorSecrets.Provider(), org.pentaho.platform.api.data.IConnectorSecrets.class );
   }
+
+  private org.pentaho.platform.api.engine.IPentahoObjectRegistration connectorSecrets;
 
   @After
   public void tearDown() throws Exception {
+    connectorSecrets.remove();
+  }
+
+  /**
+   * CWBA-1285: with nothing providing the connector secrets, a connector connection isn't saved (fail closed), and the
+   * message says the service is missing rather than blaming the key file.
+   */
+  @Test
+  public void withoutConnectorSecretsAConnectorConnectionIsNotSaved() throws Exception {
+    connectorSecrets.remove();
+    try {
+      IUnifiedRepository repo = mock( IUnifiedRepository.class );
+      doReturn( new RepositoryFile.Builder( "123", "databases" ).folder( true ).build() ).when( repo ).getFile(
+        "/etc/pdi/databases" );
+      doReturn( reservedChars ).when( repo ).getReservedChars();
+      IConnectorDialect dialect = mock( IConnectorDialect.class );
+      IDatabaseDialectService dialects = mock( IDatabaseDialectService.class );
+      IDatabaseConnection c = connectorConnection( "pw-plain-123" );
+      org.mockito.Mockito.lenient().when( dialects.getDatabaseTypes() ).thenReturn( List.of( c.getDatabaseType() ) );
+      org.mockito.Mockito.lenient().when( dialects.getDialect( any( IDatabaseConnection.class ) ) ).thenReturn( dialect );
+      JcrBackedDatasourceMgmtService spy = spy( new JcrBackedDatasourceMgmtService( repo, dialects ) );
+      when( spy.hasDataAccessPermission() ).thenReturn( true );
+      try {
+        spy.createDatasource( c );
+        Assert.fail( "saved without a connector secrets service" );
+      } catch ( DatasourceMgmtServiceException e ) {
+        Assert.assertTrue( e.getMessage(), e.getMessage().contains( "no connector secrets service" ) );
+        Assert.assertTrue( e.getMessage(), e.getMessage().contains( "IConnectorSecrets" ) );
+      }
+      verify( repo, org.mockito.Mockito.never() ).createFile( any(), any(), any(), any() );
+    } finally {
+      connectorSecrets = org.pentaho.platform.engine.core.system.PentahoSystem.registerObject(
+        new ConnectorSecrets.Provider(), org.pentaho.platform.api.data.IConnectorSecrets.class );
+    }
   }
 
   /** CWBA-759: without /etc/pdi/databases the server lists no connections instead of failing its start. */
@@ -502,7 +541,7 @@ public class JcrBackedDatasourceMgmtServiceTest {
 
   @Test
   public void aConnectorConnectionIsStoredWithItsPasswordEncrypted() throws Exception {
-    System.setProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY,
+    System.setProperty( com.crosswalkdata.platform.secrets.ServerSecrets.KEY_FILE_PROPERTY,
       java.nio.file.Files.createTempDirectory( "cwba620" ).resolve( "secrets.key" ).toString() );
     try {
       IUnifiedRepository repo = mock( IUnifiedRepository.class );
@@ -528,7 +567,7 @@ public class JcrBackedDatasourceMgmtServiceTest {
       Assert.assertFalse( stored.getPassword().contains( "pw-plain-123" ) );
       Assert.assertNotNull( stored.getAttributes().get( ConnectorSecrets.SECRETS_ID ) );
     } finally {
-      System.clearProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY );
+      System.clearProperty( com.crosswalkdata.platform.secrets.ServerSecrets.KEY_FILE_PROPERTY );
     }
   }
 
@@ -538,7 +577,7 @@ public class JcrBackedDatasourceMgmtServiceTest {
    */
   @Test
   public void anUpgradedConnectionNoLongerStoresItsEncrPassword() throws Exception {
-    System.setProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY,
+    System.setProperty( com.crosswalkdata.platform.secrets.ServerSecrets.KEY_FILE_PROPERTY,
       java.nio.file.Files.createTempDirectory( "cwba999" ).resolve( "secrets.key" ).toString() );
     try {
       IUnifiedRepository repo = mock( IUnifiedRepository.class );
@@ -586,14 +625,14 @@ public class JcrBackedDatasourceMgmtServiceTest {
       IDatabaseConnection stored = helper.dataNodeToDatabaseConnection( "f1", "warehouse", after );
       Assert.assertTrue( ConnectorSecrets.isSealed( stored.getPassword() ) );
     } finally {
-      System.clearProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY );
+      System.clearProperty( com.crosswalkdata.platform.secrets.ServerSecrets.KEY_FILE_PROPERTY );
     }
   }
 
   /** CWBA-801: the refusal stays the cause, so the REST layer answers 422 instead of 500. */
   @Test
   public void aRefusedSecretIsKeptAsTheCause() throws Exception {
-    System.setProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY,
+    System.setProperty( com.crosswalkdata.platform.secrets.ServerSecrets.KEY_FILE_PROPERTY,
       java.nio.file.Files.createTempDirectory( "cwba801" ).resolve( "secrets.key" ).toString() );
     try {
       IUnifiedRepository repo = mock( IUnifiedRepository.class );
@@ -605,7 +644,7 @@ public class JcrBackedDatasourceMgmtServiceTest {
       IDatabaseDialectService dialects = mock( IDatabaseDialectService.class );
       // an encrypted value this new connection never saved
       IDatabaseConnection c = connectorConnection(
-        org.pentaho.platform.engine.security.secrets.ServerSecrets.server().seal( "x", "elsewhere" ) );
+        com.crosswalkdata.platform.secrets.ServerSecrets.server().seal( "x", "elsewhere" ) );
       org.mockito.Mockito.lenient().when( dialects.getDatabaseTypes() ).thenReturn( List.of( c.getDatabaseType() ) );
       org.mockito.Mockito.lenient().when( dialects.getDialect( any( IDatabaseConnection.class ) ) ).thenReturn( dialect );
       JcrBackedDatasourceMgmtService spy = spy( new JcrBackedDatasourceMgmtService( repo, dialects ) );
@@ -615,11 +654,11 @@ public class JcrBackedDatasourceMgmtServiceTest {
         spy.createDatasource( c );
         Assert.fail( "a value it never saved was stored" );
       } catch ( DatasourceMgmtServiceException e ) {
-        Assert.assertTrue( String.valueOf( e.getCause() ), e.getCause() instanceof ConnectorSecrets.Refused );
+        Assert.assertTrue( String.valueOf( e.getCause() ), e.getCause() instanceof org.pentaho.platform.api.data.IConnectorSecrets.Refused );
       }
       verify( repo, org.mockito.Mockito.never() ).createFile( any(), any(), any(), any() );
     } finally {
-      System.clearProperty( org.pentaho.platform.engine.security.secrets.ServerSecrets.KEY_FILE_PROPERTY );
+      System.clearProperty( com.crosswalkdata.platform.secrets.ServerSecrets.KEY_FILE_PROPERTY );
     }
   }
 

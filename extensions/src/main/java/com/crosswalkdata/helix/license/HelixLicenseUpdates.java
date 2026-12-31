@@ -221,7 +221,7 @@ public class HelixLicenseUpdates {
 
   private static void audit( Result r ) {
     try {
-      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of(
+      com.crosswalkdata.platform.util.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of(
         org.pentaho.platform.api.audit.AuditEvent.SECURITY ).outcome( org.pentaho.platform.api.audit.AuditEvent.Outcome.OK )
         .actor( "license-updates" ).target( "license" )
         .detail( "license-update: revision " + r.newRevision() + " from the portal (was " + r.revision() + ")" ) );

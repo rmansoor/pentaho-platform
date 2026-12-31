@@ -19,11 +19,11 @@ import org.pentaho.platform.api.mt.ITenant;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
-import org.pentaho.platform.engine.core.system.SystemSessions;
+import com.crosswalkdata.platform.security.SystemSessions;
 import org.pentaho.platform.engine.security.SecurityHelper;
 import org.pentaho.platform.plugin.services.importer.UserImportPaths;
 import org.pentaho.platform.repository2.userroledao.jackrabbit.security.DefaultPentahoPasswordEncoder;
-import org.pentaho.platform.security.userroledao.UserAccountChangeInterceptor;
+import com.crosswalkdata.platform.security.UserAccountChangeInterceptor;
 import org.pentaho.platform.web.http.api.resources.User;
 import org.springframework.aop.framework.ProxyFactory;
 
@@ -71,7 +71,7 @@ public class UserAccountChangePathsTest {
 
   @Before
   public void setUp() throws java.io.IOException {
-    org.pentaho.platform.engine.security.UserAccountChanges.useCountFile(
+    com.crosswalkdata.platform.security.UserAccountChanges.useCountFile(
       java.nio.file.Files.createTempDirectory( "account-changes" ).resolve( "count" ) );
     PentahoSystem.init();
     // runs the work the way the real runAsSystem does for sessions: in a marked system session that keeps the caller
@@ -116,7 +116,7 @@ public class UserAccountChangePathsTest {
 
   @After
   public void tearDown() {
-    org.pentaho.platform.engine.security.UserAccountChanges.useCountFile( null );
+    com.crosswalkdata.platform.security.UserAccountChanges.useCountFile( null );
     PentahoSessionHolder.removeSession();
     PentahoSystem.clearObjectFactory();
     PentahoSystem.shutdown();

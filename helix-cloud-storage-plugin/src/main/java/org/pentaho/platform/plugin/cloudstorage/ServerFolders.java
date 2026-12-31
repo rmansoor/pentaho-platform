@@ -15,7 +15,7 @@ import io.github.rmansoor.vfs.VfsProvider;
 import io.github.rmansoor.vfs.local.LocalProvider;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.platform.util.ServerFolderDenyList;
+import com.crosswalkdata.platform.util.ServerFolderDenyList;
 
 import java.io.File;
 import java.io.IOException;

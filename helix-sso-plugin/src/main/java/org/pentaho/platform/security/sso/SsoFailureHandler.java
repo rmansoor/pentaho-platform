@@ -34,7 +34,7 @@ public class SsoFailureHandler implements AuthenticationFailureHandler {
     HelixOidcUserService.NoMappedGroup noGroup = e instanceof HelixOidcUserService.NoMappedGroup n ? n : null;
     // CWBA-1020: refused single sign-ons raise no authentication event; who it was isn't known for sure, so no name.
     // CWBA-1389: someone refused only for their groups passed every other check, so they are named (the groups aren't)
-    org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
+    com.crosswalkdata.platform.util.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
       .of( org.pentaho.platform.api.audit.AuditEvent.SIGN_IN ).outcome( org.pentaho.platform.api.audit.AuditEvent.Outcome.REFUSED )
       .actor( noGroup != null ? noGroup.userName() : org.pentaho.platform.api.audit.AuditEvent.UNKNOWN_USER )
       .clientIp( request.getRemoteAddr() )

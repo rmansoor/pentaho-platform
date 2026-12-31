@@ -100,6 +100,9 @@ public class PentahoMetadataDomainRepositoryTest {
 
   @BeforeClass
   public static void setup() throws Exception {
+    // CWBA-1285: the platform marks its sessions through the registered ISystemSessions
+    PentahoSystem.registerObject( new com.crosswalkdata.platform.security.SystemSessions.Provider(),
+      org.pentaho.platform.api.engine.ISystemSessions.class );
     repos.createFolder( repos.getFile( "/etc" ).getId(),
       new RepositoryFile.Builder( "metadata" ).folder( true ).build(),
       new RepositoryFileAcl.Builder( MockUnifiedRepository.root() ).ace( everyone(), READ, WRITE ).build(), null );

@@ -57,6 +57,7 @@ public class BootTest {
 
     assertFalse( boot.isInitialized() );
 
+    org.pentaho.platform.engine.core.system.TestSystemSessions.register(); // CWBA-1285
     boolean ok = boot.start();
 
     assertNull( boot.getSettingsProvider() );
@@ -107,6 +108,7 @@ public class BootTest {
 
     assertFalse( boot.isInitialized() );
 
+    org.pentaho.platform.engine.core.system.TestSystemSessions.register(); // CWBA-1285
     boolean ok = boot.start();
 
     assertNull( boot.getSettingsProvider() );
@@ -154,6 +156,7 @@ public class BootTest {
 
     assertFalse( boot.isInitialized() );
 
+    org.pentaho.platform.engine.core.system.TestSystemSessions.register(); // CWBA-1285
     boolean ok = boot.start();
 
     assertNull( boot.getSettingsProvider() );
@@ -212,6 +215,7 @@ public class BootTest {
       }
     };
     PentahoSystem.setSystemListeners( Collections.singletonList( listener ) );
+    org.pentaho.platform.engine.core.system.TestSystemSessions.register(); // CWBA-1285
     PentahoSystem.init();
 
     // Add an object to PentahoSystem, then verify that it can be retrieved
@@ -234,6 +238,7 @@ public class BootTest {
     // capture current length of exceptions
 
     int currentExceptionNo = ( Logger.getExceptions() == null ) ? 0 : Logger.getExceptions().size();
+    org.pentaho.platform.engine.core.system.TestSystemSessions.register(); // CWBA-1285
     boolean initialized = PentahoSystem.init();
     assertTrue( initialized );
     Logger.getExceptions().clear();// Clear exception stack in case there was exception added during the first call.

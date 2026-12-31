@@ -8,8 +8,8 @@ import java.util.function.Supplier;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import org.pentaho.platform.engine.security.authorization.AccessDecision;
-import org.pentaho.platform.engine.security.authorization.SignedIn;
+import com.crosswalkdata.platform.security.authorization.AccessDecision;
+import com.crosswalkdata.platform.security.authorization.SignedIn;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;

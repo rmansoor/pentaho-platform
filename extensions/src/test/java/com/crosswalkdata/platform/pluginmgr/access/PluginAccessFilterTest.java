@@ -9,7 +9,7 @@ import org.junit.After;
 import org.junit.Test;
 import org.pentaho.helix.plugins.manifest.Manifest;
 import org.pentaho.helix.plugins.manifest.ManifestReader;
-import org.pentaho.platform.engine.core.system.Engines;
+import com.crosswalkdata.platform.util.Engines;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;

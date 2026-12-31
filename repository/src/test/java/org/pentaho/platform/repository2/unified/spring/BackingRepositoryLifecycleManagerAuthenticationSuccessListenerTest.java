@@ -45,6 +45,40 @@ public class BackingRepositoryLifecycleManagerAuthenticationSuccessListenerTest 
   private static final String TENANTID_PARAMETER = "tenantId";
   private ITenantedPrincipleNameResolver usernamePrincipleUtils = new DefaultTenantedPrincipleNameResolver();
 
+  private org.pentaho.platform.api.engine.IPentahoObjectRegistration scopedSignIn;
+
+  @Override
+  protected void setUp() throws Exception {
+    // CWBA-1285: the listener asks the platform for the sign-in's scope
+    scopedSignIn = org.pentaho.platform.engine.core.system.PentahoSystem.registerObject(
+      new com.crosswalkdata.platform.security.ScopedSignIn.Provider(),
+      org.pentaho.platform.api.engine.security.IScopedSignIn.class );
+  }
+
+  @Override
+  protected void tearDown() throws Exception {
+    if ( scopedSignIn != null ) {
+      scopedSignIn.remove();
+    }
+  }
+
+  /** CWBA-1285: with nothing providing IScopedSignIn, a sign-in isn't taken for a plain user's: it fails, naming it. */
+  public void testWithoutScopedSignInTheListenerFailsClosed() {
+    scopedSignIn.remove();
+    scopedSignIn = null;
+    final BackingRepositoryLifecycleManagerAuthenticationSuccessListener listener =
+        new BackingRepositoryLifecycleManagerAuthenticationSuccessListener();
+    MockBackingRepositoryLifecycleManager manager = new MockBackingRepositoryLifecycleManager( new MockSecurityHelper() );
+    listener.setLifecycleManager( manager );
+    try {
+      listener.onApplicationEvent( new MockAbstractAuthenticationEvent( new MockAuthentication( "ana" ) ) );
+      fail( "the sign-in went on without its scope" );
+    } catch ( IllegalStateException e ) {
+      assertTrue( e.getMessage(), e.getMessage().contains( "IScopedSignIn" ) );
+    }
+    assertTrue( manager.getMethodTrackerHistory().isEmpty() );
+  }
+
   public void testOnApplicationEvent() throws Exception {
     final BackingRepositoryLifecycleManagerAuthenticationSuccessListener listener =
         new BackingRepositoryLifecycleManagerAuthenticationSuccessListener();

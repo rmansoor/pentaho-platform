@@ -5,7 +5,7 @@ package org.pentaho.platform.web.http.security;
 
 import org.junit.After;
 import org.junit.Test;
-import org.pentaho.platform.engine.security.ScopedSignIn;
+import com.crosswalkdata.platform.security.ScopedSignIn;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
