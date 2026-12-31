@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# No path filter on purpose: the scan is the licence guard, and a documentation file can carry upstream text as well.
+# So "scan" reports on every pull request and push and needs no gate job. A newer push to a pull request cancels the older run.
+concurrency:
+  group: provenance-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   scan:
     runs-on: ubuntu-latest
