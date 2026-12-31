@@ -3,6 +3,7 @@
 
 package com.crosswalkdata.helix.license;
 
+import com.crosswalkdata.license.LicenseEnforcement;
 import com.crosswalkdata.license.LicenseStatus;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IPentahoSystemListener;
@@ -23,6 +24,8 @@ public class HelixLicenseSystemListener implements IPentahoSystemListener {
 
   @Override
   public boolean startup( IPentahoSession session ) {
+    // server-safe mode first, before anything can check the license; HelixLicense.configure sets it as well
+    LicenseEnforcement.setServerSafe( true );
     try {
       java.nio.file.Path system = Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) );
       HelixLicense.configure( system );
