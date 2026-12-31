@@ -50,7 +50,7 @@ The store's changes are seen by an interceptor that wraps both published store p
 Plugin changes (remove, turn off, roll back) apply only at a server start, so a plugin can miss account changes made during server runs when it was removed or turned off. To tell, the platform counts every account change and saves the count before anyone hears about it:
 
 - `AccountChange.getNumber()` is the change's number in that count.
-- `org.pentaho.platform.engine.security.UserAccountChanges.count()` is the count now: empty when the server has never counted a change, and an `IOException` when the count can't be read.
+- `com.crosswalkdata.platform.security.UserAccountChanges.count()` is the count now: empty when the server has never counted a change, and an `IOException` when the count can't be read.
 
 The count is saved whole (a temporary file renamed over the old one) in the solution's `system/.helix-account-changes`, and it never goes down.
 

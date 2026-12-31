@@ -45,22 +45,45 @@ public class MicroPlatform extends PentahoSystemBoot {
 
   public MicroPlatform() {
     super();
+    defineSystemSessions();
   }
 
   public MicroPlatform( String solutionPath ) {
     super( solutionPath );
+    defineSystemSessions();
   }
 
   public MicroPlatform( String solutionPath, String fullyQualifiedServerUrl ) {
     super( solutionPath, fullyQualifiedServerUrl );
+    defineSystemSessions();
   }
 
   public MicroPlatform( String solutionPath, IPentahoDefinableObjectFactory factory ) {
     super( solutionPath, factory );
+    defineSystemSessions();
   }
 
   public MicroPlatform( String solutionPath, String fullyQualifiedServerUrl, IPentahoDefinableObjectFactory factory ) {
     super( solutionPath, fullyQualifiedServerUrl, factory );
+    defineSystemSessions();
+  }
+
+  /**
+   * CWBA-1285: the platform marks its own sessions through an ISystemSessions, and stops without one. A micro platform
+   * comes with the server's (platform-services) when the test's class path has it, otherwise core's test one.
+   */
+  private void defineSystemSessions() {
+    if ( !( getFactory() instanceof IPentahoDefinableObjectFactory ) ) {
+      return;
+    }
+    Object sessions;
+    try {
+      sessions = Class.forName( "com.crosswalkdata.platform.security.SystemSessions$Provider" )
+        .getDeclaredConstructor().newInstance();
+    } catch ( ReflectiveOperationException | LinkageError notThere ) {
+      sessions = org.pentaho.platform.engine.core.system.TestSystemSessions.INSTANCE;
+    }
+    defineInstance( org.pentaho.platform.api.engine.ISystemSessions.class, sessions );
   }
 
   public MicroPlatform defineInstance( Class<?> interfaceClass, Object instance ) {
@@ -143,5 +166,6 @@ public class MicroPlatform extends PentahoSystemBoot {
     IPentahoObjectFactory pentahoObjectFactory = new StandaloneSpringPentahoObjectFactory();
     pentahoObjectFactory.init( cfgFile, null );
     setFactory( pentahoObjectFactory );
+    defineSystemSessions();
   }
 }

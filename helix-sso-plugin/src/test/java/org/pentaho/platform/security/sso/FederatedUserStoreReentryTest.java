@@ -10,7 +10,7 @@ import org.junit.rules.TemporaryFolder;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
-import org.pentaho.platform.engine.core.system.SystemSessions;
+import com.crosswalkdata.platform.security.SystemSessions;
 
 import java.util.List;
 import java.util.concurrent.Callable;

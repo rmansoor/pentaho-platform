@@ -49,7 +49,8 @@ import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.mt.ITenant;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.engine.core.system.SystemSessions;
+import org.pentaho.platform.engine.core.system.TestSystemSessions;
+import org.pentaho.platform.api.engine.IPentahoObjectRegistration;
 import org.pentaho.platform.engine.core.system.boot.PentahoSystemBoot;
 import org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference;
 import org.springframework.security.core.Authentication;
@@ -90,10 +91,16 @@ public class SecurityHelperTest {
 
     boot.setFilePath( "test-src/solution" );
     emptySecurityHelper = spy( new SecurityHelper() );
+    systemSessions = TestSystemSessions.register();
   }
+
+  private IPentahoObjectRegistration systemSessions;
 
   @After
   public void destroy() {
+    if ( systemSessions != null ) {
+      systemSessions.remove();
+    }
     rollbackSystemSettingsService();
   }
 
@@ -148,6 +155,7 @@ public class SecurityHelperTest {
       nullable( IPentahoSession.class ) ) ).thenReturn( ADMIN_USER_NAME );
     when( pentahoObjectFactory.getName() ).thenReturn( PENTAHO_OBJECT_FACTORY_MOCK_NAME );
     boot.setFactory( pentahoObjectFactory );
+    TestSystemSessions.register(); // CWBA-1285: a new boot starts without one
 
     IUserRoleListService mockUserRoleListService = getUserRoleListServiceMock( ADMIN_USER_NAME, ADMIN_ROLES_ARRAY );
     doReturn( mockUserRoleListService ).when( emptySecurityHelper ).getUserRoleListService();
@@ -171,6 +179,7 @@ public class SecurityHelperTest {
       nullable( IPentahoSession.class ) ) ).thenReturn( ADMIN_USER_NAME );
     when( pentahoObjectFactory.getName() ).thenReturn( PENTAHO_OBJECT_FACTORY_MOCK_NAME );
     boot.setFactory( pentahoObjectFactory );
+    TestSystemSessions.register(); // CWBA-1285: a new boot starts without one
     doReturn( getUserRoleListServiceMock( ADMIN_USER_NAME, ADMIN_ROLES_ARRAY ) ).when( emptySecurityHelper )
       .getUserRoleListService();
 
@@ -179,16 +188,16 @@ public class SecurityHelperTest {
     boolean marked = emptySecurityHelper.runAsSystem( () -> {
       seen[ 0 ] = PentahoSessionHolder.getSession().getName();
       // a thread started inside shares the session, and its mark
-      Thread child = new Thread( () -> seen[ 1 ] = String.valueOf( SystemSessions.isSystem( PentahoSessionHolder.getSession() ) ) );
+      Thread child = new Thread( () -> seen[ 1 ] = String.valueOf( TestSystemSessions.INSTANCE.isSystem( PentahoSessionHolder.getSession() ) ) );
       child.start();
       child.join();
-      return SystemSessions.isSystem( PentahoSessionHolder.getSession() );
+      return TestSystemSessions.INSTANCE.isSystem( PentahoSessionHolder.getSession() );
     } );
     assertTrue( marked );
     assertEquals( ADMIN_USER_NAME, seen[ 0 ] );
     assertEquals( "true", seen[ 1 ] );
     assertSame( before, PentahoSessionHolder.getSession() );
-    assertFalse( SystemSessions.isSystem( before ) );
+    assertFalse( TestSystemSessions.INSTANCE.isSystem( before ) );
   }
 
   /**
@@ -205,6 +214,7 @@ public class SecurityHelperTest {
       nullable( IPentahoSession.class ) ) ).thenReturn( ADMIN_USER_NAME );
     when( pentahoObjectFactory.getName() ).thenReturn( PENTAHO_OBJECT_FACTORY_MOCK_NAME );
     boot.setFactory( pentahoObjectFactory );
+    TestSystemSessions.register(); // CWBA-1285: a new boot starts without one
     doReturn( getUserRoleListServiceMock( ADMIN_USER_NAME, ADMIN_ROLES_ARRAY ) ).when( emptySecurityHelper )
       .getUserRoleListService();
 
@@ -214,21 +224,21 @@ public class SecurityHelperTest {
         org.pentaho.platform.engine.core.system.StandaloneSession dead =
           new org.pentaho.platform.engine.core.system.StandaloneSession( "someone" );
         if ( wasSystem ) {
-          SystemSessions.markFor( dead, new org.pentaho.platform.engine.core.system.StandaloneSession( "ana" ) );
+          TestSystemSessions.INSTANCE.markFor( dead, new org.pentaho.platform.engine.core.system.StandaloneSession( "ana" ) );
         }
         dead.destroy();
         PentahoSessionHolder.setSession( dead );
         String[] inside = new String[ 2 ];
         boolean marked = emptySecurityHelper.runAsSystem( () -> {
-          inside[ 0 ] = SystemSessions.callerOf( PentahoSessionHolder.getSession() );
-          inside[ 1 ] = SystemSessions.actor( PentahoSessionHolder.getSession() );
-          return SystemSessions.isSystem( PentahoSessionHolder.getSession() );
+          inside[ 0 ] = TestSystemSessions.INSTANCE.callerOf( PentahoSessionHolder.getSession() );
+          inside[ 1 ] = TestSystemSessions.INSTANCE.actor( PentahoSessionHolder.getSession() );
+          return TestSystemSessions.INSTANCE.isSystem( PentahoSessionHolder.getSession() );
         } );
         assertTrue( marked );
         assertNull( "no caller from a destroyed session", inside[ 0 ] );
         assertNull( inside[ 1 ] );
         assertSame( dead, PentahoSessionHolder.getSession() );
-        assertNull( SystemSessions.actor( dead ) );
+        assertNull( TestSystemSessions.INSTANCE.actor( dead ) );
       }
     } finally {
       PentahoSessionHolder.setSession( original );
@@ -239,7 +249,7 @@ public class SecurityHelperTest {
   @Test
   public void aRunAsTheAdministratorIsNotTheSystem() throws Exception {
     boolean marked = getAuthorizedSecurityHelper().runAsUser( ADMIN_USER_NAME,
-      () -> SystemSessions.isSystem( PentahoSessionHolder.getSession() ) );
+      () -> TestSystemSessions.INSTANCE.isSystem( PentahoSessionHolder.getSession() ) );
     assertFalse( marked );
   }
 
@@ -424,5 +434,23 @@ public class SecurityHelperTest {
         .thenReturn( noRoles );
 
     return mockUserRoleListService;
+  }
+
+  /** CWBA-1285: without an ISystemSessions, runAsSystem fails, naming it, and the caller's session stays. */
+  @Test
+  public void withoutSystemSessionsRunAsSystemFailsClosed() throws Exception {
+    systemSessions.remove();
+    systemSessions = null;
+    org.pentaho.platform.engine.core.system.StandaloneSession mine =
+      new org.pentaho.platform.engine.core.system.StandaloneSession( "ana" );
+    PentahoSessionHolder.setSession( mine );
+    try {
+      IllegalStateException e = org.junit.Assert.assertThrows( IllegalStateException.class,
+        () -> SecurityHelper.getInstance().runAsSystem( () -> "ran" ) );
+      assertTrue( e.getMessage(), e.getMessage().contains( "org.pentaho.platform.api.engine.ISystemSessions" ) );
+      org.junit.Assert.assertSame( mine, PentahoSessionHolder.getSession() );
+    } finally {
+      PentahoSessionHolder.removeSession();
+    }
   }
 }

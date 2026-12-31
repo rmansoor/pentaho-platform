@@ -3,6 +3,8 @@
 
 package org.pentaho.platform.util;
 
+import org.pentaho.platform.api.util.ConnectString;
+
 import static org.junit.Assert.assertEquals;
 
 import mondrian.olap.Util;

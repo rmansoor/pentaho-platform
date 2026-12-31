@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.After;
 import org.junit.Test;
-import org.pentaho.platform.engine.security.ScopedSignIn;
+import com.crosswalkdata.platform.security.ScopedSignIn;
 import com.crosswalkdata.platform.security.tokens.AccessToken;
 import com.crosswalkdata.platform.security.tokens.AccessTokenPersistence;
 import com.crosswalkdata.platform.security.tokens.AccessTokenStore;

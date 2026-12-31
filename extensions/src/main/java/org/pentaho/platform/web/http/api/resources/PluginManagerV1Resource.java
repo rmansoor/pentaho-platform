@@ -34,7 +34,7 @@ import com.crosswalkdata.platform.pluginmgr.manager.PluginManagerFolders;
 import com.crosswalkdata.platform.pluginmgr.manager.PluginManagerTokens;
 import com.crosswalkdata.platform.pluginmgr.manager.PluginParts;
 import com.crosswalkdata.platform.pluginmgr.manager.PortalCatalog;
-import org.pentaho.platform.engine.security.ScopedSignIn;
+import com.crosswalkdata.platform.security.ScopedSignIn;
 import com.crosswalkdata.platform.security.tokens.AccessToken;
 import com.crosswalkdata.platform.security.tokens.AccessTokenStore;
 import com.crosswalkdata.platform.pluginmgr.manager.PluginStager;

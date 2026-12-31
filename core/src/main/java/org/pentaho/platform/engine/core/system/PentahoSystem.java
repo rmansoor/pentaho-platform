@@ -26,7 +26,10 @@ import org.pentaho.platform.api.engine.IApplicationContext;
 import org.pentaho.platform.api.engine.ICacheManager;
 import org.pentaho.platform.api.engine.IConfiguration;
 import org.pentaho.platform.api.engine.IContentOutputHandler;
+import org.pentaho.platform.api.audit.AuditEvent;
+import org.pentaho.platform.api.audit.IAuditTrail;
 import org.pentaho.platform.api.engine.ILogger;
+import org.pentaho.platform.api.engine.ISystemSessions;
 import org.pentaho.platform.api.engine.ILogoutListener;
 import org.pentaho.platform.api.engine.IParameterProvider;
 import org.pentaho.platform.api.engine.IPentahoObjectFactory;
@@ -511,7 +514,7 @@ public class PentahoSystem {
       systemSession = new StandaloneSession( name );
       systemSession.setAuthenticated( name );
       // the start-up identity runs under a real account's name; the mark tells the two apart (CWBA-789)
-      SystemSessions.mark( systemSession );
+      systemSessions().mark( systemSession );
       PentahoSessionHolder.setSession( systemSession );
 
       // Clearing the SecurityContext to force the subsequent call to getContext() to generate a new SecurityContext.
@@ -1196,6 +1199,66 @@ public class PentahoSystem {
     PentahoSystem.initializedStatus = PentahoSystem.SYSTEM_NOT_INITIALIZED;
 
     serverStatusProvider.setStatus( IServerStatusProvider.ServerStatus.DOWN );
+  }
+
+  /**
+   * The object the platform provides for {@code type}, for a lookup that must not go on without one (CWBA-1285): it
+   * throws instead of answering null. For lookups where a missing object affects security or data.
+   *
+   * @throws IllegalStateException naming {@code type} when nothing provides it
+   */
+  public static <T> T required( Class<T> type ) {
+    T found = get( type, (String) null, null );
+    if ( found == null ) {
+      throw new IllegalStateException( "Nothing on this server provides " + type.getName()
+        + ", so this can't go on. Check that platform-services is installed and registered in pentahoObjects.spring.xml." );
+    }
+    return found;
+  }
+
+  /** Marks the platform's own sessions; fails closed ({@link #required}) when nothing provides it (CWBA-789, 1285). */
+  public static ISystemSessions systemSessions() {
+    return required( ISystemSessions.class );
+  }
+
+  private static final java.util.concurrent.atomic.AtomicBoolean NO_AUDIT_WARNED = new java.util.concurrent.atomic.AtomicBoolean();
+
+  private static final IAuditTrail NO_AUDIT_TRAIL = new IAuditTrail() {
+    @Override
+    public void record( AuditEvent.Builder event ) {
+    }
+
+    @Override
+    public boolean isQuiet() {
+      return false;
+    }
+  };
+
+  /**
+   * The audit trail (CWBA-1020). With none, the answer records nothing and one WARN is logged per start, as when there
+   * is no audit log (CWBA-1285).
+   */
+  public static IAuditTrail auditTrail() {
+    IAuditTrail found = aggObjectFactory != null && aggObjectFactory.objectDefined( IAuditTrail.class )
+      ? get( IAuditTrail.class, (String) null, null ) : null;
+    if ( found != null ) {
+      return found;
+    }
+    if ( NO_AUDIT_WARNED.compareAndSet( false, true ) ) {
+      Logger.warn( PentahoSystem.class.getName(), "Nothing on this server provides " + IAuditTrail.class.getName()
+        + ", so nothing is recorded to the audit trail. Check that platform-services is installed." );
+    }
+    return NO_AUDIT_TRAIL;
+  }
+
+  /** For tests: whether the missing audit trail's WARN was logged. */
+  static boolean auditTrailWarned() {
+    return NO_AUDIT_WARNED.get();
+  }
+
+  /** For tests: the next missing audit trail logs its WARN again. */
+  static void resetAuditTrailWarning() {
+    NO_AUDIT_WARNED.set( false );
   }
 
   public static IApplicationContext getApplicationContext() {

@@ -14,7 +14,7 @@
 
 package org.pentaho.platform.web.http.security;
 
-import org.pentaho.platform.engine.security.SignInGuard;
+import com.crosswalkdata.platform.security.SignInGuard;
 import org.pentaho.platform.api.security.ILoginAttemptService;
 import org.springframework.context.ApplicationListener;
 import org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent;

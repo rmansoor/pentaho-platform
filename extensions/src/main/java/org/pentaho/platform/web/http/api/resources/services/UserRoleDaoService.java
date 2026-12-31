@@ -16,7 +16,7 @@ package org.pentaho.platform.web.http.api.resources.services;
 
 import com.crosswalkdata.platform.security.AccountNames;
 import org.pentaho.platform.api.audit.AuditEvent;
-import org.pentaho.platform.engine.core.audit.AuditTrail;
+import com.crosswalkdata.platform.util.AuditTrail;
 import com.google.common.annotations.VisibleForTesting;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;

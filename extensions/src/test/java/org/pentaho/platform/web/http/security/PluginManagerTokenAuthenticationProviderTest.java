@@ -4,7 +4,7 @@
 package org.pentaho.platform.web.http.security;
 
 import org.junit.Test;
-import org.pentaho.platform.engine.security.ScopedSignIn;
+import com.crosswalkdata.platform.security.ScopedSignIn;
 import com.crosswalkdata.platform.security.tokens.AccessToken;
 import com.crosswalkdata.platform.security.tokens.AccessTokenPersistence;
 import com.crosswalkdata.platform.security.tokens.AccessTokenStore;

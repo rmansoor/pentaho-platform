@@ -23,7 +23,7 @@ import org.pentaho.database.model.IDatabaseType;
 import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.apache.commons.text.StringEscapeUtils;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
-import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
+import com.crosswalkdata.platform.secrets.ConnectorSecrets;
 import org.pentaho.platform.api.data.IConnectorDialect;
 
 /**

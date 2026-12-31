@@ -35,6 +35,18 @@ PentahoSystem which is initialized after Spring
   <bean id="IAuditEntry" class="org.pentaho.platform.engine.services.audit.AuditFileEntry" scope="singleton"/>
   <!-- CWBA-1020: the audit trail behind Administration > Audit (table HELIX_AUDIT in the Hibernate database) -->
   <bean id="IAuditLog" class="com.crosswalkdata.platform.audit.HelixAuditLog" scope="singleton" destroy-method="shutdown"/>
+  <!-- [helix] CWBA-1285: our own services (platform-services), which the platform and plugins reach through api
+       interfaces only. core and repository look these up; a missing one fails closed, except the audit trail (one WARN
+       per start) and the engines list (informational). -->
+  <bean id="ISystemSessions" class="com.crosswalkdata.platform.security.SystemSessions$Provider" scope="singleton"/>
+  <bean id="IScopedSignIn" class="com.crosswalkdata.platform.security.ScopedSignIn$Provider" scope="singleton"/>
+  <bean id="IConnectorSecrets" class="com.crosswalkdata.platform.secrets.ConnectorSecrets$Provider" scope="singleton"/>
+  <bean id="IAuditTrail" class="com.crosswalkdata.platform.util.AuditTrail$Provider" scope="singleton"/>
+  <bean id="IUserAccountChanges" class="com.crosswalkdata.platform.security.UserAccountChanges$Provider" scope="singleton"/>
+  <bean id="IEngines" class="com.crosswalkdata.platform.util.Engines$Provider" scope="singleton"/>
+  <!-- created on first use, when the solution path is known -->
+  <bean id="IServerFolderDenyList" class="com.crosswalkdata.platform.util.ServerFolderDenyList" factory-method="forServer"
+        scope="singleton" lazy-init="true"/>
   <!-- [helix] CWBA-575: installs and renews Helix's license (the library's two activation steps), for
        LicenseInstallResource; PentahoSystem.get( LicenseInstaller.class ) -->
   <bean id="LicenseInstaller" class="com.crosswalkdata.helix.license.HelixLicenseInstaller" scope="singleton"/>

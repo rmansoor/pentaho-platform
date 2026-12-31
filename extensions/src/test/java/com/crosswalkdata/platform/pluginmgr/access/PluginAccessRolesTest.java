@@ -67,6 +67,8 @@ public class PluginAccessRolesTest {
       List<String> roles = a.getArgument( 0 );
       return roles.contains( "Report Author" ) ? List.of( "reporting.use" ) : List.of();
     } );
+    PentahoSystem.registerObject( new com.crosswalkdata.platform.security.SystemSessions.Provider(),
+      org.pentaho.platform.api.engine.ISystemSessions.class ); // CWBA-1285
     PentahoSystem.registerObject( new SessionReadingRoles(), IUserRoleListService.class );
     PentahoSystem.registerObject( bindings, IRoleAuthorizationPolicyRoleBindingDao.class );
     PentahoSystem.registerReference( new SingletonPentahoObjectReference.Builder<>( String.class ).object( "admin" )

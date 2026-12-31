@@ -9,7 +9,7 @@ import org.apache.commons.logging.LogFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.pentaho.platform.api.audit.AuditEvent;
-import org.pentaho.platform.engine.core.audit.AuditTrail;
+import com.crosswalkdata.platform.util.AuditTrail;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.springframework.context.ApplicationListener;
 import org.springframework.security.authentication.event.AbstractAuthenticationEvent;

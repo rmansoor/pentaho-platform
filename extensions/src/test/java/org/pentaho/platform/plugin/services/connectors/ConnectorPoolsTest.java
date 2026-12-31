@@ -35,8 +35,8 @@ import org.pentaho.database.service.DatabaseDialectService;
 import org.pentaho.database.service.IDatabaseDialectService;
 import org.pentaho.database.util.DatabaseTypeHelper;
 import org.pentaho.platform.api.data.IDBDatasourceService;
-import org.pentaho.platform.engine.security.secrets.ServerSecrets;
-import org.pentaho.platform.engine.services.connection.datasource.dbcp.ConnectorSecrets;
+import com.crosswalkdata.platform.secrets.ServerSecrets;
+import com.crosswalkdata.platform.secrets.ConnectorSecrets;
 import org.pentaho.platform.api.data.IConnectorDialect;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledDatasourceHelper;
 import org.pentaho.test.platform.engine.core.MicroPlatform;
@@ -305,7 +305,7 @@ public class ConnectorPoolsTest {
       DatabaseConnection moved = connection( "keep" );
       moved.setPassword( "" );
       change.accept( moved );
-      ConnectorSecrets.Refused e = assertThrows( ConnectorSecrets.Refused.class, () -> ConnectorSecrets.beforeSave( dialect(), moved, old ) );
+      org.pentaho.platform.api.data.IConnectorSecrets.Refused e = assertThrows( org.pentaho.platform.api.data.IConnectorSecrets.Refused.class, () -> ConnectorSecrets.beforeSave( dialect(), moved, old ) );
       assertFalse( e.getMessage().contains( "pw-keep" ) );
     }
     // typed again: fine
@@ -319,7 +319,7 @@ public class ConnectorPoolsTest {
     DatabaseConnection other = saved( "keep", "pw-other" );
     DatabaseConnection forged = connection( "keep" );
     forged.setPassword( other.getPassword() );
-    assertThrows( ConnectorSecrets.Refused.class, () -> ConnectorSecrets.beforeSave( dialect(), forged, old ) );
+    assertThrows( org.pentaho.platform.api.data.IConnectorSecrets.Refused.class, () -> ConnectorSecrets.beforeSave( dialect(), forged, old ) );
   }
 
   @Test

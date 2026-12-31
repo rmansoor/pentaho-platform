@@ -111,7 +111,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.ArrayDeque;
 import org.pentaho.platform.api.audit.AuditEvent;
-import org.pentaho.platform.engine.core.audit.AuditTrail;
+import com.crosswalkdata.platform.util.AuditTrail;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.Arrays;
