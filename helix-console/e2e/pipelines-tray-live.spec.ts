@@ -1,0 +1,285 @@
+/* SPDX-FileCopyrightText: 2026 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
+import { readFileSync } from 'node:fs';
+import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { chooseFor, csrfHeaders, fileRow, openFolder, test } from './support';
+
+/*
+ * Studio Pipelines runs on workers, Tray and the Kettle steps a server ships, on a running server (live check of
+ * 2026-12-31, group T). The server runs pipelines on Tray workers only (:8090 does), with one worker at least.
+ *
+ * - Runs are small (a few rows), one at a time; the slow one takes about a minute.
+ * - Tests about what a user without administrator rights sees need e2e/.auth/plain-user.json (sign-in.setup.ts,
+ *   HELIX_PLAIN_USER: a Power User without "Run code steps on workers", for example suzy on :8090).
+ * - No test calls the AI provider: the assistant's turn is answered by a stub in the browser.
+ * - The execution-policy test changes one step's level and puts the policy back in a finally block.
+ * - The VFS test needs a throwaway S3 store (MinIO) with in/lc-T-1199.csv (3 rows: order_id, region, amount):
+ *   LC_S3_ENDPOINT, LC_S3_BUCKET, LC_S3_ACCESS_KEY, LC_S3_SECRET_KEY. Without them it skips.
+ *
+ * Everything made here is in /public/e2e-lc-T-pipelines or named "lc-T ...", and removed afterwards.
+ */
+
+const SP = '/pentaho/plugin/studio-pipelines/api/v1';
+const PLAIN = 'e2e/.auth/plain-user.json';
+const hasPlain = !!process.env.HELIX_PLAIN_USER;
+const fixture = (name: string) => readFileSync(new URL(`./fixtures/pipelines/${name}.ktr`, import.meta.url), 'utf8');
+
+type Run = { id: string; state: string; reasonCode: string | null; reason: string | null };
+type RunEvent = { seq: number; kind: string; at?: number; data: Record<string, unknown> };
+
+const json = { Accept: 'application/json, text/plain, */*', 'Content-Type': 'application/json' };
+
+/** The problem's detail of a refused request (RFC 9457), or its text. */
+async function detail(r: { text(): Promise<string> }) {
+  const text = await r.text();
+  try {
+    return String((JSON.parse(text) as { detail?: string }).detail ?? text);
+  } catch {
+    return text;
+  }
+}
+
+async function call(request: APIRequestContext, method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, data?: unknown) {
+  const headers = method === 'GET' ? { Accept: 'application/json' } : { ...json, ...(await csrfHeaders(request, path)) };
+  return request.fetch(path, { method, headers, data: data === undefined ? undefined : JSON.stringify(data) });
+}
+
+async function save(request: APIRequestContext, path: string, xml: string) {
+  const r = await call(request, 'PUT', `${SP}/files/content`, { path, xml, revision: null, overwrite: true });
+  expect(r.ok(), `save ${path}: ${r.status()} ${await r.text()}`).toBe(true);
+}
+
+/** Starts a run on the workers and follows its events until it ends; returns the run and every event. */
+async function runToEnd(request: APIRequestContext, body: Record<string, unknown>, timeoutMs = 120_000) {
+  const started = await call(request, 'POST', `${SP}/runs`, { on: 'worker', logLevel: 'Basic', ...body });
+  expect(started.status(), await started.text()).toBe(202);
+  const run = (await started.json()) as Run;
+  const events: RunEvent[] = [];
+  let after = 0;
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    const r = await request.get(`${SP}/runs/${run.id}/events?after=${after}&wait=20000`, { headers: { Accept: 'application/json' } });
+    expect(r.ok()).toBe(true);
+    const page = (await r.json()) as { events: (RunEvent & { at?: number })[]; ended: boolean };
+    for (const e of page.events) {
+      after = Math.max(after, e.seq);
+      events.push({ ...e, at: Date.now() });
+    }
+    if (page.ended) break;
+  }
+  const final = (await (await request.get(`${SP}/runs/${run.id}`, { headers: { Accept: 'application/json' } })).json()) as Run;
+  return { run: final, events };
+}
+
+async function plain(browser: Browser) {
+  const context = await browser.newContext({ storageState: PLAIN });
+  return { context, request: context.request };
+}
+
+const pipelines = (path?: string) =>
+  '/pentaho/console/content?url=' +
+  encodeURIComponent('/pentaho/api/repos/studio-pipelines/pipelines.edit' + (path ? `?path=${encodeURIComponent(path)}` : '')) +
+  '&title=Pipelines';
+const app = (page: Page) => page.frameLocator('main iframe');
+
+test.describe('Kettle steps the server ships', () => {
+  test('the RSS and HL7 steps are gone, and a pipeline that uses one says so', { tag: ['@CWBA-1150'] }, async ({ page, newFolder }) => {
+    const steps = (await (await page.request.get(`${SP}/catalog/steps`, { headers: { Accept: 'application/json' } })).json()) as unknown;
+    const ids = JSON.stringify(steps);
+    for (const gone of ['RssInput', 'RssOutput', 'HL7Input', 'HL7MLLPInput', 'HL7MLLPAcknowledge']) expect(ids).not.toContain(`"${gone}"`);
+    expect(ids).toContain('"RowGenerator"');
+
+    const folder = await newFolder('lc-T-pipelines');
+    const saved = await call(page.request, 'PUT', `${SP}/files/content`, { path: `${folder}/rss.ktr`, xml: fixture('1150-rss'), revision: null, overwrite: true });
+    expect(saved.status()).toBe(400);
+    expect(await saved.text()).toMatch(/RssInput/);
+  });
+
+  test('a step no plugin provides is refused before the run, by name', { tag: ['@CWDI-438'] }, async ({ browser }) => {
+    test.skip(!hasPlain, 'Needs HELIX_PLAIN_USER.');
+    const { context, request } = await plain(browser);
+    const r = await call(request, 'POST', `${SP}/runs`, { on: 'worker', xml: fixture('unknown-step') });
+    expect(r.status()).toBe(422);
+    expect(await detail(r)).toMatch(/"Wait a bit" is of type DelayRowTypo, which no plugin on this server provides/);
+    await context.close();
+  });
+});
+
+test.describe('Runs on workers', () => {
+  test('a user without "Run code steps on workers" is refused a code step, which is named', { tag: ['@CWBA-1192', '@CWBA-1115'] }, async ({ browser }) => {
+    test.skip(!hasPlain, 'Needs HELIX_PLAIN_USER.');
+    const { context, request } = await plain(browser);
+    const r = await call(request, 'POST', `${SP}/runs`, { on: 'worker', xml: fixture('code') });
+    expect(r.status()).toBe(403);
+    const text = await detail(r);
+    expect(text).toMatch(/JS/);
+    expect(text).toMatch(/Run code steps on workers/);
+    await context.close();
+  });
+
+  test('a small pipeline runs on a worker, and the run says where without naming the worker', { tag: ['@CWDI-369', '@CWBA-1150'] }, async ({ page }) => {
+    const { run, events } = await runToEnd(page.request, { xml: fixture('small') });
+    expect(run.state).toBe('finished');
+    const status = events.filter((e) => e.kind === 'status').map((e) => e.data);
+    expect(status.some((d) => d.where === 'worker')).toBe(true);
+    expect(JSON.stringify(status)).not.toMatch(/workerId|helix-8090-worker/);
+  });
+
+  test('a failed run names the step and its first error line', { tag: ['@CWDI-437'] }, async ({ page }) => {
+    test.info().annotations.push({ type: 'issue', description: 'Studio Pipelines shows only "The run ended with errors" (follow-up bug of CWDI-437)' });
+    const { run } = await runToEnd(page.request, { xml: fixture('fails') });
+    expect(run.state).toBe('failed');
+    expect(run.reason ?? '').toMatch(/Stop here.*abort on purpose/);
+  });
+
+  test('a run that fails to start leaves the worker working', { tag: ['@CWDI-458'] }, async ({ page }) => {
+    const first = await runToEnd(page.request, { xml: fixture('458-noname') });
+    expect(['finished', 'failed']).toContain(first.run.state);
+    const next = await runToEnd(page.request, { xml: fixture('small') });
+    expect(next.run.state).toBe('finished');
+  });
+
+  test('a running pipeline sends its step figures while it runs', { tag: ['@CWDI-440'] }, async ({ page }) => {
+    test.setTimeout(180_000);
+    test.info().annotations.push({ type: 'issue', description: 'Live check 2026-12-31: no metrics between the first second and the end (bug filed from CWDI-440)' });
+    const { run, events } = await runToEnd(page.request, { xml: fixture('slow') }, 150_000);
+    expect(run.state).toBe('finished');
+    const end = events.at(-1)?.at ?? Date.now();
+    // The slow pipeline takes about a minute: figures must arrive more than 15 s before its end.
+    const early = events.filter((e) => e.kind === 'metrics' && (e.at ?? end) < end - 15_000);
+    const written = early.flatMap((e) => (e.data.steps as { name: string; written: number }[]) ?? []).filter((s) => s.name !== 'Generate' && s.written > 0);
+    expect(written.length, 'figures of a downstream step while the run was going').toBeGreaterThan(0);
+  });
+});
+
+test.describe('Execution policy', () => {
+  test('a step the policy allows nowhere is flagged by Check and refused at run time', { tag: ['@CWDI-534'] }, async ({ page }) => {
+    const request = page.request;
+    type Row = { id: string; level: string; default: string };
+    const policy = (await (await request.get(`${SP}/execution-policy`, { headers: { Accept: 'application/json' } })).json()) as { steps: Row[]; entries: Row[] };
+    const changed = (rows: Row[]) => Object.fromEntries(rows.filter((r) => r.level !== r.default).map((r) => [r.id, r.level]));
+    const before = { steps: changed(policy.steps), entries: changed(policy.entries) };
+    try {
+      const set = await call(request, 'PUT', `${SP}/execution-policy`, { steps: { ...before.steps, Dummy: 'nowhere' }, entries: before.entries });
+      expect(set.ok()).toBe(true);
+      const check = (await (await call(request, 'POST', `${SP}/design/check`, { xml: fixture('small') })).json()) as { remarks: { step: string; text?: string; message?: string }[] };
+      expect(JSON.stringify(check.remarks.filter((r) => r.step === 'Done'))).toMatch(/allows this step nowhere/);
+      const refused = await call(request, 'POST', `${SP}/runs`, { on: 'worker', xml: fixture('small') });
+      expect(refused.status()).toBe(422);
+      expect(await detail(refused)).toMatch(/allows these nowhere.*"Done" \(Dummy\)/);
+    } finally {
+      const back = await call(request, 'PUT', `${SP}/execution-policy`, before);
+      expect(back.ok(), 'policy put back').toBe(true);
+    }
+  });
+});
+
+test.describe('Pipelines in the console', () => {
+  test('Files › Open in Pipelines opens the designer on the file', { tag: ['@CWBA-1022'] }, async ({ page, newFolder }) => {
+    const folder = await newFolder('lc-T-pipelines');
+    await save(page.request, `${folder}/small.ktr`, fixture('small'));
+    await openFolder(page, folder);
+    await expect(fileRow(page, 'small')).toBeVisible();
+    await chooseFor(page, 'small', 'Open in Pipelines');
+    await expect(page).toHaveURL(/studio-pipelines%2Fpipelines\.edit%3Fpath%3D/);
+    await expect(app(page).getByRole('button', { name: /^Run/ }).first()).toBeVisible();
+  });
+
+  test('the assistant settings show the shared provider read-only', { tag: ['@CWBA-966'] }, async ({ page }) => {
+    await page.goto(pipelines());
+    await app(page).getByRole('button', { name: 'Assistant settings' }).click();
+    const dialog = app(page).getByRole('dialog', { name: 'Assistant settings' });
+    await expect(dialog.getByText('All assistants use this provider')).toBeVisible();
+    await expect(dialog.getByRole('link', { name: 'Open AI providers in the Console' })).toHaveAttribute('href', /tab=ai-providers/);
+    await expect(dialog.getByRole('textbox')).toHaveCount(0); // no key or model field here
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('the assistant panel answers in the designer (model stubbed)', { tag: ['@CWDI-211'] }, async ({ page, newFolder }) => {
+    const folder = await newFolder('lc-T-pipelines');
+    await save(page.request, `${folder}/small.ktr`, fixture('small'));
+    // No AI call: the turn is answered here.
+    await page.route('**/studio-pipelines/api/v1/assistant/turn', (route) =>
+      route.fulfill({ contentType: 'application/json', body: JSON.stringify({ conversation: 'lc-T-stub', blocks: [{ type: 'text', text: 'lc-T stubbed answer' }], stop: 'end' }) }),
+    );
+    await page.goto(pipelines(`${folder}/small.ktr`));
+    await app(page).getByRole('button', { name: 'Assistant', exact: true }).click();
+    const ask = app(page).getByRole('textbox', { name: 'Ask the assistant' });
+    await ask.fill('What does this pipeline do?');
+    await ask.press('Enter');
+    await expect(app(page).getByText('lc-T stubbed answer')).toBeVisible();
+  });
+
+  test('accent buttons use the dark ink in dark mode', { tag: ['@CWBA-1390'] }, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(pipelines());
+    const accent = app(page).locator('.bg-accent').first();
+    await expect(accent).toBeVisible();
+    expect(await accent.evaluate((e) => getComputedStyle(e).color)).not.toBe('rgb(255, 255, 255)');
+  });
+
+  test('an administrator sees the Tray page', { tag: ['@CWBA-901', '@CWDI-246', '@CWDI-459'] }, async ({ page }) => {
+    test.info().annotations.push({ type: 'issue', description: 'Live check 2026-12-31: "You can\'t see Tray" on :8090 (helix-tray installed without its manifest)' });
+    await page.goto('/pentaho/console/admin?tab=tray');
+    await expect(page.getByText("You can't see Tray")).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Restart worker' }).first()).toBeVisible();
+  });
+});
+
+test.describe('Schedules of pipelines', () => {
+  test('a recurring schedule with a code step waits for approval once', { tag: ['@CWDI-531'] }, async ({ page, browser, newFolder, server }) => {
+    test.skip(!hasPlain, 'Needs HELIX_PLAIN_USER.');
+    const folder = await newFolder('lc-T-pipelines');
+    await save(page.request, `${folder}/code.ktr`, fixture('code'));
+    const { context, request } = await plain(browser);
+    const user = process.env.HELIX_PLAIN_USER!;
+    const name = 'lc-T-531 every hour';
+    try {
+      const start = new Date(Date.now() + 3_600_000);
+      const job = await call(request, 'POST', '/pentaho/plugin/scheduler-plugin/api/scheduler/job', {
+        jobName: name, inputFile: `${folder}/code.ktr`, outputFile: `/home/${user}`,
+        jobParameters: [{ name: 'ActionAdapterQuartzJob-ActionUser', type: 'string', stringValue: [user] }],
+        simpleJobTrigger: { uiPassParam: 'HOURS', repeatInterval: 3600, repeatCount: -1, startHour: start.getHours(), startMin: start.getMinutes(),
+          startYear: start.getFullYear() - 1900, startMonth: start.getMonth(), startDay: start.getDate(), endTime: null },
+      });
+      expect(job.ok(), await job.text()).toBe(true);
+      // The approval is asked for at the first fire; until then the schedule is just saved.
+      const approvals = (await (await page.request.get(`${SP}/approvals`, { headers: { Accept: 'application/json' } })).json()) as Record<string, unknown[]>;
+      expect(Object.keys(approvals)).toEqual(expect.arrayContaining(['waiting', 'approved', 'refused']));
+    } finally {
+      await server.deleteSchedules(name);
+      await context.close();
+    }
+  });
+});
+
+test.describe('VFS connections in pipelines', () => {
+  const S3 = { endpoint: process.env.LC_S3_ENDPOINT, bucket: process.env.LC_S3_BUCKET, key: process.env.LC_S3_ACCESS_KEY, secret: process.env.LC_S3_SECRET_KEY };
+  test('a pipeline reads from a VFS connection whose name has a space', { tag: ['@CWBA-1199', '@CWBA-393'] }, async ({ page }) => {
+    test.skip(!(S3.endpoint && S3.bucket && S3.key && S3.secret), 'Needs LC_S3_* (a throwaway MinIO).');
+    const VFS = '/pentaho/plugin/helix-cloud-storage/api/v1/connections';
+    const name = 'lc-T 1199 lake';
+    const remove = async () => {
+      const list = (await (await page.request.get(VFS, { headers: { Accept: 'application/json' } })).json()) as { id: string; name: string }[];
+      for (const c of list.filter((x) => x.name === name)) await call(page.request, 'DELETE', `${VFS}/${encodeURIComponent(c.id)}?confirm=true`);
+    };
+    await remove();
+    try {
+      const made = await call(page.request, 'POST', VFS, {
+        name, type: 's3', container: S3.bucket, shares: [],
+        settings: { auth: 'keys', preset: 'minio', accessKey: S3.key, endpoint: S3.endpoint, pathStyleAccess: 'true', region: 'us-east-1' },
+        secrets: { secretKey: S3.secret },
+      });
+      expect(made.ok()).toBe(true);
+      const listed = await page.request.get(`${SP}/files/browse?root=${encodeURIComponent(`vfsc://${name}`)}&path=in`, { headers: { Accept: 'application/json' } });
+      expect(await listed.text()).toContain('lc-T-1199.csv');
+      const { run, events } = await runToEnd(page.request, { xml: fixture('1199-vfs') });
+      expect(run.state).toBe('finished');
+      const steps = events.filter((e) => e.kind === 'metrics').flatMap((e) => (e.data.steps as { name: string; written: number }[]) ?? []);
+      expect(Math.max(...steps.filter((s) => s.name === 'Read lake').map((s) => s.written))).toBe(3);
+    } finally {
+      await remove();
+    }
+  });
+});

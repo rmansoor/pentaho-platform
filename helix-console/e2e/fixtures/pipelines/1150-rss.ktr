@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info><name>lc-T-1150-rss</name><description>stress test (CWDI-430)</description><trans_type>Normal</trans_type>
+    <parameters></parameters><size_rowset>10000</size_rowset><feedback_shown>Y</feedback_shown><feedback_size>500000</feedback_size>
+    <unique_connections>N</unique_connections><capture_step_performance>N</capture_step_performance></info>
+  <notepads/>
+  <order><hop><from>RSS Input</from><to>Done</to><enabled>Y</enabled></hop></order>
+  <step>
+    <name>RSS Input</name><type>RssInput</type><description/><distribute>Y</distribute><custom_distribution/>
+    <copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <url_in_field>N</url_in_field><url_field_name/><rowlimit>0</rowlimit><read_from/><urls><url>http://127.0.0.1:9/feed</url></urls><fields/>
+    <attributes/><cluster_schema/><remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>100</xloc><yloc>100</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Done</name><type>Dummy</type><description/><distribute>Y</distribute><custom_distribution/>
+    <copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+
+    <attributes/><cluster_schema/><remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>250</xloc><yloc>100</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>
