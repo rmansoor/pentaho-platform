@@ -113,17 +113,27 @@ public class ConnectionFilesResourceTest {
     }
   }
 
-  @Test
-  public void bothPermissionsAreNeededEvenToList() throws Exception {
+  /** Only Manage Data Sources, or only Create Content: listing, uploading and deleting are all refused. */
+  private void refusedWithOnly( String kept ) throws Exception {
     put( "sales", "orders.csv", "x", false );
-    for ( String missing : Set.of( ConnectorsResource.MANAGE_DATA_SOURCES, "org.pentaho.repository.create" ) ) {
-      granted.remove( missing );
-      assertEquals( 403, resource().files( "sales", request ).getStatus() );
-      assertEquals( 403, put( "sales", "new.csv", "x", false ).getStatus() );
-      assertEquals( 403, resource().deleteFile( "sales", "orders.csv", request ).getStatus() );
-      granted.add( missing );
-    }
+    granted.retainAll( Set.of( kept ) );
+    Response list = resource().files( "sales", request );
+    assertEquals( 403, list.getStatus() );
+    assertEquals( "FORBIDDEN", json( list ).at( "/code" ).asText() );
+    assertFalse( ( (String) list.getEntity() ).contains( "orders.csv" ) );
+    assertEquals( 403, put( "sales", "new.csv", "x", false ).getStatus() );
+    assertEquals( 403, resource().deleteFile( "sales", "orders.csv", request ).getStatus() );
     assertTrue( Files.exists( sales.resolve( "orders.csv" ) ) );
     assertFalse( Files.exists( sales.resolve( "new.csv" ) ) );
+  }
+
+  @Test
+  public void onlyManageDataSourcesCantEvenList() throws Exception {
+    refusedWithOnly( ConnectorsResource.MANAGE_DATA_SOURCES );
+  }
+
+  @Test
+  public void onlyCreateContentCantEvenList() throws Exception {
+    refusedWithOnly( "org.pentaho.repository.create" );
   }
 }
