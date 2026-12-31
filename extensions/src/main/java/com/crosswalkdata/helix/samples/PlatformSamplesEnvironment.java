@@ -41,6 +41,7 @@ import org.pentaho.platform.plugin.services.metadata.IPentahoMetadataDomainRepos
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginParts;
+import org.pentaho.platform.repository2.unified.fileio.RepositoryFileInputStream;
 
 /**
  * The server side of {@link SamplePackages}: the Plugin Manager's records for which packages are installed, the
@@ -101,9 +102,8 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
       long modified = f.getLastModifiedDate() == null ? 0 : f.getLastModifiedDate().getTime();
       return Optional.of( "node:" + f.getVersionId() + ":" + modified );
     }
-    try ( InputStream in = repo.getDataForRead( f.getId(), SimpleRepositoryFileData.class ).getInputStream() ) {
-      return Optional.of( "sha256:" + sha256( in ) );
-    }
+    return Optional.of( "sha256:" + HASHES.sha256( f,
+      () -> repo.getDataForRead( f.getId(), SimpleRepositoryFileData.class ).getInputStream() ) );
   }
 
   @Override
@@ -141,9 +141,10 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
     if ( xmi == null ) {
       return Optional.empty();
     }
-    try ( InputStream in = xmi ) {
-      return Optional.of( "sha256:" + sha256( in ) );
+    try {
+      return Optional.of( "sha256:" + cached( xmi ) );
     } finally {
+      xmi.close();
       for ( InputStream other : files.values() ) {
         if ( other != xmi ) {
           other.close();
@@ -162,8 +163,14 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
     if ( mondrian.getCatalog( catalog, session ) == null ) {
       return Optional.empty();
     }
-    try ( InputStream in = mondrian.getCatalogSchemaAsStream( catalog, false ) ) {
-      return in == null ? Optional.empty() : Optional.of( "sha256:" + sha256( in ) );
+    InputStream in = mondrian.getCatalogSchemaAsStream( catalog, false );
+    if ( in == null ) {
+      return Optional.empty();
+    }
+    try {
+      return Optional.of( "sha256:" + cached( in ) );
+    } finally {
+      in.close();
     }
   }
 
@@ -546,6 +553,23 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
       throw new IllegalStateException( "no repository" );
     }
     return repo;
+  }
+
+  /** CWBA-1429: hashes already worked out, for every environment of this server. */
+  static final PieceHashes HASHES = new PieceHashes();
+
+  /**
+   * The hash of a stream the platform opened, from {@link #HASHES} when it is a repository file's stream (opened lazily:
+   * nothing is read for a known version), else read now. A repository file is read through the repository's own
+   * stream: RepositoryFileInputStream reads one byte per call, which for a model of several MB is most of the time.
+   */
+  static String cached( InputStream in ) throws IOException {
+    if ( in instanceof RepositoryFileInputStream r && r.getFile() != null && r.getRepository() != null ) {
+      RepositoryFile f = r.getFile();
+      return HASHES.sha256( f,
+        () -> r.getRepository().getDataForRead( f.getId(), SimpleRepositoryFileData.class ).getInputStream() );
+    }
+    return sha256( in );
   }
 
   static String sha256( InputStream in ) throws IOException {
