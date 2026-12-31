@@ -19,7 +19,6 @@ import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.StringLayout;
 import org.apache.logging.log4j.core.layout.ByteBufferDestination;
 import org.apache.logging.log4j.status.StatusLogger;
-import org.apache.logging.log4j.core.util.Throwables;
 import org.apache.logging.log4j.core.util.Transform;
 import org.apache.logging.log4j.util.Strings;
 import org.pentaho.platform.plugin.services.importer.PlatformImportException;
@@ -46,7 +45,6 @@ public class RepositoryImportHTMLLayout implements StringLayout {
   protected static final int MAX_CAPACITY = 1024;
   protected static final String fontCss = "font-family: arial,sans-serif; font-size: x-small";
   protected static final String thCss = "background: #336699; color: #FFFFFF; text-align: left";
-  static String TRACE_PREFIX = "<br>&nbsp;&nbsp;&nbsp;&nbsp;";
   public static final String LINE_SEP = System.getProperty("line.separator");
   private static final String REGEXP = Strings.LINE_SEPARATOR.equals("\n") ? "\n" : Strings.LINE_SEPARATOR + "|\n";
 
@@ -106,6 +104,9 @@ public class RepositoryImportHTMLLayout implements StringLayout {
       sbuf.setLength( 0 );
     }
 
+    // every row opens, whatever columns it has (at INFO and above it used to start without <tr>)
+    sbuf.append( LINE_SEP + "<tr>" + LINE_SEP );
+
     if ( showTimeColumn() ) {
       DateFormat df = new SimpleDateFormat( "MM/dd/yyyy HH:mm:ss" );
       Date date = new Date();
@@ -116,8 +117,6 @@ public class RepositoryImportHTMLLayout implements StringLayout {
       } catch ( Exception ex ) {
         StatusLogger.getLogger().error( "Error occured while converting date.", ex );
       }
-
-      sbuf.append( LINE_SEP + "<tr>" + LINE_SEP );
 
       sbuf.append( "<td>" );
       sbuf.append( Transform.escapeHtmlTags( time ) );
@@ -160,29 +159,15 @@ public class RepositoryImportHTMLLayout implements StringLayout {
     sbuf.append( "</td>" + LINE_SEP );
     sbuf.append( "</tr>" + LINE_SEP );
 
-    if (event.getContextStack() != null && !event.getContextStack().isEmpty()) {
-      sbuf.append("<tr><td bgcolor=\"#EEEEEE\" style=\"font-size : ").append("smaller");
-      sbuf.append(";\" colspan=\"6\" ");
-      sbuf.append("title=\"Nested Diagnostic Context\">");
-      sbuf.append("NDC: ").append(Transform.escapeHtmlTags(event.getContextStack().toString()));
-      sbuf.append("</td></tr>").append(Strings.LINE_SEPARATOR);
-    }
-
-    if (event.getContextData() != null && !event.getContextData().isEmpty()) {
-      sbuf.append("<tr><td bgcolor=\"#EEEEEE\" style=\"font-size : ").append("smaller");
-      sbuf.append(";\" colspan=\"6\" ");
-      sbuf.append("title=\"Mapped Diagnostic Context\">");
-      sbuf.append("MDC: ").append(Transform.escapeHtmlTags(event.getContextData().toMap().toString()));
-      sbuf.append("</td></tr>").append(Strings.LINE_SEPARATOR);
-    }
-
-    if (event.getThrown() != null) {
-      String[] s = Throwables.toStringList( event.getThrown() ).toArray( new String[0] );
-      sbuf.append( "<tr><td bgcolor=\"#993300\" style=\"color:White; font-size : xx-small;\" colspan=\"6\">" );
-      appendThrowableAsHTML( s, sbuf );
+    // The log goes back to whoever uploaded (and the console shows it): the file, the level and the outcome, in words
+    // meant for that person. Internal details (diagnostic context, exception classes, stack traces) stay in the
+    // server's own log.
+    String reason = reasonOf( event );
+    if ( reason != null ) {
+      sbuf.append( "<tr><td colspan=\"6\" title=\"Reason\">" );
+      sbuf.append( Transform.escapeHtmlTags( reason ).replaceAll( REGEXP, "<br />" ) );
       sbuf.append( "</td></tr>" + LINE_SEP );
     }
-    
 
     return sbuf.toString();
   }
@@ -195,20 +180,20 @@ public class RepositoryImportHTMLLayout implements StringLayout {
       && ( (PlatformImportException) thrown ).isForUser();
   }
 
-  void appendThrowableAsHTML( String[] s, StringBuffer sbuf ) {
-    if ( s != null ) {
-      int len = s.length;
-      if ( len == 0 ) {
-        return;
-      }
-      sbuf.append( Transform.escapeHtmlTags( s[0] ) );
-      sbuf.append( LINE_SEP );
-      for ( int i = 1; i < len; i++ ) {
-        sbuf.append( TRACE_PREFIX );
-        sbuf.append( Transform.escapeHtmlTags( s[i] ) );
-        sbuf.append( LINE_SEP );
-      }
+  /**
+   * The thrown exception's own message, when the event's message doesn't already say it; never its class or stack.
+   */
+  static String reasonOf( LogEvent event ) {
+    Throwable thrown = event.getThrown();
+    if ( thrown == null ) {
+      return null;
     }
+    String reason = thrown.getMessage();
+    if ( reason == null || reason.isBlank() ) {
+      return null;
+    }
+    String message = event.getMessage() == null ? null : event.getMessage().getFormattedMessage();
+    return message != null && message.contains( reason ) ? null : reason;
   }
 
   /**
