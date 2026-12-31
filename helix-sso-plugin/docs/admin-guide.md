@@ -624,7 +624,8 @@ affects local accounts. With it on:
   says their account isn't in a group that gives access to Helix and to ask an administrator; it
   never names their groups. Nothing is recorded for them as an SSO user.
 - their access tokens are refused as well (401), so API access ends when their groups stop giving a
-  role.
+  role. A role by name counts for a token as it did at the user's last browser sign-in, while
+  `user-roles` still gives it.
 - each refusal is in **Administration > Audit** (a refused sign-in, with the user and the provider),
   and in the server log with the groups the provider sent, to help you fix a role map.
 - each change of the setting is in the audit too: who turned it on or off, for which provider.

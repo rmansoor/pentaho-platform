@@ -163,9 +163,10 @@ public class BearerTokenAuthenticator {
         Claims.strings( claims, registration.groupsClaim ), user ) ) {
         mapped.add( new SimpleGrantedAuthority( role ) );
       }
-      // CWBA-1389: the browser sign-in's rule, so API access ends when the groups stop giving a role
+      // CWBA-1389: the browser sign-in's rule, so API access ends when the groups stop giving a role; a role by name
+      // (user-roles) lets them in here too, as it does in the browser
       if ( registration.requireMappedGroup && tenantRoles.onlyDefault( mapped.stream().map( GrantedAuthority::getAuthority )
-        .toList() ) ) {
+        .toList() ) && NamedUserRoles.keptFor( registration, user, store ).isEmpty() ) {
         throw new NoMappedGroup( user, registration.id, Claims.strings( claims, registration.groupsClaim ) );
       }
       authorities = mapped;

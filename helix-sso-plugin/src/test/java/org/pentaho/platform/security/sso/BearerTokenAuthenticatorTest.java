@@ -272,4 +272,59 @@ public class BearerTokenAuthenticatorTest {
     // a service account acts as its Helix user, whose roles are its own: the rule is for people
     assertEquals( Set.of( "Report Author", "Authenticated" ), roles( strict.authenticate( serviceToken() ) ) );
   }
+
+  /** CWBA-1389: a role by name (user-roles, Google only) lets a token in, as it lets in the browser sign-in that granted it. */
+  @Test
+  public void requireMappedGroupLetsInATokenWhoseUserHasARoleByName() throws Exception {
+    String gina = "gina@example.com";
+    String google = "https://accounts.google.com";
+    // the browser sign-in granted the role by name (its address checks passed then)
+    store.record( gina, List.of( "Report Author", "Authenticated" ), "google", "g-1", gina );
+    Instant now = Instant.now();
+    String token = sign( new JWTClaimsSet.Builder().issuer( google ).audience( "helix-server" ).subject( "g-1" )
+      .claim( "email", gina ).claim( "email_verified", true ).claim( "hd", "example.com" )
+      .issueTime( Date.from( now ) ).expirationTime( Date.from( now.plusSeconds( 300 ) ) ).build(), key );
+    assertEquals( gina, googleAuthenticator( "user-roles." + gina, "Report Author" ).authenticate( token ).getName() );
+
+    // the entry removed from user-roles: no role by name any more, so refused
+    try {
+      googleAuthenticator().authenticate( token );
+      fail( "expected a refusal" );
+    } catch ( BearerTokenAuthenticator.NoMappedGroup e ) {
+      assertEquals( gina, e.userName );
+    }
+    // a role by name the sign-in didn't grant (its address checks refused it) doesn't count
+    store.record( gina, List.of( "Authenticated" ), "google", "g-1", gina );
+    try {
+      googleAuthenticator( "user-roles." + gina, "Report Author" ).authenticate( token );
+      fail( "expected a refusal" );
+    } catch ( BearerTokenAuthenticator.NoMappedGroup e ) {
+      assertEquals( gina, e.userName );
+    }
+  }
+
+  private BearerTokenAuthenticator googleAuthenticator( String... extra ) {
+    Properties p = new Properties();
+    p.setProperty( "sso.registrations", "google" );
+    p.setProperty( "sso.registration.google.issuer-uri", "https://accounts.google.com" );
+    p.setProperty( "sso.registration.google.client-id", "helix-server" );
+    p.setProperty( "sso.registration.google.bearer-audience", "helix-server" );
+    p.setProperty( "sso.registration.google.allowed-domains", "example.com" );
+    p.setProperty( "sso.registration.google.user-name-claim", "email" );
+    p.setProperty( "sso.registration.google.require-mapped-group", "true" );
+    for ( int i = 0; i < extra.length; i += 2 ) {
+      p.setProperty( "sso.registration.google." + extra[ i ], extra[ i + 1 ] );
+    }
+    SsoSettings s = new SsoSettings( p, n -> null );
+    NimbusJwtDecoder decoder;
+    try {
+      decoder = NimbusJwtDecoder.withPublicKey( key.toRSAPublicKey() ).build();
+    } catch ( com.nimbusds.jose.JOSEException e ) {
+      throw new IllegalStateException( e );
+    }
+    decoder.setJwtValidator( BearerTokenAuthenticator.validator( s.registration( "google" ) ) );
+    return new BearerTokenAuthenticator( s, new TenantRoles( s, new RoleMapper( s ) ), store, name -> {
+      throw new UsernameNotFoundException( name );
+    }, r -> decoder );
+  }
 }
