@@ -100,6 +100,20 @@
       <artifactId>pentaho-platform-repository</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- CWBA-1285: TEST scope only, until CWBA-1362: the tests load repository.spring.xml, which names our authorization classes -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-services</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- CWBA-1285: TEST scope only, until CWBA-1362: the tests load repository.spring.xml, which names our authorization classes -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-access-bridge</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.apache.jackrabbit</groupId>
       <artifactId>oak-jcr</artifactId>
