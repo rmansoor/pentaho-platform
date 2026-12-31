@@ -84,6 +84,9 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.plugins.directory}</outputDirectory>
+                  <!-- CWBA-1264: the retired GWT scheduler UI (only the old console loaded it); see
+                       helix-scheduler-no-gwt-ui below for its plugin.xml line -->
+                  <excludes>*/resources/gwt/**</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>pentaho</groupId>
@@ -1018,6 +1021,30 @@
                 <replacement>
                   <token>com\.hitachivantara\.security\.web\.impl\.model\.cors\.CorsRequestSetConfigurationPojo</token>
                   <value>com.crosswalkdata.platform.security.web.model.cors.CorsRequestSetConfigurationPojo</value>
+                </replacement>
+              </replacements>
+              <regex>true</regex>
+              <quiet>true</quiet>
+            </configuration>
+          </execution>
+          <!-- CWBA-1264: the prebuilt scheduler plugin's plugin.xml names its GWT UI for the old console
+               (context "mantle"); the UI is left out when unpacking, so take the line out of the unpacked copy too.
+               .github/check-public-zip.py checks both. -->
+          <execution>
+            <id>helix-scheduler-no-gwt-ui</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${prepared.plugins.directory}</basedir>
+              <includes>
+                <include>scheduler-plugin/plugin.xml</include>
+              </includes>
+              <replacements>
+                <replacement>
+                  <token>[ \t]*&lt;file context="mantle"&gt;[^&lt;]*schedulerplugin\.nocache\.js&lt;/file&gt;\r?\n</token>
+                  <value></value>
                 </replacement>
               </replacements>
               <regex>true</regex>
