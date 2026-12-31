@@ -473,6 +473,7 @@ export const admin = {
         'portal-unavailable': "The portal can't serve the catalog right now. Try again later.",
         'portal-error': "The portal answered with an error (HTTP {status}). Try again later.",
       },
+      refusedWithReason: "{hint} The portal says: {text}",
       withdrawnTitle: "A version in use has been withdrawn",
       withdrawnLine: "{name} {version}: {reason}",
       noReason: "no reason given",

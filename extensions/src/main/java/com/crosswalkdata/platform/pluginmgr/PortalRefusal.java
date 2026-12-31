@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
  * helix-plugin-core's {@code PortalClient} answers a refused call with Helix's own sentence for the HTTP status,
  * followed by {@code ": "} and the portal's API text when the portal sends one (for a refused token, how to send an
  * API token). That text is for developers, not for the person linking the server: the Plugins page shows the code's
- * own translated message, and the portal's text goes to the server log only.
+ * own translated message, and the portal's text goes to the server log only. The exception is a 403 (CWBA-1434): the
+ * page adds the portal's reason, as it is about the person's own account.
  * <p>
  * The sentences are helix-plugin-core's; {@code PortalRefusalTest} runs the real client against a local portal, so a
  * changed sentence fails a test rather than leaking the portal's text again.
@@ -66,6 +67,16 @@ public record PortalRefusal( String code, int status, String message, String por
       return Optional.of( new PortalRefusal( OTHER, status, "the portal answered HTTP " + status, m.group( 2 ) ) );
     }
     return Optional.empty();
+  }
+
+  /**
+   * The portal's own reason, for the person using the Plugins page, or {@code null}: only for a 403 (CWBA-1434), where
+   * the reason is about their account (for example, no organisation yet). The 401, 404 and 503 texts stay in the log.
+   * Kept to one line and {@link RefusalLog#TEXT_LIMIT} characters.
+   */
+  public String portalTextToShow() {
+    boolean show = FORBIDDEN.equals( code ) && portalText != null && !portalText.isBlank();
+    return show ? RefusalLog.safe( portalText ) : null;
   }
 
   /** The portal's own text, made safe for one log line, or {@code -}. */

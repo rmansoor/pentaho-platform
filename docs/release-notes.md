@@ -12,6 +12,13 @@
   `CROSSWALK_LICENSE_PUBLIC_KEY_FILE`), which an upgrade doesn't touch. A server that trusts a key that did not sign its
   license shows the license as not valid (reason code `INVALID_LICENSE`).
 
+### Plugins from the portal: the portal's reason for a 403 (CWBA-1434)
+
+- **When the portal refuses this server's link token for a call (HTTP 403), the page shows the portal's own reason**
+  after its usual sentence, for example "The portal says: Your portal account is not linked to an organization yet."
+  The 401, 404 and 503 messages are unchanged and still carry no portal text. The Plugin Manager API's answer has the
+  reason as `portalText`, only for a 403.
+
 ### Repository on PostgreSQL (CWBA-1398)
 
 - **The repository database on PostgreSQL must use collation `C`.** With `oak.store=document` on a PostgreSQL database
