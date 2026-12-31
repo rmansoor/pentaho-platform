@@ -25,7 +25,7 @@ OLD = SAMPLES + "public/Steel Wheels/"
 KEEP = "public/Steel Wheels/Dashboards"
 # step 4: the commit that removed the old samples from new servers
 LAST = "new servers have no SampleData or Steel Wheels"
-OUT = os.path.join(ROOT, "extensions/src/main/resources/org/pentaho/platform/web/legacysamples/legacy-samples-manifest.json")
+OUT = os.path.join(ROOT, "extensions/src/main/resources/com/crosswalkdata/platform/web/legacysamples/legacy-samples-manifest.json")
 
 
 def git(*args):

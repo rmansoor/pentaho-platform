@@ -3,7 +3,7 @@
 
 package org.pentaho.platform.security.sso;
 
-import org.pentaho.platform.security.tokens.RecordSeal;
+import com.crosswalkdata.platform.security.tokens.RecordSeal;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.ISecurityHelper;
@@ -58,7 +58,7 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
   static final String LAST_SIGN_IN = "last-sign-in";
 
   /** Runs repository work as the system user (the core interface, kept here under its old name). */
-  public interface SystemRunner extends org.pentaho.platform.security.tokens.SystemRunner {
+  public interface SystemRunner extends com.crosswalkdata.platform.security.tokens.SystemRunner {
   }
 
   private final Supplier<IUnifiedRepository> repository;

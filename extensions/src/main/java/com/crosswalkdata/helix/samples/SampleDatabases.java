@@ -38,10 +38,10 @@ import org.apache.commons.logging.LogFactory;
 import org.pentaho.helix.plugins.manifest.Manifest;
 import org.pentaho.helix.plugins.pkg.InstalledFiles;
 import org.pentaho.helix.plugins.stage.StateFile;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginParts;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginInventory;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginManagerFolders;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginParts;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginToggles;
 
 /**
  * CWBA-1122: the HSQLDB sample databases the installed samples packages bring. A package declares one in its

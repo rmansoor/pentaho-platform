@@ -518,7 +518,7 @@ public class RunGrantsResource {
 
   /** The installed version of a plugin, from its manifest; {@code 0} when it has none. */
   private static String version( java.nio.file.Path system, String pluginId ) {
-    java.nio.file.Path m = new org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders( system )
+    java.nio.file.Path m = new com.crosswalkdata.platform.pluginmgr.manager.PluginManagerFolders( system )
       .manifest( pluginId );
     if ( !java.nio.file.Files.isRegularFile( m ) ) {
       return "0";

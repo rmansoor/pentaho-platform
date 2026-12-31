@@ -18,7 +18,7 @@ import org.pentaho.helix.plugins.connector.runtime.ConnectorHost;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.helix.plugins.connector.runtime.CustomerDrivers;
 import org.pentaho.helix.plugins.connector.runtime.DriverStore;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginInventory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

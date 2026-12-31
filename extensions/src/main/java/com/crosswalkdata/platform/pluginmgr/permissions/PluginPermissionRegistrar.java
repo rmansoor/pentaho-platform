@@ -11,7 +11,7 @@ import org.pentaho.platform.api.engine.IPluginManagerListener;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference;
 import org.pentaho.platform.engine.core.system.objfac.spring.Const;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.LoadedPlugins;
+import com.crosswalkdata.platform.pluginmgr.manager.LoadedPlugins;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

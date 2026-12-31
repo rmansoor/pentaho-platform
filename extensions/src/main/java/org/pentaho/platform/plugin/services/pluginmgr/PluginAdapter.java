@@ -14,8 +14,8 @@
 
 package org.pentaho.platform.plugin.services.pluginmgr;
 
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginLoadReport;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginStartup;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginLoadReport;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginStartup;
 import org.pentaho.platform.api.engine.IPentahoPublisher;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IPentahoSystemListener;
@@ -42,7 +42,7 @@ public class PluginAdapter implements IPentahoSystemListener, IPentahoPublisher 
     // did every plugin the Plugin Manager put in place at this start load? (CWBA-558)
     try {
       PluginStartup.checkHealth( java.nio.file.Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) ),
-        org.pentaho.platform.plugin.services.pluginmgr.manager.LoadedPlugins.of( pluginManager ),
+        com.crosswalkdata.platform.pluginmgr.manager.LoadedPlugins.of( pluginManager ),
         java.time.Clock.systemUTC() );
     } catch ( RuntimeException e ) {
       Logger.error( getClass().toString(), "Plugin Manager: the plugin health check failed", e );
