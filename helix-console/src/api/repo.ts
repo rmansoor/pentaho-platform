@@ -457,7 +457,9 @@ export function interpretImportResponse(text: string): UploadResult {
   if (/PentahoAccessControlException|UnifiedRepositoryAccessDeniedException|not authorized/i.test(text)) {
     return { ok: false, problem: t('common.errors.uploadDenied'), ...(log ? { log } : {}) };
   }
-  if (/Exception/.test(text)) {
+  // CWBA-1445: since CWBA-1435 the log has no stack traces, so a failed import is also told by its refusal mark or an
+  // ERROR/FATAL row; an older server's log is still told by its exception text
+  if (/Exception/.test(text) || (log !== undefined && importFailed(log))) {
     // CWBA-1416: a refusal the server wrote for the user (removed steps, missing plugins, a bad name) says why, in the
     // server's words; only an internal error gets the console's generic message
     const reasons = log ? importRefusals(log) : [];
@@ -467,6 +469,12 @@ export function interpretImportResponse(text: string): UploadResult {
     return { ok: false, problem, ...(log ? { log } : {}) };
   }
   return { ok: true };
+}
+
+/** Whether an import log records a failure: a refusal the server marked, or a row whose level is ERROR or FATAL. */
+function importFailed(log: string): boolean {
+  return /\bclass="import-refusal"/i.test(log)
+    || /<td[^>]*\btitle="Level"[^>]*>(?:<[^>]*>)*\s*(?:ERROR|FATAL)\b/i.test(log);
 }
 
 /** At most this many refusals are listed in the message; the import log has them all. */

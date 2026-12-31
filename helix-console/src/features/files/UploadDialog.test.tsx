@@ -109,6 +109,28 @@ describe('interpretImportResponse', () => {
     expect(interpretImportResponse(general).problem).toMatch(/It may be damaged/);
   });
 
+  /** A row as the server writes it since CWBA-1435: no context or stack trace rows, only the message. */
+  const plainRow = (file: string, message: string, refusal: boolean, level = 'ERROR') =>
+    `<tr>\n<td title="importFile">${file}</td>\n<td title="Level"><font color="#993300"><strong>${level}</strong></font></td>\n`
+    + `<td title="Message"${refusal ? ' class="import-refusal"' : ''}>${message}</td>\n</tr>\n`;
+
+  it('CWBA-1445: a refusal in a log without stack traces (CWBA-1435) is still a failure, with its reason', () => {
+    const text = log(plainRow('/public/lc-M-991/lc-M-991 mongodb.ktr', MONGO, true));
+    expect(text).not.toMatch(/Exception/);
+    expect(interpretImportResponse(text)).toEqual({ ok: false, problem: MONGO, log: text });
+  });
+
+  it('CWBA-1445: an unmarked ERROR row without a stack trace is a failure with the generic message', () => {
+    const text = log(plainRow('/public/a/broken.ktr', 'Could not import: General Error', false));
+    expect(interpretImportResponse(text)).toMatchObject({ ok: false, problem: expect.stringMatching(/It may be damaged/) });
+    expect(interpretImportResponse(log(plainRow('/public/a/b.ktr', 'x', false, 'FATAL'))).ok).toBe(false);
+  });
+
+  it('CWBA-1445: INFO and WARN rows alone are still a successful import', () => {
+    expect(interpretImportResponse(log(plainRow('/public/a/ok.ktr', 'Imported', false, 'INFO'), plainRow('/public/a/ok.ktr', 'Note', false, 'WARN'))))
+      .toEqual({ ok: true });
+  });
+
   it('CWBA-1416: the reason is read as text, never as markup', () => {
     const text = log(row('/public/x.ktr', 'Could not import: &lt;b&gt;x&lt;/b&gt; &amp; &quot;y&quot;<br />next line', true));
     expect(importRefusals(text)).toEqual([{ file: 'x.ktr', reason: 'Could not import: <b>x</b> & "y" next line' }]);
