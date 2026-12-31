@@ -23,6 +23,26 @@ Nothing to do: the server starts on Oak's file store. To keep the repository in 
 start. For MySQL, add `useLocalSessionState=true&useLocalTransactionState=true&readOnlyPropagatesToServer=false` to the
 JDBC URL (CWBA-185) and create the database with `utf8mb4` / `utf8mb4_bin`.
 
+For PostgreSQL, create the database with collation `C` (byte order), as `data/postgresql/create_jcr_postgresql.sql`
+does:
+
+```sql
+CREATE DATABASE jackrabbit WITH OWNER = jcr_user ENCODING = 'UTF8' LC_COLLATE = 'C' LC_CTYPE = 'C' TEMPLATE = template0;
+```
+
+Oak finds a folder's contents by comparing its IDs as text, which only works in byte order. A database that sorts by
+language (`en_US.UTF-8` and similar, the default on most Linux servers and managed cloud databases) loses permission
+entries and version histories: users other than the administrator are refused their own files, and the next start
+fails with `OakMerge0004 ... already existed`. The server checks this at start and refuses such a database with a
+message saying how to create it; the migration tool checks its target the same way before copying anything. To see a
+database's collation: `SELECT datcollate FROM pg_database WHERE datname = 'jackrabbit';`. A repository already written
+under a language collation can't be trusted: start from a new database, and move content in again from a backup with
+the migration tool if needed.
+
+Keep `rollbackOnReturn="true"` on `jdbc/jackrabbit` in `context.xml` (shipped since CWBA-1398). The server ends Oak's
+transactions itself too, so a pool set up without it still works, but other pools (another `factory`, a pool in front
+of the database) should also roll back on return.
+
 ## Upgrading a server that holds Jackrabbit 2 content
 
 Oak never starts empty over Jackrabbit 2 content. If `backend=oak` is set while the Oak store is empty and Jackrabbit 2

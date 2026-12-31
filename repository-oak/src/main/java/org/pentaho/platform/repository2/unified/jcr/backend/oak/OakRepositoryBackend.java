@@ -467,9 +467,11 @@ public class OakRepositoryBackend implements RepositoryBackend {
       throw new IllegalStateException( "The Oak backend needs a dataSource" );
     }
     requireSupportedDatabase();
+    requireBinaryIdOrder();
     RDBOptions options = new RDBOptions().tablePrefix( tablePrefix );
-    RDBDocumentNodeStoreBuilder builder =
-      RDBDocumentNodeStoreBuilder.newRDBDocumentNodeStoreBuilder().setRDBConnection( dataSource, options );
+    // CWBA-1398: transactions ended on return, whatever jdbc/jackrabbit's pool is set to
+    RDBDocumentNodeStoreBuilder builder = RDBDocumentNodeStoreBuilder.newRDBDocumentNodeStoreBuilder()
+      .setRDBConnection( new TransactionEndingDataSource( dataSource ), options );
     if ( clusterId > 0 ) {
       builder.setClusterId( clusterId );
     }
@@ -543,7 +545,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
     // Jackrabbit 2's bundle persistence keeps <prefix>BUNDLE with <prefix>REFS (default_, version_, security_), in the
     // repository's own schema; a lone *_BUNDLE table, or one in another schema of a shared database, is not it
     java.util.Set<String> names = new java.util.HashSet<>();
-    try ( java.sql.Connection connection = dataSource.getConnection();
+    try ( java.sql.Connection connection = connection();
           java.sql.ResultSet tables = connection.getMetaData().getTables( connection.getCatalog(),
             schemaOf( connection ), "%", new String[] { "TABLE" } ) ) {
       while ( tables.next() ) {
@@ -577,13 +579,113 @@ public class OakRepositoryBackend implements RepositoryBackend {
    */
   private void requireSupportedDatabase() throws java.sql.SQLException {
     String product;
-    try ( java.sql.Connection connection = dataSource.getConnection() ) {
+    try ( java.sql.Connection connection = connection() ) {
       product = connection.getMetaData().getDatabaseProductName();
     }
     if ( product != null && product.toUpperCase( java.util.Locale.ROOT ).contains( "HSQL" ) ) {
       throw new IllegalStateException( "The Oak repository cannot be stored in " + product + " (jdbc/jackrabbit). Use "
         + "H2, PostgreSQL, MySQL, Oracle, SQL Server or DB2, or oak.store=segment in repository.spring.properties" );
     }
+  }
+
+  /**
+   * CWBA-1398: on PostgreSQL Oak keys its documents on a text ID ({@code varchar}) and finds a node's children with ID
+   * range queries ({@code ID > '4:/a/b/' and ID < '4:/a/b0'}), which needs byte order. Under a language collation
+   * (en_US.UTF-8, the default of many Linux and cloud databases; or ICU) the ranges miss rows: permission entries and
+   * version histories go unseen (users other than the administrator are refused), and on restart Oak creates
+   * /jcr:system again (OakMerge0004 "already existed"). Refused at start, before Oak writes anything. The order is
+   * tested, not the collation's name: the ID column's collation once the table exists, else the database's default
+   * (Oak creates the table with it). MySQL and SQL Server store the ID as varbinary, Oracle and DB2 compare binary by
+   * default: not checked.
+   */
+  private void requireBinaryIdOrder() throws java.sql.SQLException {
+    requireBinaryIdOrder( new TransactionEndingDataSource( dataSource ), tablePrefix );
+  }
+
+  /**
+   * The check above for another DataSource (the migration tool's target, CWBA-1398).
+   *
+   * @throws IllegalStateException on PostgreSQL when Oak's IDs would not sort in byte order, saying how to create the
+   *                               database
+   */
+  public static void requireBinaryIdOrder( DataSource dataSource, String tablePrefix ) throws java.sql.SQLException {
+    try ( java.sql.Connection connection = dataSource.getConnection() ) {
+      String product = connection.getMetaData().getDatabaseProductName();
+      if ( product == null || !product.toUpperCase( java.util.Locale.ROOT ).contains( "POSTGRES" ) ) {
+        return;
+      }
+      String prefix = tablePrefix == null ? "" : tablePrefix.trim();
+      String table = ( prefix + "NODES" ).toLowerCase( java.util.Locale.ROOT );
+      String collation = idColumnCollation( connection, table );
+      if ( collation == null ) {
+        collation = databaseCollation( connection );
+      }
+      if ( !sortsBytewise( connection, collation ) ) {
+        throw new IllegalStateException( postgresCollationMessage( collation, table ) );
+      }
+    }
+  }
+
+  /** The collation of the table's ID column, or null if the table does not exist yet or uses the database default. */
+  private static String idColumnCollation( java.sql.Connection connection, String table )
+    throws java.sql.SQLException {
+    String sql = "select co.collname from pg_attribute a join pg_class c on c.oid = a.attrelid "
+      + "join pg_collation co on co.oid = a.attcollation "
+      + "where c.relname = ? and a.attname = 'id' and pg_table_is_visible( c.oid )";
+    try ( java.sql.PreparedStatement statement = connection.prepareStatement( sql ) ) {
+      statement.setString( 1, table );
+      try ( java.sql.ResultSet rows = statement.executeQuery() ) {
+        if ( rows.next() ) {
+          String name = rows.getString( 1 );
+          return "default".equals( name ) ? null : name;
+        }
+      }
+    }
+    return null;
+  }
+
+  /** The database's default collation (LC_COLLATE), as {@code pg_database} names it. */
+  private static String databaseCollation( java.sql.Connection connection ) throws java.sql.SQLException {
+    try ( java.sql.Statement statement = connection.createStatement();
+          java.sql.ResultSet rows = statement.executeQuery(
+            "select datcollate from pg_database where datname = current_database()" ) ) {
+      return rows.next() ? rows.getString( 1 ) : null;
+    }
+  }
+
+  /**
+   * Whether text compares byte by byte under the collation (null: the database default): '/' before '0', which a
+   * language collation ignores, and upper case before lower case, which ICU and language collations reverse.
+   */
+  static boolean sortsBytewise( java.sql.Connection connection, String collation ) throws java.sql.SQLException {
+    String with = "";
+    if ( collation != null && !collation.equals( databaseCollation( connection ) ) ) {
+      with = " collate \"" + collation.replace( "\"", "\"\"" ) + "\"";
+    }
+    try ( java.sql.Statement statement = connection.createStatement();
+          java.sql.ResultSet rows = statement.executeQuery(
+            "select ( 'a/z'" + with + " < 'a0' ) and ( 'B'" + with + " < 'a' )" ) ) {
+      return rows.next() && rows.getBoolean( 1 );
+    }
+  }
+
+  static String postgresCollationMessage( String collation, String table ) {
+    return "The Oak repository's PostgreSQL database (jdbc/jackrabbit) sorts text by language (collation " + collation
+      + "), but Oak's tables need byte order: sorted by language, users other than the administrator cannot read "
+      + "their files and the server fails at its next start. Create the database with collation C and start again: "
+      + "CREATE DATABASE "
+      + "jackrabbit WITH OWNER = jcr_user ENCODING = 'UTF8' LC_COLLATE = 'C' LC_CTYPE = 'C' TEMPLATE = template0 "
+      + "(as data/postgresql/create_jcr_postgresql.sql does). A repository already stored under collation " + collation
+      + " cannot be trusted: start from a new database (moving content in again, if needed, with the migration tool "
+      + "from a backup). Table checked: " + table + ".";
+  }
+
+  /**
+   * A connection for the backend's own queries, ended like Oak's (CWBA-1398): the pool may hand out a connection Oak
+   * left with autocommit off, and a query on it opens a transaction that must not go back to the pool open.
+   */
+  private java.sql.Connection connection() throws java.sql.SQLException {
+    return TransactionEndingDataSource.endingTransactionOnClose( dataSource.getConnection() );
   }
 
   /** The node store, for tests that look below JCR (hidden properties). */
