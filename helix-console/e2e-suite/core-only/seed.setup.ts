@@ -4,12 +4,13 @@
 import { readFileSync } from 'node:fs';
 import { pathId } from '../../e2e/support';
 import { expect, test } from '../support/fixtures';
-import { CONTENT, FOLDER, path } from './content';
+import { CONTENT, DATASETS_API, FOLDER, PIPELINE_DATASET, path } from './content';
 
 /*
  * CWBA-1030, start A: the server still has its engines. One file of each engine goes into FOLDER and the report and the
  * pipeline get a schedule, as an administrator would have made them before the engines were taken out. Start B then
- * checks what the console and the server make of them (engines.spec.ts).
+ * checks what the console and the server make of them (engines.spec.ts), and start C that they all come back once the
+ * engines are put back (reinstall.check.ts). A pipeline dataset (CWBA-1034) is made too.
  */
 
 const SCHEDULER = '/pentaho/plugin/scheduler-plugin/api/scheduler';
@@ -58,4 +59,25 @@ test('core-only, start A: one file of each engine, and schedules', async ({ admi
   const jobs = await (await admin.request.get(`${SCHEDULER}/getJobs`, { headers: { Accept: 'application/json' } })).json();
   const names = [jobs?.job ?? []].flat().map((j: { jobName: string }) => j.jobName);
   for (const c of CONTENT.filter((c) => c.schedule)) expect(names).toContain(c.schedule);
+});
+
+test('core-only, start A: a dataset whose rows come from a pipeline (CWBA-1034)', async ({ admin }) => {
+  const d = PIPELINE_DATASET;
+  const existing = await admin.request.get(`${DATASETS_API}/${d.id}`, { headers: { Accept: 'application/json' } });
+  if (existing.ok()) return;
+  if (!(await admin.request.get(`/pentaho/api/repo/files/${pathId(d.folder)}/properties`)).ok()) {
+    await admin.server.createFolder(d.folder);
+  }
+  await admin.write('put', `/pentaho/api/repo/files/${pathId(d.transformation)}`, {
+    headers: { 'Content-Type': 'text/plain' }, data: readFileSync('e2e-suite/fixtures/e2e-customers.ktr', 'utf8'),
+  });
+  const made = await admin.write('post', DATASETS_API, {
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    data: {
+      schemaVersion: 1, name: d.name,
+      source: { type: 'FILE', file: { format: 'CSV', remote: { transformation: d.transformation, step: d.step }, headerRow: true } },
+      columns: [{ name: 'customer', type: 'STRING' }, { name: 'city', type: 'STRING' }],
+    },
+  });
+  expect((await made.json()).id).toBe(d.id);
 });
