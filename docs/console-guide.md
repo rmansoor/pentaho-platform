@@ -100,7 +100,12 @@ also signs you out of your organisation's sign-in service.
   use). **Collapse menu** at its foot, or Ctrl+B (⌘B on a Mac), narrows it to icons. Your choice is kept.
 - **Go to…** (top bar, or Ctrl+K / ⌘K) is the command palette. Type to jump to an area, open a favourite or a recent
   file, make something new, or run a command such as **Theme: Dark**. Administrators also find **Refresh caches**
-  commands here. The palette doesn't search inside folders: to find a file, use Files and its filter.
+  commands here. From 3 letters, after a short pause in typing, it also lists **Files** whose names match, in any
+  folder you may read (each with its folder; hidden files and system folders are left out), and **Datasets** whose names
+  match (only for people who may use Datasets). It shows up to 20 files and 10 datasets, and says when there are more:
+  type more of the name to narrow it down.
+
+  ![Go to finds a dataset by name](images/console/go-to-search.png)
 - **New** (top bar) lists what you may make: **New folder**, **Upload files**, **Dataset**, **Database connection**, and
   the Studio tools' new items. New folders and uploads go into the folder you're browsing in Files, otherwise into your
   home folder.
@@ -234,8 +239,20 @@ character is the problem. A name that already exists in the folder is refused.
 
 A .zip is unpacked into the folder. **Show the server's import log** shows what the server did with each file.
 
+**Which files can be uploaded?** (in the dialog) lists the file types the server keeps in Files, including the types
+that installed plugins add. A file of any other type is marked "Can't be stored in Files: its type isn't one Helix keeps
+here." as soon as you choose it, before anything is sent; remove it with its ✕ (or **Remove the files Files can't
+store**) to upload the rest.
+
+**Data files become datasets.** A .csv, .txt, .xlsx, .parquet or .json file shows **Make a dataset** beside its name
+(for people who may use Datasets). It opens **New dataset** with that file already chosen, so the data can be used in
+reports and analyses. A .csv kept in Files is only a file: reports can't read from it.
+
+![The upload dialog: the types Files keeps, a .parquet file it can't keep, and Make a dataset](images/console/upload-types.png)
+
 | Message | What to do |
 | --- | --- |
+| "Can't be stored in Files: its type isn't one Helix keeps here." | The type isn't in **Which files can be uploaded?**. For a data file, use **Make a dataset**; otherwise ask your administrator. |
 | "That type of file can't be stored in the repository." | The file type isn't allowed on this server. Ask your administrator. |
 | "You don't have permission to upload here." | Upload into your home folder, or ask for Publish Content or write access to the folder. |
 | "The server could not import the file. It may be damaged or not a valid file of its type." | Check that the file opens on your computer, then try again. |
@@ -746,6 +763,23 @@ These pages hold the settings that Datasets and connections use: **VFS connectio
 it, write to it or receive scheduled output), **API connections**, **File connections for datasets**, **Uploaded files**
 (the database that CSV uploads are loaded into), **Transformations for datasets**, and the **Connector drivers** you
 upload yourself. The Data access user guide describes them.
+
+On **Connections**, administrators also find:
+- **Server folders**: the folders of this server that VFS connections of type **Local folder** may use (an NFS share
+  mounted on the server is such a folder). Nothing is offered until whoever runs the server sets the system property
+  `vfs.local.roots` to the folders that may be chosen (separated by `:` on Linux and macOS, `;` on Windows) and restarts
+  it; the card says so. Inside those, administrators choose folders; the server's own folders are always refused. Each
+  choice is written to the audit log.
+- **VFS connections**: deleting one that a dataset reads from first lists those datasets ("1 dataset reads from it and
+  will fail to fetch:") and offers **Delete anyway**; **Cancel** keeps it.
+- **Former cloud connections file**: after the upgrade to VFS connections, the old file stays so that the previous
+  version could be put back. The card lists what it holds (names and types, never a secret) and when it last changed;
+  **Remove the former file…** asks first and deletes it permanently.
+
+**New database connection** lists each database once. Where a connector plugin and a built-in driver both serve a
+database (PostgreSQL, Snowflake), the connector is used; tick **Use the server's built-in driver** for a JNDI data
+source or a driver in the server's library folder. Connections made with the built-in driver open with that box
+ticked. On a saved connection, **Test connection** uses the saved password, as long as the address is unchanged.
 
 **Move to the REST connector** (under API connections, administrators only) moves datasets that read through an API
 connection to the REST connector. The panel first lists what would move and why the rest can't, without calling
