@@ -21,6 +21,17 @@ const ANSWERS: Array<{ path: RegExp; type: string; body: string }> = [
   { path: /^\/pentaho\/plugin\/studio-reporting\/api\/sources$/, type: 'application/json', body: '{"approved":{"sql":[{"name":"SampleData","label":"SampleData"}],"olap":[]},"admin":true}' },
   // the old samples' preview (CWBA-525): nothing left, as on a new server, so Maintenance shows no clean-up card
   { path: /^\/pentaho\/api\/system\/legacy-samples$/, type: 'application/json', body: '{"items":[],"dryRun":true,"applied":false}' },
+  // connector data folders (CWBA-1371), seen by an administrator: DuckDB at its default, SQLite in a folder chosen here
+  {
+    path: /^\/pentaho\/api\/connectors\/v1\/data-folders$/,
+    type: 'application/json',
+    body: JSON.stringify({
+      connectors: [
+        { id: 'duckdb', name: 'DuckDB', folder: '/opt/pentaho-server/pentaho-solutions/system/connector-duckdb-data', source: 'default', chosen: null, property: 'helix.duckdb.root', environment: 'HELIX_DUCKDB_ROOT', error: null },
+        { id: 'sqlite', name: 'SQLite', folder: '/srv/helix/sqlite', source: 'administration', chosen: '/srv/helix/sqlite', property: 'helix.sqlite.root', environment: 'HELIX_SQLITE_ROOT', error: null },
+      ],
+    }),
+  },
 ];
 
 /** Opens a screen with its data loaded and nothing moving, and fails if it needs a real server. */
