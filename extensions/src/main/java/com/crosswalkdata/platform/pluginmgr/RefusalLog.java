@@ -9,7 +9,7 @@ import org.pentaho.helix.plugins.Refusal;
 import org.pentaho.helix.plugins.manifest.ManifestReader;
 import org.pentaho.helix.plugins.pkg.PluginPackage;
 import org.pentaho.helix.plugins.stage.StateFile;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginAudit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
