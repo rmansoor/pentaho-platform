@@ -80,13 +80,13 @@
                 </artifactItem>
                 <artifactItem>
                   <groupId>pentaho</groupId>
+                  <!-- CWBA-1401: our own build, from rmansoor/pentaho-scheduler-plugin helix/11.1 (published by
+                       patched-libraries.yml), not the stock prebuilt zip: its core has our fixes (CWBA-503), it has no GWT
+                       UI (CWBA-1264) and its spring files use the platform's own security-web namespace. -->
                   <artifactId>pentaho-scheduler-plugin</artifactId>
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.plugins.directory}</outputDirectory>
-                  <!-- CWBA-1264: the retired GWT scheduler UI (only the old console loaded it); see
-                       helix-scheduler-no-gwt-ui below for its plugin.xml line -->
-                  <excludes>*/resources/gwt/**</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>pentaho</groupId>
@@ -534,12 +534,6 @@
               <overWriteSnapshots>true</overWriteSnapshots>
             </configuration>
           </execution>
-          <!-- The scheduler plugin's zip (unpacked by unpack-plugins above) is prebuilt with the stock
-               pentaho-scheduler-core, which can lose a scheduled run when another schedule ends at the same moment
-               (CWBA-503). Overwrite it with the patched jar from rmansoor/pentaho-scheduler-plugin helix/11.1
-               (published by patched-libraries.yml), under the same name, so there stays exactly one. Runs at
-               generate-resources, after unpack-plugins (process-sources). .github/check-patched-jars.py checks the
-               result. -->
           <!-- CWBA-834: the libraries the classic report prompt loads under "cdf/lib/..." (and the framework's three theme
                folders it asks for with css!), from the dashboard framework's compressed build. Only these files: the
                framework itself (pentaho-cdf, its Java and its dashboards) is the Legacy dashboards package (CWBA-773).
@@ -564,27 +558,6 @@
               </artifactItems>
               <overWriteReleases>false</overWriteReleases>
               <overWriteSnapshots>true</overWriteSnapshots>
-            </configuration>
-          </execution>
-          <execution>
-            <id>patched-scheduler-plugin</id>
-            <phase>generate-resources</phase>
-            <goals>
-              <goal>copy</goal>
-            </goals>
-            <configuration>
-              <overWriteReleases>true</overWriteReleases>
-              <overWriteSnapshots>true</overWriteSnapshots>
-              <useBaseVersion>true</useBaseVersion>
-              <artifactItems>
-                <artifactItem>
-                  <groupId>pentaho</groupId>
-                  <artifactId>pentaho-scheduler-core</artifactId>
-                  <version>${project.version}</version>
-                  <outputDirectory>${prepared.plugins.directory}/scheduler-plugin/lib</outputDirectory>
-                  <destFileName>pentaho-scheduler-core-${project.version}.jar</destFileName>
-                </artifactItem>
-              </artifactItems>
             </configuration>
           </execution>
           <!-- CWBA-663: the streaming JMS and MQTT plugin zips above are prebuilt with the parent POM's Guava (32.1.2-jre,
@@ -975,82 +948,14 @@
         </executions>
       </plugin>
 
-      <!-- [helix] Binary platform plugins (data-access, scheduler-plugin, ...) still ship
-           plugin.spring.xml wired against the proprietary com.hitachivantara.security.web
-           swm: namespace + FQCNs. Rewrite them, in the unpacked copy only, to the owned
-           helix-security-web hsw: namespace so they register. Remove once those plugins are
-           re-owned. -->
+      <!-- [helix] Edits to the unpacked copies of prebuilt plugins. (The security-web namespace rewrite for the stock
+           scheduler plugin went with CWBA-1401: every plugin's spring files now use the platform's own namespace, which
+           .github/check-public-zip.py checks.) -->
       <plugin>
         <groupId>com.google.code.maven-replacer-plugin</groupId>
         <artifactId>replacer</artifactId>
         <version>${replacer.version}</version>
         <executions>
-          <execution>
-            <id>helix-rewrite-security-web-namespace</id>
-            <phase>prepare-package</phase>
-            <goals>
-              <goal>replace</goal>
-            </goals>
-            <configuration>
-              <basedir>${prepared.plugins.directory}</basedir>
-              <includes>
-                <include>**/plugin.spring.xml</include>
-                <include>**/*.spring.xml</include>
-              </includes>
-              <replacements>
-                <replacement>
-                  <token>http://www\.hitachivantara\.com/schema/security/web/model/spring/hv-swm-spring(-1\.0)?\.xsd</token>
-                  <value>http://www.pentaho.com/schema/security-web/hsw-spring.xsd</value>
-                </replacement>
-                <replacement>
-                  <token>http://www\.hitachivantara\.com/schema/security/web/model/spring</token>
-                  <value>http://www.pentaho.com/schema/security-web</value>
-                </replacement>
-                <replacement>
-                  <token>xmlns:swm=</token>
-                  <value>xmlns:hsw=</value>
-                </replacement>
-                <replacement>
-                  <token>([&lt;/])swm:</token>
-                  <value>$1hsw:</value>
-                </replacement>
-                <replacement>
-                  <token>com\.hitachivantara\.security\.web\.impl\.model\.csrf\.CsrfRequestSetConfigurationPojo</token>
-                  <value>com.crosswalkdata.platform.security.web.model.csrf.CsrfRequestSetConfigurationPojo</value>
-                </replacement>
-                <replacement>
-                  <token>com\.hitachivantara\.security\.web\.impl\.model\.cors\.CorsRequestSetConfigurationPojo</token>
-                  <value>com.crosswalkdata.platform.security.web.model.cors.CorsRequestSetConfigurationPojo</value>
-                </replacement>
-              </replacements>
-              <regex>true</regex>
-              <quiet>true</quiet>
-            </configuration>
-          </execution>
-          <!-- CWBA-1264: the prebuilt scheduler plugin's plugin.xml names its GWT UI for the old console
-               (context "mantle"); the UI is left out when unpacking, so take the line out of the unpacked copy too.
-               .github/check-public-zip.py checks both. -->
-          <execution>
-            <id>helix-scheduler-no-gwt-ui</id>
-            <phase>prepare-package</phase>
-            <goals>
-              <goal>replace</goal>
-            </goals>
-            <configuration>
-              <basedir>${prepared.plugins.directory}</basedir>
-              <includes>
-                <include>scheduler-plugin/plugin.xml</include>
-              </includes>
-              <replacements>
-                <replacement>
-                  <token>[ \t]*&lt;file context="mantle"&gt;[^&lt;]*schedulerplugin\.nocache\.js&lt;/file&gt;\r?\n</token>
-                  <value></value>
-                </replacement>
-              </replacements>
-              <regex>true</regex>
-              <quiet>true</quiet>
-            </configuration>
-          </execution>
           <!-- CWDI-370: five samples of the prebuilt platform-utils Kettle plugin define "AgileBI", a MonetDB connection on
                localhost:50006 that no step of theirs uses. Take the definition out of the unpacked copy (as CWDI-339 does
                for the CDF and CDE samples). -->
