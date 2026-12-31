@@ -43,9 +43,9 @@
       <useProjectArtifact>true</useProjectArtifact>
       <scope>runtime</scope>
       <includes>
-        <include>pentaho:pentaho-platform-repository-oak-migration</include>
+        <include>com.crosswalkdata.platform:pentaho-platform-repository-oak-migration</include>
         <!-- org.apache.jackrabbit.oak.upgrade only, not Apache's fat jar (CWBA-661) -->
-        <include>pentaho:pentaho-platform-repository-oak-upgrade</include>
+        <include>com.crosswalkdata.platform:pentaho-platform-repository-oak-upgrade</include>
         <!-- Jackrabbit 2, which the WAR no longer has (CWBA-182): the tool reads it -->
         <include>org.apache.jackrabbit:jackrabbit-core</include>
         <include>org.apache.jackrabbit:jackrabbit-data</include>

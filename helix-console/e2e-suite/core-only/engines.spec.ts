@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import { fileRow, openFolder } from '../../e2e/support';
 import { expect, test } from '../support/fixtures';
-import { CONTENT, FOLDER, path } from './content';
+import { CONTENT, FOLDER, PIPELINE_DATASET, path } from './content';
 
 /*
  * CWBA-1032 (Reporting), CWBA-1034 (Pipelines), CWBA-1036 (Analysis) on a server without the engines (CWBA-1030, start
@@ -59,5 +59,23 @@ test.describe('schedules of a missing engine', { tag: ['@CWBA-1032', '@CWBA-1034
       await expect(row, c.schedule).toHaveCount(1);
       await expect(row).toContainText(`Paused: needs the ${c.name} plugin`);
     }
+  });
+});
+
+test.describe('data of a missing engine', { tag: ['@core-only'] }, () => {
+  test('a pipeline dataset keeps its data and says it needs the Pipelines plugin', { tag: '@CWBA-1034' }, async ({ adminPage }) => {
+    await adminPage.goto(`/pentaho/console/datasets/${PIPELINE_DATASET.id}`);
+    const note = adminPage.getByRole('status').filter({ hasText: 'This needs the Pipelines plugin.' });
+    await expect(note).toBeVisible();
+    await expect(note).toContainText("Its data stays as last loaded; it can't be loaded again until then.");
+    await expect(note.getByRole('button', { name: 'Install it' })).toBeVisible();
+  });
+
+  test('Connections and models counts the analysis models that are kept, and Datasets marks published ones', { tag: '@CWBA-1036' }, async ({ adminPage }) => {
+    await adminPage.goto('/pentaho/console/datasources');
+    await expect(adminPage.getByText(/^\d+ analysis models? (is|are) kept\. They need the Analysis plugin\.$/)).toBeVisible();
+    await adminPage.goto('/pentaho/console/datasets');
+    // the samples packages' datasets are published with an analysis model
+    await expect(adminPage.getByText('Needs the Analysis plugin', { exact: true }).first()).toBeVisible();
   });
 });

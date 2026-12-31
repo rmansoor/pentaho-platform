@@ -20,3 +20,17 @@ export const CONTENT: { engine: EngineId; name: string; file: string; title: str
 ];
 
 export const path = (file: string) => `${FOLDER}/${file}`;
+
+/**
+ * CWBA-1034: a dataset whose rows come from a pipeline (a transformation in the datasets' transformations folder, the
+ * server's default setting), made at start A. Without the Pipelines plugin it keeps its data and says what it needs.
+ */
+export const PIPELINE_DATASET = {
+  id: 'core-only-pipeline-dataset',
+  name: 'core-only pipeline dataset',
+  folder: '/public/datasets/transformations',
+  transformation: '/public/datasets/transformations/core-only-customers.ktr',
+  step: 'Columns',
+};
+
+export const DATASETS_API = '/pentaho/plugin/data-access/api/v2/datasets';

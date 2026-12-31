@@ -346,8 +346,15 @@ run without any of them. Without one:
   to tell their administrator. **Download**, **Share**, **Move** and **Delete** still work, and nothing is deleted.
 - Its schedules are paused, never failing: the Schedules list shows "Paused: needs the Reporting plugin", and they can't
   be resumed or run by hand. A schedule you paused yourself stays as you left it.
+- Without **Pipelines**, a dataset whose rows come from a pipeline keeps the data it last loaded. Its editor says "This
+  needs the Pipelines plugin." and that it can't be loaded again until then. New datasets don't offer a pipeline source.
+- Without **Analysis**, **Connections and models** shows one line, "12 analysis models are kept. They need the Analysis
+  plugin.", instead of listing them, and published datasets are marked "Needs the Analysis plugin". Publishing makes the
+  metadata model only, until the plugin is installed.
 - When the plugin is installed, at the server's next start, its schedules resume by themselves. Runs that were due
-  while it was missing aren't made up: the list says "3 runs were missed while paused".
+  while it was missing aren't made up: the list says "3 runs were missed while paused". A one-time schedule whose time
+  passed while it was paused has nothing left to run, so it ends without running.
+- Everything else comes back with the plugin too: the marks, the messages and the **New** items.
 - If only the designer (Studio Reporting, Studio Pipelines) is missing, files open and run as usual, without **Edit**.
 
 **Administration › Plugins** shows the three engines at the top, each installed or not.

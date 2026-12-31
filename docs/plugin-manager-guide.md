@@ -351,12 +351,16 @@ Before you rely on a mirror (checked live on 31 December 2026):
 - The server needs the catalog's public key in `.plugin-manager/catalog-keys.json`. The server zip doesn't ship that
   file yet (CWBA-1107). Without it, **Plugins from the portal** says "This server trusts no catalog key
   (catalog-keys.json), so no catalog is accepted."
-- If the mirror can't be reached, the page says "The portal's catalog can't be read: 500", and
-  `helix-plugins available` prints the Java error (`java.net.ConnectException`). Check that the server can reach the
-  mirror address.
-- If the address isn't allowed (http to another computer), the command line names the rule ("The mirror address must
-  be https://host[/path] (http only to this computer)"), but the page shows only "500". Fix `catalog-mirror` in
+- If the mirror can't be reached, the page says "The catalog mirror *address* can't be reached. Check that it is
+  running and that this server can reach it, or change catalog-mirror in plugin-manager.properties."
+  `helix-plugins available` prints the same in one line.
+- If the mirror's catalog doesn't match its signature (changed by hand, or signed with a key the server doesn't
+  trust), nothing is offered: "The plugin catalog's signature matches none of the trusted catalog keys".
+- An address that isn't allowed (http to another computer) is named with its rule, on the page and on the command line
+  ("The mirror address must be https://host[/path] (http only to this computer)"). Fix `catalog-mirror` in
   `plugin-manager.properties`.
+- Installing or updating from a mirror works like from the portal: **Update** downloads the package, checks it against
+  the signed catalog and stages it for the next start.
 
 ## What happens when the server starts
 

@@ -8,7 +8,7 @@ import static org.junit.Assert.assertEquals;
 import java.util.Collections;
 
 import org.junit.Test;
-import org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendSpringLoader;
+import com.crosswalkdata.platform.repository.backend.RepositoryBackendSpringLoader;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 
@@ -35,9 +35,9 @@ public class OakBackendSelectionTest {
   @Test
   public void oakReplacesTheJackrabbit2Beans() {
     DefaultListableBeanFactory beans = select( "oak" );
-    assertEquals( "org.pentaho.platform.repository2.unified.jcr.backend.oak.transaction.OakTransactionManager",
+    assertEquals( "com.crosswalkdata.platform.repository.oak.transaction.OakTransactionManager",
       type( beans, "jcrTransactionManager" ) );
-    assertEquals( "org.pentaho.platform.repository2.unified.jcr.backend.oak.transaction.OakTransactionManager",
+    assertEquals( "com.crosswalkdata.platform.repository.oak.transaction.OakTransactionManager",
       type( beans, "jcrAdminTransactionManager" ) );
     assertEquals( "org.springframework.extensions.jcr.support.GenericSessionHolderProvider",
       type( beans, "jcrAdminSessionHolderProvider" ) );
