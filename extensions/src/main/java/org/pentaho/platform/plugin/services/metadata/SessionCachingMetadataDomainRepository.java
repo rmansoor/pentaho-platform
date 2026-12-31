@@ -29,6 +29,8 @@ import org.pentaho.metadata.util.SecurityHelper;
 import org.pentaho.platform.api.engine.ICacheManager;
 import org.pentaho.platform.api.engine.ILogoutListener;
 import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.api.engine.ISessionContainer;
+import org.pentaho.platform.engine.core.system.StandaloneSession;
 import org.pentaho.platform.api.engine.ISystemConfig;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
@@ -44,6 +46,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
+import java.util.Iterator;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -659,10 +662,45 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
    * @return asynchronously running thread
    */
   Thread asyncPopulateCacheDomain( Collection<String> domainIds, IPentahoSession pentahoSession ) {
-    PentahoAsyncThreadRunner patr = new PentahoAsyncThreadRunner( numberOfThreads, pentahoSession );
+    // CWBA-1430: the threads get their own copy of the session. The caller may destroy its session as soon as it
+    // has the ids (a start-up task does), and a destroyed session fails every model the threads load.
+    IPentahoSession own = warmUpSession( pentahoSession );
+    if ( own == null ) {
+      logger.debug( "Not loading the models into the cache: the session is gone already" );
+      return null;
+    }
+    PentahoAsyncThreadRunner patr = new PentahoAsyncThreadRunner( numberOfThreads, own );
     //create threads to individually populate the cache for each domain id
     return asyncPopulateCacheDomain( patr,
             createCallablesGetDomain( this, domainIds, pentahoSession.getId() ) );
+  }
+
+  /**
+   * CWBA-1430: a session for the cache's threads, with the same id (the cache's key), name, locale and attributes as
+   * {@code session}, that nobody destroys; null when {@code session} is null or destroyed already. Attributes that hold
+   * their session ({@link ISessionContainer}) aren't copied.
+   */
+  static IPentahoSession warmUpSession( IPentahoSession session ) {
+    if ( session == null ) {
+      return null;
+    }
+    StandaloneSession own = new StandaloneSession( session.getName(), session.getId(), session.getLocale() );
+    try {
+      Iterator<?> names = session.getAttributeNames();
+      while ( names != null && names.hasNext() ) {
+        String name = String.valueOf( names.next() );
+        Object value = session.getAttribute( name );
+        if ( value != null && !( value instanceof ISessionContainer ) ) {
+          own.setAttribute( name, value );
+        }
+      }
+    } catch ( IllegalStateException destroyed ) {
+      return null;
+    }
+    if ( session.isAuthenticated() ) {
+      own.setAuthenticated( session.getName() );
+    }
+    return own;
   }
 
   /**
