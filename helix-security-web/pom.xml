@@ -21,6 +21,8 @@
     <version>11.1.0.0-SNAPSHOT</version>
   </parent>
 
+  <!-- CWBA-1143: CrossWalk-owned module, so its own groupId -->
+  <groupId>com.crosswalkdata.platform</groupId>
   <artifactId>helix-security-web</artifactId>
   <version>11.1.0.0-SNAPSHOT</version>
   <name>Helix Security Web</name>

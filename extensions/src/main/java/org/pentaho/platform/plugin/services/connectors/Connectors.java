@@ -83,6 +83,8 @@ public final class Connectors {
     r.connectors().forEach( c -> log.info( "Connectors: {} ({}) from plugin {}", c.id(), c.descriptor().name(),
       c.pluginId() ) );
     registry = r;
+    // CWBA-1371: the data folders administrators chose (DuckDB, SQLite), read by the connectors on every connect
+    com.crosswalkdata.platform.connectors.DataFolderSettings.start( system );
     ConnectorDialectProvider.forget();
     // CWBA-624b: Kettle in the server (helix-connectors-kettle) uses these connectors, and the server's connections
     // by name, instead of loading its own

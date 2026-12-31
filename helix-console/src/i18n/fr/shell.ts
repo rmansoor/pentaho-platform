@@ -118,6 +118,7 @@ export const shell: Catalog['shell'] = {
     orPassword: 'ou avec votre nom d’utilisateur et mot de passe',
     wrongPassword: 'Ce nom d’utilisateur et ce mot de passe n’ont pas fonctionné. Réessayez.',
     ssoCompanyAccount: 'Ce compte Google ne peut pas être utilisé ici. Connectez-vous avec votre compte d’entreprise.',
+    ssoNoRole: 'L’authentification unique n’a pas pu vous connecter : votre compte n’appartient à aucun groupe qui donne accès à Helix. Demandez à votre administrateur de vous ajouter à l’un d’eux.',
     ssoRefused: 'L’authentification unique ne vous a pas connecté. Réessayez, ou utilisez votre mot de passe.',
     notSignedIn: 'Vous n’êtes pas encore connecté. Réessayez.',
     notNow: 'Pas maintenant',

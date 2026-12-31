@@ -29,19 +29,19 @@
     </pen:publish>
     <property name="filters">
       <list>
-        <bean class="org.pentaho.platform.security.web.servlet.ssrf.SsrfGateFilter">
+        <bean class="com.crosswalkdata.platform.security.web.servlet.ssrf.SsrfGateFilter">
           <constructor-arg>
-            <pen:bean class="org.pentaho.platform.security.web.model.ssrf.SsrfConfiguration"/>
+            <pen:bean class="com.crosswalkdata.platform.security.web.model.ssrf.SsrfConfiguration"/>
           </constructor-arg>
         </bean>
-        <bean class="org.pentaho.platform.security.web.servlet.csrf.CsrfGateFilter">
+        <bean class="com.crosswalkdata.platform.security.web.servlet.csrf.CsrfGateFilter">
           <constructor-arg>
-            <pen:bean class="org.pentaho.platform.security.web.model.csrf.CsrfConfiguration"/>
+            <pen:bean class="com.crosswalkdata.platform.security.web.model.csrf.CsrfConfiguration"/>
           </constructor-arg>
         </bean>
-        <bean class="org.pentaho.platform.security.web.servlet.cors.CorsProtocolFilter">
+        <bean class="com.crosswalkdata.platform.security.web.servlet.cors.CorsProtocolFilter">
           <constructor-arg>
-            <pen:bean class="org.pentaho.platform.security.web.model.cors.CorsConfiguration"/>
+            <pen:bean class="com.crosswalkdata.platform.security.web.model.cors.CorsConfiguration"/>
           </constructor-arg>
         </bean>
       </list>

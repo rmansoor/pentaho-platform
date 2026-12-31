@@ -1674,7 +1674,7 @@
 
     <!-- [helix] web security: owned replacement for com.hitachivantara.security.web -->
     <dependency>
-      <groupId>pentaho</groupId>
+      <groupId>com.crosswalkdata.platform</groupId>
       <artifactId>helix-security-web</artifactId>
       <version>${project.version}</version>
     </dependency>

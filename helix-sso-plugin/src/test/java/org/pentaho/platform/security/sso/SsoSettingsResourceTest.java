@@ -113,6 +113,46 @@ public class SsoSettingsResourceTest {
     assertTrue( live.showOnSignIn( "kc" ) );
   }
 
+  /** CWBA-1389: the setting is shown, saved, kept when an older screen leaves it out, and each change is audited. */
+  @Test
+  public void requireMappedGroupIsSavedAndEachChangeIsAudited() throws Exception {
+    org.pentaho.platform.api.audit.IAuditLog log = org.mockito.Mockito.mock( org.pentaho.platform.api.audit.IAuditLog.class );
+    try ( org.mockito.MockedStatic<org.pentaho.platform.engine.core.system.PentahoSystem> system =
+            org.mockito.Mockito.mockStatic( org.pentaho.platform.engine.core.system.PentahoSystem.class ) ) {
+      system.when( () -> org.pentaho.platform.engine.core.system.PentahoSystem.get(
+        org.pentaho.platform.api.audit.IAuditLog.class ) ).thenReturn( log );
+      assertFalse( body( resource.get() ).path( "registrations" ).get( 0 ).path( "requireMappedGroup" ).asBoolean() );
+
+      String version = body( resource.get() ).path( "version" ).asText();
+      JsonNode out = body( resource.put( null, save( version, "{\"kind\":\"keep\"}" )
+        .replace( "\"displayName\":", "\"requireMappedGroup\":true,\"displayName\":" ) ) );
+      assertTrue( out.path( "problem" ).asText(), out.path( "saved" ).asBoolean() );
+      assertTrue( Files.readString( path ).contains( "sso.registration.kc.require-mapped-group=true" ) );
+      assertTrue( out.path( "registrations" ).get( 0 ).path( "requireMappedGroup" ).asBoolean() );
+      assertTrue( live.registration( "kc" ).requireMappedGroup );
+
+      // an older screen that doesn't send it keeps what the file says, and nothing changed means nothing audited
+      out = body( resource.put( null, save( out.path( "version" ).asText(), "{\"kind\":\"keep\"}" ) ) );
+      assertTrue( out.path( "saved" ).asBoolean() );
+      assertTrue( Files.readString( path ).contains( "sso.registration.kc.require-mapped-group=true" ) );
+
+      out = body( resource.put( null, save( out.path( "version" ).asText(), "{\"kind\":\"keep\"}" )
+        .replace( "\"displayName\":", "\"requireMappedGroup\":false,\"displayName\":" ) ) );
+      assertTrue( out.path( "saved" ).asBoolean() );
+      assertFalse( Files.readString( path ).contains( "require-mapped-group" ) );
+      assertFalse( live.registration( "kc" ).requireMappedGroup );
+
+      org.mockito.ArgumentCaptor<org.pentaho.platform.api.audit.AuditEvent> events =
+        org.mockito.ArgumentCaptor.forClass( org.pentaho.platform.api.audit.AuditEvent.class );
+      org.mockito.Mockito.verify( log, org.mockito.Mockito.times( 2 ) ).record( events.capture() );
+      org.pentaho.platform.api.audit.AuditEvent on = events.getAllValues().get( 0 );
+      assertEquals( org.pentaho.platform.api.audit.AuditEvent.SECURITY, on.getType() );
+      assertEquals( "single sign-on provider kc", on.getTarget() );
+      assertEquals( "only users whose groups give a role may sign in: on (was off)", on.getDetail() );
+      assertEquals( "only users whose groups give a role may sign in: off (was on)", events.getAllValues().get( 1 ).getDetail() );
+    }
+  }
+
   private void withAKeyFile() throws Exception {
     Files.writeString( path, Files.readString( path ).replace( "sso.registration.kc.client-secret=very-secret-value",
       "sso.registration.kc.client-auth=private_key_jwt\nsso.registration.kc.client-key=/secret/place/kc.p12\n"

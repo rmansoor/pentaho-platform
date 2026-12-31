@@ -50,6 +50,7 @@ export const common: Catalog['common'] = {
     uploadType: 'Dieser Dateityp kann nicht im Repository gespeichert werden.',
     uploadDenied: 'Sie haben keine Berechtigung, hier hochzuladen.',
     uploadDamaged: 'Der Server konnte die Datei nicht importieren. Sie ist möglicherweise beschädigt oder keine gültige Datei dieses Typs.',
+    uploadRefusedFile: '{file}: {reason}',
     uploadFailed: 'Das Hochladen ist fehlgeschlagen ({status}).',
     restoreFailed: 'Wiederherstellen fehlgeschlagen ({status})',
     badName: 'Der Name enthält Zeichen, die das Repository nicht zulässt.',

@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 CrossWalk Data
 # SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
 """Fails when a Pentaho Server zip (or an unpacked server folder) ships a library jar without our fixes (CWBA-400), or
-the reporting plugin's stock web files instead of ours (CWBA-749).
+the reporting plugin's stock web files instead of ours (CWBA-749), or a Tray worker plugin without its fixes (CWDI-635).
 
     check-patched-jars.py <pentaho-server-ce zip or folder>
 
@@ -163,13 +163,53 @@ WEB_FIXES = [
 ]
 
 
-def read(root, path):
-    """A file's text, by its path from names()."""
+# CWDI-635: the Tray worker plugin of the worker that comes with the server (tray/worker/plugins), from
+# rmansoor/pentaho-kettle helix/11.1 through the registry (pentaho-tray-plugin zip). It is a Kettle plugin of the
+# worker, not of the server, so it is checked here on its own and is not one of the server's patched libraries in
+# provides.json. (fix, class, text javap -c -p must print for it)
+WORKER_PLUGIN_JAR = '*/tray/worker/plugins/pentaho-tray-plugin/pentaho-tray-plugin-core-[0-9]*.jar'
+WORKER_FIXES = [
+    # pentaho-kettle #84: the pipeline's parameters are active before the step fields are read
+    ('CWDI-617 a Table input that names a pipeline parameter', 'org/pentaho/di/plugins/tray/KettleRowOpener',
+     'Method org/pentaho/di/trans/TransMeta.activateParameters:'),
+]
+
+
+def worker_problems(root):
+    """The Tray worker plugin jars that lack a fix, or none found."""
+    found = [p for p in names(root) if fnmatch.fnmatch('/' + p, WORKER_PLUGIN_JAR)]
+    if not found:
+        return [f'no jar matches {WORKER_PLUGIN_JAR}']
+    problems = []
+    with tempfile.TemporaryDirectory() as tmp:
+        jar = os.path.join(tmp, 'worker.jar')
+        for p in found:
+            with open(jar, 'wb') as f:
+                f.write(read_bytes(root, p))
+            lost = []
+            for fix, cls, expected in WORKER_FIXES:
+                r = subprocess.run(['javap', '-c', '-p', '-cp', jar, cls.replace('/', '.')], capture_output=True, text=True)
+                if r.returncode != 0 or expected not in r.stdout:
+                    lost.append(fix)
+            with open(jar, 'rb') as f:
+                digest = hashlib.sha256(f.read()).hexdigest()[:12]
+            print(('MISSING ' + ', '.join(lost)) if lost else 'ok', digest, p, sep='\t')
+            problems += [f'{p} lacks {fix}' for fix in lost]
+    return problems
+
+
+def read_bytes(root, path):
+    """A file's bytes, by its path from names()."""
     if os.path.isdir(root):
-        with open(os.path.join(os.path.dirname(os.path.abspath(root)), path), encoding='utf-8') as f:
+        with open(os.path.join(os.path.dirname(os.path.abspath(root)), path), 'rb') as f:
             return f.read()
     with zipfile.ZipFile(root) as z:
-        return z.read(path).decode('utf-8')
+        return z.read(path)
+
+
+def read(root, path):
+    """A file's text, by its path from names()."""
+    return read_bytes(root, path).decode('utf-8')
 
 
 def web_problems(root):
@@ -274,6 +314,7 @@ def main():
             problems.append(f'no jar matches {pattern}')
     problems += guava_problems(sys.argv[1])
     problems += web_problems(sys.argv[1])
+    problems += worker_problems(sys.argv[1])
     for p in problems:
         print(f'::error title=Patched jar missing::{p}')
     if problems:

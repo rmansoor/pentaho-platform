@@ -138,6 +138,63 @@ public class CloudHtmlPageTest {
   }
 
   @Test
+  public void aScheduleKeptAtTheDefaultTypeSavesTheReportsHtml() throws Exception {
+    // CWBA-1428: the schedule dialog's default type sends no output-target; the engine then writes HTML on its own
+    ByteArrayOutputStream uploaded = new ByteArrayOutputStream();
+    when( target.open( eq( "c1" ), anyString(), eq( "suzy" ), eq( "Sales" ), anyBoolean() ) ).thenReturn( uploaded );
+    CloudOutputStreamProvider provider = provider( "/public/Sales.prpt" );
+    Map<String, Object> params = params( provider, null );
+    params.remove( "output-target" );
+    runsLikeTheEngine( params, provider, true );
+
+    IActionInvokeStatus status = new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params );
+
+    assertTrue( String.valueOf( status.getThrowable() ), status.isExecutionSuccessful() );
+    assertFalse( "the engine still chooses the type", params.containsKey( "output-target" ) );
+    assertEquals( Boolean.FALSE, params.get( "useJcr" ) );
+    assertTrue( String.valueOf( params.get( "content-handler-pattern" ) ).matches( "helix-embed/[0-9a-f]{32}/\\{0\\}" ) );
+    assertEquals( "<html><img src=\"data:image/png;base64," + Base64.getEncoder().encodeToString( HtmlPagePicturesTest.PNG )
+      + "\"> Umsatz €</html>", uploaded.toString( StandardCharsets.UTF_8 ) );
+    assertFalse( "the picture is gone", new File( pictures, "logo42.png" ).exists() );
+  }
+
+  @Test
+  public void aReportThatLocksItsHtmlTypeIsSavedEvenWhenPdfWasAsked() throws Exception {
+    // CWBA-1428: a report can lock its own output type, so HTML may come out of a run that asked for PDF
+    ByteArrayOutputStream uploaded = new ByteArrayOutputStream();
+    when( target.open( eq( "c1" ), anyString(), eq( "suzy" ), eq( "Sales" ), anyBoolean() ) ).thenReturn( uploaded );
+    CloudOutputStreamProvider provider = provider( "/public/Sales.prpt" );
+    Map<String, Object> params = params( provider, "pageable/pdf" );
+    runsLikeTheEngine( params, provider, true );
+
+    IActionInvokeStatus status = new CloudRunActionInvoker( delegate ).invokeAction( action, "suzy", params );
+
+    assertTrue( String.valueOf( status.getThrowable() ), status.isExecutionSuccessful() );
+    assertEquals( "a requested PDF is left as it is", "pageable/pdf", params.get( "output-target" ) );
+    assertTrue( uploaded.toString( StandardCharsets.UTF_8 ).startsWith( "<html><img src=\"data:image/png;base64," ) );
+  }
+
+  @Test
+  public void aRequestedPdfIsLeftAsItIs() {
+    CloudOutputStreamProvider provider = provider( "/public/Sales.prpt" );
+    Map<String, Object> params = params( provider, "pageable/pdf" );
+    provider.beginRun();
+    provider.prepareHtmlPage( params );
+    assertEquals( "pageable/pdf", params.get( "output-target" ) );
+  }
+
+  @Test
+  public void anythingButAReportIsLeftAsItIs() {
+    CloudOutputStreamProvider provider = provider( "/public/Sales.ktr" );
+    Map<String, Object> params = params( provider, null );
+    params.remove( "output-target" );
+    provider.beginRun();
+    provider.prepareHtmlPage( params );
+    assertFalse( params.containsKey( "content-handler-pattern" ) );
+    assertFalse( params.containsKey( "useJcr" ) );
+  }
+
+  @Test
   public void aFailedRunSavesNothingAndLeavesNoPictures() throws Exception {
     CloudOutputStreamProvider provider = provider( "/public/Sales.prpt" );
     Map<String, Object> params = params( provider, "table/html;page-mode=page" );

@@ -5,13 +5,20 @@ package org.pentaho.platform.web.http.api.resources;
 
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
+import com.crosswalkdata.platform.connectors.DataFolderSettings;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.CacheControl;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,17 +30,24 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
+import org.pentaho.helix.connector.spi.DataFolder;
 import org.codehaus.enunciate.Facet;
 import org.pentaho.helix.plugins.connector.ConnectorDescriptor;
 import org.pentaho.helix.plugins.connector.ServerChoices;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
+import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.connectors.ConnectorDialect;
 import org.pentaho.platform.plugin.services.connectors.ConnectionUpgrade;
 import org.pentaho.platform.plugin.services.connectors.ConnectionsUpgradeSystemListener;
 import org.pentaho.platform.plugin.services.connectors.Connectors;
+import org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction;
 import org.pentaho.platform.security.policy.rolebased.actions.RepositoryCreateAction;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The connectors this server has loaded (CWBA-622), for the console's connection form: each one's name, category,
@@ -50,16 +64,171 @@ public class ConnectorsResource {
   private static final long ICON_BYTES = 256 * 1024;
   private static final ObjectMapper JSON = new ObjectMapper();
 
+  private static final Logger audit = LoggerFactory.getLogger( ConnectorConnectionsResource.AUDIT );
+
   private final java.util.function.Supplier<Optional<ConnectorRegistry>> registry;
   private final Predicate<String> allowed;
+  private final Supplier<Optional<DataFolderSettings>> folders;
+  private final Supplier<String> user;
 
   public ConnectorsResource() {
     this( Connectors::registry, ConnectorsResource::policyAllows );
   }
 
   ConnectorsResource( java.util.function.Supplier<Optional<ConnectorRegistry>> registry, Predicate<String> allowed ) {
+    this( registry, allowed, DataFolderSettings::current, ConnectorsResource::sessionUser );
+  }
+
+  ConnectorsResource( java.util.function.Supplier<Optional<ConnectorRegistry>> registry, Predicate<String> allowed,
+                      Supplier<Optional<DataFolderSettings>> folders, Supplier<String> user ) {
     this.registry = registry;
     this.allowed = allowed;
+    this.folders = folders;
+    this.user = user;
+  }
+
+  /**
+   * CWBA-1371: the data folder of each connector that keeps its connections' files in a server folder (DuckDB,
+   * SQLite): {@code {"connectors": [{"id", "name", "folder", "source", "chosen", "property", "environment", "error"}]}}.
+   * {@code source} is where the folder in use comes from (property, environment, administration or default), first
+   * one set wins; {@code chosen} is the folder chosen in Administration, if any. Administrators only.
+   */
+  @GET
+  @Path( "/data-folders" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response dataFolders( @Context HttpServletRequest request ) throws JsonProcessingException {
+    if ( !allowed.test( AdministerSecurityAction.NAME ) ) {
+      audit.info( "connector data folders refused: by={} client={} reason=permission", user.get(),
+        ConnectorConnectionsResource.client( request ) );
+      return folderAnswer( Response.Status.FORBIDDEN, "FORBIDDEN", "only administrators see connector data folders" );
+    }
+    List<Map<String, Object>> list = new ArrayList<>();
+    registry.get().ifPresent( r -> r.connectors().stream()
+      .filter( c -> c.descriptor().can( ConnectorDescriptor.Capability.DATA_FOLDER ) )
+      .sorted( Comparator.comparing( c -> c.descriptor().name().toLowerCase( Locale.ROOT ) ) )
+      .forEach( c -> list.add( dataFolder( c ) ) ) );
+    return Response.ok( JSON.writeValueAsString( Map.of( "connectors", list ) ), APPLICATION_JSON )
+      .cacheControl( noStore() ).build();
+  }
+
+  /**
+   * CWBA-1371: chooses a connector's data folder, body {@code {"folder": "<full path>"}}, checked first (see
+   * {@link DataFolderSettings#check}). Files aren't moved. New connections use it at once; open ones keep their files.
+   */
+  @PUT
+  @Path( "/data-folders/{id}" )
+  @Consumes( APPLICATION_JSON )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response chooseDataFolder( @PathParam( "id" ) String id, String body, @Context HttpServletRequest request ) {
+    String folder = null;
+    try {
+      JsonNode n = body == null || body.isBlank() ? null : JSON.readTree( body );
+      folder = n != null && n.path( "folder" ).isTextual() ? n.path( "folder" ).asText() : null;
+    } catch ( IOException e ) {
+      return folderAnswer( Response.Status.BAD_REQUEST, "BAD_REQUEST", "the body must be {\"folder\": \"...\"}" );
+    }
+    final String given = folder;
+    return changeDataFolder( "change", id, request, s -> s.set( id, given ) );
+  }
+
+  /** CWBA-1371: back to the connector's default data folder. Files aren't moved. */
+  @DELETE
+  @Path( "/data-folders/{id}" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response clearDataFolder( @PathParam( "id" ) String id, @Context HttpServletRequest request ) {
+    return changeDataFolder( "clear", id, request, s -> s.clear( id ) );
+  }
+
+  private interface FolderChange {
+    Optional<java.nio.file.Path> run( DataFolderSettings settings ) throws IOException;
+  }
+
+  private Response changeDataFolder( String action, String id, HttpServletRequest request, FolderChange change ) {
+    String by = user.get();
+    String client = ConnectorConnectionsResource.client( request );
+    if ( !allowed.test( AdministerSecurityAction.NAME ) ) {
+      audit.info( "connector data folder {} refused: connector={} by={} client={} reason=permission", action,
+        safeId( id ), by, client );
+      return folderAnswer( Response.Status.FORBIDDEN, "FORBIDDEN", "only administrators change connector data folders" );
+    }
+    Optional<ConnectorRegistry.Connector> connector = registry.get().flatMap( r -> r.connector( id ) )
+      .filter( c -> c.descriptor().can( ConnectorDescriptor.Capability.DATA_FOLDER ) );
+    Optional<DataFolderSettings> settings = folders.get();
+    if ( connector.isEmpty() || settings.isEmpty() ) {
+      audit.info( "connector data folder {} refused: connector={} by={} client={} reason=not-found", action,
+        safeId( id ), by, client );
+      return folderAnswer( Response.Status.NOT_FOUND, "NOT_FOUND", "no connector with a data folder of that name" );
+    }
+    try {
+      Optional<java.nio.file.Path> before = change.run( settings.get() );
+      Map<String, Object> out = dataFolder( connector.get() );
+      audit.info( "connector data folder {}: connector={} old={} new={} in-use={} by={} client={}", action, id,
+        before.map( Object::toString ).orElse( "(default)" ),
+        settings.get().chosen( id ).map( Object::toString ).orElse( "(default)" ), out.get( "folder" ), by, client );
+      out.put( "previous", before.map( Object::toString ).orElse( null ) );
+      return Response.ok( JSON.writeValueAsString( out ), APPLICATION_JSON ).cacheControl( noStore() ).build();
+    } catch ( DataFolderSettings.Refused e ) {
+      audit.info( "connector data folder {} refused: connector={} by={} client={} reason={}", action, id, by, client,
+        e.code() );
+      return folderAnswer( Response.Status.BAD_REQUEST, e.code(), e.getMessage() );
+    } catch ( IOException | RuntimeException e ) {
+      audit.info( "connector data folder {} failed: connector={} by={} client={} error={}", action, id, by, client,
+        e.getClass().getSimpleName() );
+      return folderAnswer( Response.Status.INTERNAL_SERVER_ERROR, "FAILED", "the choice could not be saved" );
+    }
+  }
+
+  private Map<String, Object> dataFolder( ConnectorRegistry.Connector c ) {
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put( "id", c.id() );
+    m.put( "name", c.descriptor().name() );
+    m.put( "chosen", folders.get().flatMap( s -> s.chosen( c.id() ) ).map( Object::toString ).orElse( null ) );
+    try {
+      Optional<DataFolder.InUse> in = c.dataFolder();
+      m.put( "folder", in.map( i -> i.folder().toString() ).orElse( null ) );
+      m.put( "source", in.map( i -> lower( i.source() ) ).orElse( null ) );
+      m.put( "property", in.map( DataFolder.InUse::property ).orElse( null ) );
+      m.put( "environment", in.map( DataFolder.InUse::environment ).orElse( null ) );
+      m.put( "error", null );
+    } catch ( java.sql.SQLException | RuntimeException e ) {
+      m.put( "folder", null );
+      m.put( "source", null );
+      m.put( "error", e.getMessage() );
+    }
+    return m;
+  }
+
+  private static String safeId( String id ) {
+    if ( id == null ) {
+      return "-";
+    }
+    String s = id.replaceAll( "[^A-Za-z0-9._-]", "_" );
+    return s.length() > 64 ? s.substring( 0, 64 ) : s;
+  }
+
+  private static Response folderAnswer( Response.Status status, String code, String message ) {
+    try {
+      return Response.status( status ).type( APPLICATION_JSON ).cacheControl( noStore() )
+        .entity( JSON.writeValueAsString( Map.of( "code", code, "message", message ) ) ).build();
+    } catch ( JsonProcessingException e ) {
+      return Response.status( status ).build();
+    }
+  }
+
+  private static CacheControl noStore() {
+    CacheControl c = new CacheControl();
+    c.setNoStore( true );
+    c.setNoCache( true );
+    c.setPrivate( true );
+    return c;
+  }
+
+  private static String sessionUser() {
+    IPentahoSession s = PentahoSessionHolder.getSession();
+    return s == null ? "unknown" : s.getName();
   }
 
   /** {@code {"connectors": [...]}} by category and name; empty when no connector is installed. */
@@ -188,6 +357,8 @@ public class ConnectorsResource {
     }
     m.put( "auth", auth );
     m.put( "capabilities", d.capabilities().stream().map( ConnectorDescriptor.Capability::json ).toList() );
+    // CWBA-1369: false when a new connection should start not usable by workers (a database file on this server)
+    m.put( "workersDefault", d.workersDefault() );
     return m;
   }
 

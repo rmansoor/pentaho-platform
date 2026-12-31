@@ -284,6 +284,12 @@
       <artifactId>postgresql</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- CWBA-1398: the document store through Tomcat's JDBC pool, configured as jdbc/jackrabbit ships -->
+    <dependency>
+      <groupId>org.apache.tomcat</groupId>
+      <artifactId>tomcat-jdbc</artifactId>
+      <scope>test</scope>
+    </dependency>
     <!-- CWBA-185: the repository ITs and the benchmark on MySQL, opt-in -->
     <dependency>
       <groupId>com.mysql</groupId>

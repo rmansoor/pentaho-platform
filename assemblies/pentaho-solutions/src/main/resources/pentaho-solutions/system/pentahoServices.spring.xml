@@ -236,9 +236,9 @@
   <bean class="org.pentaho.platform.web.http.api.resources.PasswordResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.ServiceResource" scope="request"/>
 
-  <bean class="org.pentaho.platform.security.web.jaxrs.csrf.CsrfTokenService" scope="request">
+  <bean class="com.crosswalkdata.platform.security.web.jaxrs.csrf.CsrfTokenService" scope="request">
     <constructor-arg>
-      <pen:bean class="org.pentaho.platform.security.web.model.csrf.CsrfConfiguration"/>
+      <pen:bean class="com.crosswalkdata.platform.security.web.model.csrf.CsrfConfiguration"/>
     </constructor-arg>
   </bean>
   <bean class="org.pentaho.platform.web.http.api.resources.MantleResource" scope="request"/>

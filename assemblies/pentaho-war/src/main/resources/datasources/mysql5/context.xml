@@ -26,12 +26,13 @@
 	<!-- The repository (Jackrabbit 2, or Oak's document store with backend=oak). The three URL options keep the
 	     connection's read-only and transaction state in the driver: without them Connector/J asks MySQL around every
 	     read Oak makes, which made Oak's tree walks about 30% slower (CWBA-185). In XML, & is written &amp;. -->
+	<!-- the repository (Oak): a connection goes back to the pool with its transaction ended (CWBA-1398) -->
 	<Resource name="jdbc/jackrabbit" auth="Container" type="javax.sql.DataSource"
 		factory="org.pentaho.di.core.database.util.DecryptingDataSourceFactory" maxActive="20" minIdle="0"
 		maxIdle="5" initialSize="0"
 		maxWait="10000" username="jcr_user" password="password"
 		driverClassName="com.mysql.cj.jdbc.Driver" url="jdbc:mysql://localhost:3306/jackrabbit?useLocalSessionState=true&amp;useLocalTransactionState=true&amp;readOnlyPropagatesToServer=false"
-		validationQuery="select 1"/>
+		validationQuery="select 1" rollbackOnReturn="true"/>
 
 	<!-- CWBA-413: data from files uploaded to datasets, in a database of its own. Create the database and its
 	     user with data/mysql/create_datasets_mysql.sql (it asks for the password; none is written in it), put that password

@@ -82,6 +82,9 @@ the source home has no Jackrabbit 2 repository (`workspaces/<name>/workspace.xml
 Jackrabbit 2 (nothing is read or written).
 
 The target database must be one Oak supports: H2, PostgreSQL, MySQL, Oracle, SQL Server or DB2 (not HSQLDB).
+On PostgreSQL, create it with collation `C` (`LC_COLLATE = 'C' LC_CTYPE = 'C' TEMPLATE = template0`, as
+`data/postgresql/create_jcr_postgresql.sql` does): the pre-flight checks refuse a target that sorts by language
+(`en_US.UTF-8` and similar), before anything is copied (CWBA-1398). On MySQL, `utf8mb4` / `utf8mb4_bin`.
 
 ## If a run fails
 

@@ -158,7 +158,7 @@ test('Test connection tells a right password from a wrong one, and uses the save
   }
 });
 
-test('An administrator allows a connection in reports on Connections, and the Report Designer offers it', { tag: ['@CON-06'] }, async ({ page, server }) => {
+test('An administrator allows a connection in reports on Connections, and the Report Designer offers it', { tag: ['@CON-06', '@CWBA-1281', '@CWBA-1279', '@CWBA-1280'] }, async ({ page, server }) => {
   test.setTimeout(120_000); // the Report Designer loads in the middle
   const name = 'e2e report connection';
   await server.disallowInReports(name);
@@ -190,8 +190,13 @@ test('An administrator allows a connection in reports on Connections, and the Re
     await chooser.getByRole('radio', { name: /^Blank canvas/ }).check({ timeout: 30_000 });
     await chooser.getByRole('button', { name: 'Create report' }).click();
     await designer.getByRole('tablist', { name: 'Structure' }).getByRole('tab', { name: 'Data' }).click({ timeout: 30_000 });
-    await designer.getByRole('button', { name: 'Add an SQL data source' }).click();
-    await expect(designer.getByLabel('JNDI connection').getByRole('option', { name })).toBeAttached();
+    // CWBA-1279: one Add data source menu. CWBA-1280: an administrator sees every server connection; one not allowed in
+    // reports is disabled there, with its own Approve for reports button
+    await designer.getByRole('button', { name: 'Add data source' }).click();
+    await designer.getByRole('menu').getByRole('menuitem', { name: /SQL/ }).click();
+    const offered = designer.getByRole('listbox', { name: 'Server connections' }).getByRole('option', { name: new RegExp(`^${name}`) });
+    await expect(offered).toHaveAttribute('aria-disabled', 'false');
+    await expect(offered.getByRole('button', { name: 'Approve for reports' })).toHaveCount(0);
 
     // and taking it off here takes it off there
     await page.goto('/pentaho/console/connections');

@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/launcher/classes"
           javac -d "$RUNNER_TEMP/launcher/classes" $(find helix-tray-launcher/src/main/java -name '*.java')
-          printf 'Main-Class: org.pentaho.platform.tray.launcher.Launcher\n' > "$RUNNER_TEMP/launcher/manifest.txt"
+          printf 'Main-Class: com.crosswalkdata.platform.tray.launcher.Launcher\n' > "$RUNNER_TEMP/launcher/manifest.txt"
           jar cfm "$RUNNER_TEMP/launcher/helix-tray-launcher.jar" "$RUNNER_TEMP/launcher/manifest.txt" -C "$RUNNER_TEMP/launcher/classes" .
       - name: Get the latest server zip
         env:

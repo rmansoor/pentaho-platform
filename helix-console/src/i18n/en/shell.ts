@@ -115,6 +115,7 @@ export const shell = {
     orPassword: 'or with your user name and password',
     wrongPassword: "That user name and password didn't work. Try again.",
     ssoCompanyAccount: 'This Google account can’t be used here. Sign in with your company account.',
+    ssoNoRole: 'Single sign-on couldn’t sign you in: your account isn’t in a group that gives access to Helix. Ask your administrator to add you to one.',
     ssoRefused: "Single sign-on didn't sign you in. Try again, or use your password.",
     notSignedIn: "You aren't signed in yet. Try again.",
     notNow: 'Not now',

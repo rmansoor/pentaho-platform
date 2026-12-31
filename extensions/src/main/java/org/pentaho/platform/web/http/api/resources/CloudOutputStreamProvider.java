@@ -81,17 +81,23 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
   }
 
   /**
-   * CWBA-541: for a {@code .prpt} report asked for as HTML, has the engine write one long page whose pictures go to
-   * the server's temporary folder, linked with a token that is random for this run, so they can be put into the page
-   * afterwards. Anything else is left as it is (and HTML from anything else is refused when the output is opened).
+   * CWBA-541: for a {@code .prpt} report, has the engine write any HTML as one long page whose pictures go to the
+   * server's temporary folder, linked with a token that is random for this run, so they can be put into the page
+   * afterwards. HTML from anything else is refused when the output is opened.
+   *
+   * <p>CWBA-1428: every report run is prepared, not only one whose {@code output-target} names HTML. The engine can
+   * write HTML without being asked: a schedule kept at the default type has no output-target (the engine then writes
+   * the report's preferred type, else one long HTML page), and a report can lock its own type. The picture settings
+   * only matter if the engine writes HTML. A requested HTML type is still turned into one long page; a requested PDF,
+   * Excel or CSV is left as it is.</p>
    */
   void prepareHtmlPage( Map<String, Object> params ) {
-    Object target = params.get( OUTPUT_TARGET );
     String input = getInputFilePath();
-    if ( target == null || !String.valueOf( target ).toLowerCase( Locale.ROOT ).contains( "html" )
-      || input == null || !input.toLowerCase( Locale.ROOT ).endsWith( ".prpt" ) ) {
+    if ( input == null || !input.toLowerCase( Locale.ROOT ).endsWith( ".prpt" ) ) {
       return;
     }
+    Object target = params.get( OUTPUT_TARGET );
+    boolean askedForHtml = target != null && String.valueOf( target ).toLowerCase( Locale.ROOT ).contains( "html" );
     byte[] random = new byte[ 16 ];
     RANDOM.nextBytes( random );
     StringBuilder token = new StringBuilder();
@@ -100,7 +106,9 @@ public class CloudOutputStreamProvider extends RepositoryFileStreamProvider {
     }
     pageToken = token.toString();
     params.put( USE_JCR, Boolean.FALSE );
-    params.put( OUTPUT_TARGET, HTML_STREAM );
+    if ( askedForHtml ) {
+      params.put( OUTPUT_TARGET, HTML_STREAM );
+    }
     params.put( CONTENT_HANDLER_PATTERN, HtmlPagePictures.pattern( pageToken ) );
   }
 

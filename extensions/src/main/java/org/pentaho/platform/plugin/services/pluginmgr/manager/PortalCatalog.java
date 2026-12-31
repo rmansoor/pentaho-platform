@@ -17,6 +17,7 @@ import org.pentaho.helix.plugins.pkg.Limits;
 import org.pentaho.helix.plugins.resolve.Resolver;
 import org.pentaho.helix.plugins.resolve.ServerFacts;
 import org.pentaho.helix.plugins.stage.Layout;
+import org.pentaho.helix.plugins.stage.PluginSettings;
 import org.pentaho.helix.plugins.version.Version;
 
 import java.io.IOException;
@@ -73,9 +74,80 @@ public class PortalCatalog {
     }
   }
 
+  /**
+   * CWBA-1432: the catalog mirror set in {@code plugin-manager.properties} can't be used: its address isn't allowed
+   * ({@link Kind#NOT_ALLOWED}), or it can't be read from ({@link Kind#UNREACHABLE}). {@link #mirror()} is the address
+   * as the setting gives it; the message says what is wrong, for the log and the command line.
+   */
+  public static final class MirrorUnreadable extends IOException {
+    private static final long serialVersionUID = 1L;
+
+    /** What is wrong with the mirror. */
+    public enum Kind { NOT_ALLOWED, UNREACHABLE }
+
+    private final Kind kind;
+    private final String mirror;
+
+    public MirrorUnreadable( Kind kind, String mirror, String message, Throwable cause ) {
+      super( message, cause );
+      this.kind = kind;
+      this.mirror = mirror;
+    }
+
+    public Kind kind() {
+      return kind;
+    }
+
+    public String mirror() {
+      return mirror;
+    }
+  }
+
   /** Where the catalog comes from: the mirror when one is set, else the linked portal. */
   private CatalogSource source() throws IOException, NotLinked {
-    return CatalogFiles.source( layout(), clients, mirrors ).orElseThrow( NotLinked::new );
+    try {
+      return CatalogFiles.source( layout(), clients, mirrors ).orElseThrow( NotLinked::new );
+    } catch ( IOException e ) {
+      throw mirrorNotAllowed( e );
+    }
+  }
+
+  /** The address catalog-mirror gives, as written; empty when it isn't set. */
+  private Optional<String> mirrorSetting() {
+    try {
+      return PluginSettings.value( layout(), CatalogFiles.MIRROR_SETTING ).map( String::trim ).filter( v -> !v.isEmpty() );
+    } catch ( IOException e ) {
+      return Optional.empty();
+    }
+  }
+
+  /** e, or a {@link MirrorUnreadable} when the mirror's address isn't allowed. */
+  private IOException mirrorNotAllowed( IOException e ) {
+    Optional<String> set = mirrorSetting();
+    if ( set.isEmpty() ) {
+      return e;
+    }
+    try {
+      CatalogFiles.mirrorUri( set.get() );
+      return e;
+    } catch ( IOException refused ) {
+      return new MirrorUnreadable( MirrorUnreadable.Kind.NOT_ALLOWED, set.get(), PluginSettings.SETTINGS + ": "
+        + CatalogFiles.MIRROR_SETTING + ": " + refused.getMessage(), e );
+    }
+  }
+
+  /** e as a {@link MirrorUnreadable} when the catalog was being read from a mirror. */
+  private static IOException fromMirror( CatalogSource source, IOException e ) {
+    if ( !"mirror".equals( source.kind() ) || e instanceof MirrorUnreadable ) {
+      return e;
+    }
+    String why = e.getMessage() == null || e.getMessage().isBlank() ? e.getClass().getSimpleName() : e.getMessage();
+    String setting = CatalogFiles.MIRROR_SETTING + " in " + PluginSettings.SETTINGS;
+    // helix-plugin-core names the mirror itself when it can't connect (CWBA-1432); then only the setting is added
+    String message = why.startsWith( "The catalog mirror " ) || why.startsWith( "The mirror " )
+      ? why + " (" + setting + ")"
+      : "The catalog mirror " + source.address() + " (" + setting + ") can't be read: " + why;
+    return new MirrorUnreadable( MirrorUnreadable.Kind.UNREACHABLE, source.address().toString(), message, e );
   }
 
   private Layout layout() {
@@ -93,8 +165,19 @@ public class PortalCatalog {
       s.put( "linkedBy", l.linkedBy() );
     } );
     s.put( "catalogKeys", CatalogFiles.catalogKeys( layout() ).active().size() );
-    // CWBA-568: set in plugin-manager.properties, not here; when set, the catalog comes from it
-    s.put( "mirror", CatalogFiles.mirror( layout() ).map( URI::toString ).orElse( null ) );
+    // CWBA-568: set in plugin-manager.properties, not here; when set, the catalog comes from it. CWBA-1432: an address
+    // that isn't allowed is shown as it is written, with the problem, rather than failing the whole status
+    try {
+      s.put( "mirror", CatalogFiles.mirror( layout() ).map( URI::toString ).orElse( null ) );
+      s.put( "mirrorProblem", null );
+    } catch ( IOException e ) {
+      IOException why = mirrorNotAllowed( e );
+      if ( !( why instanceof MirrorUnreadable m ) ) {
+        throw e;
+      }
+      s.put( "mirror", m.mirror() );
+      s.put( "mirrorProblem", m.kind().name() );
+    }
     // the newest catalog this server has accepted; an older one is refused
     Optional<CatalogFreshness.Seen> seen = CatalogFreshness.seen( layout() );
     s.put( "catalogGeneratedAt", seen.map( x -> x.generatedAt().toString() ).orElse( null ) );
@@ -118,7 +201,12 @@ public class PortalCatalog {
   }
 
   private PluginCatalog catalog( CatalogSource source ) throws IOException, PackageRefusedException {
-    PortalClient.Fetched f = source.catalog();
+    PortalClient.Fetched f;
+    try {
+      f = source.catalog();
+    } catch ( IOException e ) {
+      throw fromMirror( source, e );
+    }
     PluginCatalog c = PluginCatalog.read( f.json(), f.signature(), CatalogFiles.catalogKeys( layout() ) );
     // CWBA-568: never an older catalog than one this server already read
     CatalogFreshness.check( layout(), c, clock.instant() );
@@ -222,7 +310,11 @@ public class PortalCatalog {
     }
     String fileName = e.pluginId() + "-" + e.version() + ".hpk";
     Path file = dir.resolve( java.util.UUID.randomUUID() + ".hpk" );
-    source.download( e, file, Limits.DEFAULT.packageBytes() );
+    try {
+      source.download( e, file, Limits.DEFAULT.packageBytes() );
+    } catch ( IOException failed ) {
+      throw fromMirror( source, failed );
+    }
     return new Downloaded( file, fileName, e, source.kind(), source.address() );
   }
 }

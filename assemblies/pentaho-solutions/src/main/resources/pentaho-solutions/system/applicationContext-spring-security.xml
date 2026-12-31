@@ -498,6 +498,36 @@
     </constructor-arg>
   </bean>
 
+  <!-- [helix] CWBA-1388: the home page opened from another site, as when an identity provider (Okta, Entra ID, ...) sends
+       the browser back after Sign out. Signed out, it goes to the sign-in page instead of a 401. Only a top-level GET of
+       /index.jsp, without a query; it is used by the entry point only, never by httpSessionRequestCache, so a request
+       from another site is still never saved and replayed after sign-in. -->
+  <bean id="homePageNavigationRequestMatcher" class="org.springframework.security.web.util.matcher.AndRequestMatcher">
+    <constructor-arg>
+      <util:list>
+        <bean class="org.springframework.security.web.util.matcher.RegexRequestMatcher">
+          <constructor-arg value="\A/index\.jsp\Z" />
+          <constructor-arg value="GET" />
+        </bean>
+        <bean class="org.pentaho.platform.web.servlet.matchers.UserNavigationSecFetchRequestMatcher">
+          <property name="secFetchDestValues">
+            <util:list>
+              <value>document</value>
+            </util:list>
+          </property>
+          <property name="secFetchSiteValues">
+            <util:list>
+              <value>cross-site</value>
+              <value>same-site</value>
+              <value>same-origin</value>
+              <value>none</value>
+            </util:list>
+          </property>
+        </bean>
+      </util:list>
+    </constructor-arg>
+  </bean>
+
   <bean id="httpSessionRequestCache" class="org.springframework.security.web.savedrequest.HttpSessionRequestCache">
     <!-- After login, only send the user back to "user navigation" requests. Otherwise, go to the Helix console (defaultTargetUrl) -->
     <property name="requestMatcher" ref="userNavigationRequestMatcher" />
@@ -591,6 +621,9 @@
         class="org.springframework.security.web.authentication.DelegatingAuthenticationEntryPoint">
     <constructor-arg>
       <util:map>
+        <!-- 0. [helix] CWBA-1388: the home page opened from another site (after Sign out at an identity provider) -->
+        <entry key-ref="homePageNavigationRequestMatcher" value-ref="authenticationProcessingFilterEntryPoint" />
+
         <!-- 1. Browser - User Navigation: redirect to the /Login page -->
         <entry key-ref="userNavigationRequestMatcher" value-ref="authenticationProcessingFilterEntryPoint" />
 

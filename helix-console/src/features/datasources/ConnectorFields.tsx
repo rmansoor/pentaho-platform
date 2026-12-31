@@ -37,8 +37,13 @@ export default function ConnectorFields({
         changed = true;
       }
     }
-    // CWBA-624d: usable by workers unless an administrator turns it off
-    if (settings[USABLE_BY_WORKERS] == null || settings[USABLE_BY_WORKERS] === '') {
+    // CWBA-624d: usable by workers unless an administrator turns it off. CWBA-1369: a new connection starts with the
+    // connector's default (off for a database file on this server); an existing one keeps what it has.
+    const fresh = !editing ? (connector.workersDefault === false ? 'N' : 'Y') : null;
+    if (fresh != null && settings[USABLE_BY_WORKERS] !== fresh) {
+      settings[USABLE_BY_WORKERS] = fresh;
+      changed = true;
+    } else if (settings[USABLE_BY_WORKERS] == null || settings[USABLE_BY_WORKERS] === '') {
       settings[USABLE_BY_WORKERS] = 'Y';
       changed = true;
     }
@@ -80,7 +85,11 @@ export default function ConnectorFields({
       )}
       <Switch
         label={t('datasources.connector.usableByWorkers')}
-        description={t('datasources.connector.usableByWorkersHelp')}
+        description={
+          connector.workersDefault === false
+            ? `${t('datasources.connector.usableByWorkersHelp')} ${t('datasources.connector.usableByWorkersFileNote')}`
+            : t('datasources.connector.usableByWorkersHelp')
+        }
         checked={usableByWorkers(form)}
         onChange={(on) => onChange({ ...form, settings: { ...(form.settings ?? {}), [USABLE_BY_WORKERS]: on ? 'Y' : 'N' } })}
       />
@@ -105,6 +114,7 @@ const CAPABILITIES: Record<string, MessageKey> = {
   sql: 'datasources.connector.can.sql',
   test: 'datasources.connector.can.test',
   transactions: 'datasources.connector.can.transactions',
+  files: 'datasources.connector.can.files',
 };
 
 function capabilityLabel(c: string): string {

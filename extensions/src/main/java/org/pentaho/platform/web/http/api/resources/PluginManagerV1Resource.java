@@ -132,7 +132,7 @@ public class PluginManagerV1Resource {
   /**
    * One license answer per installed plugin that names a license in its manifest (CWBA-576), the same answer the
    * plugins get from {@code helixLicenses}: {@code {"licenses": [{"pluginId", "name", "licenseId", "state", "usable",
-   * "endsAt", "reason"}]}}. For every signed-in user, because the console's menus need it; {@code reason}, which can
+   * "endsAt", "reason", "reasonCode"}]}}. For every signed-in user, because the console's menus need it; {@code reason}, which can
    * name the license file's place on the server, only for those who may manage plugins, as the rest of
    * {@code /plugin-manager/v1} (others get no {@code reason} at all). Plugins that need no license, and built-in ones,
    * aren't listed.
@@ -156,9 +156,13 @@ public class PluginManagerV1Resource {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put( "pluginId", p.id() );
         row.put( "name", p.name() );
-        row.putAll( answers.apply( p.license() ) );
+        // CWBA-1278: the sentence names the plugin, in the caller's language
+        row.putAll( answers instanceof HelixLicenses h
+          ? h.answer( p.license(), p.name(), org.pentaho.platform.util.messages.LocaleHelper.getLocale() )
+          : answers.apply( p.license() ) );
         if ( !admin ) {
           row.remove( "reason" );
+          row.remove( "reasonCode" );
         }
         out.add( row );
       }
@@ -412,11 +416,28 @@ public class PluginManagerV1Resource {
    * {@code code} the Plugins page translates; the portal's own API text is logged at INFO and never sent on.
    */
   private static Response portalError( int status, String what, IOException e ) {
+    if ( e instanceof PortalCatalog.MirrorUnreadable m ) {
+      // CWBA-1432: the catalog mirror, not the portal: say which, and whether it isn't allowed or can't be read
+      log.warn( "Plugin Manager: {}: {}", what, m.getMessage() );
+      boolean notAllowed = m.kind() == PortalCatalog.MirrorUnreadable.Kind.NOT_ALLOWED;
+      try {
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put( "error", m.getMessage() );
+        body.put( "code", notAllowed ? "MIRROR_NOT_ALLOWED" : "MIRROR_UNREACHABLE" );
+        body.put( "mirror", m.mirror() );
+        return Response.status( notAllowed ? 409 : 502 ).type( APPLICATION_JSON ).entity( JSON.writeValueAsString( body ) )
+          .build();
+      } catch ( IOException json ) {
+        return Response.status( notAllowed ? 409 : 502 ).build();
+      }
+    }
+    // a connection failure can come with no message: name the failure instead (CWBA-1432)
+    String said = e.getMessage() == null || e.getMessage().isBlank() ? e.getClass().getSimpleName() : e.getMessage();
     java.util.Optional<com.crosswalkdata.platform.pluginmgr.PortalRefusal> refused =
-      com.crosswalkdata.platform.pluginmgr.PortalRefusal.of( e.getMessage() );
+      com.crosswalkdata.platform.pluginmgr.PortalRefusal.of( said );
     if ( refused.isEmpty() ) {
-      log.warn( "Plugin Manager: {}: {}", what, e.getMessage() );
-      return error( status, e.getMessage() );
+      log.warn( "Plugin Manager: {}: {}", what, said );
+      return error( status, said );
     }
     com.crosswalkdata.platform.pluginmgr.PortalRefusal r = refused.get();
     log.info( "Plugin Manager: {}: the portal answered HTTP {} ({}); the portal said: {}", what, r.status(), r.code(),
@@ -435,7 +456,7 @@ public class PluginManagerV1Resource {
   private static Response error( int status, String message ) {
     try {
       return Response.status( status ).type( APPLICATION_JSON )
-        .entity( JSON.writeValueAsString( Map.of( "error", message ) ) ).build();
+        .entity( JSON.writeValueAsString( Map.of( "error", message == null ? "HTTP " + status : message ) ) ).build();
     } catch ( IOException e ) {
       return Response.status( status ).build();
     }
@@ -454,7 +475,7 @@ public class PluginManagerV1Resource {
       return Response.ok( JSON.writeValueAsString( portalCatalog().status() ), APPLICATION_JSON ).build();
     } catch ( IOException e ) {
       log.error( "Plugin Manager: the portal link can't be read", e );
-      return Response.serverError().build();
+      return portalError( 500, "the portal link can't be read", e );
     }
   }
 

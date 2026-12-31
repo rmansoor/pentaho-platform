@@ -25,8 +25,9 @@ name: patched-libraries
 #                                           built here from Oak's pom and published as
 #                                           org.pentaho.helix.patched:oak-shaded-guava (drop once Oak ships it)
 #   rmansoor/pentaho-scheduler-plugin helix/11.1   pentaho-scheduler-core (CWBA-503 scheduled run lost when another
-#                                           schedule ends at the same moment); the server build puts it in the
-#                                           scheduler plugin's lib folder
+#                                           schedule ends at the same moment), and the plugin zip
+#                                           pentaho-scheduler-plugin, which the server build unpacks as
+#                                           system/scheduler-plugin (CWBA-1401)
 #   rmansoor/pentaho-platform-plugin-reporting helix/11.1   classic-core-platform-plugin (CWBA-688 a report that fails
 #                                           before sending anything answers an error status, not 200), and the
 #                                           plugin's web package classic-core-platform-plugin-package, the server's
@@ -189,6 +190,15 @@ jobs:
             exit 1
           fi
           published="$published classic-core-platform-plugin-package"
+          # CWBA-1401: the scheduler plugin zip. Same coordinates as the stock upload (pentaho, zip, no classifier), whose
+          # package already belongs to this repository.
+          if ! "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file \
+              -DrepositoryId=github-packages -Durl="$REGISTRY" -Dfile="$PWD/jars/pentaho-scheduler-plugin.zip" \
+              -DpomFile="$PWD/jars/pentaho-scheduler-plugin.pom" -Dpackaging=zip; then
+            echo "::error::deploy of pentaho-scheduler-plugin failed; already published this run:${published:- (none)}"
+            exit 1
+          fi
+          published="$published pentaho-scheduler-plugin"
           echo "Published this run:$published" >> "$GITHUB_STEP_SUMMARY"
 
       # Resolve them again the way a build does, into an empty repository.
@@ -260,6 +270,15 @@ jobs:
           else
             echo "::error::The registry serves another $z than the one published"; fail=1
           fi
+          z=pentaho-scheduler-plugin
+          "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+            -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="pentaho:$z:$VERSION:zip" -Dtransitive=false
+          served=$(find "$RUNNER_TEMP/check" -name "$z-$VERSION.zip" -path "*/$z/*")
+          if cmp "$served" "jars/$z.zip"; then
+            echo "- pentaho:$z:$VERSION:zip \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::The registry serves another $z than the one published"; fail=1
+          fi
           exit $fail
 
   # A dispatch from any other branch: the same downloads, then what the registry serves now next to what would be
@@ -326,6 +345,8 @@ jobs:
           mkdir -p would/tomcat/webapps/pentaho/WEB-INF/lib
           cp jars/kettle-core.jar would/tomcat/webapps/pentaho/WEB-INF/lib/kettle-core-$VERSION.jar
           cp jars/kettle-engine.jar would/tomcat/webapps/pentaho/WEB-INF/lib/kettle-engine-$VERSION.jar
+          # CWDI-635: the Tray worker plugin for the worker that comes with the server (tray/worker/plugins)
+          mkdir -p would/tray/worker/plugins && unzip -q -o jars/pentaho-tray-plugin.zip -d would/tray/worker/plugins
           python3 "$GITHUB_WORKSPACE/.github/check-patched-jars.py" would 2>&1 | grep -E '^(ok|MISSING)' | tee -a "$GITHUB_STEP_SUMMARY"
           for z in $PLUGIN_ZIPS; do
             "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
@@ -350,6 +371,12 @@ jobs:
           "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
             -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="org.pentaho.reporting.plugin:$z:$VERSION:zip" -Dtransitive=false
           served=$(find "$RUNNER_TEMP/check" -name "$z-$VERSION.zip" -path "*/$z/*")
+          # CWBA-1401: the scheduler plugin zip; until the first publish the registry serves the stock one
+          s=pentaho-scheduler-plugin
+          "$GITHUB_WORKSPACE/.github/ci-mvn.sh" -B -ntp -q -Dmaven.repo.local="$RUNNER_TEMP/check" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+            -DremoteRepositories="github-packages::default::$REGISTRY" -Dartifact="pentaho:$s:$VERSION:zip" -Dtransitive=false
+          served_s=$(find "$RUNNER_TEMP/check" -name "$s-$VERSION.zip" -path "*/$s/*")
+          echo "- $s built \`$(sha256sum < "jars/$s.zip" | cut -c1-16)\` ($(unzip -Z1 "jars/$s.zip" | wc -l) files) served \`$(sha256sum < "$served_s" | cut -c1-16)\` ($(unzip -Z1 "$served_s" | wc -l) files)" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "- $z built \`$(sha256sum < "jars/$z.zip" | cut -c1-16)\` served \`$(sha256sum < "$served" | cut -c1-16)\`" | tee -a "$GITHUB_STEP_SUMMARY"
           # its web files, checked as the server build checks them (CWBA-749, CWBA-835)
           mkdir -p would/pentaho-solutions/system && unzip -q -o "jars/$z.zip" -d would/pentaho-solutions/system

@@ -21,6 +21,8 @@
     <version>11.1.0.0-SNAPSHOT</version>
   </parent>
 
+  <!-- CWBA-1142: CrossWalk-owned module, so its own groupId -->
+  <groupId>com.crosswalkdata.platform</groupId>
   <artifactId>helix-tray-plugin</artifactId>
   <version>11.1.0.0-SNAPSHOT</version>
   <name>Helix Tray Plugin</name>

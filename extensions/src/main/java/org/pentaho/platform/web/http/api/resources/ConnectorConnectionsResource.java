@@ -7,17 +7,29 @@ import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.crosswalkdata.platform.connectors.ConnectionFiles;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.CacheControl;
 import jakarta.ws.rs.core.Response;
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.codehaus.enunciate.Facet;
@@ -27,7 +39,11 @@ import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
 import org.pentaho.helix.plugins.connector.runtime.NativeConnectionResolver;
 import org.pentaho.platform.plugin.services.connectors.NativeServerConnections;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
+import org.pentaho.database.model.IDatabaseConnection;
+import org.pentaho.database.service.IDatabaseDialectService;
+import org.pentaho.platform.api.data.IConnectorDialect;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
+import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
@@ -55,6 +71,10 @@ import org.slf4j.LoggerFactory;
  * <p>200 with {@code url} and {@code properties}; 404 when the user has no such connection of that connector (the
  * designer then uses the connection's own settings); 403 when this user may not have it (without Use Shared
  * Connections, with the not-found body); 409 when it can't be opened as saved; 400 for a bad request.
+ *
+ * <p>CWBA-1370: {@code /{name}/files} lists, uploads to, replaces and deletes the data files in a connection's files
+ * folder (a connector with the {@code files} capability, such as DuckDB), for people who may change connections
+ * (Manage Data Sources and Create Content). See {@link ConnectionFiles}.
  */
 @Path( "/connectors/v1/connections" )
 public class ConnectorConnectionsResource {
@@ -69,6 +89,12 @@ public class ConnectorConnectionsResource {
   private final Predicate<String> allowed;
   private final java.util.function.BiFunction<String, NativeConnectionResolver.Access,
     Optional<NativeConnectionResolver.Resolved>> natives;
+  private final Function<String, Optional<java.nio.file.Path>> filesFolders;
+  private final Supplier<Long> maxUploadBytes;
+
+  /** The setting in pentaho.xml for the largest upload into a connection's files folder, in MB (CWBA-1370). */
+  static final String MAX_UPLOAD_SETTING = "connector-files-upload-max-mb";
+  static final long DEFAULT_MAX_UPLOAD_MB = 100;
 
   public ConnectorConnectionsResource() {
     this( PentahoSessionHolder::getSession, Connectors::registry, () -> new ServerConnectionResolver().outsideServer(),
@@ -84,6 +110,18 @@ public class ConnectorConnectionsResource {
                                 Supplier<ConnectionResolver> resolver, Predicate<String> allowed,
                                 java.util.function.BiFunction<String, NativeConnectionResolver.Access,
                                   Optional<NativeConnectionResolver.Resolved>> natives ) {
+    this( session, registry, resolver, allowed, natives, ConnectorConnectionsResource::serverFilesFolder,
+      ConnectorConnectionsResource::maxUploadFromSettings );
+  }
+
+  ConnectorConnectionsResource( Supplier<IPentahoSession> session, Supplier<Optional<ConnectorRegistry>> registry,
+                                Supplier<ConnectionResolver> resolver, Predicate<String> allowed,
+                                java.util.function.BiFunction<String, NativeConnectionResolver.Access,
+                                  Optional<NativeConnectionResolver.Resolved>> natives,
+                                Function<String, Optional<java.nio.file.Path>> filesFolders,
+                                Supplier<Long> maxUploadBytes ) {
+    this.filesFolders = filesFolders;
+    this.maxUploadBytes = maxUploadBytes;
     this.natives = natives;
     this.session = session;
     this.registry = registry;
@@ -233,6 +271,181 @@ public class ConnectorConnectionsResource {
     } catch ( Exception e ) {
       return Response.serverError().build();
     }
+  }
+
+  /** CWBA-1370: the data files in the connection's files folder, as {@code files} (path, size, modified). */
+  @GET
+  @Path( "/{name}/files" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response files( @PathParam( "name" ) String name, @Context HttpServletRequest request ) {
+    return withFiles( "list", name, null, request, files -> {
+      ConnectionFiles.Listing l = files.list();
+      List<Map<String, Object>> out = l.files().stream().map( e -> {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put( "path", e.path() );
+        m.put( "size", e.size() );
+        m.put( "modified", e.modified() == null ? null : e.modified().toString() );
+        return m;
+      } ).toList();
+      Map<String, Object> body = new LinkedHashMap<>();
+      body.put( "files", out );
+      body.put( "truncated", l.truncated() );
+      body.put( "maxUploadBytes", maxUploadBytes.get() );
+      body.put( "types", ConnectionFiles.TYPES.stream().sorted().toList() );
+      return ok( body );
+    } );
+  }
+
+  /**
+   * CWBA-1370: uploads the request body as {@code path} in the connection's files folder; an existing file is replaced
+   * only with {@code replace=true} (409 otherwise). 413 over the limit, 415 for another file type.
+   */
+  @PUT
+  @Path( "/{name}/files/{path: .+}" )
+  @Consumes( MediaType.WILDCARD )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response upload( @PathParam( "name" ) String name, @PathParam( "path" ) String path,
+                          @QueryParam( "replace" ) boolean replace, @HeaderParam( "Content-Length" ) Long length,
+                          InputStream body, @Context HttpServletRequest request ) {
+    return withFiles( replace ? "replace" : "upload", name, path, request, files -> {
+      ConnectionFiles.checkName( path );
+      long max = maxUploadBytes.get();
+      if ( length != null && length > max ) {
+        throw new ConnectionFiles.Refused( 413, "TOO_LARGE", path + " is larger than the most this server accepts" );
+      }
+      ConnectionFiles.Entry e = files.write( path, body == null ? InputStream.nullInputStream() : body, max, replace );
+      audit.info( "connection file {}: connection={} file={} bytes={} by={} client={}", replace ? "replaced"
+        : "uploaded", name, e.path(), e.size(), user(), client( request ) );
+      Map<String, Object> m = new LinkedHashMap<>();
+      m.put( "path", e.path() );
+      m.put( "size", e.size() );
+      m.put( "modified", e.modified() == null ? null : e.modified().toString() );
+      return ok( m );
+    } );
+  }
+
+  /** CWBA-1370: deletes {@code path} from the connection's files folder. */
+  @DELETE
+  @Path( "/{name}/files/{path: .+}" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response deleteFile( @PathParam( "name" ) String name, @PathParam( "path" ) String path,
+                              @Context HttpServletRequest request ) {
+    return withFiles( "delete", name, path, request, files -> {
+      long size = files.delete( path );
+      audit.info( "connection file deleted: connection={} file={} bytes={} by={} client={}", name, path, size, user(),
+        client( request ) );
+      return Response.noContent().cacheControl( noStore() ).build();
+    } );
+  }
+
+  private interface FilesCall {
+    Response run( ConnectionFiles files ) throws IOException;
+  }
+
+  /** The permission, the connection and its folder, then {@code call}; every refusal writes an audit line. */
+  private Response withFiles( String action, String name, String path, HttpServletRequest request, FilesCall call ) {
+    String client = client( request );
+    String file = path == null ? "-" : safe( path );
+    if ( !mayChangeConnections() ) {
+      audit.info( "connection files {} refused: connection={} file={} by={} client={} reason=permission", action,
+        name, file, user(), client );
+      return answer( Response.Status.FORBIDDEN, "FORBIDDEN", "changing connections needs Manage Data Sources and "
+        + "Create Content" );
+    }
+    try {
+      Optional<java.nio.file.Path> folder = filesFolders.apply( name );
+      if ( folder.isEmpty() ) {
+        audit.info( "connection files {} refused: connection={} file={} by={} client={} reason=not-found", action,
+          name, file, user(), client );
+        return notFound( Response.Status.NOT_FOUND );
+      }
+      return call.run( new ConnectionFiles( folder.get() ) );
+    } catch ( ConnectionFiles.Refused e ) {
+      audit.info( "connection files {} refused: connection={} file={} by={} client={} reason={}", action, name, file,
+        user(), client, e.code() );
+      return answer( Response.Status.fromStatusCode( e.status() ), e.code(), e.getMessage() );
+    } catch ( ConnectorException e ) {
+      audit.info( "connection files {} refused: connection={} file={} by={} client={} reason={}", action, name, file,
+        user(), client, e.reason() );
+      return answer( Response.Status.CONFLICT, e.reason().name(), e.getMessage() );
+    } catch ( IOException | RuntimeException e ) {
+      audit.info( "connection files {} failed: connection={} file={} by={} client={} error={}", action, name, file,
+        user(), client, e.getClass().getSimpleName() );
+      return answer( Response.Status.INTERNAL_SERVER_ERROR, "FAILED", "the files folder could not be changed" );
+    }
+  }
+
+  private boolean mayChangeConnections() {
+    return allowed.test( ConnectorsResource.MANAGE_DATA_SOURCES ) && allowed.test( RepositoryCreateAction.NAME );
+  }
+
+  private String user() {
+    IPentahoSession s = session.get();
+    return s == null ? "unknown" : s.getName();
+  }
+
+  /** A file name as asked for, for the audit line: control characters out, at most 200 characters. */
+  private static String safe( String path ) {
+    String p = path.replaceAll( "\\p{Cntrl}", "_" );
+    return p.length() > 200 ? p.substring( 0, 200 ) + "..." : p;
+  }
+
+  private static Response ok( Object body ) throws IOException {
+    return Response.ok( JSON.writeValueAsString( body ), APPLICATION_JSON ).cacheControl( noStore() ).build();
+  }
+
+  /**
+   * The files folder of the connection named {@code name}, as the signed-in user reads it: empty when the user has no
+   * such connection; refused (409) when its connector has no {@code files} capability or its settings name no folder.
+   */
+  static Optional<java.nio.file.Path> serverFilesFolder( String name ) {
+    IPentahoSession s = PentahoSessionHolder.getSession();
+    IDatasourceMgmtService service = s == null ? null : PentahoSystem.get( IDatasourceMgmtService.class, s );
+    if ( service == null || name == null || name.isBlank() ) {
+      return Optional.empty();
+    }
+    IDatabaseConnection connection;
+    try {
+      connection = service.getDatasourceByName( name );
+    } catch ( Exception e ) {
+      return Optional.empty();
+    }
+    if ( connection == null ) {
+      return Optional.empty();
+    }
+    IDatabaseDialectService dialects = PentahoSystem.get( IDatabaseDialectService.class, s );
+    Object dialect = dialects == null ? null : dialects.getDialect( connection );
+    Optional<ConnectorRegistry.Connector> connector = dialect instanceof IConnectorDialect d
+      ? Connectors.registry().flatMap( r -> r.connector( d.connectorId() ) ) : Optional.empty();
+    if ( connector.isEmpty() || !connector.get().descriptor().can( ConnectorDescriptor.Capability.FILES ) ) {
+      throw new ConnectionFiles.Refused( 409, "NO_FILES", "this connection's connector doesn't take uploaded files" );
+    }
+    Optional<java.nio.file.Path> folder;
+    try {
+      folder = connector.get().filesFolder( ( (IConnectorDialect) dialect ).settings( connection ) );
+    } catch ( java.sql.SQLException e ) {
+      throw new ConnectionFiles.Refused( 409, "FILES_FOLDER", "the connection's files folder can't be used: "
+        + e.getMessage() );
+    }
+    if ( folder.isEmpty() ) {
+      throw new ConnectionFiles.Refused( 409, "NO_FILES_FOLDER", "this connection has no files folder; set one in its "
+        + "settings first" );
+    }
+    return folder;
+  }
+
+  private static long maxUploadFromSettings() {
+    String v = PentahoSystem.getSystemSetting( MAX_UPLOAD_SETTING, Long.toString( DEFAULT_MAX_UPLOAD_MB ) );
+    long mb;
+    try {
+      mb = Long.parseLong( v.trim() );
+    } catch ( RuntimeException e ) {
+      mb = DEFAULT_MAX_UPLOAD_MB;
+    }
+    return Math.max( 1, mb ) * 1024 * 1024;
   }
 
   /** Not found, and refused for want of Use Shared Connections, look the same apart from the status. */

@@ -274,6 +274,59 @@ public class PortalCatalogTest {
     }
   }
 
+  /** CWBA-1432: a catalog mirror nothing answers at is named as the mirror, not the portal, with a code the page reads. */
+  @Test
+  public void aMirrorThatCantBeReachedIsNamedWithItsAddress() throws Exception {
+    int port;
+    try ( java.net.ServerSocket free = new java.net.ServerSocket( 0, 1, java.net.InetAddress.getLoopbackAddress() ) ) {
+      port = free.getLocalPort();
+    }
+    String mirror = "http://127.0.0.1:" + port + "/helix-mirror";
+    Files.writeString( folders.root().resolve( "plugin-manager.properties" ), "catalog-mirror=" + mirror + "\n" );
+
+    JsonNode status = body( api().portal() );
+    assertEquals( mirror, status.get( "mirror" ).asText() );
+    assertTrue( status.get( "mirrorProblem" ).isNull() );
+
+    Response r = api().available( false );
+    assertEquals( 502, r.getStatus() );
+    assertEquals( "application/json", String.valueOf( r.getMediaType() ) );
+    JsonNode b = body( r );
+    assertEquals( "MIRROR_UNREACHABLE", b.get( "code" ).asText() );
+    assertEquals( mirror, b.get( "mirror" ).asText() );
+    String said = b.get( "error" ).asText();
+    assertTrue( said, said.startsWith( "The catalog mirror " + mirror ) );
+    assertTrue( said, said.contains( "catalog-mirror in plugin-manager.properties" ) );
+    assertFalse( "says what happened: " + said, said.endsWith( ": " ) || said.endsWith( ": )" ) );
+
+    r = api().installFromPortal( "{\"id\":\"sales\"}" );
+    assertEquals( 502, r.getStatus() );
+    assertEquals( "MIRROR_UNREACHABLE", body( r ).get( "code" ).asText() );
+  }
+
+  /** CWBA-1432: a mirror address that isn't allowed (http to another host) says so on every call, never a bare 500. */
+  @Test
+  public void aMirrorAddressThatIsntAllowedSaysSo() throws Exception {
+    String mirror = "http://mirror.example.internal/helix-mirror";
+    Files.writeString( folders.root().resolve( "plugin-manager.properties" ), "catalog-mirror=" + mirror + "\n" );
+
+    Response s = api().portal();
+    assertEquals( 200, s.getStatus() );
+    JsonNode status = body( s );
+    assertEquals( "the address as written", mirror, status.get( "mirror" ).asText() );
+    assertEquals( "NOT_ALLOWED", status.get( "mirrorProblem" ).asText() );
+    assertFalse( status.get( "linked" ).asBoolean() );
+
+    for ( Response r : new Response[] { api().available( false ), api().installFromPortal( "{\"id\":\"sales\"}" ) } ) {
+      assertEquals( 409, r.getStatus() );
+      JsonNode b = body( r );
+      assertEquals( "MIRROR_NOT_ALLOWED", b.get( "code" ).asText() );
+      assertEquals( mirror, b.get( "mirror" ).asText() );
+      assertTrue( b.get( "error" ).asText(), b.get( "error" ).asText().contains(
+        "catalog-mirror: The mirror address must be https://host[/path] (http only to this computer)" ) );
+    }
+  }
+
   @Test
   public void aCatalogSignedWithAnotherKeyIsRefused() throws Exception {
     // the package key is trusted for packages, not for catalogs
@@ -360,7 +413,9 @@ public class PortalCatalogTest {
     assertEquals( 401, b.get( "portalStatus" ).asInt() );
     assertFalse( b.toString(), b.toString().contains( "Bearer" ) );
     // which goes to the server log, at INFO
-    assertTrue( logged.toString(), logged.stream().anyMatch( l -> l.startsWith( "INFO " ) && l.contains( PORTAL_TEXT ) ) );
+    // CWBA-1340: the client no longer passes on the portal's 401 text, so the log names the code only
+    assertTrue( logged.toString(), logged.stream().anyMatch( l -> l.startsWith( "INFO " ) && l.contains( "portal-token-refused" ) ) );
+    assertFalse( logged.toString(), logged.stream().anyMatch( l -> l.contains( PORTAL_TEXT ) ) );
   }
 
   /** Runs {@code call}, adding what the Plugin Manager API logs to {@code lines} ("LEVEL message"). */

@@ -14,7 +14,7 @@
 
 package org.pentaho.platform.config;
 
-import org.pentaho.platform.security.web.model.ssrf.SsrfConfigurationPojo;
+import com.crosswalkdata.platform.security.web.model.ssrf.SsrfConfigurationPojo;
 
 import java.net.URI;
 import java.util.List;

@@ -156,17 +156,13 @@ test.describe('Accessibility', { tag: ['@CWBA-987'] }, () => {
     });
 
     for (const [name, path] of Object.entries(STUDIO)) {
-      test(`${name} has no axe violations (${theme})`, async ({ adminPage: page, admin }, info) => {
+      test(`${name} has no axe violations (${theme})`, async ({ adminPage: page, admin }) => {
         // Studio Models is in a private repository: not on every server (not on CI). A missing plugin's page answers
         // 200 with an empty page, so the server's list of plugins decides.
         const installed = await admin.request.get('/pentaho/api/plugin-manager/v1/installed', { headers: { Accept: 'application/json' } });
         expect(installed.ok(), `installed plugins: ${installed.status()}`).toBe(true);
         const ids = ((await installed.json()) as { plugins: Array<{ id: string }> }).plugins.map((p) => p.id);
         test.skip(!ids.includes(STUDIO_IDS[name]!), `${name} is not installed on this server`);
-        if (theme === 'dark' && (name === 'Studio Dashboards' || name === 'Studio Models')) {
-          info.annotations.push({ type: 'bug', description: 'CWBA-1092' });
-          test.fail(true, 'CWBA-1092: white on the accent colour is 2.8:1 in the dark theme');
-        }
         await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
         page.on('dialog', (d) => void d.accept());
         await page.goto(path);

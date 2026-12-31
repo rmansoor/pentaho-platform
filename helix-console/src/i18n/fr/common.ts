@@ -51,6 +51,7 @@ export const common: Catalog['common'] = {
     uploadType: 'Ce type de fichier ne peut pas être stocké dans le référentiel.',
     uploadDenied: 'Vous n’êtes pas autorisé à téléverser ici.',
     uploadDamaged: 'Le serveur n’a pas pu importer le fichier. Il est peut-être endommagé ou n’est pas un fichier valide de ce type.',
+    uploadRefusedFile: '{file} : {reason}',
     uploadFailed: 'Le téléversement a échoué ({status}).',
     restoreFailed: 'Échec de la restauration ({status})',
     badName: 'Ce nom contient des caractères que le référentiel n’accepte pas.',

@@ -2,6 +2,31 @@
 
 ## Helix 1.1
 
+### License public key (CWBA-1368)
+
+- **The package ships the production license public key** as `pentaho-solutions/system/helix-license/license-public-key.der`
+  (SHA-256 `1d29ff2ad69b76631f36055228fa9bd24f78461e523b74a9340692ac5666cbc0`), so a new server accepts licenses signed
+  by CrossWalk Data's licensing service without placing a key. It replaces the development key.
+- **An upgrade replaces that file.** If you placed a key of your own there (to test with licenses you sign yourself),
+  **put it back after upgrading**, or point the server at it with `-Dcrosswalk.license.publicKeyFile=<file>` (or
+  `CROSSWALK_LICENSE_PUBLIC_KEY_FILE`), which an upgrade doesn't touch. A server that trusts a key that did not sign its
+  license shows the license as not valid (reason code `INVALID_LICENSE`).
+
+### Repository on PostgreSQL (CWBA-1398)
+
+- **The repository database on PostgreSQL must use collation `C`.** With `oak.store=document` on a PostgreSQL database
+  that sorts by language (`en_US.UTF-8`, the usual default), users other than the administrator were refused their
+  files and the next start failed with `OakMerge0004`. The server now refuses such a database at start, with a message
+  saying how to create it, and so does the migration tool for its target. `data/postgresql/create_jcr_postgresql.sql`
+  creates it with `C`. **Check before you upgrade, if the repository is on PostgreSQL:**
+  `SELECT datcollate FROM pg_database WHERE datname = 'jackrabbit';` must say `C` (or `POSIX`, `C.UTF-8`). Otherwise
+  create a new database with collation `C` and restore the repository into it (see the Oak administrator guide). The
+  file store (`oak.store=segment`, the default) is not affected.
+- **The first start on PostgreSQL failed** with "Cannot change transaction read-only property in the middle of a
+  transaction". The server now ends Oak's transactions itself, whatever the connection pool is set to, and the shipped
+  `context.xml` sets `rollbackOnReturn="true"` on `jdbc/jackrabbit`.
+- `data/mysql/create_jcr_mysql.sql` now creates the database with `utf8mb4` / `utf8mb4_bin`, as the guide already said.
+
 ### Plugin permissions
 
 - **Plugins can declare their own permissions (CWBA-1114).** They show on **Administration > Permissions** in a group
@@ -86,3 +111,25 @@ The full list of drivers that changed in 1.1, and what to do for each, is in
   - A transformation already stored on the server that uses one of them doesn't run. Its log says "Can't run
     transformation due to plugin missing". Replace it with **Connector input** or **Connector output** on a MongoDB
     connector connection ([Connector connections in transformations and jobs](connector-connections-in-pipelines.md)).
+
+### Server package
+
+- **The Reporting engine is the Reporting plugin's (CWBA-876, CWBA-877).** Its jars are in
+  `pentaho-solutions/system/reporting/lib`, not in `WEB-INF/lib`. Reports run, export and schedule as before. A report
+  uploaded while the plugin is missing is stored with its file name as title, and gets its own title at the next start
+  with the plugin.
+- **Open Flash Chart is gone; JFreeChart draws every chart (CWBA-1104).** Open Flash Chart needed a Flash player. A chart,
+  action sequence or `chartbeans_config.xml` that still names it is drawn with JFreeChart instead. The warning about it is
+  a `WARN` line, so it shows only when the `org.pentaho.platform.plugin.action.chartbeans` logger is at `WARN` or lower
+  (the shipped root logger is `ERROR`).
+- **No OSGi in the server (CWBA-1202).** `osgi.core`, `osgi.cmpn`, `org.osgi.service.*` and `osgi-resource-locator` are no
+  longer in `WEB-INF/lib`. The only OSGi build left is `artemis-jms-client-osgi` in the Kettle JMS plugin, until
+  CWBA-736. A build check fails if one comes back.
+- **Unused and dead jars removed (CWBA-1152, CWBA-1204).** 24 jars nothing in the server used (for example `annogen`,
+  `javacc`, `jcifs`, `mstor`, the old `gdata-*`, `mvel2` 2.0; the Drools plugin brings its own `mvel2` 2.5) and five dead
+  Pentaho jars (`pentaho-capability-manager`, `pentaho-versionchecker`, `commons-xul-html`, `commons-xul-swing`,
+  `pentaho-concurrent`) are no longer in `WEB-INF/lib`. A custom plugin that relied on one of them must bring it in its
+  own `lib` folder.
+- **Check an installed server:** `.github/check-deployed-server.py <pentaho-server folder>` runs the same packaging
+  checks as the build (engine jars, removed and dead jars, OSGi, proprietary licences, MongoDB, Open Flash Chart) on a
+  server folder, read-only.

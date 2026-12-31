@@ -54,6 +54,23 @@ public class BearerTokenAuthenticator {
 
   public static final String DETAIL_BEARER = "helix.sso.bearer";
 
+  /**
+   * CWBA-1389: a token of someone whose groups give no role while require-mapped-group is on. The message, with the
+   * groups, is for the server log only; {@link BearerTokenFilter} audits the user and provider.
+   */
+  static final class NoMappedGroup extends BadCredentialsException {
+    private static final long serialVersionUID = 1L;
+    final String userName;
+    final String registrationId;
+
+    NoMappedGroup( String userName, String registrationId, java.util.Collection<String> groups ) {
+      super( "the bearer token of '" + userName + "' through '" + registrationId + "' is refused: the groups " + groups
+        + " give no role, and sso.registration." + registrationId + ".require-mapped-group is on" );
+      this.userName = userName;
+      this.registrationId = registrationId;
+    }
+  }
+
   /** Builds the verifying decoder for an identity provider. */
   public interface Decoders {
     JwtDecoder decoderFor( SsoSettings.Registration registration );
@@ -145,6 +162,12 @@ public class BearerTokenAuthenticator {
       for ( String role : tenantRoles.rolesFor( registration, BearerTokens.tenant( claims ),
         Claims.strings( claims, registration.groupsClaim ), user ) ) {
         mapped.add( new SimpleGrantedAuthority( role ) );
+      }
+      // CWBA-1389: the browser sign-in's rule, so API access ends when the groups stop giving a role; a role by name
+      // (user-roles) lets them in here too, as it does in the browser
+      if ( registration.requireMappedGroup && tenantRoles.onlyDefault( mapped.stream().map( GrantedAuthority::getAuthority )
+        .toList() ) && NamedUserRoles.keptFor( registration, user, store ).isEmpty() ) {
+        throw new NoMappedGroup( user, registration.id, Claims.strings( claims, registration.groupsClaim ) );
       }
       authorities = mapped;
     }

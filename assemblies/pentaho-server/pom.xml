@@ -73,7 +73,7 @@
     </dependency>
     <!-- CWDI-330: the bundled Tray and worker -->
     <dependency>
-      <groupId>pentaho</groupId>
+      <groupId>com.crosswalkdata.platform</groupId>
       <artifactId>helix-tray-launcher</artifactId>
       <version>${project.version}</version>
     </dependency>
