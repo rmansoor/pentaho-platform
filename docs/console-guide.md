@@ -34,6 +34,11 @@ left-hand menu. If you open its address anyway, the console says "You don't have
 | Administration | **Administer Security** |
 | Installed plugins (changing them) | **Manage Plugins** |
 
+In Administration, a page or card you can't use stays in the side list with a lock. Opening it names the permission
+it needs, for example "This page needs the Manage Plugins permission." (**Installed plugins**, **Plugins from the
+portal**, **Connector drivers**), or "This needs the Manage Data Sources permission." (the **Uploaded files** and **API
+connections** cards). The page asks the server nothing until you have the permission (CWBA-1231).
+
 Every permission is explained in [The permissions table](#the-permissions-table).
 
 ## Signing in and out
@@ -261,7 +266,7 @@ reports and analyses. A .csv kept in Files is only a file: reports can't read fr
 | "Can't be stored in Files: its type isn't one Helix keeps here." | The type isn't in **Which files can be uploaded?**. For a data file, use **Make a dataset**; otherwise ask your administrator. |
 | "That type of file can't be stored in the repository." | The file type isn't allowed on this server. Ask your administrator. |
 | "You don't have permission to upload here." | Upload into your home folder, or ask for Publish Content or write access to the folder. |
-| "The server could not import the file. It may be damaged or not a valid file of its type." | Check that the file opens on your computer, then try again. |
+| "The server could not import the file. It may be damaged or not a valid file of its type." | Choose **Show the server's import log**: it says why. A transformation or job that uses steps Helix no longer ships is refused this way, and the log names them, for example "Could not import: this file uses the MongoDB steps MongoDbInput, which Helix no longer includes. Read MongoDB data through the MongoDB connector instead." Otherwise check that the file opens on your computer, then try again. |
 
 ### Rename, move, copy and paste
 
