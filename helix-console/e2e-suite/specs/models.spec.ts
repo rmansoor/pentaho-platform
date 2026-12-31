@@ -330,8 +330,6 @@ test.describe('Studio Models', { tag: ['@CWBA-983'] }, () => {
   });
 
   test('columns get readable names', async ({ adminPage: page, folder: _ }) => {
-    test.info().annotations.push({ type: 'bug', description: 'CWBA-1079' });
-    test.fail(true, 'CWBA-1079: DISCOUNT_AMT is named "Dis Count Amt"');
     // nothing is saved: the designer only shows what it would make
     await page.goto(`${MODELS}#/metadata`);
     await page.getByRole('button', { name: 'New metadata model' }).click();
