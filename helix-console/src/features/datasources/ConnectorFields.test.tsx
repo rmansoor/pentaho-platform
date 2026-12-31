@@ -143,4 +143,26 @@ describe('connectionBody for connectors', () => {
     expect(await screen.findByText('Saved connection "Memory"')).toBeInTheDocument();
     expect(ds.saved[0]).toMatchObject({ attributes: { HELIX_USABLE_BY_WORKERS: 'N' } });
   });
+
+  it('starts "Usable by workers" off for a connector whose database is a file on this server; an existing connection keeps it on (CWBA-1369)', async () => {
+    const user = userEvent.setup();
+    const ds = createFixtureDataSourceSource([{ kind: 'jdbc', id: 'Memory', detail: 'H2 (test connector)' }]);
+    const all = await ds.connectors!();
+    ds.connectors = async () => all.map((c) => (c.id === 'h2' ? { ...c, workersDefault: false } : c));
+    await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), ds);
+
+    await user.click(await screen.findByRole('button', { name: 'New database connection' }));
+    const sheet = await screen.findByRole('dialog', { name: 'New database connection' });
+    const type = within(sheet).getByLabelText('Database type');
+    await waitFor(() => expect(within(type).getByRole('group', { name: 'Connector plugins' })).toBeInTheDocument());
+    await user.selectOptions(type, 'CONNECTOR_H2');
+    const usable = await within(sheet).findByRole('switch', { name: /Usable by workers/ });
+    await waitFor(() => expect(usable).not.toBeChecked());
+    expect(within(sheet).getByText(/a worker opens the database file on its own disk/)).toBeInTheDocument();
+    await user.type(within(sheet).getByLabelText('Connection name'), 'Files');
+    await user.type(within(sheet).getByLabelText('Database *'), 'f1');
+    await user.click(within(sheet).getByRole('button', { name: 'Create connection' }));
+    expect(await screen.findByText('Created connection "Files"')).toBeInTheDocument();
+    expect(ds.saved.at(-1)!.attributes).toMatchObject({ HELIX_USABLE_BY_WORKERS: 'N' });
+  });
 });

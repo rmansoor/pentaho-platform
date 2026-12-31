@@ -188,6 +188,8 @@ public class ConnectorsResource {
     }
     m.put( "auth", auth );
     m.put( "capabilities", d.capabilities().stream().map( ConnectorDescriptor.Capability::json ).toList() );
+    // CWBA-1369: false when a new connection should start not usable by workers (a database file on this server)
+    m.put( "workersDefault", d.workersDefault() );
     return m;
   }
 

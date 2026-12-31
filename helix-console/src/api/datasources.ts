@@ -95,6 +95,11 @@ export interface Connector {
   icon: string | null;
   properties: ConnectorProperty[];
   capabilities: string[];
+  /**
+   * CWBA-1369: false when a new connection starts not usable by workers, because it names something only this server
+   * reaches (DuckDB's and SQLite's database files). Missing (an older server) means true.
+   */
+  workersDefault?: boolean;
 }
 
 /**

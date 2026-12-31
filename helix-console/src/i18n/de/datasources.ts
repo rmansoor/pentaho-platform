@@ -57,6 +57,7 @@ export const datasources: Catalog['datasources'] = {
     advanced: 'Erweiterte Einstellungen',
     usableByWorkers: 'Für Worker nutzbar',
     usableByWorkersHelp: 'Tray- und Carte-Worker sowie der PDI-Designer dürfen diese Verbindung für Pipelines von Personen nutzen, die sie verwenden dürfen. Schalten Sie es aus, damit die Verbindung nur auf dem Server bleibt. Pipelines auf Workern können damit Daten ändern; für echten Nur-Lese-Zugriff verwenden Sie ein Datenbankkonto mit Leserechten.',
+    usableByWorkersFileNote: 'Bei einer neuen Verbindung aus: Ein Worker öffnet die Datenbankdatei auf seiner eigenen Festplatte, nicht auf der dieses Servers. Schalten Sie es nur ein, wenn Worker diesen Ordner teilen.',
     notSet: 'Nicht gesetzt',
     noVfsConnections: 'Noch keine VFS-Verbindungen: Legen Sie zuerst unter Datenspeicher eine an.',
     noServerChoices: 'Auf diesem Server ist noch nichts aufgeführt: Das legt ein Administrator fest.',

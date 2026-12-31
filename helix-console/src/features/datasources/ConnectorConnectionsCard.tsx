@@ -40,7 +40,7 @@ interface Draft {
 const draftOf = (c: ConnectorConnection | undefined, connectors: Connector[]): Draft =>
   c
     ? { id: c.id, name: c.name, connector: c.connector, settings: { ...c.settings }, secrets: {}, cleared: [], set: { ...c.secrets }, shares: c.shares.map((s) => ({ ...s, access: [...s.access] })), usableByWorkers: c.usableByWorkers ?? true }
-    : { name: '', connector: connectors.length === 1 ? connectors[0]!.id : '', settings: defaultsOf(connectors.length === 1 ? connectors[0] : undefined), secrets: {}, cleared: [], set: {}, shares: [], usableByWorkers: true };
+    : { name: '', connector: connectors.length === 1 ? connectors[0]!.id : '', settings: defaultsOf(connectors.length === 1 ? connectors[0] : undefined), secrets: {}, cleared: [], set: {}, shares: [], usableByWorkers: connectors.length === 1 ? connectors[0]!.workersDefault !== false : true };
 
 /** A new connection starts with the connector's defaults, so what the form shows is what is saved. */
 function defaultsOf(connector: Connector | undefined): Record<string, string> {
@@ -277,7 +277,11 @@ function ConnectionEditor({ draft, connectors, onClose, onSaved }: { draft: Draf
                 {...props}
                 value={d.connector}
                 disabled={!!d.id}
-                onChange={(e) => update({ connector: e.target.value, settings: defaultsOf(connectors.find((c) => c.id === e.target.value)), secrets: {}, cleared: [] })}
+                onChange={(e) => {
+                  const picked = connectors.find((c) => c.id === e.target.value);
+                  // CWBA-1369: a new connection starts with the connector's own "Usable by workers" default
+                  update({ connector: e.target.value, settings: defaultsOf(picked), secrets: {}, cleared: [], usableByWorkers: picked?.workersDefault !== false });
+                }}
                 className={inputClass}
               >
                 <option value="">{t('datasets.connectors.chooseConnector')}</option>
@@ -314,7 +318,11 @@ function ConnectionEditor({ draft, connectors, onClose, onSaved }: { draft: Draf
         <SharesEditor shares={d.shares} onChange={(shares) => update({ shares })} />
         <Switch
           label={t('datasets.connectors.usableByWorkers')}
-          description={t('datasets.connectors.usableByWorkersHelp')}
+          description={
+            connector?.workersDefault === false
+              ? `${t('datasets.connectors.usableByWorkersHelp')} ${t('datasets.connectors.usableByWorkersFileNote')}`
+              : t('datasets.connectors.usableByWorkersHelp')
+          }
           checked={d.usableByWorkers}
           onChange={(on) => update({ usableByWorkers: on })}
         />

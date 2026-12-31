@@ -1085,6 +1085,7 @@ export const datasets: Catalog['datasets'] = {
     testFailed: 'Keine Verbindung: {message}',
     usableByWorkers: 'Für Worker nutzbar',
     usableByWorkersHelp: 'Tray- und Carte-Worker sowie der PDI-Designer dürfen diese Verbindung in den Schritten „Connector-Eingabe“ und „Connector-Ausgabe“ von Pipelines nutzen, die von Personen ausgeführt werden, für die sie freigegeben ist. Schalten Sie es aus, damit die Verbindung nur auf dem Server bleibt.',
+    usableByWorkersFileNote: 'Bei einer neuen Verbindung aus: Ein Worker öffnet die Datenbankdatei auf seiner eigenen Festplatte, nicht auf der dieses Servers. Schalten Sie es nur ein, wenn Worker diesen Ordner teilen.',
     name: 'Name',
     connector: 'Konnektor',
     chooseConnector: 'Konnektor auswählen',
