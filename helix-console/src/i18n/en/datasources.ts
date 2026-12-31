@@ -55,6 +55,7 @@ export const datasources = {
     advanced: 'Advanced settings',
     usableByWorkers: 'Usable by workers',
     usableByWorkersHelp: 'Tray and Carte workers, and the PDI designer, may use this connection for pipelines run by people who can use it. Turn it off to keep the connection on the server only. Pipelines run by workers can change data with it; for real read-only access, use a read-only database account.',
+    usableByWorkersFileNote: "Off for a new connection: a worker opens the database file on its own disk, not this server's. Turn it on only where workers share this folder.",
     notSet: 'Not set',
     noVfsConnections: 'No VFS connections yet: add one under Data storage first.',
     noServerChoices: 'None listed on this server yet: an administrator sets them.',

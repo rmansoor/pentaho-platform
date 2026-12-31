@@ -58,6 +58,7 @@ export const datasources: Catalog['datasources'] = {
     advanced: '高级设置',
     usableByWorkers: '可供 Worker 使用',
     usableByWorkersHelp: 'Tray 和 Carte Worker 以及 PDI 设计器可以为有权使用此连接的人员运行的管道使用此连接。关闭后，此连接只保留在服务器上。Worker 上运行的管道可以通过它更改数据；如需真正的只读访问，请使用只读数据库账户。',
+    usableByWorkersFileNote: '新连接默认关闭：Worker 会打开其自身磁盘上的数据库文件，而不是此服务器上的文件。仅当 Worker 共享此文件夹时才开启。',
     notSet: '未设置',
     noVfsConnections: '还没有 VFS 连接：请先在“数据存储”下添加一个。',
     noServerChoices: '此服务器上尚未列出任何选项：由管理员设置。',

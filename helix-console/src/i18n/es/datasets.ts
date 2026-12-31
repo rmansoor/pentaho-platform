@@ -1094,6 +1094,7 @@ export const datasets: Catalog['datasets'] = {
     testFailed: 'No se pudo conectar: {message}',
     usableByWorkers: 'Utilizable por los workers',
     usableByWorkersHelp: 'Los workers de Tray y Carte, y el diseñador de PDI, pueden usar esta conexión en los pasos Entrada de conector y Salida de conector de las pipelines que ejecutan las personas con quienes está compartida. Desactívelo para que la conexión se quede solo en el servidor.',
+    usableByWorkersFileNote: 'Desactivado en una conexión nueva: un worker abre el archivo de la base de datos en su propio disco, no en el de este servidor. Actívelo solo si los workers comparten esta carpeta.',
     name: 'Nombre',
     connector: 'Conector',
     chooseConnector: 'Elija un conector',

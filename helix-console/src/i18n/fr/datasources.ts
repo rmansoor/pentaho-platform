@@ -58,6 +58,7 @@ export const datasources: Catalog['datasources'] = {
     advanced: 'Paramètres avancés',
     usableByWorkers: 'Utilisable par les workers',
     usableByWorkersHelp: 'Les workers Tray et Carte, ainsi que le concepteur PDI, peuvent utiliser cette connexion pour les pipelines des personnes qui y ont accès. Désactivez-le pour garder la connexion sur le serveur uniquement. Les pipelines sur les workers peuvent modifier des données avec elle ; pour un accès vraiment en lecture seule, utilisez un compte de base de données en lecture seule.',
+    usableByWorkersFileNote: 'Désactivé pour une nouvelle connexion : un worker ouvre le fichier de base de données sur son propre disque, pas sur celui de ce serveur. Activez-le seulement si les workers partagent ce dossier.',
     notSet: 'Non défini',
     noVfsConnections: "Aucune connexion VFS pour l'instant : ajoutez-en d'abord une sous Stockage des données.",
     noServerChoices: "Aucun n'est encore listé sur ce serveur : un administrateur les définit.",

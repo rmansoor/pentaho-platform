@@ -1083,6 +1083,7 @@ export const datasets = {
     testFailed: "Couldn't connect: {message}",
     usableByWorkers: 'Usable by workers',
     usableByWorkersHelp: 'Tray and Carte workers, and the PDI designer, may use this connection in Connector input and Connector output steps of pipelines run by people it is shared with. Turn it off to keep the connection on the server only.',
+    usableByWorkersFileNote: "Off for a new connection: a worker opens the database file on its own disk, not this server's. Turn it on only where workers share this folder.",
     name: 'Name',
     connector: 'Connector',
     chooseConnector: 'Choose a connector',

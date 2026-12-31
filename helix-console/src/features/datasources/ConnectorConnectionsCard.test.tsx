@@ -8,7 +8,7 @@ import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
-import { createFixtureConnectorConnections } from '../../api/mock/connector-connections-fixture';
+import { createFixtureConnectorConnections, SHOP_CONNECTOR } from '../../api/mock/connector-connections-fixture';
 import type { DataSourceSource } from '../../api/datasources';
 import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { createFixtureDatasetSource } from '../../api/mock/dataset-fixture';
@@ -234,5 +234,30 @@ describe('Connector connections (CWBA-717)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Edit "Shop"' });
     expect(within(dialog).getByText('None listed on this server yet: an administrator sets them.')).toBeInTheDocument();
     expect(within(within(dialog).getByLabelText(/^S3 endpoint/)).getAllByRole('option').map((o) => o.textContent)).toEqual(['Not set']);
+  });
+
+  it('a new connection starts with the connector\'s "Usable by workers" default; an existing one keeps its own (CWBA-1369)', async () => {
+    const user = userEvent.setup();
+    const dataSources = createFixtureDataSourceSource();
+    const api = createFixtureConnectorConnections();
+    dataSources.connectorConnections = api;
+    dataSources.connectors = async () => [SHOP_CONNECTOR, { ...SHOP_CONNECTOR, id: 'filedb', name: 'File database', workersDefault: false }];
+    await renderApp('/datasources', createFixtureRepoSource({ user: 'pat', administrator: false, permissions: {} }), createFixtureSchedulerSource(), dataSources);
+    await screen.findByRole('list', { name: 'Databases and models' });
+
+    await user.click(await screen.findByRole('button', { name: 'New connector connection' }));
+    const dialog = screen.getByRole('dialog', { name: 'New connector connection' });
+    await user.selectOptions(within(dialog).getByLabelText('Connector'), 'filedb');
+    expect(within(dialog).getByRole('switch', { name: /Usable by workers/ })).not.toBeChecked();
+    expect(within(dialog).getByText(/a worker opens the database file on its own disk/)).toBeInTheDocument();
+    await user.selectOptions(within(dialog).getByLabelText('Connector'), 'shop');
+    expect(within(dialog).getByRole('switch', { name: /Usable by workers/ })).toBeChecked();
+    expect(within(dialog).queryByText(/a worker opens the database file on its own disk/)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    // an existing connection keeps its setting, whatever the connector's default
+    await user.click(await screen.findByRole('button', { name: 'Edit Shop' }));
+    expect(within(screen.getByRole('dialog', { name: 'Edit "Shop"' })).getByRole('switch', { name: /Usable by workers/ })).toBeChecked();
+    expect(api.sent).toEqual([]);
   });
 });
