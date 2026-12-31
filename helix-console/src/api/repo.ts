@@ -478,21 +478,37 @@ const decodeHtml = (html: string): string =>
     .replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 /**
- * CWBA-1416: the refusals of an import log that the server marked as written for the user (a message cell with class
- * "import-refusal"), each with the file it is about (the row's "importFile" cell), in order and without repeats.
+ * CWBA-1416: the refusals of an import log that were written for the user, each with the file it is about (the row's
+ * "importFile" cell), in order and without repeats. A refusal is a message cell the server marked with the class
+ * "import-refusal", or, from a server without the mark, a message whose error is a PlatformImportException caused by
+ * missing Kettle plugins (the removed steps of CWBA-991/1150, or "Missing Plugins"): its message is always a sentence
+ * for the user. Other errors are not refusals: the console keeps its own message for them.
  */
 export function importRefusals(log: string): { file: string; reason: string }[] {
   const out: { file: string; reason: string }[] = [];
-  for (const row of log.split(/<tr[\s>]/i)) {
-    const cell = /<td[^>]*\bclass="import-refusal"[^>]*>([\s\S]*?)<\/td>/i.exec(row);
-    if (!cell) continue;
-    const reason = decodeHtml(cell[1] ?? '');
-    const path = decodeHtml(/<td[^>]*\btitle="importFile"[^>]*>([\s\S]*?)<\/td>/i.exec(row)?.[1] ?? '');
-    const file = path === 'null' ? '' : path.slice(path.lastIndexOf('/') + 1);
-    if (reason && !out.some((o) => o.file === file && o.reason === reason)) out.push({ file, reason });
-    if (out.length === MAX_REFUSALS) break;
-  }
+  const rows = log.split(/<tr[\s>]/i);
+  rows.forEach((row, i) => {
+    if (out.length === MAX_REFUSALS) return;
+    const marked = /<td[^>]*\bclass="import-refusal"[^>]*>([\s\S]*?)<\/td>/i.exec(row);
+    const message = marked ?? /<td[^>]*\btitle="Message"[^>]*>([\s\S]*?)<\/td>/i.exec(row);
+    const path = /<td[^>]*\btitle="importFile"[^>]*>([\s\S]*?)<\/td>/i.exec(row);
+    if (!message || !path) return;
+    if (!marked && !missingPlugins(rows, i)) return;
+    const reason = decodeHtml(message[1] ?? '');
+    const file = decodeHtml(path[1] ?? '');
+    const name = file === 'null' ? '' : file.slice(file.lastIndexOf('/') + 1);
+    if (reason && !out.some((o) => o.file === name && o.reason === reason)) out.push({ file: name, reason });
+  });
   return out;
+}
+
+/** Whether the error rows after a message row (up to the next message) are a PlatformImportException over missing plugins. */
+function missingPlugins(rows: string[], at: number): boolean {
+  for (let j = at + 1; j < rows.length && !/title="importFile"/i.test(rows[j]!); j++) {
+    const text = rows[j]!;
+    if (/PlatformImportException/.test(text) && /KettleMissingPluginsException/.test(text)) return true;
+  }
+  return false;
 }
 
 /**

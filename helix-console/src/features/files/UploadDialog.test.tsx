@@ -98,6 +98,17 @@ describe('interpretImportResponse', () => {
     expect(interpretImportResponse(log(row('/public/z/a.ktr', MONGO, true), row('/public/z/d.ktr', MONGO, true))).problem).toBe(MONGO);
   });
 
+  it('CWBA-1416: from a server without the mark, a refusal over missing plugins still shows its reason', () => {
+    const caused = 'org.pentaho.platform.plugin.services.importer.PlatformImportException: x\n<br>&nbsp;&nbsp;&nbsp;&nbsp;at a.b(C.java:1)'
+      + '\n<br>&nbsp;&nbsp;&nbsp;&nbsp;Caused by: org.pentaho.di.core.exception.KettleMissingPluginsException: missing';
+    const text = log(row('/public/lc/lc mongodb.ktr', MONGO, false, caused));
+    expect(interpretImportResponse(text).problem).toBe(MONGO);
+    // other unmarked errors, even a PlatformImportException, keep the generic message
+    const general = log(row('/public/a/b.ktr', 'Could not import: General Error : boom', false,
+      'org.pentaho.platform.plugin.services.importer.PlatformImportException: x\n<br>Caused by: java.lang.IllegalStateException: boom'));
+    expect(interpretImportResponse(general).problem).toMatch(/It may be damaged/);
+  });
+
   it('CWBA-1416: the reason is read as text, never as markup', () => {
     const text = log(row('/public/x.ktr', 'Could not import: &lt;b&gt;x&lt;/b&gt; &amp; &quot;y&quot;<br />next line', true));
     expect(importRefusals(text)).toEqual([{ file: 'x.ktr', reason: 'Could not import: <b>x</b> & "y" next line' }]);
