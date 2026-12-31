@@ -22,6 +22,8 @@ import { hasBuiltInNamed, twinOf, typeOptions } from './typeChoices';
 
 /** A connector plugin's settings (CWBA-622), loaded only when a connector type is chosen. */
 const ConnectorFields = lazy(() => import('./ConnectorFields'));
+/** CWBA-1370: the files of a saved connection whose connector takes uploads (DuckDB). */
+const ConnectionFiles = lazy(() => import('./ConnectionFiles'));
 
 export type ConnectionTarget = { kind: 'new' } | { kind: 'edit'; name: string };
 
@@ -309,6 +311,9 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
                   setResult(null);
                 }}
               />
+              {target.kind === 'edit' && connector.capabilities.includes('files') && (
+                <ConnectionFiles connection={target.name} hasFolder={!!existing.data?.settings?.files?.trim()} />
+              )}
             </Suspense>
           ) : connectors.isError ? (
             <QueryError error={connectors.error} onRetry={() => void connectors.refetch()} />
