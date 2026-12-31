@@ -79,7 +79,7 @@ async function uploadThroughConsole(page: Page, folder: string, name: string, bu
 }
 
 test.describe('licence', () => {
-  test('Administration > License shows the server has no licence, and only security administrators may read it', { tag: ['@CWBA-574'] }, async ({ page, newUser, visitor, playwright, baseURL }) => {
+  test('Administration > License shows the server has no licence, and only security administrators may read it', { tag: ['@LIC-01', '@CWBA-574'] }, async ({ page, newUser, visitor, playwright, baseURL }) => {
     await openAdmin(page, 'License');
     await expect(page.getByText('Not licensed', { exact: false }).first()).toBeVisible();
     await expect(page.getByText('No license is installed.', { exact: false }).first()).toBeVisible();
@@ -104,7 +104,7 @@ test.describe('licence', () => {
     }
   });
 
-  test('a wrong licence key or activation code is refused with the reason, and nothing changes', { tag: ['@CWBA-575'] }, async ({ page, newUser, visitor }) => {
+  test('a wrong licence key or activation code is refused with the reason, and nothing changes', { tag: ['@LIC-02', '@CWBA-575'] }, async ({ page, newUser, visitor }) => {
     await openAdmin(page, 'License');
     const field = page.getByLabel('License key or activation code');
     await field.fill(`${PREFIX}-575-not-a-license-key`);
@@ -139,7 +139,7 @@ test.describe('licence', () => {
     expect(refused.status()).toBe(403);
   });
 
-  test('the plugins’ licence answers are one list, and only plugin managers see the reasons', { tag: ['@CWBA-576'] }, async ({ page, newUser, visitor }) => {
+  test('the plugins’ licence answers are one list, and only plugin managers see the reasons', { tag: ['@LIC-03', '@CWBA-576'] }, async ({ page, newUser, visitor }) => {
     const mine = await page.request.get(`${PM}/licenses`, { headers: JSON_ACCEPT });
     expect(mine.status()).toBe(200);
     const { licenses } = (await mine.json()) as { licenses: { pluginId: string; state: string; usable: boolean; reason?: string }[] };
@@ -156,7 +156,7 @@ test.describe('licence', () => {
 });
 
 test.describe('engine split and removed steps', () => {
-  test('an uploaded report gets its own title through the Reporting plugin, and runs to PDF and CSV', { tag: ['@CWBA-876', '@CWBA-877'] }, async ({ page, server, newFolder }) => {
+  test('an uploaded report gets its own title through the Reporting plugin, and runs to PDF and CSV', { tag: ['@RPT-07', '@CWBA-876', '@CWBA-877'] }, async ({ page, server, newFolder }) => {
     const folder = await newFolder('876');
     const name = `${PREFIX}-876 report.prpt`;
     const dialog = await uploadThroughConsole(page, folder, name, readFileSync(SAMPLE_REPORT), 'application/zip');
@@ -178,7 +178,7 @@ test.describe('engine split and removed steps', () => {
     expect(await server.list(folder)).toEqual([name]);
   });
 
-  test('a transformation with the removed MongoDB step is refused on upload, naming the step and the connector', { tag: ['@CWBA-991', '@CWBA-1254'] }, async ({ page, server, newFolder }) => {
+  test('a transformation with the removed MongoDB step is refused on upload, naming the step and the connector', { tag: ['@UPL-02', '@CWBA-991', '@CWBA-1254'] }, async ({ page, server, newFolder }) => {
     const folder = await newFolder('991');
     const name = `${PREFIX}-991 mongodb.ktr`;
     const dialog = await uploadThroughConsole(page, folder, name, Buffer.from(MONGODB_KTR), 'text/xml');
@@ -197,7 +197,7 @@ test.describe('engine split and removed steps', () => {
 });
 
 test.describe('Plugin Manager', () => {
-  test('a file that isn’t a package: the refusal stays until closed, can be copied, and is listed under Refused packages', { tag: ['@CWBA-1190', '@CWBA-1223'] }, async ({ page }) => {
+  test('a file that isn’t a package: the refusal stays until closed, can be copied, and is listed under Refused packages', { tag: ['@PM-06', '@CWBA-1190', '@CWBA-1223'] }, async ({ page }) => {
     const file = `${PREFIX}-1190-not-a-package.hpk`;
     await openAdmin(page, 'Installed plugins');
     await expect(page.getByRole('table', { name: 'Installed plugins' })).toBeVisible();
@@ -225,7 +225,7 @@ test.describe('Plugin Manager', () => {
     }
   });
 
-  test('someone without Manage Plugins is told which check refused them', { tag: ['@CWBA-1190'] }, async ({ newUser, visitor }) => {
+  test('someone without Manage Plugins is told which check refused them', { tag: ['@PM-06', '@CWBA-1190'] }, async ({ newUser, visitor }) => {
     const user = await newUser('1190-plain');
     const plain = await visitor();
     await signIn(plain, user);
@@ -239,7 +239,7 @@ test.describe('Plugin Manager', () => {
     expect(await answer.text()).toBe('');
   });
 
-  test('plugin files are sent with a content tag and revalidated, so an upgrade is picked up at once', { tag: ['@CWBA-1230'] }, async ({ page }) => {
+  test('plugin files are sent with a content tag and revalidated, so an upgrade is picked up at once', { tag: ['@PM-01', '@CWBA-1230'] }, async ({ page }) => {
     for (const path of ['/pentaho/content/reporting/reportviewer/reportviewer.js', `${API}/plugins/reporting/files/reportviewer/reportviewer.js`]) {
       const first = await page.request.get(path);
       expect(first.status(), path).toBe(200);
@@ -254,7 +254,7 @@ test.describe('Plugin Manager', () => {
     }
   });
 
-  test('a security administrator without Manage Plugins sees the plugin pages locked, naming the permission, and they ask nothing', { tag: ['@CWBA-1231'] }, async ({ server, newUser, visitor }) => {
+  test('a security administrator without Manage Plugins sees the plugin pages locked, naming the permission, and they ask nothing', { tag: ['@PM-05', '@CWBA-1231'] }, async ({ server, newUser, visitor }) => {
     const { user, role } = await userWithRole(server, newUser, '1231-sec', ['org.pentaho.repository.read', 'org.pentaho.repository.create', 'org.pentaho.security.administerSecurity']);
     try {
       const page = await visitor();
@@ -281,25 +281,31 @@ test.describe('Plugin Manager', () => {
 });
 
 test.describe('plugin permissions', () => {
-  test('the plugins’ permissions are listed on Permissions, grouped by plugin', { tag: ['@CWBA-1114'] }, async ({ page }) => {
-    await openAdmin(page, 'Permissions');
-    const table = page.getByRole('table').first();
-    for (const group of ['Analytics Studio', 'Reporting', 'Studio Pipelines']) {
-      await expect(table.getByRole('columnheader', { name: group, exact: false }).first()).toBeVisible();
-    }
-    for (const label of ['Use reports', 'Design reports', 'Use analysis', 'Use pipelines']) {
-      await expect(table.getByText(label, { exact: true }).first()).toBeVisible();
-    }
-    await page.screenshot({ path: test.info().outputPath('permissions-grouped.png'), fullPage: true });
-    // the same, as the server gives it: each plugin permission names its plugin
+  test('the plugins’ permissions are listed on Permissions, grouped by plugin', { tag: ['@PM-05', '@CWBA-1114'] }, async ({ page }) => {
+    // as the server gives it: each plugin permission names its plugin, the server's own name none
     const map = await page.request.get(`${API}/userroledao/logicalRoleMap?locale=en`, { headers: JSON_ACCEPT });
     const { localizedRoleNames } = (await map.json()) as { localizedRoleNames: { roleName: string; group: { pluginId: string } | null }[] };
     const groups = Object.fromEntries(localizedRoleNames.map((r) => [r.roleName, r.group?.pluginId ?? null]));
-    expect(groups).toMatchObject({ 'reporting.use': 'reporting', 'analysis.use': 'analytics-studio', 'pipelines.use': 'studio-pipelines' });
     expect(groups['org.pentaho.repository.read']).toBeNull();
+    // the Studio plugins that declare permissions; a server without them (CI) has nothing to group
+    const plugins = [
+      { permission: 'reporting.use', pluginId: 'reporting', name: 'Reporting', labels: ['Use reports', 'Design reports'] },
+      { permission: 'analysis.use', pluginId: 'analytics-studio', name: 'Analytics Studio', labels: ['Use analysis'] },
+      { permission: 'pipelines.use', pluginId: 'studio-pipelines', name: 'Studio Pipelines', labels: ['Use pipelines'] },
+    ].filter((p) => p.permission in groups);
+    test.skip(plugins.length === 0, 'needs a plugin that declares permissions (Reporting, Analytics Studio or Studio Pipelines)');
+    for (const p of plugins) expect(groups[p.permission]).toBe(p.pluginId);
+
+    await openAdmin(page, 'Permissions');
+    const table = page.getByRole('table').first();
+    for (const p of plugins) {
+      await expect(table.getByRole('columnheader', { name: p.name, exact: false }).first()).toBeVisible();
+      for (const label of p.labels) await expect(table.getByText(label, { exact: true }).first()).toBeVisible();
+    }
+    await page.screenshot({ path: test.info().outputPath('permissions-grouped.png'), fullPage: true });
   });
 
-  test('a plugin address that can’t be normalised is refused before any plugin sees it', { tag: ['@CWBA-1130'] }, async ({ newUser, visitor }) => {
+  test('a plugin address that can’t be normalised is refused before any plugin sees it', { tag: ['@PM-05', '@CWBA-1130'] }, async ({ newUser, visitor }) => {
     const user = await newUser('1130-plain');
     const plain = await visitor();
     await signIn(plain, user);
@@ -310,7 +316,7 @@ test.describe('plugin permissions', () => {
     expect(JSON.parse(answer.body)).toMatchObject({ code: 'bad-path' });
   });
 
-  test('the console’s hidden-items list answers for a plain user, in the shape the console reads', { tag: ['@CWBA-1131'] }, async ({ newUser, visitor }) => {
+  test('the console’s hidden-items list answers for a plain user, in the shape the console reads', { tag: ['@PM-05', '@CWBA-1131'] }, async ({ newUser, visitor }) => {
     const user = await newUser('1131-plain');
     const plain = await visitor();
     await signIn(plain, user);
@@ -322,7 +328,7 @@ test.describe('plugin permissions', () => {
 });
 
 test.describe('samples packages', () => {
-  test('with no samples package installed, Maintenance offers no Sample users, and the package APIs are for administrators', { tag: ['@CWBA-1123', '@CWBA-1127'] }, async ({ page, newUser, visitor }) => {
+  test('with no samples package installed, Maintenance offers no Sample users, and the package APIs are for administrators', { tag: ['@PM-08', '@CWBA-1123', '@CWBA-1127'] }, async ({ page, newUser, visitor }) => {
     const packages = (await (await page.request.get(`${API}/system/sample-packages`, { headers: JSON_ACCEPT })).json()) as { packages: unknown[] };
     await openAdmin(page, 'Maintenance');
     await expect(page.getByRole('heading', { name: 'Refresh caches' })).toBeVisible();
@@ -335,7 +341,7 @@ test.describe('samples packages', () => {
     expect((await as(plain).get(`${PM}/plugins/samples-retail/samples`, { headers: JSON_ACCEPT })).status()).toBe(403);
   });
 
-  test('Maintenance previews the 1.0 business samples without removing anything', { tag: ['@CWBA-1124'] }, async ({ page }) => {
+  test('Maintenance previews the 1.0 business samples without removing anything', { tag: ['@PM-08', '@CWBA-1124'] }, async ({ page }) => {
     const preview = await page.request.get(`${API}/system/legacy-samples?set=business-1.0`, { headers: JSON_ACCEPT });
     expect(preview.status()).toBe(200);
     const { items, dryRun, applied } = (await preview.json()) as { items: { kind: string }[]; dryRun: boolean; applied: boolean };
@@ -360,7 +366,7 @@ test.describe('samples packages', () => {
 test.describe('Studio Models without engine classes', () => {
   const MODELS = '/pentaho/plugin/studio-models/api/analysis';
 
-  test('load, query, role preview, member search and Problems work on the SaaS model as before', { tag: ['@CWBA-892'] }, async ({ page }) => {
+  test('load, query, role preview, member search and Problems work on the SaaS model as before', { tag: ['@MOD-01', '@CWBA-892'] }, async ({ page }) => {
     const model = await page.request.get(`${MODELS}/catalogs/SaaS`, { headers: JSON_ACCEPT });
     test.skip(model.status() !== 200, 'needs the SaaS sample model');
     const { xml, connection } = (await model.json()) as { xml: string; connection: string };
