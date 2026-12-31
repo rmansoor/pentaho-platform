@@ -114,6 +114,7 @@ const CAPABILITIES: Record<string, MessageKey> = {
   sql: 'datasources.connector.can.sql',
   test: 'datasources.connector.can.test',
   transactions: 'datasources.connector.can.transactions',
+  files: 'datasources.connector.can.files',
 };
 
 function capabilityLabel(c: string): string {
