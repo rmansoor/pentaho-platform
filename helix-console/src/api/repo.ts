@@ -462,7 +462,7 @@ export function interpretImportResponse(text: string): UploadResult {
     // server's words; only an internal error gets the console's generic message
     const reasons = log ? importRefusals(log) : [];
     const problem = reasons.length === 0 ? t('common.errors.uploadDamaged')
-      : reasons.length === 1 || new Set(reasons.map((r) => r.reason)).size === 1 ? reasons[0].reason
+      : reasons.length === 1 || new Set(reasons.map((r) => r.reason)).size === 1 ? reasons[0]!.reason
         : reasons.map((r) => (r.file ? t('common.errors.uploadRefusedFile', { file: r.file, reason: r.reason }) : r.reason)).join(' ');
     return { ok: false, problem, ...(log ? { log } : {}) };
   }
@@ -486,7 +486,7 @@ export function importRefusals(log: string): { file: string; reason: string }[] 
   for (const row of log.split(/<tr[\s>]/i)) {
     const cell = /<td[^>]*\bclass="import-refusal"[^>]*>([\s\S]*?)<\/td>/i.exec(row);
     if (!cell) continue;
-    const reason = decodeHtml(cell[1]);
+    const reason = decodeHtml(cell[1] ?? '');
     const path = decodeHtml(/<td[^>]*\btitle="importFile"[^>]*>([\s\S]*?)<\/td>/i.exec(row)?.[1] ?? '');
     const file = path === 'null' ? '' : path.slice(path.lastIndexOf('/') + 1);
     if (reason && !out.some((o) => o.file === file && o.reason === reason)) out.push({ file, reason });
