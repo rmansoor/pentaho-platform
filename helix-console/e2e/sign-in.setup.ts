@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { expect, test as setup } from '@playwright/test';
+import { showPasswordForm } from './support';
 
 /** Signs in once through the server's own login page and keeps the session for the tests. */
 setup('sign in once', { tag: ['@LOG-01'] }, async ({ page }) => {
@@ -10,6 +11,7 @@ setup('sign in once', { tag: ['@LOG-01'] }, async ({ page }) => {
   if (!user || !password) throw new Error('Set HELIX_USER and HELIX_PASSWORD.');
 
   await page.goto('/pentaho/Login');
+  await showPasswordForm(page);
   await page.locator('input[name="j_username"]').fill(user);
   await page.locator('input[name="j_password"]').fill(password);
   await page.keyboard.press('Enter');
