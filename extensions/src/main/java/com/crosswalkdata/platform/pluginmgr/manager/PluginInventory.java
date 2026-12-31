@@ -119,7 +119,7 @@ public class PluginInventory {
   public List<InstalledPlugin> list() throws IOException {
     Set<String> running = Set.copyOf( registered.get() );
     // connector plugins installed while the server runs: their connectors are in use, the platform loads them at start
-    Set<String> addedLive = org.pentaho.platform.plugin.services.connectors.Connectors.addedLive();
+    Set<String> addedLive = com.crosswalkdata.platform.connectors.Connectors.addedLive();
     Set<String> shipped = shipped( folders.provides() );
     List<String> messages = loadMessages.get();
     Map<String, JsonNode> state = state();

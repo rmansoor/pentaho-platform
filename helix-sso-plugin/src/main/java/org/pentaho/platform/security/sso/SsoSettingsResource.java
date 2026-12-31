@@ -737,8 +737,8 @@ public class SsoSettingsResource {
       String id = key.substring( "sso.registration.".length(), key.length() - ".require-mapped-group".length() );
       String who = currentUser();
       logger.info( "SSO setting changed by " + who + ": " + key + " " + was + " -> " + now );
-      com.crosswalkdata.platform.util.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
-        .of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).outcome( org.pentaho.platform.api.audit.AuditEvent.Outcome.OK )
+      com.crosswalkdata.platform.util.AuditTrail.record( com.crosswalkdata.platform.api.audit.AuditEvent
+        .of( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY ).outcome( com.crosswalkdata.platform.api.audit.AuditEvent.Outcome.OK )
         .actor( who ).target( "single sign-on provider " + id )
         .detail( "only users whose groups give a role may sign in: " + ( now ? "on" : "off" ) + " (was " + ( was ? "on" : "off" )
           + ")" ) );

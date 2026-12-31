@@ -6,7 +6,7 @@ package com.crosswalkdata.platform.audit;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.Before;
 import org.junit.Test;
-import org.pentaho.platform.api.audit.AuditEvent;
+import com.crosswalkdata.platform.api.audit.AuditEvent;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.StandaloneSession;

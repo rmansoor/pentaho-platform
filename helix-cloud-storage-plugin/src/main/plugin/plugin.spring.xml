@@ -14,20 +14,20 @@
           http://www.pentaho.com/schema/pentaho-system http://www.pentaho.com/schema/pentaho-system.xsd
           http://www.pentaho.com/schema/security-web http://www.pentaho.com/schema/security-web/hsw-spring.xsd">
 
-  <bean id="cloudStorage" class="org.pentaho.platform.plugin.cloudstorage.CloudStorageRegistrar" lazy-init="false"
+  <bean id="cloudStorage" class="com.crosswalkdata.platform.cloudstorage.CloudStorageRegistrar" lazy-init="false"
         init-method="register" destroy-method="unregister"/>
 
   <!-- REST under /plugin/helix-cloud-storage/api: the administrators' connections (Administer Security). -->
   <bean id="api" class="org.pentaho.platform.web.servlet.JAXRSPluginServlet"/>
-  <bean class="org.pentaho.platform.plugin.cloudstorage.ConnectionsResource">
+  <bean class="com.crosswalkdata.platform.cloudstorage.ConnectionsResource">
     <constructor-arg ref="cloudStorage"/>
   </bean>
   <!-- the schedule dialog's output targets and folders (any signed-in user, for themselves) -->
-  <bean class="org.pentaho.platform.plugin.cloudstorage.OutputResource">
+  <bean class="com.crosswalkdata.platform.cloudstorage.OutputResource">
     <constructor-arg ref="cloudStorage"/>
   </bean>
   <!-- the connections shared with the caller, names, types and allowed uses only (any signed-in user, CWBA-785) -->
-  <bean class="org.pentaho.platform.plugin.cloudstorage.SharedResource">
+  <bean class="com.crosswalkdata.platform.cloudstorage.SharedResource">
     <constructor-arg ref="cloudStorage"/>
   </bean>
   <!-- CSRF protection (CWBA-573): every change under /plugin/helix-cloud-storage/api, as data-access had for these

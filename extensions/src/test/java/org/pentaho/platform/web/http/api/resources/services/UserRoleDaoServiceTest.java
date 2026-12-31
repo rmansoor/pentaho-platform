@@ -746,8 +746,8 @@ public class UserRoleDaoServiceTest {
 
   @Test
   public void testDeletedUsersAreAudited() {
-    org.pentaho.platform.api.audit.IAuditLog log = mock( org.pentaho.platform.api.audit.IAuditLog.class );
-    PentahoSystem.registerObject( log, org.pentaho.platform.api.audit.IAuditLog.class );
+    com.crosswalkdata.platform.api.audit.IAuditLog log = mock( com.crosswalkdata.platform.api.audit.IAuditLog.class );
+    PentahoSystem.registerObject( log, com.crosswalkdata.platform.api.audit.IAuditLog.class );
     setupMockSessionUser( SESSION_USER_NAME, true );
     IPentahoUser user = mock( IPentahoUser.class );
     when( user.getUsername() ).thenReturn( "suzy" );
@@ -757,18 +757,18 @@ public class UserRoleDaoServiceTest {
 
     userRoleService.deleteUsers( "suzy" );
 
-    org.mockito.ArgumentCaptor<org.pentaho.platform.api.audit.AuditEvent> event =
-      org.mockito.ArgumentCaptor.forClass( org.pentaho.platform.api.audit.AuditEvent.class );
+    org.mockito.ArgumentCaptor<com.crosswalkdata.platform.api.audit.AuditEvent> event =
+      org.mockito.ArgumentCaptor.forClass( com.crosswalkdata.platform.api.audit.AuditEvent.class );
     verify( log ).record( event.capture() );
-    assertEquals( org.pentaho.platform.api.audit.AuditEvent.SECURITY, event.getValue().getType() );
+    assertEquals( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY, event.getValue().getType() );
     assertEquals( "suzy", event.getValue().getTarget() );
     assertEquals( "user deleted", event.getValue().getDetail() );
   }
 
   @Test
   public void testAPasswordResetIsAuditedWithoutThePassword() throws Exception {
-    org.pentaho.platform.api.audit.IAuditLog log = mock( org.pentaho.platform.api.audit.IAuditLog.class );
-    PentahoSystem.registerObject( log, org.pentaho.platform.api.audit.IAuditLog.class );
+    com.crosswalkdata.platform.api.audit.IAuditLog log = mock( com.crosswalkdata.platform.api.audit.IAuditLog.class );
+    PentahoSystem.registerObject( log, com.crosswalkdata.platform.api.audit.IAuditLog.class );
     setupMockSessionUser( SESSION_USER_NAME, true );
     AuthenticationProvider authenticationProvider = registerMockAuthenticationProvider();
     addMockUserToAuthenticationProvider( authenticationProvider, SESSION_USER_NAME, SESSION_USER_PASSWORD );
@@ -777,8 +777,8 @@ public class UserRoleDaoServiceTest {
 
     userRoleService.updatePassword( new User( OTHER_USER_NAME, A_NEW_PASSWORD ), SESSION_USER_PASSWORD );
 
-    org.mockito.ArgumentCaptor<org.pentaho.platform.api.audit.AuditEvent> event =
-      org.mockito.ArgumentCaptor.forClass( org.pentaho.platform.api.audit.AuditEvent.class );
+    org.mockito.ArgumentCaptor<com.crosswalkdata.platform.api.audit.AuditEvent> event =
+      org.mockito.ArgumentCaptor.forClass( com.crosswalkdata.platform.api.audit.AuditEvent.class );
     verify( log ).record( event.capture() );
     assertEquals( OTHER_USER_NAME, event.getValue().getTarget() );
     assertEquals( SESSION_USER_NAME, event.getValue().getActor() );

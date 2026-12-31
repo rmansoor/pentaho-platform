@@ -1,1 +1,1 @@
-org.pentaho.platform.plugin.services.connectors.ConnectorDialectProvider
+com.crosswalkdata.platform.connectors.ConnectorDialectProvider

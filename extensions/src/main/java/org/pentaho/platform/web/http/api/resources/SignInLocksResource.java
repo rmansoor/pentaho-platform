@@ -14,7 +14,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.pentaho.platform.api.audit.AuditEvent;
+import com.crosswalkdata.platform.api.audit.AuditEvent;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import com.crosswalkdata.platform.util.AuditTrail;

@@ -14,7 +14,7 @@ import com.crosswalkdata.platform.pluginmgr.manager.PluginInventory;
 import com.crosswalkdata.platform.pluginmgr.manager.PluginManagerFolders;
 import com.crosswalkdata.platform.pluginmgr.manager.PluginStager;
 import com.crosswalkdata.platform.pluginmgr.manager.TestHpk;
-import org.pentaho.platform.plugin.services.connectors.Connectors;
+import com.crosswalkdata.platform.connectors.Connectors;
 
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Response;

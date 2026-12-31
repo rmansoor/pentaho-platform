@@ -9,7 +9,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.pentaho.helix.plugins.sign.TrustedKeys;
-import org.pentaho.platform.plugin.services.connectors.Connectors;
+import com.crosswalkdata.platform.connectors.Connectors;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -111,7 +111,7 @@ public class LiveConnectorInstallTest {
       assertTrue( rs.next() );
       assertEquals( 633, rs.getInt( 1 ) );
     }
-    assertTrue( new org.pentaho.platform.plugin.services.connectors.ConnectorDialectProvider().getDialects( false )
+    assertTrue( new com.crosswalkdata.platform.connectors.ConnectorDialectProvider().getDialects( false )
       .stream().anyMatch( d -> "CONNECTOR_H2TWO".equals( d.getDatabaseType().getShortName() ) ) );
 
     // shown as running though the platform loads its plugin.xml only at the next start

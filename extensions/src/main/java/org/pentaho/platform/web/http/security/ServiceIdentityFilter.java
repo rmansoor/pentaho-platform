@@ -65,8 +65,8 @@ public class ServiceIdentityFilter extends OncePerRequestFilter {
     String who = user != null ? user : sessionUser;
     AUDIT.warn( "sign-in refused user=" + clean( who ) + " reason=\"service identity\" from=" + request.getRemoteAddr() );
     // CWBA-1020: also in the audit trail (the name is an existing account: it signed in before being refused here)
-    com.crosswalkdata.platform.util.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent
-      .of( org.pentaho.platform.api.audit.AuditEvent.SIGN_IN ).outcome( org.pentaho.platform.api.audit.AuditEvent.Outcome.REFUSED )
+    com.crosswalkdata.platform.util.AuditTrail.record( com.crosswalkdata.platform.api.audit.AuditEvent
+      .of( com.crosswalkdata.platform.api.audit.AuditEvent.SIGN_IN ).outcome( com.crosswalkdata.platform.api.audit.AuditEvent.Outcome.REFUSED )
       .actor( who ).clientIp( request.getRemoteAddr() ).detail( "service identity used for an interactive sign-in" ) );
     logger.warn( "Refused a request signed in as a service identity" );
     SecurityContextHolder.clearContext();

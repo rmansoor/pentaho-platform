@@ -15,7 +15,7 @@
 package org.pentaho.platform.repository2.unified.webservices;
 
 import java.io.Serializable;
-import org.pentaho.platform.api.audit.AuditEvent;
+import com.crosswalkdata.platform.api.audit.AuditEvent;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import java.util.ArrayList;
 import java.util.HashMap;

@@ -8,7 +8,7 @@ import static org.junit.Assert.assertThrows;
 
 import org.junit.Test;
 import org.pentaho.helix.connector.spi.ConnectorException;
-import org.pentaho.platform.plugin.services.connectors.ServerConnectionResolver;
+import com.crosswalkdata.platform.connectors.ServerConnectionResolver;
 
 /**
  * CWBA-789: the start-up identity (PentahoSystem's system session, which runs the system listeners) is refused

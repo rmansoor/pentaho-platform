@@ -148,7 +148,7 @@ public final class WantedStartup {
               s.version() );
           }
           case REMOVE -> {
-            if ( org.pentaho.platform.plugin.services.connectors.ConnectorUse.hasConnectors(
+            if ( com.crosswalkdata.platform.connectors.ConnectorUse.hasConnectors(
               system.resolve( step.id() ) ) ) {
               // CWBA-704: connections may use its connectors; that is known only once the repository is up
               deferred.add( step.id() );
@@ -220,8 +220,8 @@ public final class WantedStartup {
     Stager stager = new Stager( Layout.server( system ), clock );
     for ( String id : ids ) {
       try {
-        List<String> names = org.pentaho.platform.plugin.services.connectors.ConnectorUse.connectionsUsing(
-          org.pentaho.platform.plugin.services.connectors.ConnectorUse.connectorIds( system.resolve( id ) ), all );
+        List<String> names = com.crosswalkdata.platform.connectors.ConnectorUse.connectionsUsing(
+          com.crosswalkdata.platform.connectors.ConnectorUse.connectorIds( system.resolve( id ) ), all );
         if ( names.isEmpty() ) {
           stager.stageRemove( id, false, USER );
           PluginAudit.line( "wanted-stage-remove", id, null, USER, "not listed; remove-others; no connection uses it" );

@@ -31,7 +31,7 @@ import org.pentaho.helix.plugins.stage.Action;
 import org.pentaho.helix.plugins.stage.Applier;
 import org.pentaho.helix.plugins.stage.Layout;
 import org.pentaho.helix.plugins.stage.PluginLock;
-import org.pentaho.platform.plugin.services.connectors.Connectors;
+import com.crosswalkdata.platform.connectors.Connectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;

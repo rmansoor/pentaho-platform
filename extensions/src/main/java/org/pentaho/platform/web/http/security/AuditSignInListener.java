@@ -8,7 +8,7 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
-import org.pentaho.platform.api.audit.AuditEvent;
+import com.crosswalkdata.platform.api.audit.AuditEvent;
 import com.crosswalkdata.platform.util.AuditTrail;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.springframework.context.ApplicationListener;
