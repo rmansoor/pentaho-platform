@@ -44,11 +44,17 @@ const STATUS_TONE: Record<PluginStatus, string> = {
 /** A change and what to say once it is made; done may depend on what the server answered (CWBA-840). */
 type Change<R = unknown> = { run: (ticket?: string) => Promise<R>; done: string | ((result: R) => string) };
 
+/** The portal's refusal in the user's language; for a 403 the portal's own reason follows it (CWBA-1434). */
+const portalRefusalText = (e: PortalRefusedError) => {
+  const hint = t(`admin.plugins.portal.refused.${e.code}` as never, { status: e.portalStatus });
+  return e.portalText ? t('admin.plugins.portal.refusedWithReason' as never, { hint, text: e.portalText }) : hint;
+};
+
 export const errorText = (e: unknown) =>
   e instanceof MirrorProblemError
     ? t(`admin.plugins.portal.mirrorProblem.${e.code}` as never, { mirror: e.mirror })
     : e instanceof PortalRefusedError
-    ? t(`admin.plugins.portal.refused.${e.code}` as never, { status: e.portalStatus })
+    ? portalRefusalText(e)
     : e instanceof PluginRefusedError
     ? e.message
     : e instanceof PluginForbiddenError && e.why === 'token'

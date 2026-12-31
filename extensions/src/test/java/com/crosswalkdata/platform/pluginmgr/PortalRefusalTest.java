@@ -91,6 +91,21 @@ public class PortalRefusalTest {
     assertTrue( PortalRefusal.of( clientMessage( 401, "" ) ).orElseThrow().message().contains( "link again" ) );
   }
 
+  /** CWBA-1434: the portal's reason reaches the page for a 403 only. */
+  @Test
+  public void onlyA403HasThePortalsReasonForThePage() {
+    String reason = "Your portal account is not linked to an organization yet.";
+    for ( int code : new int[] { 401, 403, 404, 503, 500 } ) {
+      PortalRefusal r = PortalRefusal.of( clientMessage( code, "{\"error\":\"" + reason + "\"}" ) ).orElseThrow();
+      assertEquals( "HTTP " + code, code == 403 ? reason : null, r.portalTextToShow() );
+    }
+    assertNull( PortalRefusal.of( clientMessage( 403, "" ) ).orElseThrow().portalTextToShow() );
+    PortalRefusal forged = PortalRefusal.of( "the portal refused this token: line one\nINFO forged " + "x".repeat( 1000 ) )
+      .orElseThrow();
+    assertFalse( forged.portalTextToShow().contains( "\n" ) );
+    assertTrue( forged.portalTextToShow().length() <= RefusalLog.TEXT_LIMIT + 1 );
+  }
+
   @Test
   public void otherFailuresAreNotPortalRefusals() {
     assertFalse( PortalRefusal.of( null ).isPresent() );

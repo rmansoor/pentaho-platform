@@ -413,7 +413,8 @@ public class PluginManagerV1Resource {
 
   /**
    * A call to the portal that failed (CWBA-1233): when the portal refused it, the answer has Helix's own sentence and a
-   * {@code code} the Plugins page translates; the portal's own API text is logged at INFO and never sent on.
+   * {@code code} the Plugins page translates; the portal's own API text is logged at INFO and never sent on,
+   * except the reason for a 403 (CWBA-1434), sent as {@code portalText}.
    */
   private static Response portalError( int status, String what, IOException e ) {
     if ( e instanceof PortalCatalog.MirrorUnreadable m ) {
@@ -447,6 +448,9 @@ public class PluginManagerV1Resource {
       body.put( "error", r.message() );
       body.put( "code", r.code() );
       body.put( "portalStatus", r.status() );
+      if ( r.portalTextToShow() != null ) {
+        body.put( "portalText", r.portalTextToShow() );
+      }
       return Response.status( status ).type( APPLICATION_JSON ).entity( JSON.writeValueAsString( body ) ).build();
     } catch ( IOException json ) {
       return Response.status( status ).build();

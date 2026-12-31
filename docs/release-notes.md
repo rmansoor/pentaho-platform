@@ -2,6 +2,13 @@
 
 ## Helix 1.1
 
+### Plugins from the portal: the portal's reason for a 403 (CWBA-1434)
+
+- **When the portal refuses this server's link token for a call (HTTP 403), the page shows the portal's own reason**
+  after its usual sentence, for example "The portal says: Your portal account is not linked to an organization yet."
+  The 401, 404 and 503 messages are unchanged and still carry no portal text. The Plugin Manager API's answer has the
+  reason as `portalText`, only for a 403.
+
 ### License public key (CWBA-1368)
 
 - **The package ships the production license public key** as `pentaho-solutions/system/helix-license/license-public-key.der`

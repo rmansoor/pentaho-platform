@@ -476,6 +476,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
         'portal-unavailable': "El portal no puede servir el catálogo en este momento. Inténtelo de nuevo más tarde.",
         'portal-error': "El portal respondió con un error (HTTP {status}). Inténtelo de nuevo más tarde.",
       },
+      refusedWithReason: "{hint} El portal indica: {text}",
       withdrawnTitle: "Se ha retirado una versión en uso",
       withdrawnLine: "{name} {version}: {reason}",
       noReason: "sin motivo indicado",

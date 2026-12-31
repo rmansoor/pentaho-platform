@@ -476,6 +476,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
         'portal-unavailable': "门户暂时无法提供目录。请稍后重试。",
         'portal-error': "门户返回了错误（HTTP {status}）。请稍后重试。",
       },
+      refusedWithReason: "{hint} 门户提示：{text}",
       withdrawnTitle: "正在使用的某个版本已被撤回",
       withdrawnLine: "{name} {version}：{reason}",
       noReason: "未说明原因",
