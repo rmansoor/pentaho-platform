@@ -660,10 +660,10 @@ export const admin = {
       title: '1.0 business samples',
       intro: "This server has the Meridian Health, Flowboard SaaS or Retail samples that earlier versions imported at the first start, and their samples packages aren't installed. See what can go, then remove it.",
       short: 'Meridian Health, Flowboard SaaS and Retail, from an earlier version',
-      description: 'Only what is still as shipped, and used by nothing that stays, is removed. Files go to the trash. The sample databases stay with the server. A business whose samples package is installed is left to the package. Nothing is removed until you press Remove.',
+      description: 'Only what is still as shipped, and used by nothing that stays, is removed. Files go to the trash. A sample database is renamed, not deleted, once nothing uses its connection any more. A business whose samples package is installed is left to the package. Nothing is removed until you press Remove.',
       nothing: 'Nothing of the 1.0 business samples is left.',
       removed: '{count, plural, one {1.0 business samples: # item removed.} other {1.0 business samples: # items removed.}}',
-      restart: 'Done. The sample databases stay with the server.',
+      restart: 'Done. If a sample database was renamed, it is no longer served after the next restart.',
     },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */

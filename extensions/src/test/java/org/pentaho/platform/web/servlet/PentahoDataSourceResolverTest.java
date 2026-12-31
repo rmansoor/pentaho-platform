@@ -7,7 +7,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.pentaho.platform.api.data.IDBDatasourceService;
-import org.pentaho.platform.engine.services.connection.datasource.dbcp.DialectNotAvailableException;
+import org.pentaho.platform.api.data.DialectNotAvailableException;
 import org.pentaho.test.platform.engine.core.MicroPlatform;
 
 import static org.junit.Assert.assertEquals;

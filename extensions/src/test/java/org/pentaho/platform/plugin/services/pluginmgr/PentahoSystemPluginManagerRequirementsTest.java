@@ -195,6 +195,69 @@ public class PentahoSystemPluginManagerRequirementsTest {
     assertTrue( LoadedPlugins.of( pm ).isEmpty() );
   }
 
+  // ---- CWBA-1089: optional requirements, on the configured plugin manager
+
+  @Test
+  public void aPluginLoadsWithoutAMissingOptionalPluginWithNoFailure() throws Exception {
+    PlatformPlugin reporting = plugin( "reporting" );
+    reporting.addRequiredPluginId( "analysis", true );
+    provided.add( reporting );
+    PluginMessageLogger.clear();
+
+    assertTrue( pm.reload() );
+    assertTrue( pm.getFailedPlugins().isEmpty() );
+    assertEquals( List.of( "reporting" ), LoadedPlugins.of( pm ) );
+    assertSame( PentahoSystemPluginManager.class.getClassLoader(), pm.getClassLoader( "reporting" ).getParent() );
+    // the Plugins page shows no error about it (it lists the successful registration only)
+    assertTrue( PluginMessageLogger.prettyPrint(),
+      PluginMessageLogger.getAll().stream().noneMatch( m -> m.contains( "analysis" ) || m.contains( "ERROR" ) ) );
+  }
+
+  @Test
+  public void anInstalledOptionalPluginLoadsFirstAndItsClassesAreVisible() throws Exception {
+    PlatformPlugin analysis = compiledPlugin( "analysis", "olap.Cube",
+      "package olap; public class Cube { public static String name() { return \"cube\"; } }", null );
+    PlatformPlugin reporting = compiledPlugin( "reporting", "report.Report",
+      "package report; public class Report { public String run() { return olap.Cube.name() + \"+report\"; } }",
+      new File( system, "analysis" ) );
+    reporting.addRequiredPluginId( "analysis", true );
+    provided.add( reporting );
+    provided.add( analysis );
+
+    assertTrue( pm.reload() );
+    ClassLoader reportingLoader = pm.getClassLoader( "reporting" );
+    assertSame( pm.getClassLoader( "analysis" ), reportingLoader.getParent() );
+    Class<?> report = reportingLoader.loadClass( "report.Report" );
+    assertEquals( "cube+report", report.getMethod( "run" ).invoke( report.getDeclaredConstructor().newInstance() ) );
+  }
+
+  @Test
+  public void aPluginLoadsWithoutAnOptionalPluginThatFailedToLoad() throws Exception {
+    PlatformPlugin analysis = plugin( "analysis" );
+    analysis.addLifecycleListenerClassname( "org.example.cwba1089.DoesNotExist" );
+    PlatformPlugin reporting = plugin( "reporting" );
+    reporting.addRequiredPluginId( "analysis", true );
+    provided.add( analysis );
+    provided.add( reporting );
+
+    assertFalse( pm.reload() );
+    assertEquals( Set.of( "analysis" ), pm.getFailedPlugins() );
+    assertEquals( List.of( "reporting" ), LoadedPlugins.of( pm ) );
+  }
+
+  @Test
+  public void aCycleThroughAnOptionalRequirementIsRefused() throws Exception {
+    PlatformPlugin reporting = plugin( "reporting" );
+    reporting.addRequiredPluginId( "analysis", true );
+    provided.add( reporting );
+    provided.add( plugin( "analysis", "reporting" ) );
+    provided.add( plugin( "free" ) );
+
+    assertFalse( pm.reload() );
+    assertEquals( Set.of( "reporting", "analysis" ), pm.getFailedPlugins() );
+    assertEquals( List.of( "free" ), LoadedPlugins.of( pm ) );
+  }
+
   @Test
   public void pluginsWithoutRequirementsLoadAsBefore() throws Exception {
     provided.add( plugin( "one" ) );

@@ -183,8 +183,9 @@
         <Logger name="org.pentaho.platform.scheduler.connector.audit" level="INFO"/>
         <Logger name="org.pentaho.platform.ai.audit" level="INFO"/>
         <Logger name="org.pentaho.platform.connectors.audit" level="INFO"/>
-        <Logger name="org.pentaho.studio.pipelines.approvals.audit" level="INFO"/>
-        <Logger name="org.pentaho.studio.pipelines.ai.AuditLog" level="INFO"/>
+        <!-- [helix] Studio Pipelines' audit loggers (approvals, assistant), under its package since CWBA-1140 -->
+        <Logger name="com.crosswalkdata.studio.pipelines.approvals.audit" level="INFO"/>
+        <Logger name="com.crosswalkdata.studio.pipelines.ai.AuditLog" level="INFO"/>
         <!-- [helix] Audit: connector drivers added or removed, and connections given to the PDI designer (CWBA-623, CWBA-624c); never a value -->
         <Logger name="org.pentaho.helix.audit.connectors" level="INFO"/>
         <!-- [helix] Audit: a permission start-up gave a shipped role once, on an older server (CWBA-961, CWBA-1043) -->
@@ -196,8 +197,6 @@
         <Logger name="org.pentaho.platform.web.http.api.resources.ScheduleOwnerResource" level="INFO"/>
         <!-- [helix] Audit: who imported which schedules, and who they run as (CWBA-378) -->
         <Logger name="org.pentaho.platform.plugin.services.importer.ImportedScheduleOwners" level="INFO"/>
-        <!-- [helix] Audit: every scheduled write to a cloud connection (data-access, CWBA-377) -->
-        <Logger name="org.pentaho.platform.dataaccess.dataset.audit.CloudOutput" level="INFO"/>
         <!-- [helix] Audit: every Plugin Manager action, and what was applied at start-up (CWBA-558, CWBA-561) -->
         <Logger name="org.pentaho.helix.audit.plugins" level="INFO"/>
         <!-- [helix] Audit: a report's PDI transformation refused on this server, with its SHA-256 for the allow list -->
@@ -212,21 +211,26 @@
              yet), each change of that choice, and each run inside the server -->
         <Logger name="org.pentaho.platform.plugin.services.pipelines.ServerRunsPolicy" level="INFO"/>
         <Logger name="org.pentaho.platform.plugin.services.pluginmgr.manager" level="WARN"/>
+        <!-- CWBA-1143: the same loggers under their com.crosswalkdata package names; the org.pentaho lines go once every package has moved -->
+        <Logger name="com.crosswalkdata.platform.pluginmgr.manager" level="WARN"/>
         <!-- CWBA-1080: why a folder of vfs.local.roots or a chosen server folder is left out, for the operator -->
         <Logger name="org.pentaho.platform.plugin.cloudstorage.ServerFolders" level="WARN"/>
         <Logger name="org.pentaho.platform.plugin.cloudstorage.RepositoryFiles" level="WARN"/>
+        <Logger name="com.crosswalkdata.platform.cloudstorage.ServerFolders" level="WARN"/>
+        <Logger name="com.crosswalkdata.platform.cloudstorage.RepositoryFiles" level="WARN"/>
         <!-- [helix] Why a dataset's source couldn't be sampled, previewed, fetched or loaded (data-access, CWBA-516) -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.SourceFailures" level="WARN"/>
-        <!-- [helix] Sample datasets (data-access, CWBA-525): off or on at start, each one installed or skipped, waiting for an administrator -->
-        <Logger name="org.pentaho.platform.dataaccess.dataset.service.SampleDatasets" level="INFO"/>
-        <Logger name="org.pentaho.platform.dataaccess.dataset.service.SampleDatasetsStarter" level="INFO"/>
-        <!-- [helix] CWBA-1126: the samples packages' datasets, installed through data-access (the two above go with data-access's old installer) -->
+        <Logger name="com.crosswalkdata.dataaccess.dataset.SourceFailures" level="WARN"/>
+        <!-- [helix] CWBA-1126: the samples packages' datasets, installed through data-access -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.service.PackageDatasetInstaller" level="INFO"/>
         <Logger name="org.pentaho.platform.dataaccess.dataset.service.PackageDatasetInstallerRegistrar" level="INFO"/>
+        <Logger name="com.crosswalkdata.dataaccess.dataset.service.PackageDatasetInstaller" level="INFO"/>
+        <Logger name="com.crosswalkdata.dataaccess.dataset.service.PackageDatasetInstallerRegistrar" level="INFO"/>
         <!-- [helix] Where uploaded files are loaded (data-access, CWBA-413): kept beside the datasets loaded before, in one of the server's own databases, or without the Datasets data source -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.service.StagingPin" level="WARN"/>
         <Logger name="org.pentaho.platform.dataaccess.dataset.source.StagingDefault" level="WARN"/>
-        <Logger name="com.pentaho.appshell.scheduler" level="INFO"/>
+        <Logger name="com.crosswalkdata.dataaccess.dataset.service.StagingPin" level="WARN"/>
+        <Logger name="com.crosswalkdata.dataaccess.dataset.source.StagingDefault" level="WARN"/>
 
         <!-- [helix] Audit: every use of a VFS connection, allowed or refused (CWBA-392): user, connection, operation, path, result. Never a secret or content. -->
         <Logger name="org.pentaho.platform.vfs.audit" level="INFO"/>

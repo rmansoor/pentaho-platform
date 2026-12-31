@@ -1,4 +1,9 @@
-# Upgrading to Helix 1.1: database drivers
+# Upgrading to Helix 1.1
+
+This page lists what changes when a server moves from Helix 1.0 to 1.1, and what to do before or after the upgrade:
+the database drivers, and the samples (see [Samples are now packages](#samples-are-now-packages)).
+
+## Database drivers
 
 Helix 1.1 no longer puts drivers for customer databases in the server's web application (`WEB-INF/lib`). Each database
 is reached through a connector plugin, installed with the Plugin Manager (epic CWBA-616). This page lists what changes
@@ -7,7 +12,7 @@ for each driver, and what to do before or after the upgrade.
 The drivers the platform needs for its own databases (the repository, Quartz, Hibernate and audit) stay in
 `tomcat/lib`: HSQLDB and PostgreSQL.
 
-## Databases that need a connector plugin
+### Databases that need a connector plugin
 
 These drivers were in `WEB-INF/lib` until Helix 1.0. In 1.1 each comes with its connector plugin instead. Install the
 connector with the Plugin Manager: Administration > Plugins, or `helix-plugins --server pentaho-solutions/system
@@ -19,7 +24,7 @@ install connector-snowflake-<version>.hpk`. The connector brings its own driver,
 
 Kept in `WEB-INF/lib` for now: SQLite (`sqlite-jdbc`), until the SQLite connector is released (CWBA-1005).
 
-## Drivers you install yourself
+### Drivers you install yourself
 
 These drivers were in `WEB-INF/lib` until Helix 1.0. Helix doesn't ship them any more, because their licences don't
 allow it to: Helix ships a driver only under a permissive licence. Install each driver from its vendor, through the
@@ -37,7 +42,7 @@ gives "The connection [ <name> ] needs the JDBC driver <class>, which isn't inst
 trace. Linking them to their connector when it is
 installed is CWBA-999.
 
-## Existing connections get their connector (CWBA-999)
+### Existing connections get their connector (CWBA-999)
 
 At every start, the server moves each saved connection of a built-in type (made before connectors) to the connector
 that replaced its driver, **if that connector is installed**. No connector is pre-installed: install the ones your
@@ -83,3 +88,42 @@ the last start, with no values. Each change also writes one line to the audit lo
 
 A connection that wasn't moved fails with "The connection [ name ] was made before connectors and wasn't moved to one:
 &lt;why&gt;" instead of "driver not found".
+
+## Samples are now packages
+
+Helix 1.0 imported the samples of three businesses (Meridian Health, Flowboard SaaS and Retail) at a server's first
+start, from `samples.zip`. In 1.1 that import is gone: each business is an optional samples package, and a new server
+installs none. See [Samples packages](plugin-manager-guide.md#samples-packages) in the Plugin Manager guide.
+
+Back up the repository before the upgrade, as for any upgrade: the samples are in it, and so is each package's record.
+
+**What an upgraded server does with its 1.0 samples:**
+- **Nothing, until you install a package.** At the first start of 1.1 nothing is imported, replaced or removed. The 1.0
+  samples stay in their folders, and the server goes on serving their sample databases.
+- **When you install a business's package,** each 1.0 sample of that business is checked at the next start:
+  - still as shipped by 1.0: **adopted**. From then on an upgrade of the package replaces it and removing the package
+    removes it.
+  - changed since: **kept** as yours ("kept user version"), never replaced or removed by the package.
+  - a pipeline (`.ktr`, `.kjb`): always kept, because the server can't compare a pipeline with the package's. To have
+    the package's version, delete the 1.0 pipeline, then use **Restore samples** (CWBA-1343 may change this).
+  - a group whose plugin isn't installed (for example analyses, without Analytics Studio): its 1.0 files are left as
+    they are, and adopted at the start after you install the plugin.
+- **For a business you don't want,** **Administration > Maintenance > 1.0 business samples…** removes its unchanged 1.0
+  samples after a preview. It leaves alone what someone changed, what a schedule runs, and everything of a business
+  whose package is installed. Removed files go to the trash. When it removes a sample database's connection, the
+  database's files are renamed to `*.removed`.
+
+**Other changes:**
+- **Sample datasets** come with the packages. The data-access setting `helix.samples.install`
+  (`HELIX_SAMPLES_INSTALL`) is retired: it does nothing in 1.1. Datasets that data-access installed under 1.0 are
+  adopted when you install their business's package. One you deleted doesn't come back.
+- **Sample databases** come with the packages. A package starts its database, and removing the package renames the
+  database's files to `*.removed` (nothing is deleted).
+- **A deleted sample stays deleted.** Edits always win: an upgrade or a removal of a package never touches a sample
+  someone changed. To bring deleted samples back, use **Restore samples…** in the package's **Samples…** dialog on
+  the Plugins page. It applies at the next start.
+- **Sample users** are not in the packages. **Sample users…** on Maintenance makes the users of the installed packages,
+  with passwords you choose.
+- **Logs:** each import, adoption, kept sample, replacement and removal writes a line to the audit log
+  `helix.audit.samples`.
+

@@ -109,14 +109,31 @@ def moved_problems(names):
 
 # CWBA-1204: dead Pentaho jars that nothing in the server uses (no class links to them, no file names their classes):
 # the capability manager, the version checker, the Swing and HTML XUL bindings, and Doug Lea's concurrent library
-# (pentaho-concurrent, and the original concurrent jar the poms already exclude).
+# (pentaho-concurrent, and the original concurrent jar the poms already exclude). CWBA-1209: pentaho-registry, the Agile BI
+# metadata registry.
 DEAD_JAR = re.compile(r'^(pentaho-capability-manager|pentaho-versionchecker|commons-xul-html|commons-xul-swing|'
-                      r'pentaho-concurrent|concurrent)-\d[^/]*\.jar$')
+                      r'pentaho-concurrent|concurrent|pentaho-registry)-\d[^/]*\.jar$')
 
 
 def dead_problems(names):
     """The dead jars (CWBA-1204) in WEB-INF/lib."""
     return [f"{n}: unused, removed by CWBA-1204" for n in names if (w := WEBAPP_LIB.match(n)) and DEAD_JAR.match(w.group(1))]
+
+
+# CWBA-1264: the scheduler plugin ships without its retired GWT UI: nothing under resources/gwt, and its plugin.xml no
+# longer names schedulerplugin.nocache.js for the old console (context "mantle").
+SCHEDULER_GWT = re.compile(r'^[^/]+/pentaho-solutions/system/scheduler-plugin/resources/gwt/')
+SCHEDULER_PLUGIN_XML = re.compile(r'^[^/]+/pentaho-solutions/system/scheduler-plugin/plugin\.xml$')
+
+
+def scheduler_ui_problems(names, plugin_xml):
+    """The scheduler's GWT UI in the zip, or its plugin.xml line (CWBA-1264); plugin_xml is that file's text or None."""
+    problems = []
+    if any(SCHEDULER_GWT.match(n) for n in names):
+        problems.append("pentaho-solutions/system/scheduler-plugin/resources/gwt is in the zip: the retired GWT UI (CWBA-1264)")
+    if plugin_xml is not None and 'schedulerplugin.nocache.js' in plugin_xml:
+        problems.append("scheduler-plugin/plugin.xml still names schedulerplugin.nocache.js (CWBA-1264)")
+    return problems
 
 
 def engine_problems(names):
@@ -183,11 +200,18 @@ def self_test():
     assert moved_problems(placed + [lib + 'drools-corex-1.0.jar']) == []
     dead = ['pentaho-capability-manager-11.1.0.0-SNAPSHOT.jar', 'pentaho-versionchecker-11.1.0.0-SNAPSHOT.jar',
             'commons-xul-html-11.1.0.0-SNAPSHOT.jar', 'commons-xul-swing-11.1.0.0-SNAPSHOT.jar', 'pentaho-concurrent-1.0.0.jar',
-            'concurrent-1.3.4.jar']
-    assert len(dead_problems([lib + d for d in dead])) == 6
+            'concurrent-1.3.4.jar', 'pentaho-registry-11.1.0.0-SNAPSHOT.jar']
+    assert len(dead_problems([lib + d for d in dead])) == 7
     alive = ['commons-xul-core-11.1.0.0-SNAPSHOT.jar', 'commons-xul-swt-11.1.0.0-SNAPSHOT.jar', 'concurrentlinkedhashmap-lru-1.4.2.jar',
              'pentaho-platform-core-11.1.0.0-SNAPSHOT.jar']
     assert dead_problems([lib + a for a in alive]) == [], dead_problems([lib + a for a in alive])
+    sp = 'x/pentaho-solutions/system/scheduler-plugin/'
+    clean_xml = '<external-resources>\n    <file context="requirejs">content/scheduler-plugin/resources/scheduler-plugin-require-js-cfg.js</file>\n</external-resources>'
+    assert scheduler_ui_problems([sp + 'plugin.xml', sp + 'resources/messages/messages.properties'], clean_xml) == []
+    assert len(scheduler_ui_problems([sp + 'resources/gwt/schedulerplugin.nocache.js'], clean_xml)) == 1
+    assert len(scheduler_ui_problems([sp + 'plugin.xml'], clean_xml.replace(
+        '</external-resources>', '<file context="mantle">content/scheduler-plugin/resources/gwt/schedulerplugin.nocache.js</file></external-resources>'))) == 1
+    assert scheduler_ui_problems(['x/pentaho-solutions/system/other/resources/gwt/a.js'], None) == []
     print('check-public-zip self-test passed')
 
 
@@ -232,6 +256,8 @@ def main():
         unused = unused_problems(z.namelist())
         moved = moved_problems(z.namelist())
         dead = dead_problems(z.namelist())
+        xml = next((z.read(n).decode('utf-8', 'replace') for n in z.namelist() if SCHEDULER_PLUGIN_XML.match(n)), None)
+        scheduler_ui = scheduler_ui_problems(z.namelist(), xml)
     for e in removed:
         print(f"::error title=Removed steps in the zip (CWBA-1150)::{e}")
     problems += removed
@@ -244,6 +270,9 @@ def main():
     for e in dead:
         print(f"::error title=Dead jar in the web application (CWBA-1204)::{e}")
     problems += dead
+    for e in scheduler_ui:
+        print(f"::error title=Retired scheduler UI in the zip (CWBA-1264)::{e}")
+    problems += scheduler_ui
     for e in engine:
         print(f"::error title=Reporting engine in the web application (CWBA-877)::{e}")
     problems += engine

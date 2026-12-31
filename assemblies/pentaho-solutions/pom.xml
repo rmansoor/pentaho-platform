@@ -30,7 +30,7 @@
     <pdi-plugins.failureaccess.version>1.0.3</pdi-plugins.failureaccess.version>
     <prepared.kettle.plugins.directory>${project.build.directory}/dependency/pdi-plugins</prepared.kettle.plugins.directory>
     <!-- CWBA-624b-2: the Kettle side of connector plugins, from rmansoor/helix-connectors-kettle (snapshots) -->
-    <helix-connectors-kettle.version>0.1.0-SNAPSHOT</helix-connectors-kettle.version>
+    <helix-connectors-kettle.version>0.2.0-SNAPSHOT</helix-connectors-kettle.version>
     <replacer.version>1.5.2</replacer.version>
     <!-- CWBA-834: the report prompt's libraries (execution helix-prompt-libs) -->
     <prompt.libs.directory>${project.build.directory}/dependency/prompt-libs</prompt.libs.directory>
@@ -84,6 +84,9 @@
                   <version>${project.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.plugins.directory}</outputDirectory>
+                  <!-- CWBA-1264: the retired GWT scheduler UI (only the old console loaded it); see
+                       helix-scheduler-no-gwt-ui below for its plugin.xml line -->
+                  <excludes>*/resources/gwt/**</excludes>
                 </artifactItem>
                 <artifactItem>
                   <groupId>pentaho</groupId>
@@ -102,7 +105,7 @@
                 <!-- CWBA-624b-2: a Kettle database type per connector the server loads, opened with the connector's own
                      driver; helix-plugin-core comes from the server (WEB-INF/lib), so its copy is left out -->
                 <artifactItem>
-                  <groupId>org.pentaho.helix</groupId>
+                  <groupId>com.crosswalkdata.helix</groupId>
                   <artifactId>helix-connectors-kettle</artifactId>
                   <version>${helix-connectors-kettle.version}</version>
                   <classifier>plugin</classifier>
@@ -1013,11 +1016,35 @@
                 </replacement>
                 <replacement>
                   <token>com\.hitachivantara\.security\.web\.impl\.model\.csrf\.CsrfRequestSetConfigurationPojo</token>
-                  <value>org.pentaho.platform.security.web.model.csrf.CsrfRequestSetConfigurationPojo</value>
+                  <value>com.crosswalkdata.platform.security.web.model.csrf.CsrfRequestSetConfigurationPojo</value>
                 </replacement>
                 <replacement>
                   <token>com\.hitachivantara\.security\.web\.impl\.model\.cors\.CorsRequestSetConfigurationPojo</token>
-                  <value>org.pentaho.platform.security.web.model.cors.CorsRequestSetConfigurationPojo</value>
+                  <value>com.crosswalkdata.platform.security.web.model.cors.CorsRequestSetConfigurationPojo</value>
+                </replacement>
+              </replacements>
+              <regex>true</regex>
+              <quiet>true</quiet>
+            </configuration>
+          </execution>
+          <!-- CWBA-1264: the prebuilt scheduler plugin's plugin.xml names its GWT UI for the old console
+               (context "mantle"); the UI is left out when unpacking, so take the line out of the unpacked copy too.
+               .github/check-public-zip.py checks both. -->
+          <execution>
+            <id>helix-scheduler-no-gwt-ui</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${prepared.plugins.directory}</basedir>
+              <includes>
+                <include>scheduler-plugin/plugin.xml</include>
+              </includes>
+              <replacements>
+                <replacement>
+                  <token>[ \t]*&lt;file context="mantle"&gt;[^&lt;]*schedulerplugin\.nocache\.js&lt;/file&gt;\r?\n</token>
+                  <value></value>
                 </replacement>
               </replacements>
               <regex>true</regex>

@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchReportSources, saveReportSources, withConnection } from './report-sources';
+import { ReportSourcesChanged, fetchReportSources, saveReportSources, withConnection } from './report-sources';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const csrf = () => new Response(null, { status: 204 });
@@ -53,7 +53,55 @@ describe('report data sources (CWBA-1281)', () => {
       expect(JSON.parse(String(init?.body))).toEqual({ sql: [], olap: [] });
       return json({ error: 'Only administrators choose the data sources reports may use' }, 403);
     });
-    await expect(saveReportSources({ sql: [], olap: [] })).rejects.toThrow('Only administrators choose the data sources reports may use');
+    await expect(saveReportSources({ sql: [], olap: [] }, '"v1"')).rejects.toThrow('Only administrators choose the data sources reports may use');
     expect(fetch).toHaveBeenCalled();
+  });
+
+  it('reads the list’s version and saves from it with If-Match (CWBA-1283)', async () => {
+    const seen: (string | null)[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (String(input).includes('/csrf/token')) return csrf();
+      if (init?.method === 'PUT') {
+        seen.push(new Headers(init.headers).get('If-Match'));
+        return json({ sql: [], olap: [] });
+      }
+      return new Response(JSON.stringify({ approved, admin: true }), { headers: { 'Content-Type': 'application/json', ETag: '"v1"' } });
+    });
+    const info = await fetchReportSources();
+    expect(info?.version).toBe('"v1"');
+    await saveReportSources({ sql: [], olap: [] }, info!.version);
+    expect(seen).toEqual(['"v1"']);
+  });
+
+  it('says the list changed, with the list as it is now and its version (CWBA-1283)', async () => {
+    const now = { sql: [{ name: 'Finance', label: 'Finance', id: 'id-f' }], olap: [] };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).includes('/csrf/token')
+        ? csrf()
+        : new Response(JSON.stringify({ error: 'Another administrator changed the report data sources. Reload and try again.', code: 'changed', approved: now }), {
+            status: 409,
+            headers: { 'Content-Type': 'application/json', ETag: '"v3"' },
+          }),
+    );
+    const e = await saveReportSources({ sql: [], olap: [] }, '"v1"').catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ReportSourcesChanged);
+    expect((e as ReportSourcesChanged).approved).toEqual(now);
+    expect((e as ReportSourcesChanged).version).toBe('"v3"');
+  });
+
+  it('treats a save that named no version (428, CWBA-1391) like a changed list', async () => {
+    const now = { sql: [{ name: 'Sales', label: 'Sales', id: 'id-s' }], olap: [] };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).includes('/csrf/token')
+        ? csrf()
+        : new Response(JSON.stringify({ error: 'Say which version', code: 'required', approved: now }), {
+            status: 428,
+            headers: { 'Content-Type': 'application/json', ETag: '"v4"' },
+          }),
+    );
+    const e = await saveReportSources({ sql: [], olap: [] }, undefined).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ReportSourcesChanged);
+    expect([(e as ReportSourcesChanged).status, (e as ReportSourcesChanged).version]).toEqual([428, '"v4"']);
+    expect((e as ReportSourcesChanged).approved).toEqual(now);
   });
 });

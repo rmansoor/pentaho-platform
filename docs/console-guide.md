@@ -34,6 +34,11 @@ left-hand menu. If you open its address anyway, the console says "You don't have
 | Administration | **Administer Security** |
 | Installed plugins (changing them) | **Manage Plugins** |
 
+In Administration, a page or card you can't use stays in the side list with a lock. Opening it names the permission
+it needs, for example "This page needs the Manage Plugins permission." (**Installed plugins**, **Plugins from the
+portal**, **Connector drivers**), or "This needs the Manage Data Sources permission." (the **Uploaded files** and **API
+connections** cards). The page asks the server nothing until you have the permission (CWBA-1231).
+
 Every permission is explained in [The permissions table](#the-permissions-table).
 
 ## Signing in and out
@@ -66,6 +71,10 @@ changing are kept.
 - Enter your user name and password and choose **Sign in**, or choose **Sign in with &lt;provider&gt;**.
 - **Not now** closes the window. The console stays as it is, but nothing can be loaded or saved until you sign in.
 - **Use the full sign-in page instead** leaves the console for the normal sign-in page. Unsaved changes are lost.
+
+The window also appears when you open a part of the console you hadn't opened yet in this tab (for example
+**Schedules**) after the session ended, for instance because you signed out in another tab. After you sign in, that page
+opens.
 
 ### Failed sign-ins
 
@@ -100,12 +109,19 @@ also signs you out of your organisation's sign-in service.
   use). **Collapse menu** at its foot, or Ctrl+B (⌘B on a Mac), narrows it to icons. Your choice is kept.
 - **Go to…** (top bar, or Ctrl+K / ⌘K) is the command palette. Type to jump to an area, open a favourite or a recent
   file, make something new, or run a command such as **Theme: Dark**. Administrators also find **Refresh caches**
-  commands here. The palette doesn't search inside folders: to find a file, use Files and its filter.
+  commands here. From 3 letters, after a short pause in typing, it also lists **Files** whose names match, in any
+  folder you may read (each with its folder; hidden files and system folders are left out), and **Datasets** whose names
+  match (only for people who may use Datasets). It shows up to 20 files and 10 datasets, and says when there are more:
+  type more of the name to narrow it down.
+
+  ![Go to finds a dataset by name](images/console/go-to-search.png)
 - **New** (top bar) lists what you may make: **New folder**, **Upload files**, **Dataset**, **Database connection**, and
   the Studio tools' new items. New folders and uploads go into the folder you're browsing in Files, otherwise into your
   home folder.
 - **Open documents:** reports, dashboards and other content open as tabs above the page. Each tab's menu has
   **Reload**, **Open in new window**, **Close**, **Close others** and **Close all**.
+- An open menu (the tab list, **New**, **More actions**) closes when you click anywhere else, also inside a Studio
+  editor, or press Esc. Moving the pointer away leaves it open.
 - **Keyboard shortcuts:** press **?** to see them all. The main ones:
 
 | Keys | What they do |
@@ -114,7 +130,7 @@ also signs you out of your organisation's sign-in service.
 | / | Filter or search this page |
 | ? | Show the shortcuts |
 | Ctrl+B (⌘B) | Collapse or expand the menu |
-| Esc | Close a dialog, menu or the palette |
+| Esc | Close a dialog, menu or the palette (also while you work in a Studio editor) |
 | ↑ ↓ Home End | Move between files |
 | Shift+↑ Shift+↓ | Select a range of files |
 | Space | Select or clear the file |
@@ -145,7 +161,7 @@ Home is where you start after signing in.
   may use it.
 - **Favorites:** files and folders you starred. A card's **⋯** menu has **Show in folder**, **Remove from favorites**,
   and **Move up** / **Move down** to change the order.
-- **Recent:** the last 10 files you opened, newest first. **Remove from Recent** takes one off the list; the file stays.
+- **Recent:** the last 10 files you opened, newest first, each shown by its file name (without the extension). **Remove from Recent** takes one off the list; the file stays.
 - **Latest scheduled output:** the newest files your schedules made (up to 5). **Show in folder** opens the folder.
 
 Favourites, recent files and your view settings are stored with your account on the server, so they follow you to other
@@ -200,7 +216,7 @@ Right-click or Shift+F10 also opens the menu. An action you can't use is greyed 
 | **Run in background** | Runs a report on the server and saves its output to a folder. Needs **Execute Schedules**. |
 | **Schedule…** | Makes a schedule for a report or transformation. See [Schedules](#schedules). Folders can't be scheduled. |
 | **Download** | Downloads the file as it is stored. |
-| **Download as .zip** | Downloads the file or folder as a .zip, with its permissions and owners. With nothing selected: **Download this folder as .zip**. |
+| **Download as .zip** | Downloads the file or folder as a .zip, with its permissions and owners. With nothing selected: **Download this folder as .zip**. With several selected: **Download 2 items as .zip** makes one .zip of them. If one of them was deleted or you can no longer open it, nothing is downloaded and the console says "One of these items is gone, or you can't open it any more. Refresh the folder and try again." |
 | **Share…** | Opens the item's Sharing settings. |
 | **Move…** | Moves the selected items to a folder you choose. |
 | **Duplicate** | Makes a copy next to the original, named "Name (copy)". |
@@ -234,11 +250,23 @@ character is the problem. A name that already exists in the folder is refused.
 
 A .zip is unpacked into the folder. **Show the server's import log** shows what the server did with each file.
 
+**Which files can be uploaded?** (in the dialog) lists the file types the server keeps in Files, including the types
+that installed plugins add. A file of any other type is marked "Can't be stored in Files: its type isn't one Helix keeps
+here." as soon as you choose it, before anything is sent; remove it with its ✕ (or **Remove the files Files can't
+store**) to upload the rest.
+
+**Data files become datasets.** A .csv, .txt, .xlsx, .parquet or .json file shows **Make a dataset** beside its name
+(for people who may use Datasets). It opens **New dataset** with that file already chosen, so the data can be used in
+reports and analyses. A .csv kept in Files is only a file: reports can't read from it.
+
+![The upload dialog: the types Files keeps, a .parquet file it can't keep, and Make a dataset](images/console/upload-types.png)
+
 | Message | What to do |
 | --- | --- |
+| "Can't be stored in Files: its type isn't one Helix keeps here." | The type isn't in **Which files can be uploaded?**. For a data file, use **Make a dataset**; otherwise ask your administrator. |
 | "That type of file can't be stored in the repository." | The file type isn't allowed on this server. Ask your administrator. |
 | "You don't have permission to upload here." | Upload into your home folder, or ask for Publish Content or write access to the folder. |
-| "The server could not import the file. It may be damaged or not a valid file of its type." | Check that the file opens on your computer, then try again. |
+| "The server could not import the file. It may be damaged or not a valid file of its type." | Choose **Show the server's import log**: it says why. A transformation or job that uses steps Helix no longer ships is refused this way, and the log names them, for example "Could not import: this file uses the MongoDB steps MongoDbInput, which Helix no longer includes. Read MongoDB data through the MongoDB connector instead." Otherwise check that the file opens on your computer, then try again. |
 
 ### Rename, move, copy and paste
 
@@ -354,6 +382,14 @@ To give an item its own access:
 3. Choose **Save**.
 
 Turning **Use the folder's permissions** back on drops the item's own entries.
+
+**Finding names:** only people with **Administer Security** get the full lists of users and roles
+(`/api/userrolelist/users` and `/roles` answer 403 for everyone else). Everyone who may share finds names by typing
+their start, as above (`/api/userrolelist/search?q=…`).
+
+**For scripts:** the permissions API (`PUT /api/repo/files/<path>/acl`) switches an item back to its folder's
+permissions when the body has `"entriesInheriting": true`, with or without the old entries, in any field order. A user
+who may not change an item's permissions gets `403`, and nothing is stored.
 
 ### Apply a folder's permissions to everything inside
 
@@ -481,6 +517,9 @@ Notes under a schedule:
 - **"Waiting: you already have 2 runs going"**: each person can have only a few Studio analyses, reports or dashboards
   running in the background at once on a server (2 by default). The run starts when one of them finishes.
 - **"The rows of the last run may not match the screen"**: open the file and save it again.
+- **"Summary written by the AI assistant (&lt;date&gt;): …"**, or a **"Summary skipped"** line with the reason, on a report
+  schedule that has a scheduled summary ticked (Studio Reporting). Only the schedule's owner sees it; it is kept from the
+  last run, as plain text.
 - For a transformation or job run on a worker: "A run was skipped, because the one before it hadn't ended", or why the
   last run wasn't started (no worker free in time, the file needs an administrator's approval, and so on).
 
@@ -499,8 +538,15 @@ runs. **Dismiss** one when you've dealt with it.
 **History** shows what happened at each due time in the last 30 days, and on which server: **Ran** (Running, Finished,
 Failed), **Skipped: the previous run was still going**, **Missed: no server ran it in time**, **Skipped: the scheduler
 was paused for all servers**, **Interrupted, then run again on another server**, **Interrupted: its server stopped, and
-it wasn't run again**, and **Queued** (waiting for a free server, or because the owner already has runs going). This
-needs the scheduler cluster setup; otherwise History says "This server doesn't record skipped runs".
+it wasn't run again**, and **Queued** (waiting for a free server, or because the owner already has runs going). Every
+server records the runs it made (**Ran**), and a failed run shows its reason in plain words. Skipped and missed due times
+need the scheduler cluster setup; without it History says "This server doesn't record skipped runs".
+
+When a run fails, the scheduler tries it once more at once. That second try is not listed as a schedule of its own: the
+schedule shows one row, marked "Last run failed".
+
+A schedule made through the API with a repeat count (`repeatCount` N in a `simpleJobTrigger`) runs N + 1 times (the
+first run and N repeats) and then ends.
 
 ### Running a schedule from another scheduler
 
@@ -567,7 +613,10 @@ and their cards. A page that needs attention is marked.
 
 - **Search users**, then select one to see **Roles this user has**. Tick or clear roles; each change saves at once
   ("Gave suzy the Power User role").
-- **New user:** **User name**, **Password**, **Confirm password**, and roles. **Create**.
+- **New user:** **User name**, **Password**, **Confirm password**, and roles. **Create**. A user name may use only
+  letters, digits and `. _ - @ +`, starting with a letter or digit, up to 100 characters; **Create** stays greyed out
+  with that hint until the name fits. The same rule applies to role names and to users made through the API (`400`
+  with the message in the `PUC_VALIDATION_ERROR_MESSAGE` header).
 - **Change password** for a user: the new password twice, and **Your password** to confirm. They use the new password
   the next time they sign in.
 - **Delete user:** they can no longer sign in. Their files and schedules stay in the repository. You can't delete
@@ -576,8 +625,10 @@ and their cards. A page that needs attention is marked.
 - When users come from LDAP or another directory, Users and Roles are read-only here ("Users and roles come from … on
   this server"). Change them in the directory.
 
-**Sample users…** (on Maintenance) makes five users for the samples (power, analyst, author, viewer, regional), with
-passwords you choose. No password ships with the server. Passwords need at least 10 characters, can't be a well-known
+**Sample users…** (on Maintenance) makes the users of the installed samples packages (power, analyst, author and
+viewer, and regional with Meridian Health), with their roles and passwords you choose. It is offered only when a
+samples package is installed and users are stored on this server; see
+[Samples packages](plugin-manager-guide.md#samples-packages). No password ships with the server. Passwords need at least 10 characters, can't be a well-known
 password, and can't contain the user name. **Remove sample users** removes them again.
 
 ### Roles
@@ -742,6 +793,23 @@ it, write to it or receive scheduled output), **API connections**, **File connec
 (the database that CSV uploads are loaded into), **Transformations for datasets**, and the **Connector drivers** you
 upload yourself. The Data access user guide describes them.
 
+On **Connections**, administrators also find:
+- **Server folders**: the folders of this server that VFS connections of type **Local folder** may use (an NFS share
+  mounted on the server is such a folder). Nothing is offered until whoever runs the server sets the system property
+  `vfs.local.roots` to the folders that may be chosen (separated by `:` on Linux and macOS, `;` on Windows) and restarts
+  it; the card says so. Inside those, administrators choose folders; the server's own folders are always refused. Each
+  choice is written to the audit log.
+- **VFS connections**: deleting one that a dataset reads from first lists those datasets ("1 dataset reads from it and
+  will fail to fetch:") and offers **Delete anyway**; **Cancel** keeps it.
+- **Former cloud connections file**: after the upgrade to VFS connections, the old file stays so that the previous
+  version could be put back. The card lists what it holds (names and types, never a secret) and when it last changed;
+  **Remove the former file…** asks first and deletes it permanently.
+
+**New database connection** lists each database once. Where a connector plugin and a built-in driver both serve a
+database (PostgreSQL, Snowflake), the connector is used; tick **Use the server's built-in driver** for a JNDI data
+source or a driver in the server's library folder. Connections made with the built-in driver open with that box
+ticked. On a saved connection, **Test connection** uses the saved password, as long as the address is unchanged.
+
 **Move to the REST connector** (under API connections, administrators only) moves datasets that read through an API
 connection to the REST connector. The panel first lists what would move and why the rest can't, without calling
 anything, and says how many external endpoints a check calls. **Check** asks first, then reads each dataset both ways,
@@ -797,6 +865,11 @@ stored encrypted for this server: after a move to another server, type them agai
 - **Sample users:** see [Users](#users).
 - **Old samples** shows only on a server updated from a version that had the Steel Wheels samples and the SampleData
   database. A new server never has them. See [Old samples](#old-samples).
+- **1.0 business samples** shows only on a server updated from Helix 1.0 that still has unchanged Meridian Health,
+  Flowboard SaaS or Retail samples of a business whose samples package isn't installed. It works as Old samples, after
+  a preview: files still as shipped go to the trash, an edited one or one a schedule runs stays, a business whose
+  package is installed shows as one line that stays. When it removes a sample database's connection, the database's
+  files are renamed to `*.removed`. See also [Samples packages](plugin-manager-guide.md#samples-packages).
 
 #### Old samples
 
@@ -858,6 +931,7 @@ The Plugin Manager's guide describes it in full.
 | Roles that may download | `download-roles` in `pentaho-solutions/system/pentaho.xml` | `Administrator,Authenticated` |
 | Background runs per person | `scheduler.per-person-background-runs` in `pentaho.xml` | 2 |
 | Scheduler cluster | `pentaho-solutions/system/scheduler-plugin/quartz/quartz.properties` | off |
+| Tomcat's own error pages (no server name or version) | `ErrorReportValve` with `showReport="false" showServerInfo="false"` in the `Host` of `tomcat/conf/server.xml` | on in new servers. A server upgraded in place keeps its old `server.xml`: add the valve by hand. |
 
 Restart the server after changing these files.
 

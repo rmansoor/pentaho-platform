@@ -32,7 +32,7 @@
   </bean>
   <!-- CSRF protection (CWBA-573): every change under /plugin/helix-cloud-storage/api, as data-access had for these
        addresses. To disable, comment out the bean. -->
-  <bean class="org.pentaho.platform.security.web.model.csrf.CsrfRequestSetConfigurationPojo">
+  <bean class="com.crosswalkdata.platform.security.web.model.csrf.CsrfRequestSetConfigurationPojo">
     <pen:publish as-type="INTERFACES" />
     <constructor-arg>
       <hsw:or-request-matcher>

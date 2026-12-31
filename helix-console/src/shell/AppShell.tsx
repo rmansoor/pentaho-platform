@@ -10,6 +10,7 @@ import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
 import { DocumentTabs, TABS_HEIGHT } from './DocumentTabs';
 import { useTabsStore } from './tabs-store';
+import { useSession } from '../api/repo-context';
 import { BridgeHost } from '../compat/BridgeHost';
 import { SessionRecovery } from './SessionRecovery';
 import { AreaGuard } from './AreaGuard';
@@ -50,6 +51,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setDrawerOpen = useLayoutStore((s) => s.setDrawerOpen);
   const setPaletteOpen = useLayoutStore((s) => s.setPaletteOpen);
   const hasTabs = useTabsStore((s) => s.tabs.length > 0);
+  // Open documents belong to the signed-in user: another user signing in here starts with none.
+  const userName = useSession().data?.userName;
+  useEffect(() => {
+    if (userName) useTabsStore.getState().claim(userName);
+  }, [userName]);
   // The user's theme and density (ACC-04), from the server.
   useLoadAppearance();
 

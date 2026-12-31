@@ -662,10 +662,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       title: '1.0 业务示例',
       intro: '此服务器有早期版本在首次启动时导入的 Meridian Health、Flowboard SaaS 或 Retail 示例，且未安装它们的示例包。查看可以删除的内容，然后删除。',
       short: 'Meridian Health、Flowboard SaaS 和 Retail，来自早期版本',
-      description: '只删除仍与发布时相同、且不被任何保留内容使用的项目。文件会移到回收站。示例数据库保留在服务器上。已安装示例包的业务由该包管理。在您点击“删除”之前不会删除任何内容。',
+      description: '只删除仍与发布时相同、且不被任何保留内容使用的项目。文件会移到回收站。当不再有任何内容使用某个示例数据库的连接时，该数据库会被重命名，而不会被删除。已安装示例包的业务由该包管理。在您点击“删除”之前不会删除任何内容。',
       nothing: '1.0 业务示例已全部删除。',
       removed: '{count, plural, other {1.0 业务示例：已删除 # 项。}}',
-      restart: '完成。示例数据库保留在服务器上。',
+      restart: '完成。如果示例数据库已被重命名，下次重启后将不再提供该数据库。',
     },
   },
   /** Sample users (CWBA-525): made by an administrator with passwords of their own; none ships with the server. */

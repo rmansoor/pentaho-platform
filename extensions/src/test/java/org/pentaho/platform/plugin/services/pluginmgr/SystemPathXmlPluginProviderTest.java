@@ -74,6 +74,20 @@ public class SystemPathXmlPluginProviderTest {
   }
 
   @Test
+  public void testRequiresPlugin_readsOptionalRequirements() throws Exception {
+    // CWBA-1089
+    List<IPlatformPlugin> plugins = readPlugin( "<plugin title=\"reporting\" name=\"reporting\">"
+      + "<requires-plugin id=\"analysis\" optional=\"true\"/><requires-plugin id=\"base\"/>"
+      + "<requires-plugin id=\"pipelines\" optional=\"TRUE\"/><requires-plugin id=\"other\" optional=\"no\"/></plugin>" );
+    PlatformPlugin plugin = (PlatformPlugin) plugins.get( 0 );
+    assertEquals( java.util.Arrays.asList( "analysis", "base", "pipelines", "other" ), plugin.getRequiredPluginIds() );
+    assertTrue( plugin.isOptionalRequiredPlugin( "analysis" ) );
+    assertTrue( plugin.isOptionalRequiredPlugin( "pipelines" ) );
+    assertFalse( plugin.isOptionalRequiredPlugin( "base" ) );
+    assertFalse( plugin.isOptionalRequiredPlugin( "other" ) );
+  }
+
+  @Test
   public void testRequiresPlugin_ignoresAnElementWithoutAnId() throws Exception {
     List<IPlatformPlugin> plugins = readPlugin( "<plugin title=\"d\" name=\"d\"><requires-plugin/></plugin>" );
     assertTrue( ( (PlatformPlugin) plugins.get( 0 ) ).getRequiredPluginIds().isEmpty() );

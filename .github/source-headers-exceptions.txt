@@ -3,6 +3,9 @@
 # Files Helix added that keep what they have: generated files and test data the tests read as it is. The
 # source-headers check exempts them from "every file carries the CrossWalk Data header" only.
 .github/engine-boundary-kettle-base.txt                                                                    # generated
+api/src/main/java/org/pentaho/platform/api/data/DialectNotAvailableException.java                          # CWBA-1285: api additions take the api module's licence (LGPL-2.1-only), as decided
+api/src/main/java/org/pentaho/platform/api/data/IConnectorDialect.java                                     # CWBA-1285: api additions take the api module's licence (LGPL-2.1-only), as decided
+api/src/main/java/org/pentaho/platform/api/engine/ISystemSessions.java                                     # CWBA-1285: api additions take the api module's licence (LGPL-2.1-only), as decided
 assemblies/pentaho-samples/src/main/packages/samples-flowboard-saas/database/saas.script                   # generated
 assemblies/pentaho-samples/src/main/packages/samples-meridian-health/database/healthcare.script            # generated
 assemblies/pentaho-samples/src/main/packages/samples-retail/database/retail.script                         # generated
@@ -10,6 +13,8 @@ assemblies/pentaho-solutions/src/main/resources/pentaho-solutions/system/helix-l
 extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json           # generated
 extensions/src/test/resources/xmla-details/cube.xml                                                        # test data, read by the tests
 helix-console/quality/golden/expected/                                                                     # generated: rendered reports, compared byte for byte (CWBA-1243)
-helix-security-web/src/test/resources/org/pentaho/platform/security/web/spring/namespace-test-context.xml  # test data, read by the tests
+helix-security-web/src/test/resources/com/crosswalkdata/platform/security/web/spring/namespace-test-context.xml  # test data, read by the tests
+platform-access-bridge/                                                                                    # CWBA-1286: GPL-2.0-only headers and LICENSE, as decided
+platform-access/                                                                                           # CWBA-1286: Apache-2.0 headers and LICENSE, as decided
 repository-jackrabbit2/src/main/java/org/apache/jackrabbit/core/security/user/PentahoUserManagerImpl.java  # generated
 repository/src/test/resources/backend-loader/context.spring.xml                                            # test data, read by the tests

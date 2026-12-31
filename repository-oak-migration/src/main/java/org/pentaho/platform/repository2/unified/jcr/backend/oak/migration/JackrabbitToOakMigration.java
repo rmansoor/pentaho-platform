@@ -182,6 +182,15 @@ public class JackrabbitToOakMigration {
   }
 
   private void preflight( RepositoryConfig config, MigrationReport report ) throws Exception {
+    // CWBA-1398: a PostgreSQL target sorting by language would take the whole copy, then fail to start
+    if ( target != null ) {
+      try {
+        OakRepositoryBackend.requireBinaryIdOrder( target, tablePrefix );
+      } catch ( IllegalStateException e ) {
+        report.add( Level.ERROR, "target", e.getMessage(), null );
+        return;
+      }
+    }
     RepositoryImpl jr2 = RepositoryImpl.create( config );
     try {
       Session session = login( jr2, null );
