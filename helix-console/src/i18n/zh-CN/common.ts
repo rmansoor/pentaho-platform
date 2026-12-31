@@ -52,6 +52,7 @@ export const common: Catalog['common'] = {
     uploadType: '此类文件无法存储在资源库中。',
     uploadDenied: '您没有在此处上传的权限。',
     uploadDamaged: '服务器无法导入该文件。文件可能已损坏，或不是该类型的有效文件。',
+    uploadRefusedFile: '{file}：{reason}',
     uploadFailed: '上传失败（{status}）。',
     restoreFailed: '还原失败（{status}）',
     badName: '该名称包含资源库不允许的字符。',

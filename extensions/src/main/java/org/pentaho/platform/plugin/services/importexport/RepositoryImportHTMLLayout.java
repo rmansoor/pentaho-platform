@@ -22,6 +22,7 @@ import org.apache.logging.log4j.status.StatusLogger;
 import org.apache.logging.log4j.core.util.Throwables;
 import org.apache.logging.log4j.core.util.Transform;
 import org.apache.logging.log4j.util.Strings;
+import org.pentaho.platform.plugin.services.importer.PlatformImportException;
 import org.slf4j.MDC;
 
 import java.nio.charset.Charset;
@@ -153,7 +154,8 @@ public class RepositoryImportHTMLLayout implements StringLayout {
       sbuf.append( "</td>" + LINE_SEP );
     }
 
-    sbuf.append( "<td title=\"Message\">" );
+    // CWBA-1416: a refusal written for the person importing (why, and what to do) is marked, so the console can show it
+    sbuf.append( isForUser( event.getThrown() ) ? "<td title=\"Message\" class=\"" + REFUSAL_CLASS + "\">" : "<td title=\"Message\">" );
     sbuf.append( Transform.escapeHtmlTags(event.getMessage().getFormattedMessage()).replaceAll(REGEXP, "<br />") );
     sbuf.append( "</td>" + LINE_SEP );
     sbuf.append( "</tr>" + LINE_SEP );
@@ -183,6 +185,14 @@ public class RepositoryImportHTMLLayout implements StringLayout {
     
 
     return sbuf.toString();
+  }
+
+  /** The class of a message cell that holds a refusal written for the person importing the file (CWBA-1416). */
+  public static final String REFUSAL_CLASS = "import-refusal";
+
+  static boolean isForUser( Throwable thrown ) {
+    return thrown instanceof PlatformImportException
+      && ( (PlatformImportException) thrown ).isForUser();
   }
 
   void appendThrowableAsHTML( String[] s, StringBuffer sbuf ) {

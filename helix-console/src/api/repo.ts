@@ -457,8 +457,42 @@ export function interpretImportResponse(text: string): UploadResult {
   if (/PentahoAccessControlException|UnifiedRepositoryAccessDeniedException|not authorized/i.test(text)) {
     return { ok: false, problem: t('common.errors.uploadDenied'), ...(log ? { log } : {}) };
   }
-  if (/Exception/.test(text)) return { ok: false, problem: t('common.errors.uploadDamaged'), ...(log ? { log } : {}) };
+  if (/Exception/.test(text)) {
+    // CWBA-1416: a refusal the server wrote for the user (removed steps, missing plugins, a bad name) says why, in the
+    // server's words; only an internal error gets the console's generic message
+    const reasons = log ? importRefusals(log) : [];
+    const problem = reasons.length === 0 ? t('common.errors.uploadDamaged')
+      : reasons.length === 1 || new Set(reasons.map((r) => r.reason)).size === 1 ? reasons[0].reason
+        : reasons.map((r) => (r.file ? t('common.errors.uploadRefusedFile', { file: r.file, reason: r.reason }) : r.reason)).join(' ');
+    return { ok: false, problem, ...(log ? { log } : {}) };
+  }
   return { ok: true };
+}
+
+/** At most this many refusals are listed in the message; the import log has them all. */
+const MAX_REFUSALS = 5;
+
+const decodeHtml = (html: string): string =>
+  html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
+/**
+ * CWBA-1416: the refusals of an import log that the server marked as written for the user (a message cell with class
+ * "import-refusal"), each with the file it is about (the row's "importFile" cell), in order and without repeats.
+ */
+export function importRefusals(log: string): { file: string; reason: string }[] {
+  const out: { file: string; reason: string }[] = [];
+  for (const row of log.split(/<tr[\s>]/i)) {
+    const cell = /<td[^>]*\bclass="import-refusal"[^>]*>([\s\S]*?)<\/td>/i.exec(row);
+    if (!cell) continue;
+    const reason = decodeHtml(cell[1]);
+    const path = decodeHtml(/<td[^>]*\btitle="importFile"[^>]*>([\s\S]*?)<\/td>/i.exec(row)?.[1] ?? '');
+    const file = path === 'null' ? '' : path.slice(path.lastIndexOf('/') + 1);
+    if (reason && !out.some((o) => o.file === file && o.reason === reason)) out.push({ file, reason });
+    if (out.length === MAX_REFUSALS) break;
+  }
+  return out;
 }
 
 /**

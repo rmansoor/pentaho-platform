@@ -6,7 +6,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
-import { interpretImportResponse } from '../../api/repo';
+import { importRefusals, interpretImportResponse } from '../../api/repo';
 
 const report = (name: string) => new File(['PK...'], name, { type: 'application/zip' });
 
@@ -64,5 +64,42 @@ describe('interpretImportResponse', () => {
     expect(interpretImportResponse('<html><title>Repository Import Log</title>...</html>')).toEqual({ ok: true });
     expect(interpretImportResponse('INVALID_MIME_TYPE').ok).toBe(false);
     expect(interpretImportResponse('<html>java.lang.NullPointerException ...</html>').problem).toMatch(/could not import/);
+  });
+
+  /** A row of the server's HTML import log (RepositoryImportHTMLLayout), with the refusal mark of CWBA-1416 or not. */
+  const row = (file: string, message: string, refusal: boolean, exception = 'org.pentaho.platform.plugin.services.importer.PlatformImportException') =>
+    `<tr>\n<td title="importFile">${file}</td>\n<td title="Level"><font color="#993300"><strong>ERROR</strong></font></td>\n`
+    + `<td title="Message"${refusal ? ' class="import-refusal"' : ''}>${message}</td>\n</tr>\n`
+    + '<tr><td bgcolor="#EEEEEE" style="font-size : smaller;" colspan="6" title="Mapped Diagnostic Context">MDC: {sessionId=abc}</td></tr>\n'
+    + `<tr><td bgcolor="#993300" style="color:White; font-size : xx-small;" colspan="6">${exception}: ${message}\n<br>&nbsp;&nbsp;&nbsp;&nbsp;at x.y(Z.java:1)\n</td></tr>\n`;
+  const log = (...rows: string[]) => `<!DOCTYPE HTML><html>\n<head><title>Repository Import Log</title></head><body><table>\n${rows.join('')}</table></body></html>`;
+  const MONGO = 'Could not import: this file uses the MongoDB steps MongoDbInput, which Helix no longer includes. Read MongoDB data through the MongoDB connector instead.';
+
+  it('CWBA-1416: shows the server’s own reason for a refused file, not “it may be damaged”', () => {
+    const text = log(row('/public/lc-M-991/lc-M-991 mongodb.ktr', MONGO, true));
+    expect(interpretImportResponse(text)).toEqual({ ok: false, problem: MONGO, log: text });
+  });
+
+  it('CWBA-1416: an internal error keeps the generic message', () => {
+    const text = log(row('/public/a/broken.ktr', 'Could not import: General Error : java.lang.NullPointerException', false));
+    expect(interpretImportResponse(text).problem).toBe('The server could not import the file. It may be damaged or not a valid file of its type.');
+  });
+
+  it('CWBA-1416: several refused files of a zip are named, each with its reason, once', () => {
+    const rss = 'Could not import: this file uses RssInput, which Helix no longer includes (the RSS and HL7 steps were removed). Remove those steps from the file and import it again.';
+    const text = log(
+      row('/public/z/a.ktr', MONGO, true),
+      row('/public/z/a.ktr', MONGO, true),
+      row('/public/z/broken.prpt', 'Could not import: General Error : boom', false),
+      row('/public/z/b &amp; c.ktr', rss, true),
+    );
+    expect(interpretImportResponse(text).problem).toBe(`a.ktr: ${MONGO} b & c.ktr: ${rss}`);
+    // the same reason for every file reads once
+    expect(interpretImportResponse(log(row('/public/z/a.ktr', MONGO, true), row('/public/z/d.ktr', MONGO, true))).problem).toBe(MONGO);
+  });
+
+  it('CWBA-1416: the reason is read as text, never as markup', () => {
+    const text = log(row('/public/x.ktr', 'Could not import: &lt;b&gt;x&lt;/b&gt; &amp; &quot;y&quot;<br />next line', true));
+    expect(importRefusals(text)).toEqual([{ file: 'x.ktr', reason: 'Could not import: <b>x</b> & "y" next line' }]);
   });
 });

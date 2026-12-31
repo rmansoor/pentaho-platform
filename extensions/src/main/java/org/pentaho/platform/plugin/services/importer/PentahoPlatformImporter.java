@@ -131,7 +131,7 @@ public class PentahoPlatformImporter implements IPlatformImporter {
         throw new PlatformImportException( messages
             .getString( "PentahoPlatformImporter.ERROR_0007_PUBLISH_SCHEMA_EXISTS_ERROR" ),
             PlatformImportException.PUBLISH_SCHEMA_EXISTS_ERROR, e1
-        );
+        ).forUser();
       } catch ( DomainStorageException e1 ) {
         throw new PlatformImportException( messages
             .getString( "PentahoPlatformImporter.ERROR_0004_PUBLISH_TO_SERVER_FAILED" ),
@@ -151,12 +151,12 @@ public class PentahoPlatformImporter implements IPlatformImporter {
           java.util.Optional<String> removed = RemovedKettlePlugins.explain( cause );
           if ( removed.isPresent() ) {
             throw new PlatformImportException( removed.get(),
-              PlatformImportException.PUBLISH_JOB_OR_TRANS_WITH_MISSING_PLUGINS, cause );
+              PlatformImportException.PUBLISH_JOB_OR_TRANS_WITH_MISSING_PLUGINS, cause ).forUser();
           }
           throw new PlatformImportException( messages
               .getString( "PentahoPlatformImporter.ERROR_0008_PUBLISH_JOB_OR_TRANS_WITH_MISSING_PLUGINS", cause.getLocalizedMessage() ),
               PlatformImportException.PUBLISH_JOB_OR_TRANS_WITH_MISSING_PLUGINS, cause
-          );
+          ).forUser(); // CWBA-1416: "Could not import: Missing Plugins" is meant for the user too
         }
       } catch ( Exception e1 ) {
         throw new PlatformImportException( messages
