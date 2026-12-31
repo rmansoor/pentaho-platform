@@ -151,7 +151,11 @@ export function SessionExpiredDialog({ request, userName, onSettled }: { request
       clearInterval(popupTimer.current);
       popup.close();
       setBusy(false);
-      if (refused) setError(t(/[?&]sso_error=company_account\b/.test(search) ? 'shell.session.ssoCompanyAccount' : 'shell.session.ssoRefused'));
+      if (refused) {
+        // CWBA-1389: no_role says what to ask the administrator for; the page never names the groups
+        const why = /[?&]sso_error=company_account\b/.test(search) ? 'shell.session.ssoCompanyAccount' : /[?&]sso_error=no_role\b/.test(search) ? 'shell.session.ssoNoRole' : 'shell.session.ssoRefused';
+        setError(t(why));
+      }
       else void signedIn();
     }, 400);
   };

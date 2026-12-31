@@ -879,6 +879,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       claimHint: '留空则使用 {claim}。',
       trustUnverified: '接受提供程序未验证的电子邮件地址',
       trustUnverifiedHint: '仅适用于发送其自身控制的地址的提供程序。此时未验证地址的域也会计入允许的域。',
+      requireMappedGroup: '仅允许其组可获得角色的用户登录',
+      requireMappedGroupHint: '关闭：所在组未映射到任何角色的用户仅以默认角色登录。开启：此类用户会被拒绝，并被提示联系管理员；每次拒绝都会记入审计日志。',
     },
     secret: {
       keep: '保留当前密钥（{current}）',

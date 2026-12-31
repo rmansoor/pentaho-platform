@@ -234,6 +234,8 @@ export interface SsoProvider {
   /** How many tenants have a role map of their own; edited in the file. */
   tenantRoleMaps?: number;
   trustUnverifiedEmail: boolean;
+  /** CWBA-1389: refuse users whose groups give no role beyond the default one. Undefined = an older plugin. */
+  requireMappedGroup?: boolean;
   clientId: string | null;
   scopes: string[];
   /** Accept this provider's access tokens on the REST API with this audience; null = off. */
@@ -329,6 +331,8 @@ export function ssoSettingsBody(edit: SsoSettingsEdit): string {
         ? { tenantDomains: r.tenantDomains, allowUnlistedDomains: r.allowUnlistedDomains ?? false }
         : {}),
       trustUnverifiedEmail: r.trustUnverifiedEmail,
+      // CWBA-1389: only where the plugin reported it; left out, the server keeps what the file says
+      ...(r.requireMappedGroup !== undefined ? { requireMappedGroup: r.requireMappedGroup } : {}),
       // this provider's rows: with any, the map for all providers no longer applies to it
       roleMap: edit.roleMap.filter((m) => m.scope === r.id).map(({ group, roles }) => ({ group, roles })),
       clientId: r.clientId,

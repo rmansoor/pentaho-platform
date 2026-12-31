@@ -879,6 +879,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       claimHint: 'Vide utilise {claim}.',
       trustUnverified: 'Accepter les adresses e-mail que le fournisseur n’a pas vérifiées',
       trustUnverifiedHint: 'Uniquement pour un fournisseur qui envoie des adresses qu’il contrôle. Le domaine d’une adresse non vérifiée compte alors aussi pour les domaines autorisés.',
+      requireMappedGroup: 'N’admettre que les utilisateurs dont les groupes donnent un rôle',
+      requireMappedGroupHint: 'Désactivé : une personne dont aucun groupe n’est associé à un rôle se connecte avec le seul rôle par défaut. Activé : elle est refusée et invitée à contacter un administrateur ; chaque refus figure dans le journal d’audit.',
     },
     secret: {
       keep: 'Conserver le secret actuel ({current})',

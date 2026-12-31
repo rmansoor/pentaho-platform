@@ -878,6 +878,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       claimHint: 'Leer verwendet {claim}.',
       trustUnverified: 'E-Mail-Adressen akzeptieren, die der Anbieter nicht bestätigt hat',
       trustUnverifiedHint: 'Nur für einen Anbieter, der nur Adressen sendet, die er selbst kontrolliert. Dann zählt auch die Domain einer unbestätigten Adresse für die zulässigen Domains.',
+      requireMappedGroup: 'Nur Benutzer anmelden, deren Gruppen ihnen eine Rolle geben',
+      requireMappedGroupHint: 'Aus: Wer in keiner zugeordneten Gruppe ist, meldet sich nur mit der Standardrolle an. An: Diese Personen werden abgewiesen und gebeten, sich an einen Administrator zu wenden; jede Abweisung steht im Audit-Protokoll.',
     },
     secret: {
       keep: 'Aktuelles Geheimnis behalten ({current})',
