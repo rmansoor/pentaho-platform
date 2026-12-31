@@ -222,6 +222,7 @@ jobs:
         run: .github/ci-data-access-plugin.sh check "${{ steps.zip.outputs.path }}"
 
       # CWBA-400: the libraries we patch keep one SNAPSHOT version, so a stock jar goes unnoticed. No zip without the fixes.
+      # CWDI-635: the same for the Tray worker plugin in tray/worker/plugins (pentaho-kettle #84, CWDI-617).
       - name: Check that the zip has our library fixes
         run: python3 .github/check-patched-jars.py "${{ steps.zip.outputs.path }}"
 
