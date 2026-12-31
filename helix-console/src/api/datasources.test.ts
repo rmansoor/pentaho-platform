@@ -68,6 +68,10 @@ describe('testing a connection (CWBA-438)', () => {
     [200, { connected: false, reason: 'unreachable' }, "Couldn't connect: no database answers at db.example.com:5432. Check the server and port."],
     [200, { connected: false, reason: 'timeout' }, "Couldn't connect: the database at db.example.com:5432 didn't answer in time. Check the server and port."],
     [200, { connected: false, reason: 'driver' }, "Couldn't connect: the Helix server has no driver for this type of database."],
+    // CWBA-1407: named causes, never the host or a path
+    [200, { connected: false, reason: 'tls' }, "Couldn't connect: the database refused the connection's TLS. Change TLS under Advanced settings, or ask the database's administrator whether it accepts TLS."],
+    [200, { connected: false, reason: 'refused' }, "Couldn't connect: the database refused the connection. Check its TLS setting and the server's access rules."],
+    [200, { connected: false, reason: 'path' }, "Couldn't connect: the database file must be inside this server's folder for this connector. Use a path such as sales/sales.db."],
     [200, { connected: false, reason: 'something-new' }, "Couldn't connect. Check the server, port, database name and sign-in details."],
     [422, { code: 'validation-failed', path: 'password', message: 'x' }, 'Type the password to test this. The saved password is only used for the saved address and options.'],
     [422, { code: 'validation-failed', path: 'databaseType', message: 'x' }, "The test couldn't run. Try again, or save the connection without testing it."],
@@ -77,6 +81,11 @@ describe('testing a connection (CWBA-438)', () => {
     [200, '<html>odd</html>', "Couldn't connect. Check the server, port, database name and sign-in details."],
   ])('says what %i %j means', async (status, body, message) => {
     expect((await answer(status, body)).result).toEqual({ ok: false, message });
+  });
+
+  it.each(['tls', 'refused', 'path'])('names no host or port for %s (CWBA-1407)', async (reason) => {
+    const { result } = await answer(200, { connected: false, reason });
+    expect(result.message).not.toMatch(/db\.example\.com|5432/);
   });
 });
 

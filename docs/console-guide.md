@@ -835,6 +835,11 @@ On **Connections**, administrators also find:
 database (PostgreSQL, Snowflake), the connector is used; tick **Use the server's built-in driver** for a JNDI data
 source or a driver in the server's library folder. Connections made with the built-in driver open with that box
 ticked. On a saved connection, **Test connection** uses the saved password, as long as the address is unchanged.
+When the test fails it says why in plain words, never with the database's own text: the user name or password, a
+database that isn't there, nothing answering at the address, no answer in time, no driver, the database refusing the
+connection's TLS (change **TLS** under Advanced settings), the database refusing the connection for another reason
+(check TLS and the server's access rules), or a database file outside the connector's folder (SQLite, DuckDB; use a path
+such as `sales/sales.db`).
 
 **Move to the REST connector** (under API connections, administrators only) moves datasets that read through an API
 connection to the REST connector. The panel first lists what would move and why the rest can't, without calling
