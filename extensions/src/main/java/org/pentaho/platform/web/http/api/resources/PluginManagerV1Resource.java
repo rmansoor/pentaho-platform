@@ -18,7 +18,7 @@ import org.pentaho.database.model.IDatabaseConnection;
 import org.pentaho.platform.api.repository.datasource.DatasourceMgmtServiceException;
 import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.plugin.services.connectors.ConnectorUse;
+import com.crosswalkdata.platform.connectors.ConnectorUse;
 import org.pentaho.helix.plugins.stage.Stager;
 import com.crosswalkdata.platform.pluginmgr.manager.InstalledPlugin;
 import com.crosswalkdata.platform.pluginmgr.manager.LiveConnectorInstall;

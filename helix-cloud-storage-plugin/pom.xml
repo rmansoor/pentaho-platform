@@ -12,6 +12,8 @@
     <version>11.1.0.0-SNAPSHOT</version>
   </parent>
 
+  <!-- CWBA-1143: our own module, so it carries the CrossWalk groupId; artifact id, plugin id and folder unchanged -->
+  <groupId>com.crosswalkdata.platform</groupId>
   <artifactId>helix-cloud-storage-plugin</artifactId>
   <version>11.1.0.0-SNAPSHOT</version>
   <name>Helix Cloud Storage Plugin</name>

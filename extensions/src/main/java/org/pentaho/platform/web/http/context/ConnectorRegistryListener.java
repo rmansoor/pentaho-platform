@@ -6,7 +6,7 @@ package org.pentaho.platform.web.http.context;
 import java.nio.file.Paths;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
-import org.pentaho.platform.plugin.services.connectors.Connectors;
+import com.crosswalkdata.platform.connectors.Connectors;
 import org.pentaho.platform.web.http.PentahoHttpSessionHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

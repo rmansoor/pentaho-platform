@@ -3,12 +3,12 @@
 
 package com.crosswalkdata.platform.util;
 
-import org.pentaho.platform.api.audit.IAuditTrail;
+import com.crosswalkdata.platform.api.audit.IAuditTrail;
 import com.crosswalkdata.platform.access.PlatformAccess;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.platform.api.audit.AuditEvent;
-import org.pentaho.platform.api.audit.IAuditLog;
+import com.crosswalkdata.platform.api.audit.AuditEvent;
+import com.crosswalkdata.platform.api.audit.IAuditLog;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;

@@ -72,7 +72,7 @@
                 <!-- CWBA-573: cloud storage connections and scheduled output, moved out of data-access; data-access
                      reads datasets from these connections through the service this plugin publishes -->
                 <artifactItem>
-                  <groupId>pentaho</groupId>
+                  <groupId>com.crosswalkdata.platform</groupId>
                   <artifactId>helix-cloud-storage-plugin</artifactId>
                   <version>${project.version}</version>
                   <type>zip</type>

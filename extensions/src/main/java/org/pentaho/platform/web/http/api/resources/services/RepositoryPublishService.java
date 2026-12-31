@@ -14,7 +14,7 @@
 
 package org.pentaho.platform.web.http.api.resources.services;
 
-import org.pentaho.platform.api.audit.AuditEvent;
+import com.crosswalkdata.platform.api.audit.AuditEvent;
 import com.crosswalkdata.platform.util.AuditTrail;
 import java.io.File;
 import java.io.InputStream;

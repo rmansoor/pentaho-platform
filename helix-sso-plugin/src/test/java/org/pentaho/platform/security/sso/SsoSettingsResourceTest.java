@@ -116,11 +116,11 @@ public class SsoSettingsResourceTest {
   /** CWBA-1389: the setting is shown, saved, kept when an older screen leaves it out, and each change is audited. */
   @Test
   public void requireMappedGroupIsSavedAndEachChangeIsAudited() throws Exception {
-    org.pentaho.platform.api.audit.IAuditLog log = org.mockito.Mockito.mock( org.pentaho.platform.api.audit.IAuditLog.class );
+    com.crosswalkdata.platform.api.audit.IAuditLog log = org.mockito.Mockito.mock( com.crosswalkdata.platform.api.audit.IAuditLog.class );
     try ( org.mockito.MockedStatic<org.pentaho.platform.engine.core.system.PentahoSystem> system =
             org.mockito.Mockito.mockStatic( org.pentaho.platform.engine.core.system.PentahoSystem.class ) ) {
       system.when( () -> org.pentaho.platform.engine.core.system.PentahoSystem.get(
-        org.pentaho.platform.api.audit.IAuditLog.class ) ).thenReturn( log );
+        com.crosswalkdata.platform.api.audit.IAuditLog.class ) ).thenReturn( log );
       assertFalse( body( resource.get() ).path( "registrations" ).get( 0 ).path( "requireMappedGroup" ).asBoolean() );
 
       String version = body( resource.get() ).path( "version" ).asText();
@@ -142,11 +142,11 @@ public class SsoSettingsResourceTest {
       assertFalse( Files.readString( path ).contains( "require-mapped-group" ) );
       assertFalse( live.registration( "kc" ).requireMappedGroup );
 
-      org.mockito.ArgumentCaptor<org.pentaho.platform.api.audit.AuditEvent> events =
-        org.mockito.ArgumentCaptor.forClass( org.pentaho.platform.api.audit.AuditEvent.class );
+      org.mockito.ArgumentCaptor<com.crosswalkdata.platform.api.audit.AuditEvent> events =
+        org.mockito.ArgumentCaptor.forClass( com.crosswalkdata.platform.api.audit.AuditEvent.class );
       org.mockito.Mockito.verify( log, org.mockito.Mockito.times( 2 ) ).record( events.capture() );
-      org.pentaho.platform.api.audit.AuditEvent on = events.getAllValues().get( 0 );
-      assertEquals( org.pentaho.platform.api.audit.AuditEvent.SECURITY, on.getType() );
+      com.crosswalkdata.platform.api.audit.AuditEvent on = events.getAllValues().get( 0 );
+      assertEquals( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY, on.getType() );
       assertEquals( "single sign-on provider kc", on.getTarget() );
       assertEquals( "only users whose groups give a role may sign in: on (was off)", on.getDetail() );
       assertEquals( "only users whose groups give a role may sign in: off (was on)", events.getAllValues().get( 1 ).getDetail() );

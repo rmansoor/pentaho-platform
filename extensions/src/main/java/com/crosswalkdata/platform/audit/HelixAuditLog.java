@@ -5,8 +5,8 @@ package com.crosswalkdata.platform.audit;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.platform.api.audit.AuditEvent;
-import org.pentaho.platform.api.audit.IAuditLog;
+import com.crosswalkdata.platform.api.audit.AuditEvent;
+import com.crosswalkdata.platform.api.audit.IAuditLog;
 import org.pentaho.platform.api.data.IDBDatasourceService;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
