@@ -11,7 +11,7 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import org.pentaho.platform.web.legacysamples.LegacySamples;
+import com.crosswalkdata.platform.web.legacysamples.LegacySamples;
 
 /**
  * The Legacy samples dialog's second set (CWBA-1124): the 1.0 business samples (Meridian Health, Flowboard SaaS, Retail)

@@ -3,8 +3,8 @@
 
 package org.pentaho.platform.security.sso;
 
-import org.pentaho.platform.security.tokens.AccessToken;
-import org.pentaho.platform.security.tokens.RepositoryAccessTokenPersistence;
+import com.crosswalkdata.platform.security.tokens.AccessToken;
+import com.crosswalkdata.platform.security.tokens.RepositoryAccessTokenPersistence;
 import org.junit.Test;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;

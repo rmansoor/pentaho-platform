@@ -210,7 +210,6 @@
         <!-- [helix] CWDI-327: whether pipelines may run inside this server, said at start (a warning when it isn't chosen
              yet), each change of that choice, and each run inside the server -->
         <Logger name="org.pentaho.platform.plugin.services.pipelines.ServerRunsPolicy" level="INFO"/>
-        <Logger name="org.pentaho.platform.plugin.services.pluginmgr.manager" level="WARN"/>
         <!-- CWBA-1143: the same loggers under their com.crosswalkdata package names; the org.pentaho lines go once every package has moved -->
         <Logger name="com.crosswalkdata.platform.pluginmgr.manager" level="WARN"/>
         <!-- CWBA-1080: why a folder of vfs.local.roots or a chosen server folder is left out, for the operator -->

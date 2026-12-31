@@ -27,8 +27,8 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginAudit;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginManagerFolders;
 import org.pentaho.platform.web.http.api.resources.PluginManagerV1Resource;
 
 /**

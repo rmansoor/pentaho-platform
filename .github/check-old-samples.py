@@ -44,7 +44,7 @@ ALLOWED = [
     ('*/tomcat/webapps/pentaho/WEB-INF/web.xml', 'hsqldb-legacy-databases: served only where its files exist'),
     # The old samples' clean-up on updated servers (CWBA-525 step 5) names what it removes: its manifest of the shipped
     # files, and the console's messages for the removal preview (Administration > Server > Maintenance > Old samples).
-    ('*/WEB-INF/lib/pentaho-platform-extensions-*.jar!/org/pentaho/platform/web/legacysamples/legacy-samples-manifest.json',
+    ('*/WEB-INF/lib/pentaho-platform-extensions-*.jar!/com/crosswalkdata/platform/web/legacysamples/legacy-samples-manifest.json',
      "step 5's manifest of the old samples as shipped"),
     ('*/tomcat/webapps/pentaho/console/assets/admin-*.js', "the console's Old samples messages (the admin pages only)"),
     # CWBA-1122: the samples packages' databases may never be named after the old one (a reserved name)

@@ -198,7 +198,7 @@ public class ConnectorPoolsTest {
   public void whenThePluginIsTurnedOffItsConnectionsSaySo() throws Exception {
     DatabaseConnection c = connection( "off" );
     Files.writeString( system.resolve( "connector-h2" ).resolve(
-      org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles.MARKER ), "off" );
+      com.crosswalkdata.platform.pluginmgr.manager.PluginToggles.MARKER ), "off" );
     Connectors.start( system );
     assertTrue( Connectors.registry().orElseThrow().connectors().isEmpty() );
     assertNull( dialects.getDialect( c.getDatabaseType() ) );

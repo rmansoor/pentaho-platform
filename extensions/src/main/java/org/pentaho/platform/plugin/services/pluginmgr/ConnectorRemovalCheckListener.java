@@ -9,7 +9,7 @@ import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IPentahoSystemListener;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.connectors.ConnectorUse;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.WantedStartup;
+import com.crosswalkdata.platform.pluginmgr.manager.WantedStartup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

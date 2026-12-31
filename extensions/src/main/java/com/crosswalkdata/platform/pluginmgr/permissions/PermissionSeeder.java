@@ -4,7 +4,7 @@
 package com.crosswalkdata.platform.pluginmgr.permissions;
 
 import org.pentaho.helix.plugins.manifest.Manifest;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginManagerFolders;
 import org.pentaho.platform.web.http.api.resources.services.UserRoleDaoService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
