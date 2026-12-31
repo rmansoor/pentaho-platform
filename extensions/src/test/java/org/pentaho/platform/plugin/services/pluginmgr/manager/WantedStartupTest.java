@@ -135,7 +135,7 @@ public class WantedStartupTest {
     TestHpk.pdi( "steps", "1.0.0", false ).signedBy( key ).write( packages );
     wanted( "plugins:\n  steps: '*'\n" );
     assertEquals( 1, PluginStartup.apply( system, CLOCK ).size() );
-    assertTrue( Files.isRegularFile( system.resolve( "kettle/plugins/steps/steps-steps.jar" ) ) );
+    assertTrue( Files.isRegularFile( system.resolve( "pipelines/plugins/steps/steps-steps.jar" ) ) );
     assertTrue( "it is known as installed, so nothing is staged again", PluginStartup.apply( system, CLOCK ).isEmpty() );
     assertEquals( "keep", reportSteps().get( 0 ).get( "kind" ) );
   }

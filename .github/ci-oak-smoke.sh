@@ -199,14 +199,14 @@ check_registered() {
   [ ${#missing[@]} = 0 ] || fail "plugins not registered: ${missing[*]}"
 }
 check_registered
-# CWBA-624b-2: the zip has the Kettle side of connector plugins (helix-connectors-kettle) in system/kettle/plugins,
+# CWBA-624b-2: the zip has the Kettle side of connector plugins (helix-connectors-kettle) in system/pipelines/plugins,
 # without its own helix-plugin-core, and Kettle loaded it at start with the server's connectors. Required with
 # PENTAHO_SMOKE_KETTLE_CONNECTORS=1 (the server-ce build); older zips that other workflows start are only reported.
 check_kettle_connectors() {
-  local dir="$SRV/pentaho-solutions/system/kettle/plugins/helix-connectors-kettle" line
+  local dir="$SRV/pentaho-solutions/system/pipelines/plugins/helix-connectors-kettle" line
   if ! ls "$dir"/helix-connectors-kettle-*.jar >/dev/null 2>&1; then
     [ "${PENTAHO_SMOKE_KETTLE_CONNECTORS:-0}" = 1 ] || { echo "Kettle connector types: not in this zip"; return 0; }
-    fail "no helix-connectors-kettle jar in pentaho-solutions/system/kettle/plugins/helix-connectors-kettle"
+    fail "no helix-connectors-kettle jar in pentaho-solutions/system/pipelines/plugins/helix-connectors-kettle"
   fi
   ! ls "$dir"/lib/helix-plugin-core-*.jar >/dev/null 2>&1 \
     || fail "helix-connectors-kettle brings its own helix-plugin-core: the server's must be the only one"

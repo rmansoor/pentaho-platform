@@ -81,8 +81,8 @@ grant() {
   WEBINF="$SERVER/tomcat/webapps/pentaho/WEB-INF"
   SYSTEM="$SERVER/pentaho-solutions/system"
   traverse "$SERVER" "$SERVER/tomcat" "$SERVER/tomcat/webapps" "$SERVER/tomcat/webapps/pentaho" "$WEBINF" \
-    "$SERVER/tomcat/lib" "$SERVER/pentaho-solutions" "$SYSTEM" "$SYSTEM/kettle" "$SERVER/tray" "$SERVER/tray/lib"
-  readable "$WEBINF/lib" "$WEBINF/classes" "$SERVER/tray/worker" "$SYSTEM/kettle/plugins" \
+    "$SERVER/tomcat/lib" "$SERVER/pentaho-solutions" "$SYSTEM" "$SYSTEM/pipelines" "$SERVER/tray" "$SERVER/tray/lib"
+  readable "$WEBINF/lib" "$WEBINF/classes" "$SERVER/tray/worker" "$SYSTEM/pipelines/plugins" \
     "$SERVER/tray/lib/helix-tray-launcher.jar"
   # the database drivers Tomcat has, as the launcher puts them on the worker's class path
   for jar in "$SERVER"/tomcat/lib/hsqldb*.jar "$SERVER"/tomcat/lib/postgresql*.jar "$SERVER"/tomcat/lib/mysql-connector*.jar; do

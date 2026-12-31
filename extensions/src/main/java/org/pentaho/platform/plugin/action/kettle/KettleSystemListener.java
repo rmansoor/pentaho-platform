@@ -61,7 +61,7 @@ public class KettleSystemListener implements IPentahoSystemListener {
     // Default DI_HOME System Property if not set
     if ( StringUtils.isEmpty( System.getProperty( "DI_HOME" ) ) ) {
       String defaultKettleHomePath = PentahoSystem.getApplicationContext().getSolutionPath( "system" + File.separator
-          + "kettle" );
+          + "pipelines" ); // CWBA-885: was system/kettle
       logger.error( "DI_HOME System Property not properly set. The default location of " + defaultKettleHomePath
           + " will be used." );
       System.setProperty( "DI_HOME", defaultKettleHomePath );
@@ -84,7 +84,7 @@ public class KettleSystemListener implements IPentahoSystemListener {
 
     try {
       String slaveServerConfigFilename =
-          "system" + File.separator + "kettle" + File.separator + "slave-server-config.xml"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+          "system" + File.separator + "pipelines" + File.separator + "slave-server-config.xml"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
       File slaveServerConfigFile =
           new File( PentahoSystem.getApplicationContext().getSolutionPath( slaveServerConfigFilename ) );
       if ( slaveServerConfigFile.exists() ) {
@@ -139,7 +139,7 @@ public class KettleSystemListener implements IPentahoSystemListener {
   public static Map readProperties( final IPentahoSession session ) {
 
     Properties props = new Properties();
-    String kettlePropsFilename = "system" + File.separator + "kettle" + File.separator + "kettle.properties"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    String kettlePropsFilename = "system" + File.separator + "pipelines" + File.separator + "kettle.properties"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
     InputStream is = null;
     try {

@@ -128,7 +128,7 @@ EOF
     systemd-run --quiet --wait --collect --pipe -p User=helix-worker -p ProtectSystem=strict -p "ReadWritePaths=$S" \
       -p PrivateTmp=yes -p NoNewPrivileges=yes -E "KETTLE_HOME=$S/home" \
       "$(readlink -f "$(command -v java)")" -Xmx512m -cp "$CP" \
-      "-DKETTLE_PLUGIN_BASE_FOLDERS=$SRV/pentaho-solutions/system/kettle/plugins,$T/worker/plugins" \
+      "-DKETTLE_PLUGIN_BASE_FOLDERS=$SRV/pentaho-solutions/system/pipelines/plugins,$T/worker/plugins" \
       org.pentaho.di.pan.Pan "-file=$1" -level=Basic -norep
   }
   pan "$S/good.ktr" > "$S/good.log" 2>&1 || { tail -n 30 "$S/good.log"; fail "the pipeline couldn't write into the worker's state/"; }

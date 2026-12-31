@@ -195,9 +195,9 @@ jobs:
       # helix-plugin-core (the server's is used)
       - name: Check that the zip has helix-connectors-kettle
         run: |
-          entries=$(unzip -Z1 "${{ steps.zip.outputs.path }}" | grep '/pentaho-solutions/system/kettle/plugins/helix-connectors-kettle/' || true)
+          entries=$(unzip -Z1 "${{ steps.zip.outputs.path }}" | grep '/pentaho-solutions/system/pipelines/plugins/helix-connectors-kettle/' || true)
           grep -qE '/helix-connectors-kettle/helix-connectors-kettle-[^/]+\.jar$' <<< "$entries" \
-            || { echo "::error::No helix-connectors-kettle jar in system/kettle/plugins"; exit 1; }
+            || { echo "::error::No helix-connectors-kettle jar in system/pipelines/plugins"; exit 1; }
           ! grep -q '/lib/helix-plugin-core-' <<< "$entries" \
             || { echo "::error::helix-connectors-kettle brings its own helix-plugin-core"; exit 1; }
           echo "$entries"
@@ -208,9 +208,9 @@ jobs:
         run: |
           set -euo pipefail
           z="${{ steps.zip.outputs.path }}"
-          entries=$(unzip -Z1 "$z" | grep '/pentaho-solutions/system/kettle/plugins/helix-vfs/' || true)
+          entries=$(unzip -Z1 "$z" | grep '/pentaho-solutions/system/pipelines/plugins/helix-vfs/' || true)
           core=$(grep -E '/helix-vfs/helix-vfs-core-[^/]+\.jar$' <<< "$entries" || true)
-          [ -n "$core" ] || { echo "::error::No helix-vfs-core jar in system/kettle/plugins/helix-vfs"; exit 1; }
+          [ -n "$core" ] || { echo "::error::No helix-vfs-core jar in system/pipelines/plugins/helix-vfs"; exit 1; }
           unzip -p "$z" "$core" > "$RUNNER_TEMP/helix-vfs-core.jar"
           unzip -Z1 "$RUNNER_TEMP/helix-vfs-core.jar" | grep -qx 'com/crosswalkdata/helix/vfs/MadeFolders.class' \
             || { echo "::error::The helix-vfs plugin in the zip is older than pentaho-kettle #22 (no MadeFolders)"; exit 1; }

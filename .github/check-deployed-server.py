@@ -45,7 +45,7 @@ OSGI = load('check-no-osgi')
 LICENCES = load('check-licences')
 
 OFC = re.compile(r'(^|/)(ofc4j-[^/]*\.jar|openflashchart(/|$)|[^/]+\.swf$)', re.I)
-MONGO_KETTLE = re.compile(r'^pentaho-solutions/system/kettle/plugins/[^/]*mongo[^/]*/', re.I)
+MONGO_KETTLE = re.compile(r'^pentaho-solutions/system/pipelines/plugins/[^/]*mongo[^/]*/', re.I)
 
 
 def names(root):
@@ -129,7 +129,7 @@ def self_test():
                lib + '/classic-core-11.1.jar': jar(['a/A.class']),
                lib + '/ofc4j-1.0.jar': jar(['a/A.class']),
                d + '/tomcat/webapps/pentaho/openflashchart/open-flash-chart.swf': b'',
-               sol + '/kettle/plugins/pentaho-mongodb-plugin/version.xml': b''}
+               sol + '/pipelines/plugins/pentaho-mongodb-plugin/version.xml': b''}
         for p, data in bad.items():
             os.makedirs(os.path.dirname(p), exist_ok=True)
             open(p, 'wb').write(data)

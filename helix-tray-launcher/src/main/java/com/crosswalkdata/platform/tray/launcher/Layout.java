@@ -160,7 +160,7 @@ record Layout( Path server ) {
   }
 
   Path kettlePlugins() {
-    return solutions().resolve( "system" ).resolve( "kettle" ).resolve( "plugins" );
+    return solutions().resolve( "system" ).resolve( "pipelines" ).resolve( "plugins" );
   }
 
   Path trayPluginSettings() {

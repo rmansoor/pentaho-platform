@@ -54,7 +54,7 @@ fi
 ## The plugin loading system for kettle needs this set to know   ##
 ## where to load the plugins from                                ##
 ### =========================================================== ###
-DI_HOME="$DIR"/pentaho-solutions/system/kettle
+DI_HOME="$DIR"/pentaho-solutions/system/pipelines
 
 # uses Java 6 classpath wildcards
 # quotes required around classpath to prevent shell expansion

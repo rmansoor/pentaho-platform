@@ -201,7 +201,7 @@ The script:
   - `WEB-INF/lib` and `WEB-INF/classes`;
   - the database drivers in `tomcat/lib`;
   - `tray/worker` and the launcher jar;
-  - `pentaho-solutions/system/kettle/plugins`;
+  - `pentaho-solutions/system/pipelines/plugins`;
   - each plugin's `connectors/` folder and its checksum file;
   - the folders above them, which it can pass through but not list;
 - installs `helix-tray-worker.service`:

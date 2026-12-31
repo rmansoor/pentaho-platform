@@ -29,7 +29,7 @@ IF EXIST "%~dp0tray\lib\helix-tray-launcher.jar" (
 
 cd tomcat\bin
 SET "CATALINA_HOME=%~dp0tomcat"
-SET "DI_HOME=%~dp0pentaho-solutions\system\kettle"
+SET "DI_HOME=%~dp0pentaho-solutions\system\pipelines"
 
 REM =========================================================
 REM Defaults (can be overridden by environment variables)
