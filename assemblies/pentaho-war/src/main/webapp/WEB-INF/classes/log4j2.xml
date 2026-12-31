@@ -197,8 +197,6 @@
         <Logger name="org.pentaho.platform.web.http.api.resources.ScheduleOwnerResource" level="INFO"/>
         <!-- [helix] Audit: who imported which schedules, and who they run as (CWBA-378) -->
         <Logger name="org.pentaho.platform.plugin.services.importer.ImportedScheduleOwners" level="INFO"/>
-        <!-- [helix] Audit: every scheduled write to a cloud connection (data-access, CWBA-377) -->
-        <Logger name="org.pentaho.platform.dataaccess.dataset.audit.CloudOutput" level="INFO"/>
         <!-- [helix] Audit: every Plugin Manager action, and what was applied at start-up (CWBA-558, CWBA-561) -->
         <Logger name="org.pentaho.helix.audit.plugins" level="INFO"/>
         <!-- [helix] Audit: a report's PDI transformation refused on this server, with its SHA-256 for the allow list -->
@@ -233,7 +231,6 @@
         <Logger name="org.pentaho.platform.dataaccess.dataset.source.StagingDefault" level="WARN"/>
         <Logger name="com.crosswalkdata.dataaccess.dataset.service.StagingPin" level="WARN"/>
         <Logger name="com.crosswalkdata.dataaccess.dataset.source.StagingDefault" level="WARN"/>
-        <Logger name="com.pentaho.appshell.scheduler" level="INFO"/>
 
         <!-- [helix] Audit: every use of a VFS connection, allowed or refused (CWBA-392): user, connection, operation, path, result. Never a secret or content. -->
         <Logger name="org.pentaho.platform.vfs.audit" level="INFO"/>
