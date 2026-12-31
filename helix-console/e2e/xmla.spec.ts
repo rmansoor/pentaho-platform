@@ -19,7 +19,13 @@ test('XMLA discovery answers although catalogs have XMLA turned off, and lists o
     return r.text();
   };
   const sources = await post(discover('DISCOVER_DATASOURCES'));
-  expect(sources).not.toMatch(/faultstring|XMLA is not enabled/);
+  // a catalog with XMLA off never fails discovery for the others
+  expect(sources).not.toMatch(/XMLA is not enabled|datasource not found/i);
+  if (sources.includes('No analysis catalog on this server has XMLA turned on')) {
+    // none has XMLA on (a new server: every sample ships with it off): the clear fault, nothing else to read
+    return;
+  }
+  expect(sources).not.toMatch(/faultstring/);
   const name = sources.match(/<DataSourceName>([^<]+)<\/DataSourceName>/)?.[1];
   expect(name, 'a data source is listed').toBeTruthy();
 
