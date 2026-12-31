@@ -29,7 +29,7 @@ setup('sign in once', { tag: ['@LOG-01'] }, async ({ page }) => {
  * A user without administrator rights, for the tests of what such a user may and may not do (HELIX_PLAIN_USER and
  * HELIX_PLAIN_PASSWORD, for example suzy on :8090). Without them those tests skip. Signs in once, never retried.
  */
-setup('sign in once as a user without administrator rights', async ({ browser }) => {
+setup('sign in once as a user without administrator rights', { tag: ['@LOG-01'] }, async ({ browser }) => {
   const user = process.env.HELIX_PLAIN_USER;
   const password = process.env.HELIX_PLAIN_PASSWORD;
   setup.skip(!user || !password, 'Set HELIX_PLAIN_USER and HELIX_PLAIN_PASSWORD.');

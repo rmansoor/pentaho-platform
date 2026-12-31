@@ -17,6 +17,9 @@ import { chooseFor, csrfHeaders, fileRow, openFolder, test } from './support';
  * - The VFS test needs a throwaway S3 store (MinIO) with in/lc-T-1199.csv (3 rows: order_id, region, amount):
  *   LC_S3_ENDPOINT, LC_S3_BUCKET, LC_S3_ACCESS_KEY, LC_S3_SECRET_KEY. Without them it skips.
  *
+ * On a server without the Studio Pipelines designer plugin, Tray workers or an AI provider (such as CI's), the tests
+ * that need them skip. Three tests are expected to fail until their bugs are fixed: CWDI-627, CWDI-628, CWBA-1419.
+ *
  * Everything made here is in /public/e2e-lc-T-pipelines or named "lc-T ...", and removed afterwards.
  */
 
@@ -83,8 +86,28 @@ const pipelines = (path?: string) =>
   '&title=Pipelines';
 const app = (page: Page) => page.frameLocator('main iframe');
 
+/**
+ * Skips the test on a server without the Studio Pipelines designer plugin, and, with `workers`, on one whose runs
+ * can't go to Tray workers (CI's server has neither). Asks as the administrator.
+ */
+async function need(request: APIRequestContext, opts: { workers?: boolean; assistant?: 'provider' | 'on' } = {}) {
+  const steps = await request.get(`${SP}/catalog/steps`, { headers: { Accept: 'application/json' } });
+  test.skip(!steps.ok(), `Needs the Studio Pipelines designer plugin (catalog: ${steps.status()}).`);
+  if (opts.workers) {
+    const w = await request.get(`${SP}/runs/workers`, { headers: { Accept: 'application/json' } });
+    const ready = w.ok() ? ((await w.json()) as { ready: boolean; reason?: string | null }) : { ready: false, reason: `status ${w.status()}` };
+    test.skip(!ready.ready, `Needs Tray workers for runs (${ready.reason ?? 'not ready'}).`);
+  }
+  if (opts.assistant) {
+    const a = await request.get(`${SP}/assistant/settings`, { headers: { Accept: 'application/json' } });
+    const set = a.ok() ? ((await a.json()) as { enabled?: boolean; ai?: { ready?: boolean } | null }) : {};
+    test.skip(opts.assistant === 'provider' ? !set.ai : !set.enabled, opts.assistant === 'provider' ? 'Needs an AI provider set in the Console.' : 'Needs the assistant turned on.');
+  }
+}
+
 test.describe('Kettle steps the server ships', () => {
-  test('the RSS and HL7 steps are gone, and a pipeline that uses one says so', { tag: ['@CWBA-1150'] }, async ({ page, newFolder }) => {
+  test('the RSS and HL7 steps are gone, and a pipeline that uses one says so', { tag: ['@PIP-01', '@CWBA-1150'] }, async ({ page, newFolder }) => {
+    await need(page.request);
     const steps = (await (await page.request.get(`${SP}/catalog/steps`, { headers: { Accept: 'application/json' } })).json()) as unknown;
     const ids = JSON.stringify(steps);
     for (const gone of ['RssInput', 'RssOutput', 'HL7Input', 'HL7MLLPInput', 'HL7MLLPAcknowledge']) expect(ids).not.toContain(`"${gone}"`);
@@ -96,8 +119,9 @@ test.describe('Kettle steps the server ships', () => {
     expect(await saved.text()).toMatch(/RssInput/);
   });
 
-  test('a step no plugin provides is refused before the run, by name', { tag: ['@CWDI-438'] }, async ({ browser }) => {
+  test('a step no plugin provides is refused before the run, by name', { tag: ['@PIP-02', '@CWDI-438'] }, async ({ page, browser }) => {
     test.skip(!hasPlain, 'Needs HELIX_PLAIN_USER.');
+    await need(page.request);
     const { context, request } = await plain(browser);
     const r = await call(request, 'POST', `${SP}/runs`, { on: 'worker', xml: fixture('unknown-step') });
     expect(r.status()).toBe(422);
@@ -107,8 +131,9 @@ test.describe('Kettle steps the server ships', () => {
 });
 
 test.describe('Runs on workers', () => {
-  test('a user without "Run code steps on workers" is refused a code step, which is named', { tag: ['@CWBA-1192', '@CWBA-1115'] }, async ({ browser }) => {
+  test('a user without "Run code steps on workers" is refused a code step, which is named', { tag: ['@PIP-03', '@CWBA-1192', '@CWBA-1115'] }, async ({ page, browser }) => {
     test.skip(!hasPlain, 'Needs HELIX_PLAIN_USER.');
+    await need(page.request, { workers: true });
     const { context, request } = await plain(browser);
     const r = await call(request, 'POST', `${SP}/runs`, { on: 'worker', xml: fixture('code') });
     expect(r.status()).toBe(403);
@@ -118,7 +143,8 @@ test.describe('Runs on workers', () => {
     await context.close();
   });
 
-  test('a small pipeline runs on a worker, and the run says where without naming the worker', { tag: ['@CWDI-369', '@CWBA-1150'] }, async ({ page }) => {
+  test('a small pipeline runs on a worker, and the run says where without naming the worker', { tag: ['@PIP-04', '@CWDI-369', '@CWBA-1150'] }, async ({ page }) => {
+    await need(page.request, { workers: true });
     const { run, events } = await runToEnd(page.request, { xml: fixture('small') });
     expect(run.state).toBe('finished');
     const status = events.filter((e) => e.kind === 'status').map((e) => e.data);
@@ -126,23 +152,26 @@ test.describe('Runs on workers', () => {
     expect(JSON.stringify(status)).not.toMatch(/workerId|helix-8090-worker/);
   });
 
-  test('a failed run names the step and its first error line', { tag: ['@CWDI-437'] }, async ({ page }) => {
-    test.info().annotations.push({ type: 'issue', description: 'Studio Pipelines shows only "The run ended with errors" (follow-up bug of CWDI-437)' });
+  test('a failed run names the step and its first error line', { tag: ['@PIP-05', '@CWDI-437'] }, async ({ page }) => {
+    await need(page.request, { workers: true });
+    test.fail(true, 'CWDI-628: Studio Pipelines shows only "The run ended with errors", not the step and its error line.');
     const { run } = await runToEnd(page.request, { xml: fixture('fails') });
     expect(run.state).toBe('failed');
     expect(run.reason ?? '').toMatch(/Stop here.*abort on purpose/);
   });
 
-  test('a run that fails to start leaves the worker working', { tag: ['@CWDI-458'] }, async ({ page }) => {
+  test('a run that fails to start leaves the worker working', { tag: ['@PIP-06', '@CWDI-458'] }, async ({ page }) => {
+    await need(page.request, { workers: true });
     const first = await runToEnd(page.request, { xml: fixture('458-noname') });
     expect(['finished', 'failed']).toContain(first.run.state);
     const next = await runToEnd(page.request, { xml: fixture('small') });
     expect(next.run.state).toBe('finished');
   });
 
-  test('a running pipeline sends its step figures while it runs', { tag: ['@CWDI-440'] }, async ({ page }) => {
+  test('a running pipeline sends its step figures while it runs', { tag: ['@PIP-07', '@CWDI-440'] }, async ({ page }) => {
     test.setTimeout(180_000);
-    test.info().annotations.push({ type: 'issue', description: 'Live check 2026-12-31: no metrics between the first second and the end (bug filed from CWDI-440)' });
+    await need(page.request, { workers: true });
+    test.fail(true, 'CWDI-627: no step figures or log between the first second of a worker run and its end.');
     const { run, events } = await runToEnd(page.request, { xml: fixture('slow') }, 150_000);
     expect(run.state).toBe('finished');
     const end = events.at(-1)?.at ?? Date.now();
@@ -154,7 +183,8 @@ test.describe('Runs on workers', () => {
 });
 
 test.describe('Execution policy', () => {
-  test('a step the policy allows nowhere is flagged by Check and refused at run time', { tag: ['@CWDI-534'] }, async ({ page }) => {
+  test('a step the policy allows nowhere is flagged by Check and refused at run time', { tag: ['@PIP-08', '@CWDI-534'] }, async ({ page }) => {
+    await need(page.request, { workers: true });
     const request = page.request;
     type Row = { id: string; level: string; default: string };
     const policy = (await (await request.get(`${SP}/execution-policy`, { headers: { Accept: 'application/json' } })).json()) as { steps: Row[]; entries: Row[] };
@@ -176,7 +206,8 @@ test.describe('Execution policy', () => {
 });
 
 test.describe('Pipelines in the console', () => {
-  test('Files › Open in Pipelines opens the designer on the file', { tag: ['@CWBA-1022'] }, async ({ page, newFolder }) => {
+  test('Files › Open in Pipelines opens the designer on the file', { tag: ['@PIP-09', '@CWBA-1022'] }, async ({ page, newFolder }) => {
+    await need(page.request);
     const folder = await newFolder('lc-T-pipelines');
     await save(page.request, `${folder}/small.ktr`, fixture('small'));
     await openFolder(page, folder);
@@ -186,7 +217,8 @@ test.describe('Pipelines in the console', () => {
     await expect(app(page).getByRole('button', { name: /^Run/ }).first()).toBeVisible();
   });
 
-  test('the assistant settings show the shared provider read-only', { tag: ['@CWBA-966'] }, async ({ page }) => {
+  test('the assistant settings show the shared provider read-only', { tag: ['@PIP-10', '@CWBA-966'] }, async ({ page }) => {
+    await need(page.request, { assistant: 'provider' });
     await page.goto(pipelines());
     await app(page).getByRole('button', { name: 'Assistant settings' }).click();
     const dialog = app(page).getByRole('dialog', { name: 'Assistant settings' });
@@ -196,7 +228,8 @@ test.describe('Pipelines in the console', () => {
     await dialog.getByRole('button', { name: 'Cancel' }).click();
   });
 
-  test('the assistant panel answers in the designer (model stubbed)', { tag: ['@CWDI-211'] }, async ({ page, newFolder }) => {
+  test('the assistant panel answers in the designer (model stubbed)', { tag: ['@PIP-11', '@CWDI-211'] }, async ({ page, newFolder }) => {
+    await need(page.request, { assistant: 'on' });
     const folder = await newFolder('lc-T-pipelines');
     await save(page.request, `${folder}/small.ktr`, fixture('small'));
     // No AI call: the turn is answered here.
@@ -211,7 +244,8 @@ test.describe('Pipelines in the console', () => {
     await expect(app(page).getByText('lc-T stubbed answer')).toBeVisible();
   });
 
-  test('accent buttons use the dark ink in dark mode', { tag: ['@CWBA-1390'] }, async ({ page }) => {
+  test('accent buttons use the dark ink in dark mode', { tag: ['@PIP-12', '@CWBA-1390'] }, async ({ page }) => {
+    await need(page.request);
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(pipelines());
     const accent = app(page).locator('.bg-accent').first();
@@ -219,8 +253,8 @@ test.describe('Pipelines in the console', () => {
     expect(await accent.evaluate((e) => getComputedStyle(e).color)).not.toBe('rgb(255, 255, 255)');
   });
 
-  test('an administrator sees the Tray page', { tag: ['@CWBA-901', '@CWDI-246', '@CWDI-459'] }, async ({ page }) => {
-    test.info().annotations.push({ type: 'issue', description: 'Live check 2026-12-31: "You can\'t see Tray" on :8090 (helix-tray installed without its manifest)' });
+  test('an administrator sees the Tray page', { tag: ['@TRY-01', '@CWBA-901', '@CWDI-246', '@CWDI-459'] }, async ({ page }) => {
+    test.fail(true, 'CWBA-1419: administrators see "You can\'t see Tray" (helix-tray installed without helix-plugin.json, so Administer Tray is never declared).');
     await page.goto('/pentaho/console/admin?tab=tray');
     await expect(page.getByText("You can't see Tray")).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Restart worker' }).first()).toBeVisible();
@@ -228,8 +262,9 @@ test.describe('Pipelines in the console', () => {
 });
 
 test.describe('Schedules of pipelines', () => {
-  test('a recurring schedule with a code step waits for approval once', { tag: ['@CWDI-531'] }, async ({ page, browser, newFolder, server }) => {
+  test('a recurring schedule with a code step waits for approval once', { tag: ['@PIP-13', '@CWDI-531'] }, async ({ page, browser, newFolder, server }) => {
     test.skip(!hasPlain, 'Needs HELIX_PLAIN_USER.');
+    await need(page.request);
     const folder = await newFolder('lc-T-pipelines');
     await save(page.request, `${folder}/code.ktr`, fixture('code'));
     const { context, request } = await plain(browser);
@@ -256,8 +291,9 @@ test.describe('Schedules of pipelines', () => {
 
 test.describe('VFS connections in pipelines', () => {
   const S3 = { endpoint: process.env.LC_S3_ENDPOINT, bucket: process.env.LC_S3_BUCKET, key: process.env.LC_S3_ACCESS_KEY, secret: process.env.LC_S3_SECRET_KEY };
-  test('a pipeline reads from a VFS connection whose name has a space', { tag: ['@CWBA-1199', '@CWBA-393'] }, async ({ page }) => {
+  test('a pipeline reads from a VFS connection whose name has a space', { tag: ['@PIP-14', '@CWBA-1199', '@CWBA-393'] }, async ({ page }) => {
     test.skip(!(S3.endpoint && S3.bucket && S3.key && S3.secret), 'Needs LC_S3_* (a throwaway MinIO).');
+    await need(page.request, { workers: true });
     const VFS = '/pentaho/plugin/helix-cloud-storage/api/v1/connections';
     const name = 'lc-T 1199 lake';
     const remove = async () => {
