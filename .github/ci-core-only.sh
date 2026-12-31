@@ -23,7 +23,7 @@ PORT=${PENTAHO_SMOKE_PORT:-8080}
 BASE="http://localhost:$PORT/pentaho"
 HERE=$(cd "$(dirname "$0")" && pwd)
 # the plugins that bring an engine's runtime or designer (org.pentaho.platform.engine.core.system.Engines)
-ENGINE_PLUGINS="reporting pdi-platform-plugin analytics-studio studio-reporting studio-pipelines"
+ENGINE_PLUGINS="reporting pipelines pdi-platform-plugin analytics-studio studio-reporting studio-pipelines"
 ENGINE_CLASSES='org\.pentaho\.di\.|org\.pentaho\.reporting\.(engine|platform)\.|mondrian\.|org\.olap4j\.'
 
 fail() { echo "::error title=Core-only server::$*"; exit 1; }
@@ -40,8 +40,8 @@ case "${1:-}" in
   start-a)
     [ $# = 4 ] || fail "usage: ci-core-only.sh start-a <zip> <plugins> <work>"
     PENTAHO_SMOKE_KEEP=1 PENTAHO_SMOKE_CONSOLE=1 bash "$HERE/ci-oak-smoke.sh" "$2" "$3" "$4" \
-      data-access analytics-studio studio-dashboards reporting pdi-platform-plugin || exit 1
-    summary "Start A: the server with its engines (reporting, pdi-platform-plugin, analytics-studio) started cleanly."
+      data-access analytics-studio studio-dashboards reporting pipelines pdi-platform-plugin || exit 1
+    summary "Start A: the server with its engines (reporting, pipelines, pdi-platform-plugin, analytics-studio) started cleanly."
     ;;
 
   stop)

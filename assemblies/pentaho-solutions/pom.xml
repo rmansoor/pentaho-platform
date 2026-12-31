@@ -717,6 +717,57 @@
                The patched engine jars (CWBA-298 and others) are these same artifacts: .github/check-patched-jars.py
                and check-public-zip.py read them here. -->
           <execution>
+            <!-- CWBA-885: the Pipelines runtime plugin's lib/ (system/pipelines/lib): the Kettle engine and the server's
+                 part that uses it, which are not in WEB-INF/lib (pentaho-war's packagingExcludes) -->
+            <id>pipelines-runtime-lib</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy</goal>
+            </goals>
+            <configuration>
+              <overWriteReleases>true</overWriteReleases>
+              <overWriteSnapshots>true</overWriteSnapshots>
+              <useBaseVersion>true</useBaseVersion>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>pentaho</groupId>
+                  <artifactId>pentaho-platform-pipelines-runtime</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/pipelines/lib</outputDirectory>
+                  <destFileName>pentaho-platform-pipelines-runtime-${project.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>pentaho-kettle</groupId>
+                  <artifactId>kettle-engine</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/pipelines/lib</outputDirectory>
+                  <destFileName>kettle-engine-${project.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>pentaho-kettle</groupId>
+                  <artifactId>kettle-ui-swt</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/pipelines/lib</outputDirectory>
+                  <destFileName>kettle-ui-swt-${project.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.pentaho.di.plugins</groupId>
+                  <artifactId>pdi-engine-configuration-api</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/pipelines/lib</outputDirectory>
+                  <destFileName>pdi-engine-configuration-api-${project.version}.jar</destFileName>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.pentaho.di.plugins</groupId>
+                  <artifactId>pentaho-kettle-repository-locator-api</artifactId>
+                  <version>${project.version}</version>
+                  <outputDirectory>${prepared.plugins.directory}/pipelines/lib</outputDirectory>
+                  <destFileName>pentaho-kettle-repository-locator-api-${project.version}.jar</destFileName>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+          <execution>
             <id>reporting-runtime-lib</id>
             <phase>generate-resources</phase>
             <goals>

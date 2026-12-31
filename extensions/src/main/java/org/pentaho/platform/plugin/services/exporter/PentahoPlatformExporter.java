@@ -17,7 +17,6 @@ package org.pentaho.platform.plugin.services.exporter;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.text.StringEscapeUtils;
 import org.pentaho.database.model.IDatabaseConnection;
-import org.pentaho.di.core.exception.KettleException;
 import org.pentaho.metadata.repository.IMetadataDomainRepository;
 import org.pentaho.metastore.api.IMetaStore;
 import org.pentaho.metastore.stores.xml.XmlMetaStore;
@@ -499,8 +498,15 @@ public class PentahoPlatformExporter extends ZipExportProcessor implements IPent
   protected IMetaStore getRepoMetaStore() {
     if ( metastore == null ) {
       try {
-        metastore = MetaStoreExportUtil.connectToRepository( null ).getRepositoryMetaStore();
-      } catch ( KettleException e ) {
+        // CWBA-885: the PDI repository is the Pipelines runtime plugin's; without it there is no metastore to export
+        com.crosswalkdata.platform.pipelines.PipelinesRuntime runtime =
+          com.crosswalkdata.platform.pipelines.PipelinesRuntime.get();
+        if ( runtime == null ) {
+          getRepositoryExportLogger().debug( "No Pipelines plugin: no PDI metastore to export" );
+        } else {
+          metastore = runtime.repositoryMetaStore();
+        }
+      } catch ( Exception e ) {
         // can't get the metastore to import into
         getRepositoryExportLogger().debug( "Can't get the metastore to import into" );
 

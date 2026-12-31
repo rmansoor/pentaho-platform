@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
+<!-- CWBA-885: the Pipelines runtime plugin (reserved id "pipelines"). The Kettle engine (kettle-engine, kettle-ui-swt,
+     the PDI run configuration and repository locator APIs) and the server's part that uses it
+     (pentaho-platform-pipelines-runtime) are in lib/, not in WEB-INF/lib; Kettle's base layer (kettle-core, metastore)
+     stays in the web application. Kettle's step plugins are in plugins/, its settings next to this file (DI_HOME). The
+     lifecycle listener starts the engine; core reaches it only through PipelinesRuntime. Plugins that use the engine
+     declare <requires-plugin id="pipelines"/>. -->
+<plugin title="Pipelines" name="pipelines">
+  <lifecycle-listener class="com.crosswalkdata.platform.pipelines.runtime.PipelinesLifecycleListener"/>
+</plugin>

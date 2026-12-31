@@ -1124,48 +1124,12 @@
       <groupId>pentaho-kettle</groupId>
       <artifactId>kettle-engine</artifactId>
       <version>${pdi.version}</version>
-      <scope>compile</scope>
+      <!-- CWBA-885: tests only; the engine is in the Pipelines runtime plugin (pipelines-runtime), not in WEB-INF/lib -->
+      <scope>test</scope>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>
           <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>pentaho-kettle</groupId>
-      <artifactId>kettle-ui-swt</artifactId>
-      <version>${pdi.version}</version>
-      <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>commons-httpclient</artifactId>
-          <groupId>commons-httpclient</groupId>
-        </exclusion>
-        <!-- Exclude Eclipse/SWT UI libraries - not needed for server platform -->
-        <exclusion>
-          <artifactId>org.eclipse.jface</artifactId>
-          <groupId>org.eclipse.platform</groupId>
-        </exclusion>
-        <exclusion>
-          <artifactId>org.eclipse.core.commands</artifactId>
-          <groupId>org.eclipse.platform</groupId>
-        </exclusion>
-        <exclusion>
-          <artifactId>org.eclipse.equinox.common</artifactId>
-          <groupId>org.eclipse.platform</groupId>
-        </exclusion>
-        <exclusion>
-          <artifactId>org.eclipse.equinox.bidi</artifactId>
-          <groupId>org.eclipse.platform</groupId>
-        </exclusion>
-        <exclusion>
-          <artifactId>org.eclipse.swt</artifactId>
-          <groupId>org.eclipse.platform</groupId>
-        </exclusion>
-        <exclusion>
-          <artifactId>org.eclipse.swt.gtk.linux.x86_64</artifactId>
-          <groupId>org.eclipse.platform</groupId>
         </exclusion>
       </exclusions>
     </dependency>
@@ -2400,6 +2364,8 @@
         <configuration>
           <resourcePackages>
             <resourcePackage>org.pentaho.platform.web.http.api.resources</resourcePackage>
+            <!-- CWBA-885: /api/helix/pipelines (ServerPipelineRunsResource) -->
+            <resourcePackage>com.crosswalkdata.platform.pipelines</resourcePackage>
           </resourcePackages>
           <openapiFilePath>${project.build.directory}/openapi-base/base.yaml</openapiFilePath>
           <outputPath>${project.build.outputDirectory}/org/pentaho/platform/web/http/api/openapi</outputPath>

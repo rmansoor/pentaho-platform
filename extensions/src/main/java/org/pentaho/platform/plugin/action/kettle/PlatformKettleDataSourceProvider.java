@@ -42,7 +42,8 @@ public class PlatformKettleDataSourceProvider implements DataSourceProviderInter
     return instance;
   }
 
-  protected static void hookupProvider() {
+  /** Public since CWBA-885: core's KettleBaseSystemListener (another package) hooks it up. */
+  public static void hookupProvider() {
     DataSourceProviderFactory.setDataSourceProviderInterface( instance );
   }
 

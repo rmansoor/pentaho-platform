@@ -25,7 +25,9 @@
         <!-- [helix] CWBA-574: first, so the license library is in its server-safe mode before anything else loads it;
              reads and logs Helix's license, and never stops the start -->
         <bean id="helixLicenseSystemListener" class="com.crosswalkdata.helix.license.HelixLicenseSystemListener" />
-        <bean id="kettleSystemListener" class="org.pentaho.platform.plugin.action.kettle.KettleSystemListener" />
+        <!-- CWBA-885: Kettle's base layer (database types, encoders, logging, data sources); the engine is started by the
+             Pipelines runtime plugin (system/pipelines) -->
+        <bean id="kettleSystemListener" class="com.crosswalkdata.platform.pipelines.KettleBaseSystemListener" />
         <bean id="pluginSystemListener" class="org.pentaho.platform.plugin.services.pluginmgr.PluginAdapter" />
         <bean class="org.pentaho.platform.plugin.services.security.userrole.SecuritySystemListener"/>
         <bean id="backingRepositoryLifecycleManagerSystemListener" class="org.pentaho.platform.repository2.unified.BackingRepositoryLifecycleManagerSystemListener"/>

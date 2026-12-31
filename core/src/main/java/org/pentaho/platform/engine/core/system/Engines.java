@@ -26,7 +26,8 @@ public final class Engines {
   /** One engine: its id, the plugins that bring its runtime and its designer, and its file types. */
   public enum Engine {
     REPORTING( "reporting", List.of( "reporting" ), List.of( "studio-reporting" ), List.of( "prpt", "prpti", "xtable" ) ),
-    PIPELINES( "pipelines", List.of( "pdi-platform-plugin" ), List.of( "studio-pipelines" ), List.of( "ktr", "kjb" ) ),
+    // CWBA-885: "pipelines" is the runtime plugin (system/pipelines, the Kettle engine); pdi-platform-plugin requires it
+    PIPELINES( "pipelines", List.of( "pipelines", "pdi-platform-plugin" ), List.of( "studio-pipelines" ), List.of( "ktr", "kjb" ) ),
     ANALYSIS( "analysis", List.of( "analytics-studio" ), List.of( "analytics-studio" ), List.of( "xview", "xanalyzer" ) );
 
     private final String id;

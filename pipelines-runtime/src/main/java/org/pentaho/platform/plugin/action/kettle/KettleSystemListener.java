@@ -56,23 +56,12 @@ public class KettleSystemListener implements IPentahoSystemListener {
 
   private org.apache.logging.log4j.Logger logger = LogManager.getLogger( getClass() );
 
+  /**
+   * Starts the Kettle engine (CWBA-885: as the Pipelines runtime plugin starts): its plugin types, steps and job entries,
+   * and the server's Carte configuration. Kettle's base layer (DI_HOME, logging, data sources, database types) was
+   * started before by core's {@code KettleBaseSystemListener}.
+   */
   public boolean startup( final IPentahoSession session ) {
-
-    // Default DI_HOME System Property if not set
-    if ( StringUtils.isEmpty( System.getProperty( "DI_HOME" ) ) ) {
-      String defaultKettleHomePath = PentahoSystem.getApplicationContext().getSolutionPath( "system" + File.separator
-          + "pipelines" ); // CWBA-885: was system/kettle
-      logger.error( "DI_HOME System Property not properly set. The default location of " + defaultKettleHomePath
-          + " will be used." );
-      System.setProperty( "DI_HOME", defaultKettleHomePath );
-    }
-
-    if ( usePlatformLogFile ) {
-      KettleLogStore.init( false, false );
-      initLogging();
-    }
-
-    hookInDataSourceProvider();
 
     try {
       KettleSystemListener.environmentInit( session );
@@ -103,37 +92,6 @@ public class KettleSystemListener implements IPentahoSystemListener {
     }
 
     return true;
-  }
-
-  /**
-   * Sends Kettle's logs to the platform log as well.
-   */
-  @SuppressWarnings( "unchecked" )
-  protected void initLogging() {
-    // Find the platform file listener (if any) and make sure it gets data from Kettle.
-    // We listen to the log records from Kettle and pass logging along
-    //
-
-    LoggerContext ctx = (LoggerContext) LogManager.getContext( false );
-    Configuration config = ctx.getConfiguration();
-    Map<String, Appender> appenderMap = config.getLoggerConfig( LogManager.getRootLogger().getName() ).getAppenders();
-    for ( Appender appender : appenderMap.values() ) {
-      if ( appender instanceof org.apache.logging.log4j.core.appender.RollingFileAppender ) {
-        Log4jForwardingKettleLoggingEventListener listener = new Log4jForwardingKettleLoggingEventListener();
-        KettleLogStore.getAppender().addLoggingEventListener( listener );
-      }
-    }
-  }
-
-  private void hookInDataSourceProvider() {
-    try {
-      @SuppressWarnings( "unused" )
-      Class<?> clazz = Class.forName( "org.pentaho.di.core.database.DataSourceProviderInterface" ); //$NON-NLS-1$
-      PlatformKettleDataSourceProvider.hookupProvider();
-    } catch ( Exception ignored ) {
-      // if here, then it's because we're running with an older
-      // kettle.
-    }
   }
 
   public static Map readProperties( final IPentahoSession session ) {
@@ -176,6 +134,7 @@ public class KettleSystemListener implements IPentahoSystemListener {
     // Nothing required
   }
 
+  /** Kept for configurations that set it; the platform log file is now core's {@code KettleBaseSystemListener}'s. */
   public void setUsePlatformLogFile( final boolean usePlatformLogFile ) {
     this.usePlatformLogFile = usePlatformLogFile;
   }
