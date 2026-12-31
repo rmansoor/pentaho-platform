@@ -2,6 +2,16 @@
 
 ## Helix 1.1
 
+### License public key (CWBA-1368)
+
+- **The package ships the production license public key** as `pentaho-solutions/system/helix-license/license-public-key.der`
+  (SHA-256 `1d29ff2ad69b76631f36055228fa9bd24f78461e523b74a9340692ac5666cbc0`), so a new server accepts licenses signed
+  by CrossWalk Data's licensing service without placing a key. It replaces the development key.
+- **An upgrade replaces that file.** If you placed a key of your own there (to test with licenses you sign yourself),
+  **put it back after upgrading**, or point the server at it with `-Dcrosswalk.license.publicKeyFile=<file>` (or
+  `CROSSWALK_LICENSE_PUBLIC_KEY_FILE`), which an upgrade doesn't touch. A server that trusts a key that did not sign its
+  license shows the license as not valid (reason code `INVALID_LICENSE`).
+
 ### Repository on PostgreSQL (CWBA-1398)
 
 - **The repository database on PostgreSQL must use collation `C`.** With `oak.store=document` on a PostgreSQL database
