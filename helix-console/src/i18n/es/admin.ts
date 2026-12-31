@@ -879,6 +879,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       claimHint: 'Vacío usa {claim}.',
       trustUnverified: 'Aceptar direcciones de correo que el proveedor no ha verificado',
       trustUnverifiedHint: 'Solo para un proveedor que envía direcciones que él mismo controla. En ese caso, el dominio de una dirección no verificada también cuenta para los dominios permitidos.',
+      requireMappedGroup: 'Dejar entrar solo a usuarios cuyos grupos les den un rol',
+      requireMappedGroupHint: 'Desactivado: quien no esté en ningún grupo asignado inicia sesión solo con el rol predeterminado. Activado: se le rechaza y se le pide que hable con un administrador; cada rechazo queda en el registro de auditoría.',
     },
     secret: {
       keep: 'Conservar el secreto actual ({current})',

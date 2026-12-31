@@ -248,4 +248,28 @@ public class BearerTokenAuthenticatorTest {
       .claim( "groups", List.of( "kc-admins" ) ).build(), key ) );
     assertEquals( Set.of( "Administrator", "Authenticated" ), roles( own ) );
   }
+
+  /** CWBA-1389: the browser sign-in's rule, for API tokens: no role from the groups, no access, once it is on. */
+  @Test
+  public void requireMappedGroupRefusesATokenWhoseGroupsGiveNoRole() throws Exception {
+    store.record( "alice", List.of( "Authenticated" ), "kc", "alice-sub", null );
+    String unmapped = sign( claims().subject( "alice-sub" ).claim( "preferred_username", "alice" )
+      .claim( "groups", List.of( "staff" ) ).build(), key );
+    String mapped = sign( claims().subject( "alice-sub" ).claim( "preferred_username", "alice" )
+      .claim( "groups", List.of( "helix-analysts" ) ).build(), key );
+    assertEquals( Set.of( "Authenticated" ), roles( authenticator( true ).authenticate( unmapped ) ) );
+
+    BearerTokenAuthenticator strict = authenticator( true, "require-mapped-group", "true" );
+    try {
+      strict.authenticate( unmapped );
+      fail( "expected a refusal" );
+    } catch ( BearerTokenAuthenticator.NoMappedGroup e ) {
+      assertEquals( "alice", e.userName );
+      assertEquals( "kc", e.registrationId );
+      assertFalse( e.getMessage().contains( unmapped ) );
+    }
+    assertEquals( Set.of( "Business Analyst", "Authenticated" ), roles( strict.authenticate( mapped ) ) );
+    // a service account acts as its Helix user, whose roles are its own: the rule is for people
+    assertEquals( Set.of( "Report Author", "Authenticated" ), roles( strict.authenticate( serviceToken() ) ) );
+  }
 }

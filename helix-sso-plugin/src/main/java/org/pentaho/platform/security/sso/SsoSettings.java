@@ -53,6 +53,7 @@ import java.util.function.UnaryOperator;
  * sso.registration.&lt;id&gt;.user-name-claim=email      (per provider; else the preset's, else sso.user-name-claim)
  * sso.registration.&lt;id&gt;.groups-claim=cognito:groups
  * sso.registration.&lt;id&gt;.trust-unverified-email=false
+ * sso.registration.&lt;id&gt;.require-mapped-group=false  (CWBA-1389: refuse users whose groups give no role)
  * sso.user-name-claim=preferred_username
  * sso.groups-claim=groups
  * sso.default-role=Authenticated
@@ -154,6 +155,11 @@ public class SsoSettings {
      * that refuses the extra parameters; a public client gets PKCE anyway.
      */
     public final boolean pkce;
+    /**
+     * CWBA-1389: refuse someone whose groups (or app roles) map to no role beyond the default role, and who has no role
+     * by name ({@code require-mapped-group}, default false). Otherwise they are let in with the default role only.
+     */
+    public final boolean requireMappedGroup;
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes ) {
@@ -163,7 +169,7 @@ public class SsoSettings {
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
                   Set<String> scopes, String bearerAudience, Map<String, String> serviceAccounts ) {
       this( id, displayName, issuerUri, clientId, clientSecret, scopes, bearerAudience, serviceAccounts,
-        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of(), null, Map.of(), Set.of(), List.of(), true );
+        IdentityProviders.Kind.OIDC, "preferred_username", "groups", Set.of(), Set.of(), false, Map.of(), Map.of(), false, null, Map.of(), null, Map.of(), Set.of(), List.of(), true, false );
     }
 
     Registration( String id, String displayName, String issuerUri, String clientId, String clientSecret,
@@ -173,7 +179,7 @@ public class SsoSettings {
                   Map<String, String> tenantDomains, boolean allowUnlistedDomains, String graphHost,
                   Map<String, List<String>> userRoles, ClientKey clientKey,
                   Map<String, Map<String, List<String>>> tenantRoleMaps, Set<String> adminTenants,
-                  List<String> bearerIssuers, boolean pkce ) {
+                  List<String> bearerIssuers, boolean pkce, boolean requireMappedGroup ) {
       this.id = id;
       this.displayName = displayName;
       this.issuerUri = issuerUri;
@@ -198,6 +204,7 @@ public class SsoSettings {
       this.adminTenants = adminTenants;
       this.bearerIssuers = bearerIssuers;
       this.pkce = pkce;
+      this.requireMappedGroup = requireMappedGroup;
     }
 
     /** Where a sign-in through this identity provider starts, relative to the web application. */
@@ -668,7 +675,8 @@ public class SsoSettings {
           Boolean.parseBoolean( get( prefix + "allow-unlisted-domains", "false" ) ), graphHost,
           userRoles( prefix + "user-roles.", issuer, userNameClaim ), clientKey( prefix, environment, decrypt ),
           tenantRoleMaps( prefix + "tenant-role-map." ), adminTenants( prefix + "admin-tenants" ),
-          bearerIssuers( prefix, audience, multiTenant ), trueOrFalse( prefix + "pkce", true ) ) );
+          bearerIssuers( prefix, audience, multiTenant ), trueOrFalse( prefix + "pkce", true ),
+          trueOrFalse( prefix + "require-mapped-group", false ) ) );
       }
       return out;
     }

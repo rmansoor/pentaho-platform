@@ -262,6 +262,7 @@ export function SsoTab() {
                     tenantDomains: [],
                     allowUnlistedDomains: false,
                     trustUnverifiedEmail: false,
+                    requireMappedGroup: false,
                     clientId: "",
                     scopes: ["openid", "profile", "email"],
                     bearerAudience: null,
@@ -1230,6 +1231,18 @@ function ProviderDialog({
             </p>
           )}
         </fieldset>
+        {p.requireMappedGroup !== undefined && (
+          <div className="flex flex-col gap-1">
+            <Checkbox
+              label={t("admin.sso.provider.requireMappedGroup")}
+              checked={p.requireMappedGroup}
+              onChange={(v) => set({ requireMappedGroup: v })}
+            />
+            <p className="m-0 text-[12.5px] text-fg-muted">
+              {t("admin.sso.provider.requireMappedGroupHint")}
+            </p>
+          </div>
+        )}
         <details
           className="rounded-control border border-divider p-3 [&[open]>summary]:mb-3"
           open={
