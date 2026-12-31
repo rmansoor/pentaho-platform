@@ -3,7 +3,7 @@
 
 package org.pentaho.platform.security.sso;
 
-import org.pentaho.platform.security.tokens.AccessTokenStore;
+import com.crosswalkdata.platform.security.tokens.AccessTokenStore;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.DELETE;

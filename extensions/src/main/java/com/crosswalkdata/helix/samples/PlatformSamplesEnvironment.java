@@ -38,9 +38,9 @@ import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.action.mondrian.catalog.IMondrianCatalogService;
 import org.pentaho.platform.plugin.services.importer.ArchiveLoader;
 import org.pentaho.platform.plugin.services.metadata.IPentahoMetadataDomainRepositoryExporter;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginParts;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginInventory;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginManagerFolders;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginParts;
 import org.pentaho.platform.repository2.unified.fileio.RepositoryFileInputStream;
 
 /**
@@ -294,11 +294,11 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
   // ------------------------------------------------------------------------------------------------ CWBA-1121
 
   /** The legacy samples' clean-up's lookups (CWBA-525), reused: who uses a name, and the deletions of models. */
-  private org.pentaho.platform.web.legacysamples.PlatformEnvironment legacy;
+  private com.crosswalkdata.platform.web.legacysamples.PlatformEnvironment legacy;
 
-  private org.pentaho.platform.web.legacysamples.PlatformEnvironment legacy() {
+  private com.crosswalkdata.platform.web.legacysamples.PlatformEnvironment legacy() {
     if ( legacy == null ) {
-      legacy = new org.pentaho.platform.web.legacysamples.PlatformEnvironment();
+      legacy = new com.crosswalkdata.platform.web.legacysamples.PlatformEnvironment();
     }
     return legacy;
   }

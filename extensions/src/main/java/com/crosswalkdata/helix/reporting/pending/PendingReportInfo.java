@@ -14,7 +14,7 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileSid;
 import org.pentaho.platform.api.repository2.unified.data.simple.SimpleRepositoryFileData;
 import org.pentaho.platform.plugin.services.importer.PrptUnpackLimit;
-import org.pentaho.platform.security.tokens.SystemRunner;
+import com.crosswalkdata.platform.security.tokens.SystemRunner;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;

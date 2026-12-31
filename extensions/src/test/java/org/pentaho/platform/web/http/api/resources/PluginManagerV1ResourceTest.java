@@ -7,13 +7,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.Rule;
 import org.junit.Test;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.InstalledPlugin;
+import com.crosswalkdata.platform.pluginmgr.manager.InstalledPlugin;
 import org.junit.rules.TemporaryFolder;
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginStager;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.TestHpk;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginInventory;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginManagerFolders;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginStager;
+import com.crosswalkdata.platform.pluginmgr.manager.TestHpk;
 import org.pentaho.platform.plugin.services.connectors.Connectors;
 
 import jakarta.ws.rs.Path;
@@ -34,7 +34,7 @@ public class PluginManagerV1ResourceTest {
   @org.junit.Before
   @org.junit.After
   public void freshStart() {
-    org.pentaho.platform.plugin.services.pluginmgr.manager.SignInSafetyTestAccess.reset();
+    com.crosswalkdata.platform.pluginmgr.manager.SignInSafetyTestAccess.reset();
   }
 
   PluginManagerV1Resource uploader( java.nio.file.Path system ) {
@@ -62,8 +62,8 @@ public class PluginManagerV1ResourceTest {
 
   @Test
   public void theLegacyDashboardsCheckListsFilesAsJsonOrCsvForPluginManagersOnly() throws Exception {
-    org.pentaho.platform.plugin.services.pluginmgr.manager.LegacyDashboardFiles.Source repo =
-      new org.pentaho.platform.plugin.services.pluginmgr.manager.LegacyDashboardFiles.Source() {
+    com.crosswalkdata.platform.pluginmgr.manager.LegacyDashboardFiles.Source repo =
+      new com.crosswalkdata.platform.pluginmgr.manager.LegacyDashboardFiles.Source() {
         @Override
         public List<org.pentaho.platform.api.repository2.unified.RepositoryFile> children( String folder ) {
           return "/public".equals( folder ) ? List.of(
@@ -88,7 +88,7 @@ public class PluginManagerV1ResourceTest {
       }
 
       @Override
-      protected org.pentaho.platform.plugin.services.pluginmgr.manager.LegacyDashboardFiles.Source legacySource() {
+      protected com.crosswalkdata.platform.pluginmgr.manager.LegacyDashboardFiles.Source legacySource() {
         return repo;
       }
 
@@ -148,14 +148,14 @@ public class PluginManagerV1ResourceTest {
     org.apache.logging.log4j.core.LoggerContext ctx =
       (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext( false );
     org.apache.logging.log4j.core.config.LoggerConfig lc = ctx.getConfiguration()
-      .getLoggerConfig( org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit.LOGGER );
+      .getLoggerConfig( com.crosswalkdata.platform.pluginmgr.manager.PluginAudit.LOGGER );
     org.apache.logging.log4j.Level level = lc.getLevel();
     org.apache.logging.log4j.core.appender.AbstractAppender appender =
       new org.apache.logging.log4j.core.appender.AbstractAppender( "CWBA-1223", null, null, true,
         org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY ) {
         @Override
         public void append( org.apache.logging.log4j.core.LogEvent event ) {
-          if ( org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit.LOGGER.equals( event.getLoggerName() ) ) {
+          if ( com.crosswalkdata.platform.pluginmgr.manager.PluginAudit.LOGGER.equals( event.getLoggerName() ) ) {
             lines.add( event.getLevel() + " " + event.getMessage().getFormattedMessage() );
           }
         }
