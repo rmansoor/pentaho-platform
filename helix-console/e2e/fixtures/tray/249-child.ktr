@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Live check 2026-12-31 round 3 (CWDI-249): a transformation a job entry runs; 8 rows, 2 s each, so it is still running when the panel opens. -->
+<transformation>
+  <info><name>lc-T3-249-child</name><trans_type>Normal</trans_type></info>
+  <order><hop><from>Generate</from><to>Wait a bit</to><enabled>Y</enabled></hop><hop><from>Wait a bit</from><to>Done</to><enabled>Y</enabled></hop></order>
+  <step><name>Generate</name><type>RowGenerator</type><distribute>Y</distribute><copies>1</copies><fields><field><name>n</name><type>Integer</type><format/><currency/><decimal/><group/><nullif>1</nullif><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field></fields><limit>8</limit><never_ending>N</never_ending><interval_in_ms>5000</interval_in_ms><row_time_field>now</row_time_field><last_time_field>FiveSecondsAgo</last_time_field>
+    <GUI><xloc>100</xloc><yloc>100</yloc><draw>Y</draw></GUI></step>
+  <step><name>Wait a bit</name><type>Delay</type><distribute>Y</distribute><copies>1</copies><timeout>2</timeout><scaletime>0</scaletime>
+    <GUI><xloc>260</xloc><yloc>100</yloc><draw>Y</draw></GUI></step>
+  <step><name>Done</name><type>Dummy</type><distribute>Y</distribute><copies>1</copies><GUI><xloc>420</xloc><yloc>100</yloc><draw>Y</draw></GUI></step>
+</transformation>

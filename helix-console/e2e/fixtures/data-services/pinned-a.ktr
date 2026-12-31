@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Live check 2026-12-31 round 3 (CWDI-510): revision A of a pinned pipeline, four orders in four regions. -->
+<transformation>
+  <info><name>lc-T3-hds-pinned</name><trans_type>Normal</trans_type></info>
+  <order><hop><from>Orders</from><to>Output</to><enabled>Y</enabled></hop></order>
+  <step><name>Orders</name><type>DataGrid</type><distribute>Y</distribute><copies>1</copies>
+    <fields><field><name>ORDER_ID</name><type>Integer</type><format></format><currency/><decimal/><group/><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field><field><name>REGION</name><type>String</type><format></format><currency/><decimal/><group/><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field><field><name>ORDER_DATE</name><type>Date</type><format>yyyy-MM-dd</format><currency/><decimal/><group/><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field></fields>
+    <data><line><item>1</item><item>North</item><item>2026-01-15</item></line><line><item>2</item><item>South</item><item>2026-05-31</item></line><line><item>3</item><item>East</item><item>2026-06-01</item></line><line><item>4</item><item>West</item><item>2026-09-30</item></line></data>
+    <GUI><xloc>200</xloc><yloc>100</yloc><draw>Y</draw></GUI></step>
+  <step><name>Output</name><type>Dummy</type><distribute>Y</distribute><copies>1</copies><GUI><xloc>400</xloc><yloc>100</yloc><draw>Y</draw></GUI></step>
+</transformation>

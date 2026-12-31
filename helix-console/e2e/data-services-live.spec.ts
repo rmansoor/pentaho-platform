@@ -97,6 +97,111 @@ test.describe('Data services', () => {
   });
 });
 
+/*
+ * Live check 2026-12-31, round 3 (group T3).
+ *
+ * - CWDI-510: a service answers from the pipeline revision it was published from, also after the pipeline is saved
+ *   again. On a server whose scans go to Tray (scan.source=tray) the worker loads that revision from its own repository
+ *   connection; with the default (scans as server runs, CWDI-513) the server seals it into the run. Both must answer
+ *   the same. Data grid only: no database.
+ * - CWDI-511: push-down into a Connector input. Needs a native connector connection usable by workers, named in
+ *   HELIX_E2E_CONNECTOR as "connection|namespace|table|whole-number column|text column"; skips without it.
+ *   The pushed query must answer the same as one the engine filters itself.
+ */
+async function workersOnline(request: APIRequestContext) {
+  const workers = await request.get('/pentaho/plugin/helix-tray/api/workers', { headers: { Accept: 'application/json' } });
+  return workers.ok() ? ((await workers.json()) as { workers: { state: string }[] }).workers.filter((w) => w.state === 'ONLINE').length : 0;
+}
+
+async function savePipeline(request: APIRequestContext, path: string, xml: string) {
+  const saved = await request.put(`${SP}/files/content`, {
+    headers: { ...json, ...(await csrfHeaders(request, `${SP}/files/content`)) },
+    data: JSON.stringify({ path, xml, revision: null, overwrite: true }),
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+}
+
+async function explain(request: APIRequestContext, sql: string) {
+  const r = await post(request, `${HDS}/explain`, { sql });
+  expect(r.ok(), await r.text()).toBe(true);
+  return ((await r.json()) as { plan: string }).plan;
+}
+
+test.describe('Data services, round 3', () => {
+  test('a service answers from the pipeline revision it was published from', { tag: ['@DSV-04', '@CWDI-510'] }, async ({ page, newFolder }) => {
+    test.skip(!(await hasDataServices(page.request)), 'Needs the helix-data-services plugin.');
+    test.skip((await workersOnline(page.request)) === 0, 'Needs a Tray worker for the scan.');
+    const service = 'lc_t3_pinned';
+    const folder = await newFolder('lc-T3-hds');
+    const path = `${folder}/lc-T3-hds-pinned.ktr`;
+    const fields = [{ name: 'ORDER_ID', type: 'INTEGER' }, { name: 'REGION', type: 'STRING' }, { name: 'ORDER_DATE', type: 'DATE' }];
+    const publish = () => post(page.request, `${HDS}/authoring/publish`, {
+      pipeline: path, step: 'Output', project: 'main', name: service, fields,
+      sourceFields: { Orders: fields.map((f) => f.name) }, confirm: true,
+    });
+
+    await savePipeline(page.request, path, fixture('pinned-a'));
+    const published = await publish();
+    expect(published.ok(), await published.text()).toBe(true);
+    try {
+      // Revision B keeps only North. Until the service is published again, queries still read revision A.
+      await savePipeline(page.request, path, fixture('pinned-b'));
+      const before = await query(page.request, `SELECT COUNT(*) AS N FROM main.${service} WHERE REGION <> 'North'`);
+      expect(before.status, JSON.stringify(before.lines)).toBe(200);
+      expect(before.lines[1], 'rows of the published revision A').toEqual([3]);
+
+      const again = await publish();
+      expect(again.ok(), await again.text()).toBe(true);
+      const after = await query(page.request, `SELECT COUNT(*) AS N FROM main.${service} WHERE REGION <> 'North' AND ORDER_ID > 0`);
+      expect(after.status, JSON.stringify(after.lines)).toBe(200);
+      expect(after.lines[1], 'rows of revision B once it is published').toEqual([0]);
+    } finally {
+      await post(page.request, `${HDS}/authoring/unpublish?project=main&name=${service}`, {});
+    }
+  });
+
+  test('filters and columns go into a Connector input, with the same answer as the engine', { tag: ['@DSV-05', '@CWDI-511'] }, async ({ page, newFolder }) => {
+    test.skip(!(await hasDataServices(page.request)), 'Needs the helix-data-services plugin.');
+    const spec = process.env.HELIX_E2E_CONNECTOR;
+    test.skip(!spec, 'Needs HELIX_E2E_CONNECTOR="connection|namespace|table|whole-number column|text column".');
+    test.skip((await workersOnline(page.request)) === 0, 'Needs a Tray worker for the scan.');
+    const [connection, namespace, table, num, text] = spec!.split('|') as [string, string, string, string, string];
+    const service = 'lc_t3_connector';
+    const folder = await newFolder('lc-T3-hds-connector');
+    const path = `${folder}/lc-T3-hds-connector.ktr`;
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<transformation><info><name>lc-T3-hds-connector</name><trans_type>Normal</trans_type></info>
+  <order><hop><from>Source</from><to>Output</to><enabled>Y</enabled></hop></order>
+  <step><name>Source</name><type>HelixConnectorInput</type><distribute>Y</distribute><copies>1</copies>
+    <connector_connection>${connection}</connector_connection><namespace>${namespace}</namespace><table>${table}</table><limit/>
+    <columns><column>${num}</column><column>${text}</column></columns><GUI><xloc>200</xloc><yloc>100</yloc><draw>Y</draw></GUI></step>
+  <step><name>Output</name><type>Dummy</type><distribute>Y</distribute><copies>1</copies><GUI><xloc>400</xloc><yloc>100</yloc><draw>Y</draw></GUI></step>
+</transformation>`;
+    await savePipeline(page.request, path, xml);
+    const fields = [{ name: num, type: 'INTEGER' }, { name: text, type: 'STRING' }];
+    const published = await post(page.request, `${HDS}/authoring/publish`, {
+      pipeline: path, step: 'Output', project: 'main', name: service, fields, sourceFields: { Source: [num, text] }, confirm: true,
+    });
+    expect(published.ok(), await published.text()).toBe(true);
+    try {
+      const pushed = `SELECT COUNT(*) AS N FROM main.${service} WHERE ${num} >= 2`;
+      expect(await explain(page.request, pushed)).toContain(`pushed filters: [${num} >= 2]`);
+      const engine = `SELECT COUNT(*) AS N FROM main.${service} WHERE ${num} + 0 >= 2`;
+      const a = await query(page.request, pushed);
+      const b = await query(page.request, engine);
+      expect(a.status, JSON.stringify(a.lines)).toBe(200);
+      expect(a.lines[1], 'pushed into the connector = filtered by the engine').toEqual(b.lines[1]);
+
+      // A prefix match is planned, but a connector read has no such filter: the worker leaves it to the engine.
+      const prefix = await query(page.request, `SELECT COUNT(*) AS N FROM main.${service} WHERE ${text} LIKE 'A%'`);
+      const prefixEngine = await query(page.request, `SELECT COUNT(*) AS N FROM main.${service} WHERE SUBSTRING(${text} FROM 1 FOR 1) = 'A'`);
+      expect(prefix.lines[1]).toEqual(prefixEngine.lines[1]);
+    } finally {
+      await post(page.request, `${HDS}/authoring/unpublish?project=main&name=${service}`, {});
+    }
+  });
+});
+
 test.describe('Tray kept run logs', () => {
   test('an ended run the worker no longer has still shows its kept log, diagram and step figures', { tag: ['@TRY-02', '@CWDI-250'] }, async ({ page }) => {
     const runs = await page.request.get('/pentaho/plugin/helix-tray/api/runs?limit=20', { headers: { Accept: 'application/json' } });
