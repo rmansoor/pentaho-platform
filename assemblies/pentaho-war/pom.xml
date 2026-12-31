@@ -971,4 +971,52 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <profile>
+      <!--
+        CWBA-340, CWBA-1351: the Helix console in the server zip, served at /pentaho/console/ (the Console Page
+        Filter in web.xml answers its deep links). It is part of the war by default. Only the console's files are
+        taken from the helix-console war (the root pom's platform-console profile builds it).
+        For an API-only build that leaves the console out, pass -Dhelix.console.skip: it turns off this profile
+        and the platform-console profile. The profile id is still accepted as -Pnew-console.
+      -->
+      <id>new-console</id>
+      <activation>
+        <property>
+          <name>!helix.console.skip</name>
+        </property>
+      </activation>
+      <dependencies>
+        <dependency>
+          <groupId>pentaho</groupId>
+          <artifactId>helix-console</artifactId>
+          <version>${project.version}</version>
+          <type>war</type>
+          <scope>runtime</scope>
+        </dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <plugin>
+            <artifactId>maven-war-plugin</artifactId>
+            <configuration>
+              <overlays>
+                <overlay>
+                  <groupId>pentaho</groupId>
+                  <artifactId>helix-console</artifactId>
+                  <includes>
+                    <include>console/**</include>
+                  </includes>
+                  <!-- no source maps in the release -->
+                  <excludes>
+                    <exclude>console/**/*.map</exclude>
+                  </excludes>
+                </overlay>
+              </overlays>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

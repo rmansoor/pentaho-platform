@@ -243,6 +243,8 @@
     <classmate.version>1.6.0</classmate.version>
     <javax.persistence-api.version>2.2</javax.persistence-api.version>
     <byte-buddy.version>1.14.11</byte-buddy.version>
+    <!-- gitflow-incremental-builder (.mvn/extensions.xml) is off by default; CI pull-request builds switch it on -->
+    <gib.disable>true</gib.disable>
   </properties>
 
   <dependencyManagement>
@@ -474,11 +476,11 @@
       </modules>
     </profile>
     <profile>
-      <!-- Helix: the Helix console (React), served at /pentaho/console/ (CWBA-932) -->
+      <!-- Helix: the Helix console (React), served at /pentaho/console/ (CWBA-932). Built by default; -Dhelix.console.skip leaves it out (CWBA-1351). -->
       <id>platform-console</id>
       <activation>
         <property>
-          <name>!skipDefault</name>
+          <name>!helix.console.skip</name>
         </property>
       </activation>
       <modules>

@@ -23,6 +23,9 @@
     <frontend-maven-plugin.version>1.14.0</frontend-maven-plugin.version>
     <helix-console.node.version>v26.7.0</helix-console.node.version>
     <helix-console.npm.version>11.19.0</helix-console.npm.version>
+    <!-- The parent pom points at private Node and npm mirrors; the public download site needs no extra repository. -->
+    <nodeDownloadRoot>https://nodejs.org/dist/</nodeDownloadRoot>
+    <npmDownloadRoot>https://registry.npmjs.org/npm/-/</npmDownloadRoot>
   </properties>
 
   <build>
