@@ -9,7 +9,7 @@
     <artifactId>pentaho-platform-ce-parent</artifactId>
     <version>11.1.0.0-SNAPSHOT</version>
   </parent>
-  <groupId>pentaho</groupId>
+  <groupId>com.crosswalkdata.platform</groupId>
   <artifactId>pentaho-platform-repository-oak</artifactId>
   <version>11.1.0.0-SNAPSHOT</version>
   <name>Pentaho Platform Repository - Oak backend</name>

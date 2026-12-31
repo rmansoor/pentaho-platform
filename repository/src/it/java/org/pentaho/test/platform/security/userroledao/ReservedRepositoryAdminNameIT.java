@@ -46,7 +46,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 public class ReservedRepositoryAdminNameIT extends DefaultUnifiedRepositoryBase {
 
   private static final String OAK_USER_MANAGER_PROVIDER =
-    "org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.OakUserManagerProvider";
+    "com.crosswalkdata.platform.repository.oak.platform.OakUserManagerProvider";
 
   private JcrUserRoleDao realDao;
 

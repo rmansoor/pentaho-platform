@@ -9,7 +9,7 @@
     <artifactId>pentaho-platform-ce-parent</artifactId>
     <version>11.1.0.0-SNAPSHOT</version>
   </parent>
-  <groupId>pentaho</groupId>
+  <groupId>com.crosswalkdata.platform</groupId>
   <artifactId>pentaho-platform-repository-oak-upgrade</artifactId>
   <version>11.1.0.0-SNAPSHOT</version>
   <name>Pentaho Platform Repository - Apache Oak upgrade classes</name>

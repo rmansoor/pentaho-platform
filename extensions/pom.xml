@@ -2367,14 +2367,14 @@
     </dependency>
     <!-- the ITs run on Oak (CWBA-124; the only engine since CWBA-182) -->
     <dependency>
-      <groupId>pentaho</groupId>
+      <groupId>com.crosswalkdata.platform</groupId>
       <artifactId>pentaho-platform-repository-oak</artifactId>
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
       <!-- the Oak test harness: oak-test-override.spring.xml and its principal source -->
-      <groupId>pentaho</groupId>
+      <groupId>com.crosswalkdata.platform</groupId>
       <artifactId>pentaho-platform-repository-oak</artifactId>
       <version>${project.version}</version>
       <type>test-jar</type>

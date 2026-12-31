@@ -60,7 +60,7 @@ documented, `--check` starts, and this module's tests pass on the tool's own cla
 
 ```
 java -cp <repository-oak-migration and its dependencies> \
-  org.pentaho.platform.repository2.unified.jcr.backend.oak.migration.JackrabbitToOakMigration \
+  com.crosswalkdata.platform.repository.oak.migration.JackrabbitToOakMigration \
   --source-config pentaho-solutions/system/jackrabbit/repository.xml \
   --source-home   pentaho-solutions/system/jackrabbit/repository \
   --source-driver org.postgresql.Driver --source-url jdbc:postgresql://host/jackrabbit \
