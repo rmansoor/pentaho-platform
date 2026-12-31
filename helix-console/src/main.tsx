@@ -10,6 +10,7 @@ import './styles.css';
 import { router } from './app/router';
 import { AppProviders, createQueryClient } from './app/providers';
 import { httpRepoSource } from './api/repo';
+import { setFeatureLoader } from './api/server-features';
 import { httpSchedulerSource } from './api/scheduler';
 import { httpDataSourceSource } from './api/datasources';
 import { httpAdminSource } from './api/admin';
@@ -26,6 +27,8 @@ applyStoredAppearance();
 const mock = import.meta.env.DEV && import.meta.env.VITE_MOCK_API === 'true';
 // The scrolling budget (quality/scroll.gate.ts) asks for a 10,000-item folder this way; sample data only.
 const largeFolderFiles = mock ? Number(localStorage.getItem('helix.sample.largeFolder') ?? 0) : 0;
+// CWBA-1379: a question about a server feature waits for the bootstrap (shared with the session query).
+if (!mock) setFeatureLoader(() => httpRepoSource.getSession());
 const repoSource = mock
   ? (await import('./api/mock/repo-fixture')).createFixtureRepoSource({
       delayMs: 250,
