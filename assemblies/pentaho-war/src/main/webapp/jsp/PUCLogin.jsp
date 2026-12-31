@@ -96,7 +96,7 @@
   boolean localForm = "1".equals(request.getParameter("local"));
   String ssoError = request.getParameter("sso_error");
   if (ssoError != null && !"unavailable".equals(ssoError) && !"refused".equals(ssoError)
-      && !"company_account".equals(ssoError)) {
+      && !"company_account".equals(ssoError) && !"no_role".equals(ssoError)) {
     ssoError = "refused";
   }
   // The identity provider named in an error: only a published method's own display name, never the raw parameter.
@@ -230,6 +230,9 @@
       : msg.getString("UI.PUC.LOGIN.SSO.UNAVAILABLE_ANY");
   } else if ("company_account".equals(ssoError)) {
     errorText = msg.getString("UI.PUC.LOGIN.SSO.COMPANY_ACCOUNT");
+  } else if ("no_role".equals(ssoError)) {
+    // CWBA-1389: never the user's groups, only that none gives access
+    errorText = msg.getString("UI.PUC.LOGIN.SSO.NO_ROLE");
   } else if ("refused".equals(ssoError)) {
     errorText = msg.getString("UI.PUC.LOGIN.SSO.REFUSED");
   }

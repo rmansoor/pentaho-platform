@@ -877,6 +877,8 @@ export const admin = {
       claimHint: 'Empty uses {claim}.',
       trustUnverified: 'Accept email addresses the provider hasn’t verified',
       trustUnverifiedHint: 'Only for a provider that sends addresses it controls. An unverified address’s domain then also counts for allowed domains.',
+      requireMappedGroup: 'Only let in users whose groups give them a role',
+      requireMappedGroupHint: 'Off: someone whose groups map to no role signs in with the default role only. On: they are refused and told to ask an administrator; each refusal is in the audit log.',
     },
     secret: {
       keep: 'Keep the current secret ({current})',

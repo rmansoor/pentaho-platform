@@ -108,6 +108,15 @@ public class NamedUserRolesTest {
     assertEquals( DEFAULT, signIn( s, claims( "g-2", "gus@example.com" ), "google" ) );
   }
 
+  /** CWBA-1389: with require-mapped-group, a role by name is a role: the named person is let in, the others aren't. */
+  @Test
+  public void requireMappedGroupLetsInSomeoneWithARoleByName() {
+    HelixOidcUserService s = service( entry( GINA ), "Report Author", "sso.registration.google.require-mapped-group", "true" );
+    assertEquals( NAMED, signIn( s, claims( "g-1", GINA ), "google" ) );
+    assertRefused( HelixOidcUserService.NO_MAPPED_GROUP, s, claims( "g-2", "gus@example.com" ) );
+    assertFalse( store.knows( "gus@example.com" ) );
+  }
+
   @Test
   public void onlyAnAddressVerifiedInTheIdTokenCounts() {
     HelixOidcUserService s = service( entry( GINA ), "Report Author", "sso.registration.google.trust-unverified-email", "true" );

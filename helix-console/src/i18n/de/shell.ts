@@ -117,6 +117,7 @@ export const shell: Catalog['shell'] = {
     orPassword: 'oder mit Benutzername und Kennwort',
     wrongPassword: 'Benutzername oder Kennwort stimmt nicht. Versuchen Sie es erneut.',
     ssoCompanyAccount: 'Dieses Google-Konto kann hier nicht verwendet werden. Melden Sie sich mit Ihrem Firmenkonto an.',
+    ssoNoRole: 'Die Anmeldung per Single Sign-on war nicht möglich: Ihr Konto ist in keiner Gruppe, die Zugriff auf Helix gibt. Bitten Sie Ihren Administrator, Sie zu einer solchen Gruppe hinzuzufügen.',
     ssoRefused: 'Die Single-Sign-on-Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut oder verwenden Sie Ihr Kennwort.',
     notSignedIn: 'Sie sind noch nicht angemeldet. Versuchen Sie es erneut.',
     notNow: 'Nicht jetzt',
