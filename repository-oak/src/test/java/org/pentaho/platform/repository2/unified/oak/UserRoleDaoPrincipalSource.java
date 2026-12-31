@@ -9,7 +9,7 @@ import java.util.Set;
 import org.pentaho.platform.api.engine.security.userroledao.IPentahoRole;
 import org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao;
 import org.pentaho.platform.api.mt.ITenantedPrincipleNameResolver;
-import org.pentaho.platform.repository2.unified.jcr.backend.oak.security.login.PentahoPrincipalSource;
+import com.crosswalkdata.platform.repository.oak.security.login.PentahoPrincipalSource;
 
 /**
  * Users and roles from the test context's user role DAO, as TestPrincipalProvider finds them for the Jackrabbit 2 ITs:
