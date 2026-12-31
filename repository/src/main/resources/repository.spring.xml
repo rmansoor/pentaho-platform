@@ -435,7 +435,7 @@
     Spring file (repository-oak.spring.xml, or oak-test-override.spring.xml in tests) replaces this bean. Without
     one, the context stops at start, naming the backend it could not find.
   -->
-  <bean id="jcrRepository" class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendFactoryBean">
+  <bean id="jcrRepository" class="com.crosswalkdata.platform.repository.backend.RepositoryBackendFactoryBean">
     <property name="backend" value="oak"/>
   </bean>
 

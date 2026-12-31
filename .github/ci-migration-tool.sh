@@ -34,7 +34,7 @@ LIB="$SRV/migrate-repository/lib"
 ls -l "$LIB"
 ! ls "$LIB" | grep -q '^oak-upgrade-' || fail "the tool zip still has Apache's oak-upgrade jar"
 for j in "$LIB"/pentaho-platform-*.jar; do
-  other=$(unzip -Z1 "$j" | grep '\.class$' | grep -vE '^(org/pentaho/|org/apache/jackrabbit/oak/upgrade/)' | head -5 || true)
+  other=$(unzip -Z1 "$j" | grep '\.class$' | grep -vE '^(org/pentaho/|com/crosswalkdata/|org/apache/jackrabbit/oak/upgrade/)' | head -5 || true)
   [ -z "$other" ] || fail "$(basename "$j") carries other libraries' classes: $other"
 done
 

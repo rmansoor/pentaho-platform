@@ -28,7 +28,7 @@
 
   <!-- Pentaho's users and roles, from Spring Security (looked up when first needed) -->
   <bean id="oakPrincipalSource"
-        class="org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.SpringSecurityPrincipalSource">
+        class="com.crosswalkdata.platform.repository.oak.platform.SpringSecurityPrincipalSource">
     <constructor-arg ref="tenantedUserNameUtils"/>
     <constructor-arg ref="tenantedRoleNameUtils"/>
     <constructor-arg value="false"/>
@@ -36,11 +36,11 @@
 
   <!-- magic ACEs and owner names per session; role bindings read with an admin session -->
   <bean id="oakSessionSupport"
-        class="org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.PlatformSessionSupport">
+        class="com.crosswalkdata.platform.repository.oak.platform.PlatformSessionSupport">
     <constructor-arg ref="tenantedUserNameUtils"/>
     <constructor-arg ref="tenantedRoleNameUtils"/>
     <constructor-arg>
-      <bean class="org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.RoleBindingLogicalRoleResolver">
+      <bean class="com.crosswalkdata.platform.repository.oak.platform.RoleBindingLogicalRoleResolver">
         <constructor-arg>
           <bean class="org.springframework.beans.factory.config.ObjectFactoryCreatingFactoryBean">
             <property name="targetBeanName" value="roleAuthorizationPolicyRoleBindingDaoTarget"/>
@@ -50,11 +50,11 @@
     </constructor-arg>
   </bean>
 
-  <bean id="jcrRepository" class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendFactoryBean">
+  <bean id="jcrRepository" class="com.crosswalkdata.platform.repository.backend.RepositoryBackendFactoryBean">
     <property name="backend" value="oak"/>
     <property name="backends">
       <list>
-        <bean class="org.pentaho.platform.repository2.unified.jcr.backend.oak.OakRepositoryBackend">
+        <bean class="com.crosswalkdata.platform.repository.oak.OakRepositoryBackend">
           <!-- document: on jdbc/jackrabbit (external database, clusters); segment: files in jackrabbit/oak (CWBA-178) -->
           <property name="store" value="${repository.oak.store:document}"/>
           <property name="segmentDirectory" value="/jackrabbit/oak"/>
@@ -82,12 +82,12 @@
   </bean>
 
   <bean id="jcrTransactionManager" primary="true"
-        class="org.pentaho.platform.repository2.unified.jcr.backend.oak.transaction.OakTransactionManager">
+        class="com.crosswalkdata.platform.repository.oak.transaction.OakTransactionManager">
     <property name="sessionFactory" ref="jcrSessionFactory"/>
   </bean>
 
   <bean id="jcrAdminTransactionManager"
-        class="org.pentaho.platform.repository2.unified.jcr.backend.oak.transaction.OakTransactionManager">
+        class="com.crosswalkdata.platform.repository.oak.transaction.OakTransactionManager">
     <property name="sessionFactory" ref="jcrAdminSessionFactory"/>
   </bean>
 
@@ -102,6 +102,6 @@
     </property>
   </bean>
 
-  <bean class="org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.OakUserRoleDaoConfigurer"/>
+  <bean class="com.crosswalkdata.platform.repository.oak.platform.OakUserRoleDaoConfigurer"/>
 
 </beans>

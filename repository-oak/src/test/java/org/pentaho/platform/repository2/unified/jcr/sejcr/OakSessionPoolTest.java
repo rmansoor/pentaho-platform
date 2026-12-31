@@ -7,7 +7,7 @@ import com.google.common.base.Ticker;
 import org.apache.jackrabbit.oak.jcr.Jcr;
 import org.junit.Before;
 import org.junit.Test;
-import org.pentaho.platform.repository2.unified.jcr.backend.oak.transaction.OakTransactionManager;
+import com.crosswalkdata.platform.repository.oak.transaction.OakTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.jcr.Node;

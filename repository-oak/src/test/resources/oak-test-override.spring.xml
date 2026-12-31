@@ -40,11 +40,11 @@
   </bean>
 
   <!-- the Oak backend on the store named by -Doak.store (document by default, or segment: CWBA-178) -->
-  <bean id="jcrRepository" class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendFactoryBean">
+  <bean id="jcrRepository" class="com.crosswalkdata.platform.repository.backend.RepositoryBackendFactoryBean">
     <property name="backend" value="oak"/>
     <property name="backends">
       <list>
-        <bean class="org.pentaho.platform.repository2.unified.jcr.backend.oak.OakRepositoryBackend">
+        <bean class="com.crosswalkdata.platform.repository.oak.OakRepositoryBackend">
           <property name="store" value="#{systemProperties['oak.store'] ?: 'document'}"/>
           <!-- -Doak.failTraversal=true: queries no index serves fail (find unindexed queries, CWBA-123) -->
           <property name="failTraversingQueries" value="#{systemProperties['oak.failTraversal'] ?: 'false'}"/>
