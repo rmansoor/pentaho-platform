@@ -34,6 +34,9 @@ for z in ${OWN_PLUGIN_ZIPS:-}; do
   [ -n "$g" ] && [ -n "$v" ] || { echo "::error::jars/$z.pom has no groupId or version"; exit 1; }
   echo "- $z: $g:$z:$v" >> "$GITHUB_STEP_SUMMARY"
 done
+# CWBA-1401: the scheduler plugin zip (system/scheduler-plugin), from pentaho-scheduler-plugin's build
+[ -s jars/pentaho-scheduler-plugin.zip ] && [ -s jars/pentaho-scheduler-plugin.pom ] || {
+  echo "::error::pentaho-scheduler-plugin (the plugin zip) is missing from pentaho-scheduler-plugin's server-jars build"; exit 1; }
 # CWBA-749: the reporting plugin's web package (system/reporting), from pentaho-platform-plugin-reporting's build
 [ -s jars/classic-core-platform-plugin-package.zip ] && [ -s jars/classic-core-platform-plugin-package.pom ] || {
   echo "::error::classic-core-platform-plugin-package is missing from the builds"; exit 1; }

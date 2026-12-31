@@ -126,6 +126,19 @@ SCHEDULER_GWT = re.compile(r'^[^/]+/pentaho-solutions/system/scheduler-plugin/re
 SCHEDULER_PLUGIN_XML = re.compile(r'^[^/]+/pentaho-solutions/system/scheduler-plugin/plugin\.xml$')
 
 
+# CWBA-1401: plugins register only with the platform's own security-web namespace; the server build no longer rewrites
+# the proprietary one (com.hitachivantara, swm:) in unpacked plugins, so a stock plugin zip coming back shows up here.
+SPRING_XML = re.compile(r'^[^/]+/pentaho-solutions/system/.+\.spring\.xml$')
+OLD_SECURITY_WEB = re.compile(r'hitachivantara\.com/schema/security|com\.hitachivantara\.security\.web|<swm:')
+
+
+def security_web_problems(spring_files):
+    """Spring files that still name the proprietary security-web namespace or classes; spring_files: {name: text}."""
+    return [f"{n}: names the proprietary security-web namespace or classes; plugins must use the platform's own "
+            f"(http://www.pentaho.com/schema/security-web, CWBA-1401)" for n, t in sorted(spring_files.items())
+            if OLD_SECURITY_WEB.search(t)]
+
+
 def scheduler_ui_problems(names, plugin_xml):
     """The scheduler's GWT UI in the zip, or its plugin.xml line (CWBA-1264); plugin_xml is that file's text or None."""
     problems = []
@@ -212,6 +225,14 @@ def self_test():
     assert len(scheduler_ui_problems([sp + 'plugin.xml'], clean_xml.replace(
         '</external-resources>', '<file context="mantle">content/scheduler-plugin/resources/gwt/schedulerplugin.nocache.js</file></external-resources>'))) == 1
     assert scheduler_ui_problems(['x/pentaho-solutions/system/other/resources/gwt/a.js'], None) == []
+    own = '<beans xmlns:hsw="http://www.pentaho.com/schema/security-web"><hsw:regex-request-matcher pattern="x"/></beans>'
+    assert security_web_problems({sp + 'plugin.spring.xml': own}) == []
+    assert len(security_web_problems({
+        sp + 'plugin.spring.xml': own.replace('http://www.pentaho.com/schema/security-web',
+                                              'http://www.hitachivantara.com/schema/security/web/model/spring'),
+        'x/pentaho-solutions/system/data-access/plugin.spring.xml':
+            '<bean class="com.hitachivantara.security.web.impl.model.csrf.CsrfRequestSetConfigurationPojo"/>',
+        'x/pentaho-solutions/system/p/plugin.spring.xml': '<swm:regex-request-matcher pattern="x"/>'})) == 3
     print('check-public-zip self-test passed')
 
 
@@ -258,6 +279,8 @@ def main():
         dead = dead_problems(z.namelist())
         xml = next((z.read(n).decode('utf-8', 'replace') for n in z.namelist() if SCHEDULER_PLUGIN_XML.match(n)), None)
         scheduler_ui = scheduler_ui_problems(z.namelist(), xml)
+        security_web = security_web_problems({n: z.read(n).decode('utf-8', 'replace') for n in z.namelist()
+                                              if SPRING_XML.match(n)})
     for e in removed:
         print(f"::error title=Removed steps in the zip (CWBA-1150)::{e}")
     problems += removed
@@ -273,6 +296,9 @@ def main():
     for e in scheduler_ui:
         print(f"::error title=Retired scheduler UI in the zip (CWBA-1264)::{e}")
     problems += scheduler_ui
+    for e in security_web:
+        print(f"::error title=Proprietary security-web namespace in a plugin (CWBA-1401)::{e}")
+    problems += security_web
     for e in engine:
         print(f"::error title=Reporting engine in the web application (CWBA-877)::{e}")
     problems += engine
