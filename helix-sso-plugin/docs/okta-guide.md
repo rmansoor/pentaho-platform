@@ -248,10 +248,8 @@ time they sign in.
 ## Signing out
 
 **Account menu > Sign out** signs the person out of Helix and out of Okta. Okta then sends them back to
-`https://<server>/pentaho/index.jsp`. The next **Sign in with Okta** asks for their username again.
-
-If the page after signing out shows "HTTP Status 401 – Unauthorized", the person is signed out. Reloading
-the page, or opening `https://<server>/pentaho/`, shows the sign-in page.
+`https://<server>/pentaho/index.jsp`, which shows Helix's sign-in page. The next **Sign in with Okta** asks for
+their username again.
 
 ## Troubleshooting
 
@@ -264,7 +262,6 @@ the page, or opening `https://<server>/pentaho/`, shows the sign-in page.
 | Helix: "Single sign-on could not sign you in. If this keeps happening, ask your administrator." for one person | Their name is reserved (`sso.reserved-user-names`), belongs to an existing local account, or is bound to another Okta account. | `pentaho.log`: `SSO sign-in through 'okta' refused: ...` names the reason. |
 | Helix: "Sign-in through Okta is not available right now" | Helix can't reach Okta, or the domain is wrong. | `pentaho.log`: `could not read the issuer at ...`. Check the domain and the server's internet access. |
 | People sign in but get only the Authenticated role | No groups arrive: the groups claim or the `groups` scope is missing, or the group names don't match the role map. | Check step 3, the scopes, and that each role-map row uses the exact Okta group name. |
-| "HTTP Status 401 – Unauthorized" right after **Sign out** | The person is signed out; the page Okta returns to doesn't show the sign-in form. | Reload the page or open `https://<server>/pentaho/`: the sign-in page appears. |
 | Okta asks for a second factor | The app's authentication policy asks for it. | Expected. Change the policy in Okta if your security team agrees. |
 
 ![The message Helix shows when it refuses a sign-in](images/okta-13-refused.png)
