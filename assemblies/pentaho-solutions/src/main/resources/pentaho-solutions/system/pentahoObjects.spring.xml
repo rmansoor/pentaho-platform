@@ -34,7 +34,7 @@ PentahoSystem which is initialized after Spring
   <bean id="ISolutionEngine" class="org.pentaho.platform.engine.services.solution.SolutionEngine" scope="prototype"/>
   <bean id="IAuditEntry" class="org.pentaho.platform.engine.services.audit.AuditFileEntry" scope="singleton"/>
   <!-- CWBA-1020: the audit trail behind Administration > Audit (table HELIX_AUDIT in the Hibernate database) -->
-  <bean id="IAuditLog" class="org.pentaho.platform.plugin.services.audit.HelixAuditLog" scope="singleton" destroy-method="shutdown"/>
+  <bean id="IAuditLog" class="com.crosswalkdata.platform.audit.HelixAuditLog" scope="singleton" destroy-method="shutdown"/>
   <!-- [helix] CWBA-1285: our own services (platform-services), which the platform and plugins reach through api
        interfaces only. core and repository look these up; a missing one fails closed, except the audit trail (one WARN
        per start) and the engines list (informational). -->

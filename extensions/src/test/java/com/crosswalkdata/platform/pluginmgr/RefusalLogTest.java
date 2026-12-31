@@ -14,7 +14,7 @@ import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.apache.logging.log4j.core.config.LoggerConfig;
 import org.apache.logging.log4j.core.config.Property;
 import org.pentaho.helix.plugins.Refusal;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginAudit;
+import com.crosswalkdata.platform.pluginmgr.manager.PluginAudit;
 
 import java.io.IOException;
 import java.io.OutputStream;

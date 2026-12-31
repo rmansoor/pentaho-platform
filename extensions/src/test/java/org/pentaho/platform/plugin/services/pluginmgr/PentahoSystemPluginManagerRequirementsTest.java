@@ -13,7 +13,7 @@ import org.pentaho.platform.api.engine.IPluginLifecycleListener;
 import org.pentaho.platform.api.engine.IPluginManager;
 import org.pentaho.platform.api.engine.IPluginProvider;
 import org.pentaho.platform.api.engine.IPluginResourceLoader;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.LoadedPlugins;
+import com.crosswalkdata.platform.pluginmgr.manager.LoadedPlugins;
 import org.pentaho.test.platform.engine.core.MicroPlatform;
 
 import javax.tools.JavaCompiler;
