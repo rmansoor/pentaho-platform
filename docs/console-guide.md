@@ -67,6 +67,10 @@ changing are kept.
 - **Not now** closes the window. The console stays as it is, but nothing can be loaded or saved until you sign in.
 - **Use the full sign-in page instead** leaves the console for the normal sign-in page. Unsaved changes are lost.
 
+The window also appears when you open a part of the console you hadn't opened yet in this tab (for example
+**Schedules**) after the session ended, for instance because you signed out in another tab. After you sign in, that page
+opens.
+
 ### Failed sign-ins
 
 Failed password sign-ins are counted for each account and for each address they come from.
@@ -111,6 +115,8 @@ also signs you out of your organisation's sign-in service.
   home folder.
 - **Open documents:** reports, dashboards and other content open as tabs above the page. Each tab's menu has
   **Reload**, **Open in new window**, **Close**, **Close others** and **Close all**.
+- An open menu (the tab list, **New**, **More actions**) closes when you click anywhere else, also inside a Studio
+  editor, or press Esc. Moving the pointer away leaves it open.
 - **Keyboard shortcuts:** press **?** to see them all. The main ones:
 
 | Keys | What they do |
@@ -119,7 +125,7 @@ also signs you out of your organisation's sign-in service.
 | / | Filter or search this page |
 | ? | Show the shortcuts |
 | Ctrl+B (⌘B) | Collapse or expand the menu |
-| Esc | Close a dialog, menu or the palette |
+| Esc | Close a dialog, menu or the palette (also while you work in a Studio editor) |
 | ↑ ↓ Home End | Move between files |
 | Shift+↑ Shift+↓ | Select a range of files |
 | Space | Select or clear the file |
@@ -150,7 +156,7 @@ Home is where you start after signing in.
   may use it.
 - **Favorites:** files and folders you starred. A card's **⋯** menu has **Show in folder**, **Remove from favorites**,
   and **Move up** / **Move down** to change the order.
-- **Recent:** the last 10 files you opened, newest first. **Remove from Recent** takes one off the list; the file stays.
+- **Recent:** the last 10 files you opened, newest first, each shown by its file name (without the extension). **Remove from Recent** takes one off the list; the file stays.
 - **Latest scheduled output:** the newest files your schedules made (up to 5). **Show in folder** opens the folder.
 
 Favourites, recent files and your view settings are stored with your account on the server, so they follow you to other
@@ -205,7 +211,7 @@ Right-click or Shift+F10 also opens the menu. An action you can't use is greyed 
 | **Run in background** | Runs a report on the server and saves its output to a folder. Needs **Execute Schedules**. |
 | **Schedule…** | Makes a schedule for a report or transformation. See [Schedules](#schedules). Folders can't be scheduled. |
 | **Download** | Downloads the file as it is stored. |
-| **Download as .zip** | Downloads the file or folder as a .zip, with its permissions and owners. With nothing selected: **Download this folder as .zip**. |
+| **Download as .zip** | Downloads the file or folder as a .zip, with its permissions and owners. With nothing selected: **Download this folder as .zip**. With several selected: **Download 2 items as .zip** makes one .zip of them. If one of them was deleted or you can no longer open it, nothing is downloaded and the console says "One of these items is gone, or you can't open it any more. Refresh the folder and try again." |
 | **Share…** | Opens the item's Sharing settings. |
 | **Move…** | Moves the selected items to a folder you choose. |
 | **Duplicate** | Makes a copy next to the original, named "Name (copy)". |
@@ -372,6 +378,14 @@ To give an item its own access:
 
 Turning **Use the folder's permissions** back on drops the item's own entries.
 
+**Finding names:** only people with **Administer Security** get the full lists of users and roles
+(`/api/userrolelist/users` and `/roles` answer 403 for everyone else). Everyone who may share finds names by typing
+their start, as above (`/api/userrolelist/search?q=…`).
+
+**For scripts:** the permissions API (`PUT /api/repo/files/<path>/acl`) switches an item back to its folder's
+permissions when the body has `"entriesInheriting": true`, with or without the old entries, in any field order. A user
+who may not change an item's permissions gets `403`, and nothing is stored.
+
 ### Apply a folder's permissions to everything inside
 
 On a folder, **Apply to everything inside…** makes the items inside that have their own permissions use this folder's
@@ -519,8 +533,15 @@ runs. **Dismiss** one when you've dealt with it.
 **History** shows what happened at each due time in the last 30 days, and on which server: **Ran** (Running, Finished,
 Failed), **Skipped: the previous run was still going**, **Missed: no server ran it in time**, **Skipped: the scheduler
 was paused for all servers**, **Interrupted, then run again on another server**, **Interrupted: its server stopped, and
-it wasn't run again**, and **Queued** (waiting for a free server, or because the owner already has runs going). This
-needs the scheduler cluster setup; otherwise History says "This server doesn't record skipped runs".
+it wasn't run again**, and **Queued** (waiting for a free server, or because the owner already has runs going). Every
+server records the runs it made (**Ran**), and a failed run shows its reason in plain words. Skipped and missed due times
+need the scheduler cluster setup; without it History says "This server doesn't record skipped runs".
+
+When a run fails, the scheduler tries it once more at once. That second try is not listed as a schedule of its own: the
+schedule shows one row, marked "Last run failed".
+
+A schedule made through the API with a repeat count (`repeatCount` N in a `simpleJobTrigger`) runs N + 1 times (the
+first run and N repeats) and then ends.
 
 ### Running a schedule from another scheduler
 
@@ -587,7 +608,10 @@ and their cards. A page that needs attention is marked.
 
 - **Search users**, then select one to see **Roles this user has**. Tick or clear roles; each change saves at once
   ("Gave suzy the Power User role").
-- **New user:** **User name**, **Password**, **Confirm password**, and roles. **Create**.
+- **New user:** **User name**, **Password**, **Confirm password**, and roles. **Create**. A user name may use only
+  letters, digits and `. _ - @ +`, starting with a letter or digit, up to 100 characters; **Create** stays greyed out
+  with that hint until the name fits. The same rule applies to role names and to users made through the API (`400`
+  with the message in the `PUC_VALIDATION_ERROR_MESSAGE` header).
 - **Change password** for a user: the new password twice, and **Your password** to confirm. They use the new password
   the next time they sign in.
 - **Delete user:** they can no longer sign in. Their files and schedules stay in the repository. You can't delete
@@ -902,6 +926,7 @@ The Plugin Manager's guide describes it in full.
 | Roles that may download | `download-roles` in `pentaho-solutions/system/pentaho.xml` | `Administrator,Authenticated` |
 | Background runs per person | `scheduler.per-person-background-runs` in `pentaho.xml` | 2 |
 | Scheduler cluster | `pentaho-solutions/system/scheduler-plugin/quartz/quartz.properties` | off |
+| Tomcat's own error pages (no server name or version) | `ErrorReportValve` with `showReport="false" showServerInfo="false"` in the `Host` of `tomcat/conf/server.xml` | on in new servers. A server upgraded in place keeps its old `server.xml`: add the valve by hand. |
 
 Restart the server after changing these files.
 

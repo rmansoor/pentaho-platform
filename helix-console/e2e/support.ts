@@ -12,6 +12,12 @@ import { expect, test as base, type APIRequestContext, type Page } from '@playwr
 /** For users that exist only during one test, on a server that is thrown away. */
 export const PASSWORD = 'E2e-first-1';
 
+/**
+ * The start of every name a test makes (users, folders). A shared server's live check sets its own, e.g.
+ * HELIX_E2E_PREFIX=lc-S, so its leftovers are easy to tell from anyone else's.
+ */
+export const PREFIX = process.env.HELIX_E2E_PREFIX ?? 'e2e';
+
 const API = '/pentaho/api';
 
 /** A password as the console sends it, so that it doesn't show in logs (src/api/admin.ts). */
@@ -170,7 +176,7 @@ export const test = base.extend<Fixtures>({
   newUser: async ({ server }, use) => {
     const made: string[] = [];
     await use(async (name, roles) => {
-      const user = `e2e-${name}`;
+      const user = `${PREFIX}-${name}`;
       await server.deleteUser(user); // left over from a run that was cut off
       made.push(user);
       await server.createUser(user, roles);
@@ -181,7 +187,7 @@ export const test = base.extend<Fixtures>({
   newFolder: async ({ server }, use) => {
     const made: string[] = [];
     await use(async (name) => {
-      const folder = `/public/e2e-${name}`;
+      const folder = `/public/${PREFIX}-${name}`;
       await server.deleteFile(folder);
       made.push(folder);
       await server.createFolder(folder);
@@ -204,12 +210,19 @@ export const test = base.extend<Fixtures>({
 /** Sends the login page's form once, and waits for the answer. Opens the login page if the browser isn't there. */
 export async function sendLogin(page: Page, user: string, password = PASSWORD) {
   if (!new URL(page.url(), 'http://none').pathname.endsWith('/Login')) await page.goto('/pentaho/Login');
+  await showPasswordForm(page);
   await page.getByLabel('User name').fill(user);
   await page.getByLabel('Password').fill(password);
   const answer = page.waitForResponse((r) => r.url().includes('/j_spring_security_check'));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await answer;
   await page.waitForLoadState();
+}
+
+/** With single sign-on set up, the sign-in page folds the password form under "Use a password instead". */
+export async function showPasswordForm(page: Page) {
+  const folded = page.getByText('Use a password instead');
+  if (await folded.isVisible() && !(await page.getByLabel('User name').isVisible())) await folded.click();
 }
 
 /** Signs in and opens the console's Home. */
