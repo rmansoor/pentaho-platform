@@ -290,6 +290,7 @@ final class Supervisor {
     try {
       OwnerOnly.folder( l.workerHome() );
       OwnerOnly.folder( l.workerRun().resolve( "pwd" ) );
+      PluginSync.seed( l.workerSyncedPlugins(), l.serverTrustedKeys() );
       // Carte's own login: random, and only in this file. Workers are reached through Tray's signed calls.
       OwnerOnly.write( l.workerRun().resolve( "pwd" ).resolve( "kettle.pwd" ),
         "cluster: " + secrets.get( Secrets.CARTE ) + "\n" );
@@ -304,6 +305,7 @@ final class Supervisor {
       return "the worker's old stop request " + l.workerStop() + " can't be removed: " + e.getMessage();
     }
     connectorSettings( pb.environment(), l, s );
+    PluginSync.environment( pb.environment(), l, l.workerSyncedPlugins() );
     return start( worker, pb ) ? null : "the worker can't start; see " + log( WORKER );
   }
 
@@ -328,11 +330,16 @@ final class Supervisor {
     env.remove( "TRAY_WORKER_SECRET" );
   }
 
-  /** The worker's command line. */
+  /** The worker's command line, when it is this launcher's child. */
   List<String> workerCommand() {
+    return workerCommand( l.workerSyncedPlugins() );
+  }
+
+  /** The worker's command line; {@code syncedPlugins} is the plugin folder it keeps in step with Tray (CWDI-636). */
+  List<String> workerCommand( Path syncedPlugins ) {
     List<String> cmd = new ArrayList<>( jvm( s.workerHeap() ) );
-    cmd.addAll( List.of( "-DKETTLE_PLUGIN_BASE_FOLDERS=" + l.kettlePlugins() + "," + l.workerPlugins(), "-cp",
-      workerClasspath( false ) ) );
+    cmd.addAll( List.of( "-DKETTLE_PLUGIN_BASE_FOLDERS=" + l.kettlePlugins() + "," + l.workerPlugins() + ","
+      + syncedPlugins.toAbsolutePath().normalize(), "-cp", workerClasspath( false ) ) );
     for ( String open : OPENS ) {
       cmd.add( "--add-opens=" + open + "=ALL-UNNAMED" );
     }
@@ -378,6 +385,14 @@ final class Supervisor {
    * doubles the wait, up to five minutes; a run of ten minutes resets it.
    */
   private boolean noteEnd( Child c ) {
+    if ( c.process != null && c.started != null && pluginRestart( c == tray, c.process.exitValue() ) ) {
+      // CWDI-636: it staged plugin changes, which apply at start: again at once, and no crash for the backoff
+      Log.line( c.name + " stopped to load its plugin changes (exit code " + PluginSync.RESTART + "); it starts again." );
+      Pids.remove( l.pids(), c.name );
+      c.nextStart = Instant.now();
+      c.started = null;
+      return false;
+    }
     if ( c.process != null && c.started != null ) {
       boolean isTray = c == tray;
       Log.line( endLine( c.name, c.process.exitValue(), isTray ? "tray.heap" : "worker.heap",
@@ -389,6 +404,11 @@ final class Supervisor {
       c.started = null;
     }
     return Instant.now().isBefore( c.nextStart );
+  }
+
+  /** CWDI-636: the worker ended to load plugin changes it staged: start it again at once, not as a crash. */
+  static boolean pluginRestart( boolean isTray, int exitCode ) {
+    return !isTray && exitCode == PluginSync.RESTART;
   }
 
   private static Duration min( Duration a, Duration b ) {

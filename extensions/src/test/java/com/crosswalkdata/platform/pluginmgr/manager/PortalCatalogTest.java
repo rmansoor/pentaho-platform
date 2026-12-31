@@ -43,6 +43,9 @@ public class PortalCatalogTest {
   static final ObjectMapper JSON = new ObjectMapper();
   /** What the portal's API says to a refused token: for developers, never shown on the Plugins page. */
   static final String PORTAL_TEXT = "Send a valid API token: Authorization: Bearer pdil_...";
+  /** A token the portal knows but refuses for the catalog (CWBA-1434), and what it says. */
+  static final String FORBIDDEN_TOKEN = "pdil_" + "f".repeat( 43 );
+  static final String ORG_TEXT = "Your portal account is not linked to an organization yet.";
 
   @Rule
   public TemporaryFolder tmp = new TemporaryFolder();
@@ -80,7 +83,10 @@ public class PortalCatalogTest {
       boolean authorized = ( "Bearer " + TOKEN ).equals( x.getRequestHeaders().getFirst( "Authorization" ) );
       byte[] body;
       int status = 200;
-      if ( path.equals( "/api/v1/plugins/catalog.json" ) && authorized ) {
+      if ( ( "Bearer " + FORBIDDEN_TOKEN ).equals( x.getRequestHeaders().getFirst( "Authorization" ) ) ) {
+        status = 403;
+        body = ( "{\"error\":\"" + ORG_TEXT + "\"}" ).getBytes( StandardCharsets.UTF_8 );
+      } else if ( path.equals( "/api/v1/plugins/catalog.json" ) && authorized ) {
         body = catalog;
         x.getResponseHeaders().add( "X-Catalog-Signature", new String( signature, StandardCharsets.US_ASCII ) );
       } else if ( path.startsWith( "/api/v1/plugins/packages/" ) && authorized ) {
@@ -395,6 +401,24 @@ public class PortalCatalogTest {
     assertFalse( Files.exists( folders.root().resolve( CatalogFiles.LINK_TOKEN ) ) );
   }
 
+  /** CWBA-1434: for a 403 the portal's own reason is on the answer, next to the hint; the 401 has none. */
+  @Test
+  public void aPortalThatForbidsTheCallAnswers502WithThePortalsReason() throws Exception {
+    Files.writeString( folders.root().resolve( CatalogFiles.LINK ), "{\"portal\":\"" + url + "\"}" );
+    Path token = folders.root().resolve( CatalogFiles.LINK_TOKEN );
+    Files.writeString( token, FORBIDDEN_TOKEN );
+    if ( Files.getFileStore( token ).supportsFileAttributeView( "posix" ) ) {
+      Files.setPosixFilePermissions( token, java.nio.file.attribute.PosixFilePermissions.fromString( "rw-------" ) );
+    }
+    Response r = api().available( false );
+    assertEquals( 502, r.getStatus() );
+    JsonNode b = body( r );
+    assertEquals( "portal-forbidden", b.get( "code" ).asText() );
+    assertEquals( 403, b.get( "portalStatus" ).asInt() );
+    assertEquals( "the portal refused this token", b.get( "error" ).asText() );
+    assertEquals( ORG_TEXT, b.get( "portalText" ).asText() );
+  }
+
   @Test
   public void aPortalThatRefusesTheTokenAnswers502WithItsReason() throws Exception {
     Files.writeString( folders.root().resolve( CatalogFiles.LINK ), "{\"portal\":\"" + url + "\"}" );
@@ -412,6 +436,7 @@ public class PortalCatalogTest {
     assertEquals( "portal-token-refused", b.get( "code" ).asText() );
     assertEquals( 401, b.get( "portalStatus" ).asInt() );
     assertFalse( b.toString(), b.toString().contains( "Bearer" ) );
+    assertFalse( b.toString(), b.has( "portalText" ) );
     // which goes to the server log, at INFO
     // CWBA-1340: the client no longer passes on the portal's 401 text, so the log names the code only
     assertTrue( logged.toString(), logged.stream().anyMatch( l -> l.startsWith( "INFO " ) && l.contains( "portal-token-refused" ) ) );

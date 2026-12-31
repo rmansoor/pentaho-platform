@@ -304,6 +304,13 @@ up to a day, and returns to normal after the next answer. A failed check never c
 reached or refuses the token, the license stays as it is and the server says why once. A server without a link installs
 updates by hand, as before.
 
+**When the portal refuses a call (CWBA-1233, CWBA-1434).** **Plugins from the portal** says why in its own words: a
+revoked or wrong link token, a package or license that is gone, a portal that can't answer. When the portal refuses the
+token for this call (HTTP 403), the page adds the portal's own reason, because it is about your account: for example
+"The portal refused this server's link token for this request. The portal says: Your portal account is not linked to an
+organization yet." Ask the person who manages your organization on the portal to fix what it says. The portal's text for
+other refusals goes to the server log only (INFO).
+
 **Withdrawn versions.** When the portal withdraws a version this server runs, **Installed plugins** and
 **Plugins from the portal** show a warning with the portal's reason. Update to the version it names. A withdrawn
 version is never offered or installed.

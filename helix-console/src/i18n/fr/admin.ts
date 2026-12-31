@@ -476,6 +476,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
         'portal-unavailable': "Le portail ne peut pas fournir le catalogue pour le moment. Réessayez plus tard.",
         'portal-error': "Le portail a répondu par une erreur (HTTP {status}). Réessayez plus tard.",
       },
+      refusedWithReason: "{hint} Le portail indique : {text}",
       withdrawnTitle: "Une version utilisée a été retirée",
       withdrawnLine: "{name} {version} : {reason}",
       noReason: "aucun motif indiqué",

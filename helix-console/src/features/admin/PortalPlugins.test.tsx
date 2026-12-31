@@ -10,6 +10,7 @@ import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
 import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { SAMPLE_PORTAL } from '../../api/mock/plugin-fixture';
+import { errorText } from './PluginsTab';
 import { httpPluginActions, MirrorProblemError, PortalNotLinkedError, PortalRefusedError } from '../../api/plugin-manager';
 import * as http from '../../api/http';
 
@@ -137,6 +138,12 @@ describe('httpPluginActions portal', () => {
     const refused = await httpPluginActions.portalOffers(false).catch((e: unknown) => e);
     expect(refused).toBeInstanceOf(PortalRefusedError);
     expect(refused).toMatchObject({ status: 502, code: 'portal-forbidden', portalStatus: 403 });
+    expect((refused as PortalRefusedError).portalText).toBeUndefined();
+
+    // CWBA-1434: the reason a 403 comes with is kept
+    get.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'the portal refused this token', code: 'portal-forbidden', portalStatus: 403, portalText: 'Your portal account is not linked to an organization yet.' }), { status: 502 }));
+    const withReason = await httpPluginActions.portalOffers(false).catch((e: unknown) => e);
+    expect(withReason).toMatchObject({ code: 'portal-forbidden', portalText: 'Your portal account is not linked to an organization yet.' });
 
     // CWBA-1432: the catalog mirror's problems come with their own code and the mirror's address
     get.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'The catalog mirror http://127.0.0.1:8549/m can\'t be read: ConnectException', code: 'MIRROR_UNREACHABLE', mirror: 'http://127.0.0.1:8549/m' }), { status: 502 }));
@@ -181,6 +188,18 @@ describe('httpPluginActions portal', () => {
     const alert = await screen.findByText(/The portal refused this server's link token: it was revoked, has expired or is wrong\. Link again with a new server link token\./);
     expect(alert.textContent).toContain("The portal's catalog can't be read:");
     expect(document.body.textContent).not.toMatch(/Bearer|API token:/);
+  });
+
+  it("adds the portal's own reason to a 403, and only to a 403 (CWBA-1434)", async () => {
+    const admin = createFixtureAdminSource({ portal: SAMPLE_PORTAL });
+    vi.spyOn(admin.pluginActions, 'portalOffers').mockRejectedValue(
+      new PortalRefusedError(502, '/plugin-manager/v1/available', 'the portal refused this token', 'portal-forbidden', 403, 'Your portal account is not linked to an organization yet.'),
+    );
+    await open(admin);
+    const alert = await screen.findByText(/The portal refused this server's link token for this request\./);
+    expect(alert.textContent).toContain('The portal says: Your portal account is not linked to an organization yet.');
+    expect(errorText(new PortalRefusedError(502, '/x', 'm', 'portal-forbidden', 403))).toBe("The portal refused this server's link token for this request.");
+    expect(errorText(new PortalRefusedError(502, '/x', 'm', 'portal-token-refused', 401))).not.toContain('The portal says');
   });
 
   it('names the HTTP status for a refusal it has no words of its own for (CWBA-1233)', async () => {
