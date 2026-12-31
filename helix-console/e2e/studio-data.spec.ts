@@ -158,7 +158,7 @@ test('Test connection tells a right password from a wrong one, and uses the save
   }
 });
 
-test('An administrator allows a connection in reports on Connections, and the Report Designer offers it', { tag: ['@CON-06'] }, async ({ page, server }) => {
+test('An administrator allows a connection in reports on Connections, and the Report Designer offers it', { tag: ['@CON-06', '@CWBA-1281', '@CWBA-1279', '@CWBA-1280'] }, async ({ page, server }) => {
   test.setTimeout(120_000); // the Report Designer loads in the middle
   const name = 'e2e report connection';
   await server.disallowInReports(name);

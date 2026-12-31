@@ -481,6 +481,9 @@ Notes under a schedule:
 - **"Waiting: you already have 2 runs going"**: each person can have only a few Studio analyses, reports or dashboards
   running in the background at once on a server (2 by default). The run starts when one of them finishes.
 - **"The rows of the last run may not match the screen"**: open the file and save it again.
+- **"Summary written by the AI assistant (&lt;date&gt;): …"**, or a **"Summary skipped"** line with the reason, on a report
+  schedule that has a scheduled summary ticked (Studio Reporting). Only the schedule's owner sees it; it is kept from the
+  last run, as plain text.
 - For a transformation or job run on a worker: "A run was skipped, because the one before it hadn't ended", or why the
   last run wasn't started (no worker free in time, the file needs an administrator's approval, and so on).
 
