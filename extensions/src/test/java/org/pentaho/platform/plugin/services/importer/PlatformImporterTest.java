@@ -187,6 +187,7 @@ public class PlatformImporterTest {
   }
 
   private static PentahoPlatformImporter importerFailingWith( Exception failure ) throws Exception {
+    PentahoSystem.registerObject( new NameBaseMimeResolver() ); // whatever order the tests run in
     IPlatformImportHandler handler = mock( IPlatformImportHandler.class );
     when( handler.getMimeTypes() ).thenReturn(
       Collections.singletonList( (IMimeType) new MimeType( "application/vnd.pentaho.transformation", "ktr" ) ) );
