@@ -67,6 +67,12 @@ final class WorkerKit {
       for ( Path key : keyFiles( l.workerHome() ) ) {
         groupWrite( l.serviceKeys().resolve( key.getFileName().toString() ), Files.readAllBytes( key ) );
       }
+      // CWDI-636: the keys the worker checks plugin packages against, as the server trusts them
+      if ( Files.isRegularFile( l.serverTrustedKeys() ) ) {
+        groupWrite( l.serviceTrustedKeys(), Files.readAllBytes( l.serverTrustedKeys() ) );
+      } else {
+        Files.deleteIfExists( l.serviceTrustedKeys() );
+      }
       groupWrite( l.serviceConnectorPlugins(),
         ( String.join( "\n", connectorPlugins( l.system() ) ) + "\n" ).getBytes( StandardCharsets.UTF_8 ) );
       return null;

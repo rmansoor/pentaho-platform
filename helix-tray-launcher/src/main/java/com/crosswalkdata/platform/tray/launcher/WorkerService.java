@@ -62,6 +62,7 @@ final class WorkerService {
     OwnerOnly.folder( l.serviceHome().resolve( ".kettle" ) );
     OwnerOnly.folder( l.serviceRun().resolve( "pwd" ) );
     OwnerOnly.folder( l.serviceLogs() );
+    PluginSync.seed( l.serviceSyncedPlugins(), l.serviceTrustedKeys() );
     // The keys the launcher made, so they match the fingerprint Tray expects; kept owner-only in the worker's home.
     for ( Path key : keyFiles( l.serviceKeys() ) ) {
       OwnerOnly.write( l.serviceHome().resolve( ".kettle" ).resolve( key.getFileName().toString() ),
@@ -71,11 +72,13 @@ final class WorkerService {
       "cluster: " + kit.getProperty( WorkerKit.CARTE_PASSWORD ) + "\n" );
     Files.deleteIfExists( l.serviceStop() );
 
-    ProcessBuilder pb = new ProcessBuilder( new Supervisor( l, s ).workerCommand() ).directory( l.serviceRun().toFile() );
+    ProcessBuilder pb = new ProcessBuilder( new Supervisor( l, s ).workerCommand( l.serviceSyncedPlugins() ) )
+      .directory( l.serviceRun().toFile() );
     Map<String, String> env = pb.environment();
     Supervisor.workerEnvironment( env, s, kit.getProperty( WorkerKit.REGISTRATION_TOKEN ),
       kit.getProperty( WorkerKit.SERVER_URL ), l.serviceHome(), l.serviceStop() );
     Supervisor.connectorSettings( env, l, s );
+    PluginSync.environment( env, l, l.serviceSyncedPlugins() );
     // Only the plugins the launcher listed: this account can't list system/, and needn't.
     env.put( "HELIX_CONNECTOR_PLUGINS", "@" + l.serviceConnectorPlugins() );
     Path log = l.serviceLogs().resolve( "worker.log" );

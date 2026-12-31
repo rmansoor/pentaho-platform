@@ -11,6 +11,12 @@ then wait, and status.properties and the Tray page say why. Only the processes t
 
 Settings: bundled.properties (mode, ports, memory, database).
 
+Plugins the worker keeps in step (CWDI-636): plugins Tray wants on every worker go into data/worker-plugins (with the
+worker service, worker-service/state/plugins), never into the server's own system/kettle/plugins. The worker installs
+them with the server's Plugin Manager command line (../plugin-manager/lib/helix-plugins.jar) and checks them against
+the server's trusted keys (pentaho-solutions/system/.plugin-manager/trusted-keys.json), copied read-only at every start.
+After a change the worker restarts itself to load it, and the launcher starts it again at once.
+
 Memory: about 3 GB more than the server alone, with the default sizes (2 GB heap for the worker, 256 MB for Tray).
 
 First start: data/secrets.properties gets the tokens that Tray, the worker and the server share. They are made with a
