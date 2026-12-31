@@ -10,7 +10,7 @@ import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
 import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
 import { SAMPLE_PORTAL } from '../../api/mock/plugin-fixture';
-import { httpPluginActions, PortalNotLinkedError, PortalRefusedError } from '../../api/plugin-manager';
+import { httpPluginActions, MirrorProblemError, PortalNotLinkedError, PortalRefusedError } from '../../api/plugin-manager';
 import * as http from '../../api/http';
 
 afterEach(() => vi.restoreAllMocks());
@@ -86,7 +86,7 @@ describe('Plugins from the portal', () => {
 
   it('a server with a catalog mirror lists the catalog without a link, and can still be linked', async () => {
     const mirror = 'https://intranet.example.test/helix-mirror';
-    const link = { linked: false, portal: null, linkedAt: null, linkedBy: null, catalogKeys: 1, mirror };
+    const link = { linked: false, portal: null, linkedAt: null, linkedBy: null, catalogKeys: 1, mirror, mirrorProblem: null };
     const { admin } = await open(createFixtureAdminSource({ portal: { ...SAMPLE_PORTAL, link } }));
     expect(await screen.findByText(`This server reads the plugin catalog from the mirror ${mirror} (catalog-mirror in plugin-manager.properties). Packages are checked as from the portal.`)).toBeInTheDocument();
     expect(screen.getByText("This server isn't linked to the portal.")).toBeInTheDocument();
@@ -137,6 +137,39 @@ describe('httpPluginActions portal', () => {
     const refused = await httpPluginActions.portalOffers(false).catch((e: unknown) => e);
     expect(refused).toBeInstanceOf(PortalRefusedError);
     expect(refused).toMatchObject({ status: 502, code: 'portal-forbidden', portalStatus: 403 });
+
+    // CWBA-1432: the catalog mirror's problems come with their own code and the mirror's address
+    get.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'The catalog mirror http://127.0.0.1:8549/m can\'t be read: ConnectException', code: 'MIRROR_UNREACHABLE', mirror: 'http://127.0.0.1:8549/m' }), { status: 502 }));
+    const down = await httpPluginActions.portalOffers(false).catch((e: unknown) => e);
+    expect(down).toBeInstanceOf(MirrorProblemError);
+    expect(down).toMatchObject({ status: 502, code: 'MIRROR_UNREACHABLE', mirror: 'http://127.0.0.1:8549/m' });
+    vi.spyOn(http, 'getJson').mockImplementationOnce(async (_path, schema) => schema.parse({ linked: false, catalogKeys: 1, mirror: 'http://mirror.example.test/m', mirrorProblem: 'NOT_ALLOWED' }));
+    expect(await httpPluginActions.portalLink()).toMatchObject({ mirror: 'http://mirror.example.test/m', mirrorProblem: 'NOT_ALLOWED' });
+  });
+
+  it('says the catalog mirror can\'t be reached, naming it and catalog-mirror, not the portal (CWBA-1432)', async () => {
+    const mirror = 'http://127.0.0.1:8549/helix-mirror';
+    const link = { linked: false, portal: null, linkedAt: null, linkedBy: null, catalogKeys: 1, mirror, mirrorProblem: null };
+    const admin = createFixtureAdminSource({ portal: { ...SAMPLE_PORTAL, link } });
+    vi.spyOn(admin.pluginActions, 'portalOffers').mockRejectedValue(
+      new MirrorProblemError(502, '/plugin-manager/v1/available', `The catalog mirror ${mirror} can't be read: ConnectException`, 'MIRROR_UNREACHABLE', mirror),
+    );
+    await open(admin);
+    const alert = await screen.findByText(`The catalog mirror ${mirror} can't be reached. Check that it is running and that this server can reach it, or change catalog-mirror in plugin-manager.properties.`);
+    expect(alert).toHaveAttribute('role', 'alert');
+    expect(alert.textContent).not.toContain("portal's catalog");
+    expect(document.body.textContent).not.toContain('ConnectException');
+  });
+
+  it('says a catalog mirror address isn\'t allowed, and asks for no catalog (CWBA-1432)', async () => {
+    const mirror = 'http://mirror.example.test/helix-mirror';
+    const link = { linked: false, portal: null, linkedAt: null, linkedBy: null, catalogKeys: 1, mirror, mirrorProblem: 'NOT_ALLOWED' as const };
+    const { admin } = await open(createFixtureAdminSource({ portal: { ...SAMPLE_PORTAL, link } }));
+    const alert = await screen.findByText(`The catalog mirror address ${mirror} isn't allowed: it must be https://host[/path], or http only to this computer. Change catalog-mirror in plugin-manager.properties.`);
+    expect(alert).toHaveAttribute('role', 'alert');
+    expect(screen.queryByText(/This server reads the plugin catalog from the mirror/)).toBeNull();
+    expect(screen.queryByRole('heading', { name: "In the portal's catalog" })).toBeNull();
+    expect(admin.pluginActions.calls).not.toContain('portal-offers');
   });
 
   it("says why the portal refused the link token in the page's own words, never the portal's API text (CWBA-1233)", async () => {

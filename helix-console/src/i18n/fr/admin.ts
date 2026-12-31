@@ -464,6 +464,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "Dans le catalogue du portail",
       beta: "Inclure les préversions (bêta)",
       catalogFailed: "Le catalogue du portail ne peut pas être lu : {why}",
+      mirrorProblem: {
+        MIRROR_UNREACHABLE: "Le miroir du catalogue {mirror} est injoignable. Vérifiez qu'il fonctionne et que ce serveur peut le joindre, ou modifiez catalog-mirror dans plugin-manager.properties.",
+        MIRROR_NOT_ALLOWED: "L'adresse du miroir du catalogue {mirror} n'est pas autorisée : elle doit être https://host[/path], ou http uniquement vers cet ordinateur. Modifiez catalog-mirror dans plugin-manager.properties.",
+      },
       // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
       refused: {
         'portal-token-refused': "Le portail a refusé le jeton de liaison de ce serveur : il a été révoqué, a expiré ou est incorrect. Liez de nouveau le serveur avec un nouveau jeton de liaison.",

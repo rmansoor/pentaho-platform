@@ -10,7 +10,7 @@ import { ApiError } from '../../api/http';
 import {
   PluginForbiddenError,
   PluginRefusedError,
-  PortalRefusedError,
+  MirrorProblemError, PortalRefusedError,
   type FailedPluginChange,
   type InstalledPlugin,
   type PendingPluginChange,
@@ -45,7 +45,9 @@ const STATUS_TONE: Record<PluginStatus, string> = {
 type Change<R = unknown> = { run: (ticket?: string) => Promise<R>; done: string | ((result: R) => string) };
 
 export const errorText = (e: unknown) =>
-  e instanceof PortalRefusedError
+  e instanceof MirrorProblemError
+    ? t(`admin.plugins.portal.mirrorProblem.${e.code}` as never, { mirror: e.mirror })
+    : e instanceof PortalRefusedError
     ? t(`admin.plugins.portal.refused.${e.code}` as never, { status: e.portalStatus })
     : e instanceof PluginRefusedError
     ? e.message

@@ -461,6 +461,10 @@ export const admin = {
       catalogTitle: "In the portal's catalog",
       beta: "Include pre-releases (beta)",
       catalogFailed: "The portal's catalog can't be read: {why}",
+      mirrorProblem: {
+        MIRROR_UNREACHABLE: "The catalog mirror {mirror} can't be reached. Check that it is running and that this server can reach it, or change catalog-mirror in plugin-manager.properties.",
+        MIRROR_NOT_ALLOWED: "The catalog mirror address {mirror} isn't allowed: it must be https://host[/path], or http only to this computer. Change catalog-mirror in plugin-manager.properties.",
+      },
       // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
       refused: {
         'portal-token-refused': "The portal refused this server's link token: it was revoked, has expired or is wrong. Link again with a new server link token.",
