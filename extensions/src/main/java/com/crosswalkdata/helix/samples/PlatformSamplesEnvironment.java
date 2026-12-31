@@ -107,6 +107,15 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
   }
 
   @Override
+  public boolean savedOnlyByImport( String path ) {
+    RepositoryFile f = repo().getFile( path );
+    if ( f == null || f.isFolder() || f.getCreatedDate() == null || f.getLastModifiedDate() == null ) {
+      return false;
+    }
+    return f.getLastModifiedDate().getTime() - f.getCreatedDate().getTime() <= SamplePackages.IMPORT_SLACK_MS;
+  }
+
+  @Override
   public Optional<String> domainState( String domainId ) throws IOException {
     IMetadataDomainRepository domains = PentahoSystem.get( IMetadataDomainRepository.class );
     if ( !( domains instanceof IPentahoMetadataDomainRepositoryExporter ) ) {

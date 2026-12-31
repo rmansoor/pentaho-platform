@@ -80,6 +80,9 @@ public final class SamplePackages {
   private static final Pattern PERMISSION = Pattern.compile( "[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+" );
   /** Files the repository keeps as nodes, not bytes: their state is their version, not a hash. */
   static final Set<String> NODE_FILES = Set.of( "ktr", "kjb" );
+
+  /** How long after its creation an imported file may still be "last modified" by the import itself. */
+  static final long IMPORT_SLACK_MS = 5_000;
   private static final Pattern ID = Pattern.compile( "[a-z0-9][a-z0-9._-]{0,63}" );
   private static final Pattern ZIP_NAME = Pattern.compile( "[a-z0-9][a-z0-9_-]{0,63}\\.zip" );
   private static final ObjectMapper JSON = new ObjectMapper().enable( SerializationFeature.INDENT_OUTPUT )
@@ -104,6 +107,15 @@ public final class SamplePackages {
      * ({@link #NODE_FILES}) {@code node:<version id>:<last modified ms>}; empty when there is none.
      */
     Optional<String> fileState( String path ) throws IOException;
+
+    /**
+     * CWBA-1431: true when a file kept as nodes ({@link #NODE_FILES}) was never saved after it was imported (last
+     * modified within {@link #IMPORT_SLACK_MS} of its creation): its bytes can't be compared, the server keeps it in
+     * its own form, so this is how an earlier samples.zip's unchanged transformation is told apart.
+     */
+    default boolean savedOnlyByImport( String path ) throws IOException {
+      return false;
+    }
 
     /** {@code sha256:<hex>} of a metadata model's stored XMI; empty when there is none. */
     Optional<String> domainState( String domainId ) throws IOException;
@@ -558,7 +570,8 @@ public final class SamplePackages {
         Optional<String> now = state( env, piece );
         if ( now.isEmpty() ) {
           toImport.add( piece );
-        } else if ( ours( piece, now.get(), earlier ) && !passwordChanged( env, piece, passwords ) ) {
+        } else if ( ( ours( piece, now.get(), earlier ) || unsavedEarlierNode( env, piece, now.get(), earlier ) )
+          && !passwordChanged( env, piece, passwords ) ) {
           ObjectNode adopted = entry( piece, "owned", now.get(), "adopted" );
           passwordCheck( env, piece, passwords, adopted );
           pieces.set( piece.key(), adopted );
@@ -1107,7 +1120,11 @@ public final class SamplePackages {
     return slash <= 0 ? "" : path.substring( 0, slash );
   }
 
-  /** True when what is there is the package's version or one of its earlier ones (bytes only: never a node file). */
+  /**
+   * True when what is there is the package's version or one of its earlier ones (bytes only: never a node file). A
+   * file's earlier versions are under its path, a catalog's under {@code catalog:<name>}, a model's under
+   * {@code domain:<id>} (CWBA-1431).
+   */
   static boolean ours( Piece piece, String state, Map<String, List<String>> earlier ) {
     if ( !state.startsWith( "sha256:" ) ) {
       return false;
@@ -1116,7 +1133,33 @@ public final class SamplePackages {
     if ( sha.equals( piece.sha256() ) ) {
       return true;
     }
-    return piece.kind().equals( "file" ) && earlier.getOrDefault( piece.name(), List.of() ).contains( sha );
+    String key = earlierKey( piece );
+    return key != null && earlier.getOrDefault( key, List.of() ).contains( sha );
+  }
+
+  /** The key of a piece's earlier versions in samples.json, or null for a kind that has none. */
+  static String earlierKey( Piece piece ) {
+    return switch ( piece.kind() ) {
+      case "file" -> piece.name();
+      case "catalog" -> "catalog:" + piece.name();
+      case "domain" -> "domain:" + piece.name();
+      default -> null;
+    };
+  }
+
+  /**
+   * CWBA-1431: a transformation or job an earlier samples.zip shipped (the package lists earlier versions for its path)
+   * that nobody saved since the server imported it. The server keeps it as nodes, so no byte hash can match; the same
+   * rule as the 1.0 samples clean-up ("as imported, never saved since").
+   */
+  static boolean unsavedEarlierNode( Environment env, Piece piece, String state, Map<String, List<String>> earlier )
+    throws IOException {
+    return piece.kind().equals( "file" ) && state.startsWith( "node:" ) && isNodeFile( piece.name() )
+      && earlier.containsKey( piece.name() ) && env.savedOnlyByImport( piece.name() );
+  }
+
+  static boolean isNodeFile( String path ) {
+    return NODE_FILES.contains( path.substring( path.lastIndexOf( '.' ) + 1 ).toLowerCase( java.util.Locale.ROOT ) );
   }
 
   static Optional<String> state( Environment env, Piece piece ) throws IOException, Failure {
