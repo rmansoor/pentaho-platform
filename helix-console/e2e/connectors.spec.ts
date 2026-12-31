@@ -58,6 +58,13 @@ export async function createConnectorConnection(page: Page, name: string, type: 
   return sheet;
 }
 
+/** Whether a connector plugin serving this connector id is installed: a fresh CI server has none. */
+async function connectorInstalled(page: Page, id: string): Promise<boolean> {
+  const got = await page.request.get('/pentaho/api/connectors/v1/installed', { headers: { Accept: 'application/json' } });
+  if (!got.ok()) return false;
+  return ((await got.json()) as { connectors?: { id: string }[] }).connectors?.some((c) => c.id === id) ?? false;
+}
+
 const connectionRow = (page: Page, name: string): Locator =>
   page.getByRole('list', { name: 'Databases and models' }).getByRole('listitem').filter({ hasText: name });
 
@@ -67,6 +74,7 @@ test.describe('New database connection', () => {
     await page.getByRole('button', { name: 'New database connection' }).click();
     const sheet = page.getByRole('dialog', { name: 'New database connection' });
     const type = sheet.getByLabel('Database type');
+    test.skip(!(await connectorInstalled(page, 'postgresql')), "the PostgreSQL connector isn't installed on this server");
     // the connector types arrive after the built-in ones
     await expect(type.locator('optgroup[label="Connector plugins"] option').first()).toBeAttached();
     const labels = (await type.locator('option').allTextContents()).map((l) => l.replace(/ \(driver needed\)$/, '').trim());
@@ -267,6 +275,7 @@ test.describe('Connections made before connectors (CWBA-999, CWBA-1054)', () => 
 test.describe('File databases in the server\'s own folder (CWBA-1342, CWBA-1005)', () => {
   for (const [type, ticket, file] of [['SQLite', 'CWBA-1005', 'lc-d-1005/lc.db'], ['DuckDB', 'CWBA-1342', 'lc-d-1342/lc.duckdb']] as const) {
     test(`${type}: a connection works with no folder setting, a path out of the folder is refused, and a SQL dataset reads it`, { tag: ['@CON-09', `@${ticket}`, '@CWBA-1342'] }, async ({ page, server }) => {
+      test.skip(!(await connectorInstalled(page, type.toLowerCase())), `the ${type} connector isn't installed on this server`);
       // the live check of 2026-12-31 found that a SQL dataset on SQLite fails (sqlite-jdbc refuses setReadOnly on an open connection)
       test.fail(type === 'SQLite', 'SQLite SQL datasets fail: "Cannot change read-only flag after establishing a connection" (CWBA-1405)');
       test.setTimeout(120_000);
@@ -307,6 +316,7 @@ test.describe('File databases in the server\'s own folder (CWBA-1342, CWBA-1005)
   }
 
   test('DuckDB: What reports will see previews a DuckDB dataset', { tag: ['@CON-09', '@CWBA-1342'] }, async ({ page, server }) => {
+    test.skip(!(await connectorInstalled(page, 'duckdb')), "the DuckDB connector isn't installed on this server");
     test.fail(true, 'the report query is written SELECT DISTINCT TOP 51, which DuckDB refuses (CWBA-1406)');
     const name = 'lc-D-1342 duckdb report';
     await server.deleteConnection(name);
