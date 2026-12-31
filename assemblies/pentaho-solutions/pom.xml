@@ -1129,6 +1129,29 @@
               <quiet>true</quiet>
             </configuration>
           </execution>
+          <!-- CWBA-885: the plugins that use the Kettle engine need the Pipelines runtime plugin (system/pipelines), where the
+               engine is now. They come as stock zips from the registry, so the requirement is added to their plugin.xml
+               here (<requires-plugin id="pipelines"/>, as the plugin-manager guide says). check-public-zip.py checks it. -->
+          <execution>
+            <id>helix-pipelines-requires-plugin</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${prepared.plugins.directory}</basedir>
+              <includes>
+                <include>pdi-pur-plugin/plugin.xml</include>
+                <include>pentaho-pdi-platform-plugin/plugin.xml</include>
+              </includes>
+              <replacements>
+                <replacement>
+                  <token>(&lt;plugin\s[^&gt;]*&gt;)</token>
+                  <value>$1&#10;  &lt;requires-plugin id="pipelines"/&gt;</value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
         </executions>
       </plugin>
     </plugins>
