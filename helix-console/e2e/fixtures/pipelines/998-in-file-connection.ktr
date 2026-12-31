@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info><name>lc-D3-998-in-file</name><description>A connection defined in the file, read by Table input; Load is a PostgreSQL bulk loader into lc_d3_998_bulk (CWBA-998)</description><trans_type>Normal</trans_type>
+    <parameters/><size_rowset>10000</size_rowset><feedback_shown>Y</feedback_shown><feedback_size>50000</feedback_size>
+    <unique_connections>N</unique_connections><capture_step_performance>N</capture_step_performance></info>
+  <notepads/>
+  <connection>
+    <name>lc-D3-998 in file</name><server>@HOST@</server><type>@TYPE@</type><access>Native</access><database>@DB@</database><port>@PORT@</port><username>@USER@</username><password>@PASSWORD@</password>
+    <servername/><data_tablespace/><index_tablespace/><attributes><attribute><code>EXTRA_OPTION_POSTGRESQL.sslmode</code><attribute>disable</attribute></attribute><attribute><code>PORT_NUMBER</code><attribute>@PORT@</attribute></attribute></attributes>
+  </connection>
+  <order><hop><from>Rows</from><to>Load</to><enabled>Y</enabled></hop></order>
+  <step>
+    <name>Rows</name><type>TableInput</type><description/><distribute>Y</distribute><custom_distribution/>
+    <copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <connection>lc-D3-998 in file</connection>
+    <sql>SELECT 1 AS id, 'Zoë' AS name, CAST(12.50 AS DECIMAL(10,2)) AS amount UNION ALL SELECT 2, 'Ann', CAST(7.25 AS DECIMAL(10,2))</sql>
+    <limit>5</limit><lookup/><execute_each_row>N</execute_each_row><variables_active>N</variables_active><lazy_conversion_active>N</lazy_conversion_active>
+    <attributes/><cluster_schema/><remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>100</xloc><yloc>100</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Load</name><type>PGBulkLoader</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>lc-D3-998 in file</connection><schema/><table>lc_d3_998_bulk</table><load_action>INSERT</load_action><dbname_override/>
+    <enclosure>&#34;</enclosure><delimiter>;</delimiter><stop_on_error>Y</stop_on_error>
+    <mapping><stream_name>id</stream_name><field_name>id</field_name><date_mask/></mapping>
+    <mapping><stream_name>name</stream_name><field_name>name</field_name><date_mask/></mapping>
+    <mapping><stream_name>amount</stream_name><field_name>amount</field_name><date_mask/></mapping>
+    <attributes/><cluster_schema/><remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>300</xloc><yloc>100</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>
