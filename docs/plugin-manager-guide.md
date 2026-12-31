@@ -701,9 +701,24 @@ They stay as they are. See [Upgrading to Helix 1.1](helix-1.1-upgrade.md#samples
 
 Each package names the licence that unlocks it (in its manifest, for example `helix.studio-reporting`, or `none`).
 
-As built so far, **the Plugin Manager doesn't check licences.** It installs a plugin whether or not a licence is
-there, and the plugin runs as it did before it was packaged. Licence checks, with a free preview and a trial for each
-plugin, are planned (CWBA-576 and CWBA-577); this guide will describe them when they ship.
+**One answer for every plugin (CWBA-576).** The server reads its licence (Administration > License) and answers, for
+each installed plugin that names a licence, whether the plugin may be used: its state (`NOT_LICENSED`, `LICENSED`,
+`ENDING`, `ENDED`, ...), whether it is usable, and the end date. Plugins ask this one service (through studio-common)
+and never read licence files themselves, and the console uses the same answer:
+
+    GET /pentaho/api/plugin-manager/v1/licenses
+    {"licenses": [{"pluginId": "analytics-studio", "name": "Analytics Studio", "licenseId": "helix.analytics-studio",
+                   "state": "NOT_LICENSED", "usable": false, "endsAt": null, "reason": "..."}]}
+
+- Anyone signed in may ask. Only users with **Manage Plugins** get the `reason`; everyone else gets the same answer
+  without it.
+- Plugins that name no licence (`none`, every connector so far), built-in plugins, and plugins added outside the Plugin
+  Manager (copied into `pentaho-solutions/system` by hand) are not listed, so on such a server the list can be empty.
+- A licence installed or renewed while the server runs is seen by the plugins within seconds, without a restart.
+
+As built so far, **nothing is locked yet**: the Plugin Manager installs a plugin whether or not a licence is there, and
+the plugin runs as before. The free preview, trials and the read-only state after a licence ends are planned (CWBA-577,
+CWBA-585); this guide will describe them when they ship.
 
 ## For administrators: settings and files
 
