@@ -14,7 +14,7 @@ import java.util.Optional;
 
 /**
  * The server's {@link LicenseInstaller} (CWBA-575): the license library's two activation steps ({@link Activator}),
- * against the license file {@link HelixLicense#configure} set, and the keys configuration trusts. After an install
+ * against the license file {@link HelixLicense#configure} set, and the licence key the library ships with. After an install
  * the license is read again at once ({@link HelixLicense#reload()}), so the page, the log and the API show it without
  * a restart.
  *
@@ -23,10 +23,12 @@ import java.util.Optional;
  */
 public class HelixLicenseInstaller implements LicenseInstaller {
 
-  /** Said when no key is trusted, instead of the library's "signed with a key this version does not know". */
-  static final String NO_TRUSTED_KEY = "No license signing key is configured on this server, so no license can be"
-    + " installed. Put CrossWalk Data's public key in pentaho-solutions/system/helix-license/license-public-key.der (or"
-    + " set -Dcrosswalk.license.publicKeyFile), then restart the server.";
+  /**
+   * Said when the license library trusts no key (a damaged or wrong library jar), instead of the library's "signed with
+   * a key this version does not know".
+   */
+  static final String NO_TRUSTED_KEY = "The license library on this server holds no license signing key, so no license"
+    + " can be installed. Reinstall the server, or ask CrossWalk Data for help.";
 
   @Override
   public Optional<String> pending() {
@@ -69,8 +71,8 @@ public class HelixLicenseInstaller implements LicenseInstaller {
   }
 
   /**
-   * A new activator each time, so a changed trusted-key file is used at once. Refuses plainly when no key is trusted,
-   * and with the library's reason when the configured key file can't be read.
+   * A new activator each time. Refuses plainly when no key is trusted, and with the library's reason when its key
+   * can't be read.
    */
   private Activator activator() throws LicenseInstallException {
     LicenseVerifier verifier;
@@ -85,7 +87,7 @@ public class HelixLicenseInstaller implements LicenseInstaller {
     return new Activator( verifier );
   }
 
-  /** The verifier with the keys configuration trusts. Protected for tests. */
+  /** The verifier with the key the license library ships with. Protected for tests. */
   protected LicenseVerifier verifier() throws LicenseException {
     return new LicenseVerifier();
   }

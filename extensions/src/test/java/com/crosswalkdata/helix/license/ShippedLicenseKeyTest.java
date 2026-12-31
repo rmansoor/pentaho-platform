@@ -19,6 +19,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
@@ -27,23 +28,27 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * CWBA-1368: the server package ships the production license public key as {@code system/helix-license/
- * license-public-key.der}, so a new server trusts the licensing service's signatures without placing a key. The file is
- * read from the package sources; its checksum is pinned so it can't change by accident.
+ * CWBA-1368: the server trusts only the licence key it ships with, the production license public key embedded in its
+ * crosswalk-license library; no file in {@code system/helix-license} and no setting changes it. The key is read from
+ * the library jar on the class path (test JVMs read a test-only key first, from the boot class path); its checksum is
+ * pinned so it can't change by accident.
  */
 public class ShippedLicenseKeyTest {
 
   /** The public half of the production license key (X.509 DER), from {@code aws kms get-public-key}. */
   static final String PRODUCTION_KEY_SHA256 = "1d29ff2ad69b76631f36055228fa9bd24f78461e523b74a9340692ac5666cbc0";
   private static final long DAY = 24L * 60 * 60 * 1000;
-  private static final String[] PROPERTIES = { LicenseStore.FILE_PROPERTY, LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY,
-    LicenseEnforcement.LICENSE_KEY_SYSTEM_PROPERTY, LicenseEnforcement.SERVER_SAFE_PROPERTY, "KETTLE_HOME" };
+  private static final String[] PROPERTIES = { LicenseStore.FILE_PROPERTY, "crosswalk.license.publicKeyFile",
+    LicenseEnforcement.LICENSE_KEY_SYSTEM_PROPERTY, "helix.license.server-safe", "KETTLE_HOME" };
 
   @Rule
   public TemporaryFolder temp = new TemporaryFolder();
@@ -51,13 +56,25 @@ public class ShippedLicenseKeyTest {
   private final String[] saved = new String[ PROPERTIES.length ];
   private Path system;
 
-  /** The key file in the package sources (the tests run in the extensions module's folder). */
-  static Path shipped() {
+  /** The license folder in the package sources (the tests run in the extensions module's folder). */
+  static Path packagedFolder() {
     File module = new File( System.getProperty( "basedir", "." ) ).getAbsoluteFile();
     Path p = module.getParentFile().toPath().resolve( "assemblies/pentaho-solutions/src/main/resources/"
-      + "pentaho-solutions/system/helix-license/license-public-key.der" );
-    assertTrue( "the package ships " + p, Files.isRegularFile( p ) );
+      + "pentaho-solutions/system/helix-license" );
+    assertTrue( "the package has " + p, Files.isDirectory( p ) );
     return p;
+  }
+
+  /** The key the license library jar embeds, as the jar carries it (not what the test boot class path holds). */
+  static byte[] embedded() throws Exception {
+    Path jar = Path.of( LicenseVerifier.class.getProtectionDomain().getCodeSource().getLocation().toURI() );
+    try ( JarFile file = new JarFile( jar.toFile() ) ) {
+      JarEntry entry = file.getJarEntry( "com/crosswalkdata/license/license-public-key.der" );
+      assertNotNull( "the license library " + jar + " embeds its key", entry );
+      try ( InputStream in = file.getInputStream( entry ) ) {
+        return in.readAllBytes();
+      }
+    }
   }
 
   @Before
@@ -69,8 +86,6 @@ public class ShippedLicenseKeyTest {
     System.setProperty( "KETTLE_HOME", temp.newFolder( "home" ).getAbsolutePath() );
     system = temp.newFolder( "pentaho-solutions", "system" ).toPath();
     Files.createDirectories( system.resolve( HelixLicense.FOLDER ) );
-    // a new server: the folder holds what the package ships, nothing else
-    Files.copy( shipped(), system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.PUBLIC_KEY_FILE_NAME ) );
     HelixLicense.configure( system );
     HelixLicenses.reset();
   }
@@ -109,8 +124,8 @@ public class ShippedLicenseKeyTest {
   }
 
   @Test
-  public void theShippedFileIsTheProductionKey() throws Exception {
-    byte[] der = Files.readAllBytes( shipped() );
+  public void theLibraryEmbedsTheProductionKey() throws Exception {
+    byte[] der = embedded();
     StringBuilder hex = new StringBuilder();
     for ( byte b : MessageDigest.getInstance( "SHA-256" ).digest( der ) ) {
       hex.append( String.format( "%02x", b ) );
@@ -120,6 +135,17 @@ public class ShippedLicenseKeyTest {
     assertEquals( "EC", key.getAlgorithm() );
     assertEquals( "X.509", key.getFormat() );
     assertEquals( 91, der.length );
+    assertNotEquals( "the test-only key is not the production key", TrustedKeys.idOf( key ),
+      TrustedKeys.idOf( TestLicenseKeys.pair().getPublic() ) );
+  }
+
+  @Test
+  public void thePackageShipsNoKeyFile() throws Exception {
+    try ( java.util.stream.Stream<Path> files = Files.list( packagedFolder() ) ) {
+      assertEquals( "key files in the package's license folder", Arrays.asList(),
+        files.map( p -> p.getFileName().toString() ).filter( n -> n.endsWith( ".der" ) || n.endsWith( ".pem" ) )
+          .collect( java.util.stream.Collectors.toList() ) );
+    }
   }
 
   @Test
@@ -133,18 +159,32 @@ public class ShippedLicenseKeyTest {
     assertEquals( "The installed license can't be read or isn't genuine.", a.get( "reason" ) );
   }
 
+  /** A key file in the license folder and the setting earlier versions read: neither makes another key trusted. */
   @Test
-  public void theSettingStillNamesAnotherKeyAndThenThatKeyIsTrusted() throws Exception {
+  public void neitherAKeyFileNorTheOldSettingMakesAnotherKeyTrusted() throws Exception {
     KeyPair mine = pair();
+    Path inFolder = system.resolve( HelixLicense.FOLDER ).resolve( "license-public-key.der" );
+    Files.write( inFolder, mine.getPublic().getEncoded() );
     Path mineFile = temp.newFile( "my-key.der" ).toPath();
     Files.write( mineFile, mine.getPublic().getEncoded() );
-    System.setProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY, mineFile.toString() );
+    System.setProperty( "crosswalk.license.publicKeyFile", mineFile.toString() );
     HelixLicense.reset();
     HelixLicense.configure( system );
     install( mine );
     Map<String, Object> a = HelixLicenses.get().answer( "helix.studio-reporting", "Studio Reporting",
       java.util.Locale.ENGLISH );
-    assertEquals( a.toString(), "LICENSED", a.get( "state" ) );
-    assertEquals( true, a.get( "usable" ) );
+    assertNotEquals( a.toString(), "LICENSED", a.get( "state" ) );
+    assertEquals( false, a.get( "usable" ) );
+    assertEquals( a.toString(), "INVALID_LICENSE", a.get( "reasonCode" ) );
+  }
+
+  /** The test-only route works: a license the test-only key signed is genuine in this test JVM. */
+  @Test
+  public void inTestsTheTestOnlyKeyIsTrusted() throws Exception {
+    install( TestLicenseKeys.pair() );
+    Map<String, Object> a = HelixLicenses.get().answer( "helix.studio-reporting", "Studio Reporting",
+      java.util.Locale.ENGLISH );
+    assertEquals( a.toString() + " (the surefire argLine must put src/test/dev-key on the boot class path)", "LICENSED",
+      a.get( "state" ) );
   }
 }

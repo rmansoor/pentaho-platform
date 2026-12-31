@@ -46,7 +46,7 @@ public class HelixLicensesTest {
 
   private static final long DAY = 24L * 60 * 60 * 1000;
   private static final String REPORTS = "helix.studio-reporting";
-  private static final String[] PROPERTIES = { LicenseStore.FILE_PROPERTY, LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY,
+  private static final String[] PROPERTIES = { LicenseStore.FILE_PROPERTY, "crosswalk.license.publicKeyFile",
     LicenseEnforcement.LICENSE_KEY_SYSTEM_PROPERTY, "helix.license.server-safe", "KETTLE_HOME" };
 
   @Rule
@@ -65,11 +65,7 @@ public class HelixLicensesTest {
     System.setProperty( "KETTLE_HOME", temp.newFolder( "home" ).getAbsolutePath() );
     system = temp.newFolder( "pentaho-solutions", "system" ).toPath();
     Files.createDirectories( system.resolve( HelixLicense.FOLDER ) );
-    KeyPairGenerator generator = KeyPairGenerator.getInstance( "EC" );
-    generator.initialize( 256 );
-    keys = generator.generateKeyPair();
-    Files.write( system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.PUBLIC_KEY_FILE_NAME ),
-      keys.getPublic().getEncoded() );
+    keys = TestLicenseKeys.pair();
     HelixLicense.configure( system );
   }
 

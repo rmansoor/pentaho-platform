@@ -10,7 +10,6 @@ import com.crosswalkdata.license.LicenseState;
 import com.crosswalkdata.license.LicenseStatus;
 import com.crosswalkdata.license.LicenseStore;
 import com.crosswalkdata.license.LicenseValidationResult;
-import com.crosswalkdata.license.LicenseVerifier;
 import com.crosswalkdata.license.ProductTexts;
 
 import java.io.IOException;
@@ -33,9 +32,9 @@ import java.util.function.Supplier;
  * {@code GET /api/license}. Nothing is blocked here.
  *
  * <p>The license file is {@code pentaho-solutions/system/helix-license/.helix-license} unless {@code
- * -Dhelix.license.file} or {@code HELIX_LICENSE_FILE} names another; never PDI's {@code ~/.kettle}. The trusted public
- * key is {@code system/helix-license/license-public-key.der} unless {@code -Dcrosswalk.license.publicKeyFile} or
- * {@code CROSSWALK_LICENSE_PUBLIC_KEY_FILE} names another (the library ships none).
+ * -Dhelix.license.file} or {@code HELIX_LICENSE_FILE} names another; never PDI's {@code ~/.kettle}. Signatures are
+ * checked with the licence public key the crosswalk-license library ships with, and only with it: no file or setting
+ * on the server changes the trusted key. Tests use a test-only key (see the extensions module's surefire argLine).
  *
  * <p>The state is read again when the license file, its folder (an activation dropped there) or the inline license
  * changes, checked at most every {@value #CHECK_INTERVAL_MILLIS} ms, and at least every {@value #MAX_AGE_MILLIS} ms
@@ -47,7 +46,6 @@ public final class HelixLicense {
 
   public static final String FOLDER = "helix-license";
   public static final String FILE_NAME = ".helix-license";
-  public static final String PUBLIC_KEY_FILE_NAME = "license-public-key.der";
 
   static final long CHECK_INTERVAL_MILLIS = 5_000;
   static final long MAX_AGE_MILLIS = 10 * 60_000;
@@ -84,7 +82,7 @@ public final class HelixLicense {
   }
 
   /**
-   * Server-safe mode, and the license file and trusted key in the server's {@code system} folder unless set already.
+   * Server-safe mode, and the license file in the server's {@code system} folder unless set already.
    * Called once at start-up, before the first read.
    */
   public static void configure( Path systemFolder ) {
@@ -95,11 +93,6 @@ public final class HelixLicense {
     Path folder = systemFolder.resolve( FOLDER );
     if ( !LicenseStore.isFileConfigured() ) {
       System.setProperty( LicenseStore.FILE_PROPERTY, folder.resolve( FILE_NAME ).toAbsolutePath().toString() );
-    }
-    Path key = folder.resolve( PUBLIC_KEY_FILE_NAME );
-    if ( blank( System.getProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY ) )
-      && blank( System.getenv( LicenseVerifier.PUBLIC_KEY_FILE_ENV ) ) && Files.isRegularFile( key ) ) {
-      System.setProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY, key.toAbsolutePath().toString() );
     }
   }
 
@@ -152,10 +145,6 @@ public final class HelixLicense {
     String inline = first( System.getProperty( LicenseEnforcement.LICENSE_KEY_SYSTEM_PROPERTY ),
       System.getenv( LicenseEnforcement.LICENSE_KEY_ENV ) );
     parts.add( inline == null ? 0 : inline.hashCode() );
-    String key = first( System.getProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY ),
-      System.getenv( LicenseVerifier.PUBLIC_KEY_FILE_ENV ) );
-    parts.add( key );
-    parts.add( key == null ? "" : attributes( Path.of( key ) ) );
     return parts;
   }
 

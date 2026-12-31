@@ -13,8 +13,8 @@
 #   ./helix-license.sh status
 #   ./helix-license.sh deactivate
 #
-# The license file is pentaho-solutions/system/helix-license/.helix-license unless HELIX_LICENSE_FILE names another;
-# the trusted key is license-public-key.der in that folder unless CROSSWALK_LICENSE_PUBLIC_KEY_FILE names another.
+# The license file is pentaho-solutions/system/helix-license/.helix-license unless HELIX_LICENSE_FILE names another.
+# Licenses are checked with the licence key the crosswalk-license library ships with.
 # If the server is started with another -Dhelix.license.file, set HELIX_LICENSE_FILE to it here as well.
 # Run it as the user the server runs as, so the server can read what it writes.
 
@@ -38,9 +38,6 @@ set -- "-Dcrosswalk.license.product.name=Helix" "-Dcrosswalk.license.cli.name=./
   "-Dcrosswalk.license.cli.windowsName=helix-license.bat" \
   "-Dcrosswalk.license.activationWindow=Administration > License in the console" \
   "-Dcrosswalk.license.afterEnd=it is no longer licensed" "$@"
-if [ -z "$CROSSWALK_LICENSE_PUBLIC_KEY_FILE" ] && [ -f "$FOLDER/license-public-key.der" ]; then
-  set -- "-Dcrosswalk.license.publicKeyFile=$FOLDER/license-public-key.der" "$@"
-fi
 if [ -z "$HELIX_LICENSE_FILE" ]; then
   set -- "-Dhelix.license.file=$FOLDER/.helix-license" "$@"
 fi

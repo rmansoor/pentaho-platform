@@ -35,14 +35,14 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 /**
- * CWBA-575: the server's installer with the real license library. A license key is signed with a key pair made for
- * the test, step 1 gives this machine's request, the "issuer" here signs the activation for the fingerprint in it, and
+ * CWBA-575: the server's installer with the real license library. A license key is signed with the test-only key pair
+ * ({@link TestLicenseKeys}), step 1 gives this machine's request, the "issuer" here signs the activation for the fingerprint in it, and
  * step 2 installs it; then the state is LICENSED at once, without a restart.
  */
 public class HelixLicenseInstallerTest {
 
   private static final long DAY = 24L * 60 * 60 * 1000;
-  private static final String[] PROPERTIES = { LicenseStore.FILE_PROPERTY, LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY,
+  private static final String[] PROPERTIES = { LicenseStore.FILE_PROPERTY, "crosswalk.license.publicKeyFile",
     LicenseEnforcement.LICENSE_KEY_SYSTEM_PROPERTY, "helix.license.server-safe", "KETTLE_HOME" };
 
   @Rule
@@ -62,9 +62,7 @@ public class HelixLicenseInstallerTest {
     System.setProperty( "KETTLE_HOME", temp.newFolder( "home" ).getAbsolutePath() );
     system = temp.newFolder( "pentaho-solutions", "system" ).toPath();
     Files.createDirectories( system.resolve( HelixLicense.FOLDER ) );
-    keys = pair();
-    Files.write( system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.PUBLIC_KEY_FILE_NAME ),
-      keys.getPublic().getEncoded() );
+    keys = TestLicenseKeys.pair();
     HelixLicense.configure( system );
   }
 
@@ -181,40 +179,49 @@ public class HelixLicenseInstallerTest {
     assertFalse( installer.pending().isPresent() );
   }
 
-  /** No key configured: said plainly, and nothing is kept or written. */
+  /** A library that trusts no key (a damaged jar): said plainly, and nothing is kept or written. */
   @Test
   public void withoutATrustedKeyItSaysSoAndNothingInstalls() throws Exception {
     String key = licenseKey();
     String activation = answer( ActivationRequest.forThisMachine( LicenseKey.decode( key ) ).encode(), keys );
-    Files.delete( system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.PUBLIC_KEY_FILE_NAME ) );
-    System.clearProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY );
+    HelixLicenseInstaller noKey = new HelixLicenseInstaller() {
+      @Override
+      protected LicenseVerifier verifier() {
+        return new LicenseVerifier( keys.getPublic(), TrustedKeys.none() );
+      }
+    };
     try {
-      installer.request( key );
+      noKey.request( key );
       fail( "step 1: expected a refusal" );
     } catch ( LicenseInstallException e ) {
       assertEquals( HelixLicenseInstaller.NO_TRUSTED_KEY, e.getMessage() );
     }
     try {
-      installer.activate( activation );
+      noKey.activate( activation );
       fail( "step 2: expected a refusal" );
     } catch ( LicenseInstallException e ) {
       assertEquals( HelixLicenseInstaller.NO_TRUSTED_KEY, e.getMessage() );
     }
-    assertFalse( installer.pending().isPresent() );
+    assertFalse( noKey.pending().isPresent() );
     assertFalse( Files.exists( system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.FILE_NAME ) ) );
   }
 
-  /** A configured key file that can't be read is an error with its reason, not "no key". */
+  /** The setting earlier versions read names another key: it changes nothing, that key's licenses are refused. */
   @Test
-  public void anUnreadableKeyFileIsAnError() throws Exception {
-    System.setProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY, system.resolve( "missing.der" ).toString() );
+  public void theOldKeyFileSettingChangesNothing() throws Exception {
+    KeyPair other = pair();
+    Path otherFile = system.resolve( "other.der" );
+    Files.write( otherFile, other.getPublic().getEncoded() );
+    System.setProperty( "crosswalk.license.publicKeyFile", otherFile.toString() );
+    String foreign = LicenseKey.sign( payload( System.currentTimeMillis() + 365 * DAY, 1 ).withKeyId(
+      TrustedKeys.idOf( other.getPublic() ) ), other.getPrivate() ).encode();
     try {
-      installer.request( licenseKey() );
+      installer.request( foreign );
       fail( "expected a refusal" );
     } catch ( LicenseInstallException e ) {
       assertFalse( e.getMessage(), e.getMessage().equals( HelixLicenseInstaller.NO_TRUSTED_KEY ) );
-      assertTrue( e.getMessage(), e.getMessage().contains( "missing.der" ) );
     }
+    assertFalse( installer.pending().isPresent() );
   }
 
   @Test
