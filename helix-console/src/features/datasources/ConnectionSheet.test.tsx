@@ -201,3 +201,34 @@ describe('connectionBody', () => {
     expect(body).toMatchObject({ id: 'x', password: '', extraOptions: { a: '1' }, databaseType: { name: 'PostgreSQL' } });
   });
 });
+
+describe('a connection\'s files (CWBA-1370)', () => {
+  const listed = () => createFixtureDataSourceSource([{ kind: 'jdbc', id: 'Memory', detail: 'H2 (test connector)' }]);
+  const withFiles = () => {
+    const ds = listed();
+    const connectors = ds.connectors!.bind(ds);
+    ds.connectors = async (...a: Parameters<typeof connectors>) =>
+      (await connectors(...a)).map((c) => (c.id === 'h2' ? { ...c, capabilities: [...c.capabilities, 'files'] } : c));
+    return ds;
+  };
+
+  it('shows the Files section when editing a saved connection whose connector takes files', async () => {
+    const user = userEvent.setup();
+    await open(withFiles());
+    await user.click(await screen.findByRole('button', { name: 'Edit Memory' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit "Memory"' });
+    expect(await within(sheet).findByRole('heading', { name: 'Files' })).toBeInTheDocument();
+    // no files folder saved yet: it says how to get one, and asks the server nothing
+    expect(within(sheet).getByText(/Set a files folder in the settings above/)).toBeInTheDocument();
+    expect(within(sheet).getByText('Can: read, write, test the connection, upload files')).toBeInTheDocument();
+  });
+
+  it('shows no Files section for other connectors', async () => {
+    const user = userEvent.setup();
+    await open(listed());
+    await user.click(await screen.findByRole('button', { name: 'Edit Memory' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit "Memory"' });
+    expect(await within(sheet).findByLabelText('Database *')).toHaveValue('mem1');
+    expect(within(sheet).queryByRole('heading', { name: 'Files' })).toBeNull();
+  });
+});

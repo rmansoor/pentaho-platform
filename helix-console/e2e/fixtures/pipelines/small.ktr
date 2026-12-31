@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info><name>lc-T-small</name><description>stress test (CWDI-430)</description><trans_type>Normal</trans_type>
+    <parameters><parameter><name>ROWS</name><default_value>1000</default_value><description/></parameter></parameters><size_rowset>10000</size_rowset><feedback_shown>Y</feedback_shown><feedback_size>500000</feedback_size>
+    <unique_connections>N</unique_connections><capture_step_performance>N</capture_step_performance></info>
+  <notepads/>
+  <order><hop><from>Generate</from><to>Id</to><enabled>Y</enabled></hop><hop><from>Id</from><to>Done</to><enabled>Y</enabled></hop></order>
+  <step>
+    <name>Generate</name><type>RowGenerator</type><description/><distribute>Y</distribute><custom_distribution/>
+    <copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <fields><field><name>pad</name><type>String</type><format/><currency/><decimal/><group/><nullif>xxxxxxxxxxxxxxxxxxxx</nullif><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field></fields>
+    <limit>${ROWS}</limit><never_ending>N</never_ending>
+    <interval_in_ms></interval_in_ms><row_time_field/><last_time_field/>
+    <attributes/><cluster_schema/><remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>100</xloc><yloc>100</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Id</name><type>Sequence</type><description/><distribute>Y</distribute><custom_distribution/>
+    <copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <valuename>id</valuename><use_database>N</use_database><connection/><schema/><seqname/>
+    <use_counter>Y</use_counter><counter_name/><start_at>1</start_at><increment_by>1</increment_by><max_value>999999999999</max_value>
+    <attributes/><cluster_schema/><remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>250</xloc><yloc>100</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Done</name><type>Dummy</type><description/><distribute>Y</distribute><custom_distribution/>
+    <copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+
+    <attributes/><cluster_schema/><remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>400</xloc><yloc>100</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

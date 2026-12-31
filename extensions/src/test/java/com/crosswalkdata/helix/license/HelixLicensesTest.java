@@ -104,6 +104,21 @@ public class HelixLicensesTest {
     return java.time.Instant.ofEpochMilli( millis ).atZone( java.time.ZoneOffset.UTC ).toLocalDate().toString();
   }
 
+  /** CWBA-1278: a license with the Helix core ending {@code coreEnd} and the given grants. */
+  private int revision;
+
+  private void installGrants( long coreEnd, EntitlementGrant... more ) throws Exception {
+    long start = System.currentTimeMillis() - 60 * DAY; // before every grant the tests give (a grant can't start earlier)
+    java.util.List<EntitlementGrant> grants = new java.util.ArrayList<>();
+    grants.add( new EntitlementGrant( EntitlementId.HELIX_CORE, start, coreEnd ) );
+    grants.addAll( Arrays.asList( more ) );
+    LicensePayload payload = LicensePayload.withEntitlements( UUID.fromString( "7e570000-0000-4000-8000-000000000002" ),
+      "Acme Corp", "ee", start, coreEnd, InstanceLimit.NONE, false, UUID.fromString(
+        "7e570000-0000-4000-8000-000000000902" ), ++revision, grants ).withKeyId( TrustedKeys.idOf( keys.getPublic() ) );
+    LicenseStore.write( Activation.sign( payload, UUID.randomUUID(), start, null, keys.getPrivate() ).encode() );
+    HelixLicense.get().reload();
+  }
+
   // --- the answers -------------------------------------------------------------------------------------------------
 
   @Test
@@ -168,7 +183,7 @@ public class HelixLicensesTest {
     install( System.currentTimeMillis() + 365 * DAY, System.currentTimeMillis() + 100 * DAY, 1 );
     for ( String id : new String[] { REPORTS, "helix.other", "none", "bad id" } ) {
       Map<String, Object> a = HelixLicenses.get().apply( id );
-      assertEquals( Arrays.asList( "licenseId", "state", "usable", "reason", "endsAt" ),
+      assertEquals( Arrays.asList( "licenseId", "state", "usable", "reason", "reasonCode", "endsAt" ),
         new java.util.ArrayList<>( a.keySet() ) );
       for ( Object v : a.values() ) {
         assertTrue( v == null || v instanceof String || v instanceof Boolean );
@@ -191,7 +206,7 @@ public class HelixLicensesTest {
 
     Map<String, Object> first = licenses.apply( REPORTS );
     assertEquals( "NOT_LICENSED", first.get( "state" ) );
-    assertSame( "cached", first, licenses.apply( REPORTS ) );
+    assertEquals( "cached (the sentence is made per call; the state isn't asked again)", first, licenses.apply( REPORTS ) );
     assertEquals( 1, asked.get() );
 
     // a license installed (by the console or the command line): seen at the next check, no restart
@@ -222,5 +237,108 @@ public class HelixLicensesTest {
     assertTrue( a.get( "reason" ).toString().contains( "boom" ) );
     licenses.apply( REPORTS );
     assertEquals( "asked again, not served the failure from the cache", 2, calls.get() );
+  }
+
+  // --- CWBA-1278: a sentence and a code, not the library's text --------------------------------------------------------
+
+  private static String english( long millis ) {
+    return java.time.format.DateTimeFormatter.ofLocalizedDate( java.time.format.FormatStyle.LONG )
+      .withLocale( java.util.Locale.ENGLISH ).format( java.time.Instant.ofEpochMilli( millis )
+        .atZone( java.time.ZoneOffset.UTC ).toLocalDate() );
+  }
+
+  private static Map<String, Object> ask( String id ) {
+    return HelixLicenses.get().answer( id, "Studio Reporting", java.util.Locale.ENGLISH );
+  }
+
+  @Test
+  public void eachReasonIsASentenceWithAStableCode() throws Exception {
+    long now = System.currentTimeMillis();
+    Map<String, Object> a = ask( REPORTS );
+    assertEquals( "NO_LICENSE", a.get( "reasonCode" ) );
+    assertEquals( "No license is installed.", a.get( "reason" ) );
+
+    installGrants( now + 365 * DAY );
+    a = ask( REPORTS );
+    assertEquals( "NOT_INCLUDED", a.get( "reasonCode" ) );
+    assertEquals( "This license doesn't include Studio Reporting.", a.get( "reason" ) );
+
+    long later = now + 20 * DAY;
+    installGrants( now + 365 * DAY, new EntitlementGrant( EntitlementId.of( REPORTS ), later, 0 ) );
+    a = ask( REPORTS );
+    assertEquals( "NOT_YET_ACTIVE", a.get( "reasonCode" ) );
+    assertEquals( "Studio Reporting is licensed from " + english( later ) + ".", a.get( "reason" ) );
+
+    long soon = now + 10 * DAY;
+    installGrants( now + 365 * DAY, new EntitlementGrant( EntitlementId.of( REPORTS ), now - 30 * DAY, soon ) );
+    a = ask( REPORTS );
+    assertEquals( "ENDING", a.get( "reasonCode" ) );
+    assertEquals( "Studio Reporting's license ends on " + english( soon ) + ".", a.get( "reason" ) );
+
+    long ended = now - 2 * DAY;
+    installGrants( now + 365 * DAY, new EntitlementGrant( EntitlementId.of( REPORTS ), now - 30 * DAY, ended ) );
+    a = ask( REPORTS );
+    assertEquals( "ENDED", a.get( "reasonCode" ) );
+    assertEquals( "Studio Reporting's license ended on " + english( ended ) + ".", a.get( "reason" ) );
+
+    // the license itself ended two days ago: a grant running then is in the grace period
+    installGrants( ended, new EntitlementGrant( EntitlementId.of( REPORTS ), now - 30 * DAY, 0 ) );
+    a = ask( REPORTS );
+    assertEquals( a.toString(), "GRACE", a.get( "reasonCode" ) );
+    assertTrue( a.get( "reason" ).toString(), a.get( "reason" ).toString().startsWith(
+      "Studio Reporting's license has ended; its grace period lasts until " ) );
+
+    installGrants( now + 365 * DAY, new EntitlementGrant( EntitlementId.of( REPORTS ), now - 30 * DAY, 0 ) );
+    a = ask( REPORTS );
+    assertEquals( "LICENSED", a.get( "state" ) );
+    assertEquals( "", a.get( "reasonCode" ) );
+    assertEquals( "", a.get( "reason" ) );
+  }
+
+  @Test
+  public void theSentenceIsInTheCallersLanguageAndEnglishOtherwise() throws Exception {
+    installGrants( System.currentTimeMillis() + 365 * DAY );
+    assertEquals( "Diese Lizenz umfasst Studio Reporting nicht.",
+      HelixLicenses.get().answer( REPORTS, "Studio Reporting", java.util.Locale.GERMAN ).get( "reason" ) );
+    assertEquals( "Cette licence n'inclut pas Studio Reporting.",
+      HelixLicenses.get().answer( REPORTS, "Studio Reporting", java.util.Locale.FRENCH ).get( "reason" ) );
+    assertEquals( "此许可证不包含 Studio Reporting。",
+      HelixLicenses.get().answer( REPORTS, "Studio Reporting", java.util.Locale.SIMPLIFIED_CHINESE ).get( "reason" ) );
+    assertEquals( "a language Helix doesn't have", "This license doesn't include Studio Reporting.",
+      HelixLicenses.get().answer( REPORTS, "Studio Reporting", java.util.Locale.JAPANESE ).get( "reason" ) );
+    assertEquals( "without a name, the license id", "This license doesn't include " + REPORTS + ".",
+      HelixLicenses.get().answer( REPORTS, null, java.util.Locale.ENGLISH ).get( "reason" ) );
+    assertEquals( "the code doesn't change with the language", "NOT_INCLUDED",
+      HelixLicenses.get().answer( REPORTS, "Studio Reporting", java.util.Locale.GERMAN ).get( "reasonCode" ) );
+  }
+
+  @Test
+  public void everyCodeHasASentenceInEveryLanguage() throws Exception {
+    String[] codes = { "NO_LICENSE", "NOT_ACTIVATED", "WRONG_MACHINE", "INVALID_LICENSE", "CLOCK_BACK", "NOT_INCLUDED",
+      "NOT_YET_ACTIVE", "ENDED", "ENDING", "GRACE", "TRIAL", "NOT_A_LICENSE_ID", "CHECK_FAILED" };
+    for ( String language : new String[] { "", "_de", "_es", "_fr", "_zh_CN" } ) {
+      java.util.Properties p = new java.util.Properties();
+      try ( java.io.Reader r = new java.io.InputStreamReader( HelixLicenses.class.getResourceAsStream(
+        "reasons" + language + ".properties" ), java.nio.charset.StandardCharsets.UTF_8 ) ) {
+        p.load( r );
+      }
+      assertEquals( language, new java.util.TreeSet<>( Arrays.asList( codes ) ), new java.util.TreeSet<>( p.stringPropertyNames() ) );
+      for ( String code : codes ) {
+        String s = HelixLicenses.sentence( code, "X", System.currentTimeMillis(), language.isEmpty() ? java.util.Locale.ENGLISH
+          : java.util.Locale.forLanguageTag( language.substring( 1 ).replace( '_', '-' ) ), "detail" );
+        assertFalse( language + " " + code + ": " + s, s.contains( "{" ) || s.isBlank() );
+      }
+    }
+  }
+
+  @Test
+  public void anInstalledLicenseThatCantBeReadIsNotCalledMissing() throws Exception {
+    installGrants( System.currentTimeMillis() + 365 * DAY );
+    // the same license again at an older revision: the reader refuses it, but a license is installed
+    revision = 0;
+    installGrants( System.currentTimeMillis() + 365 * DAY );
+    Map<String, Object> a = ask( REPORTS );
+    assertEquals( a.toString(), "INVALID_LICENSE", a.get( "reasonCode" ) );
+    assertEquals( "The installed license can't be read or isn't genuine.", a.get( "reason" ) );
   }
 }

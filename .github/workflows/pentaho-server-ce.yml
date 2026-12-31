@@ -222,6 +222,7 @@ jobs:
         run: .github/ci-data-access-plugin.sh check "${{ steps.zip.outputs.path }}"
 
       # CWBA-400: the libraries we patch keep one SNAPSHOT version, so a stock jar goes unnoticed. No zip without the fixes.
+      # CWDI-635: the same for the Tray worker plugin in tray/worker/plugins (pentaho-kettle #84, CWDI-617).
       - name: Check that the zip has our library fixes
         run: python3 .github/check-patched-jars.py "${{ steps.zip.outputs.path }}"
 
@@ -247,6 +248,10 @@ jobs:
       # WEB-INF/lib or the plugin's lib is without it. Its rules on file names are tested first.
       - name: Test the Reporting engine rules of the zip check
         run: python3 .github/check-public-zip.py --self-test
+
+      # Live check 2026-12-31: the same packaging rules on an installed server folder (check-deployed-server.py)
+      - name: Test the installed-server packaging check
+        run: python3 .github/check-deployed-server.py --self-test
 
       # CWBA-692: this zip is the one published, so it carries no pre-installed plugins and the provides.json the build
       # wrote. Its checksum goes to the publish job, which checks the zip it uploads against it.

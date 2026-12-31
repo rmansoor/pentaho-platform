@@ -183,10 +183,7 @@
         <Logger name="org.pentaho.platform.scheduler.connector.audit" level="INFO"/>
         <Logger name="org.pentaho.platform.ai.audit" level="INFO"/>
         <Logger name="org.pentaho.platform.connectors.audit" level="INFO"/>
-        <Logger name="org.pentaho.studio.pipelines.approvals.audit" level="INFO"/>
-        <Logger name="org.pentaho.studio.pipelines.ai.AuditLog" level="INFO"/>
-        <!-- [helix] The same two Studio Pipelines audit loggers under their new package (CWBA-1140); the org.pentaho.studio
-             lines above stay until every server runs a Studio Pipelines built after the rename. -->
+        <!-- [helix] Studio Pipelines' audit loggers (approvals, assistant), under its package since CWBA-1140 -->
         <Logger name="com.crosswalkdata.studio.pipelines.approvals.audit" level="INFO"/>
         <Logger name="com.crosswalkdata.studio.pipelines.ai.AuditLog" level="INFO"/>
         <!-- [helix] Audit: connector drivers added or removed, and connections given to the PDI designer (CWBA-623, CWBA-624c); never a value -->
@@ -200,8 +197,6 @@
         <Logger name="org.pentaho.platform.web.http.api.resources.ScheduleOwnerResource" level="INFO"/>
         <!-- [helix] Audit: who imported which schedules, and who they run as (CWBA-378) -->
         <Logger name="org.pentaho.platform.plugin.services.importer.ImportedScheduleOwners" level="INFO"/>
-        <!-- [helix] Audit: every scheduled write to a cloud connection (data-access, CWBA-377) -->
-        <Logger name="org.pentaho.platform.dataaccess.dataset.audit.CloudOutput" level="INFO"/>
         <!-- [helix] Audit: every Plugin Manager action, and what was applied at start-up (CWBA-558, CWBA-561) -->
         <Logger name="org.pentaho.helix.audit.plugins" level="INFO"/>
         <!-- [helix] Audit: a report's PDI transformation refused on this server, with its SHA-256 for the allow list -->
@@ -225,12 +220,7 @@
         <!-- [helix] Why a dataset's source couldn't be sampled, previewed, fetched or loaded (data-access, CWBA-516) -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.SourceFailures" level="WARN"/>
         <Logger name="com.crosswalkdata.dataaccess.dataset.SourceFailures" level="WARN"/>
-        <!-- [helix] Sample datasets (data-access, CWBA-525): off or on at start, each one installed or skipped, waiting for an administrator -->
-        <Logger name="org.pentaho.platform.dataaccess.dataset.service.SampleDatasets" level="INFO"/>
-        <Logger name="org.pentaho.platform.dataaccess.dataset.service.SampleDatasetsStarter" level="INFO"/>
-        <Logger name="com.crosswalkdata.dataaccess.dataset.service.SampleDatasets" level="INFO"/>
-        <Logger name="com.crosswalkdata.dataaccess.dataset.service.SampleDatasetsStarter" level="INFO"/>
-        <!-- [helix] CWBA-1126: the samples packages' datasets, installed through data-access (the two above go with data-access's old installer) -->
+        <!-- [helix] CWBA-1126: the samples packages' datasets, installed through data-access -->
         <Logger name="org.pentaho.platform.dataaccess.dataset.service.PackageDatasetInstaller" level="INFO"/>
         <Logger name="org.pentaho.platform.dataaccess.dataset.service.PackageDatasetInstallerRegistrar" level="INFO"/>
         <Logger name="com.crosswalkdata.dataaccess.dataset.service.PackageDatasetInstaller" level="INFO"/>
@@ -240,7 +230,6 @@
         <Logger name="org.pentaho.platform.dataaccess.dataset.source.StagingDefault" level="WARN"/>
         <Logger name="com.crosswalkdata.dataaccess.dataset.service.StagingPin" level="WARN"/>
         <Logger name="com.crosswalkdata.dataaccess.dataset.source.StagingDefault" level="WARN"/>
-        <Logger name="com.pentaho.appshell.scheduler" level="INFO"/>
 
         <!-- [helix] Audit: every use of a VFS connection, allowed or refused (CWBA-392): user, connection, operation, path, result. Never a secret or content. -->
         <Logger name="org.pentaho.platform.vfs.audit" level="INFO"/>

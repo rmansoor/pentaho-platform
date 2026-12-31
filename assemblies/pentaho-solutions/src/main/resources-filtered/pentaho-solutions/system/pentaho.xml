@@ -173,6 +173,9 @@
    		<max-folder-limit>500000000</max-folder-limit>
 
    </file-upload-defaults>
+   <!-- [helix] CWBA-1370: the largest file, in MB, that may be uploaded into a connection's files folder (DuckDB),
+        from the connection's form in the console. Default 100. -->
+   <!-- <connector-files-upload-max-mb>100</connector-files-upload-max-mb> -->
   <default-theme>ruby</default-theme>
   <session-expired-dialog>true</session-expired-dialog>
   <set-empty-entity-rest-services>false</set-empty-entity-rest-services>

@@ -101,3 +101,25 @@ The full list of drivers that changed in 1.1, and what to do for each, is in
   - A transformation already stored on the server that uses one of them doesn't run. Its log says "Can't run
     transformation due to plugin missing". Replace it with **Connector input** or **Connector output** on a MongoDB
     connector connection ([Connector connections in transformations and jobs](connector-connections-in-pipelines.md)).
+
+### Server package
+
+- **The Reporting engine is the Reporting plugin's (CWBA-876, CWBA-877).** Its jars are in
+  `pentaho-solutions/system/reporting/lib`, not in `WEB-INF/lib`. Reports run, export and schedule as before. A report
+  uploaded while the plugin is missing is stored with its file name as title, and gets its own title at the next start
+  with the plugin.
+- **Open Flash Chart is gone; JFreeChart draws every chart (CWBA-1104).** Open Flash Chart needed a Flash player. A chart,
+  action sequence or `chartbeans_config.xml` that still names it is drawn with JFreeChart instead. The warning about it is
+  a `WARN` line, so it shows only when the `org.pentaho.platform.plugin.action.chartbeans` logger is at `WARN` or lower
+  (the shipped root logger is `ERROR`).
+- **No OSGi in the server (CWBA-1202).** `osgi.core`, `osgi.cmpn`, `org.osgi.service.*` and `osgi-resource-locator` are no
+  longer in `WEB-INF/lib`. The only OSGi build left is `artemis-jms-client-osgi` in the Kettle JMS plugin, until
+  CWBA-736. A build check fails if one comes back.
+- **Unused and dead jars removed (CWBA-1152, CWBA-1204).** 24 jars nothing in the server used (for example `annogen`,
+  `javacc`, `jcifs`, `mstor`, the old `gdata-*`, `mvel2` 2.0; the Drools plugin brings its own `mvel2` 2.5) and five dead
+  Pentaho jars (`pentaho-capability-manager`, `pentaho-versionchecker`, `commons-xul-html`, `commons-xul-swing`,
+  `pentaho-concurrent`) are no longer in `WEB-INF/lib`. A custom plugin that relied on one of them must bring it in its
+  own `lib` folder.
+- **Check an installed server:** `.github/check-deployed-server.py <pentaho-server folder>` runs the same packaging
+  checks as the build (engine jars, removed and dead jars, OSGi, proprietary licences, MongoDB, Open Flash Chart) on a
+  server folder, read-only.

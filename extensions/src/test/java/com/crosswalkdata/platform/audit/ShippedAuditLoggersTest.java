@@ -102,13 +102,16 @@ public class ShippedAuditLoggersTest {
     }
   }
 
-  /** Audit loggers named before helix.audit.* existed: kept by exact name, never renamed (people may filter on them). */
+  /**
+   * Audit loggers named before helix.audit.* existed: kept by exact name (people may filter on them). Studio Pipelines'
+   * two are under its own package since CWBA-1140; the old org.pentaho.studio names went with CWBA-1393.
+   */
   @Test
   public void olderAuditNamesAreKeptLikeThePlatformsOwn() {
     Element platform = LOGGERS.get( "org.pentaho.helix.audit.roles" );
     for ( String name : new String[] { "org.pentaho.platform.scheduler.connector.audit", "org.pentaho.platform.ai.audit",
-      "org.pentaho.platform.connectors.audit", "org.pentaho.studio.pipelines.approvals.audit",
-      "org.pentaho.studio.pipelines.ai.AuditLog" } ) {
+      "org.pentaho.platform.connectors.audit", "com.crosswalkdata.studio.pipelines.approvals.audit",
+      "com.crosswalkdata.studio.pipelines.ai.AuditLog" } ) {
       Element logger = LOGGERS.get( name );
       assertNotNull( name + " has its own logger", logger );
       assertTrue( name + " is written at INFO", keepsInfo( name ) );
