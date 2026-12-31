@@ -171,3 +171,43 @@ test('dark theme: dark text on the accent colour, in the console’s dark mode a
   expect(await contrast(page.getByRole('button', { name: 'Start from a cube or model' }))).toBeGreaterThanOrEqual(4.5);
   await evidence(page, 'CWBA-1092', 'dashboard-dark-theme');
 });
+
+test('the widget assistant uses the shared AI provider: its settings only show it, and a built widget opens with its settings', { tag: ['@DSH-06', '@CWBA-967'] }, async ({ page }) => {
+  test.setTimeout(120_000);
+  // never calls the AI provider: the build answer is mocked, and the settings are only read
+  const status = await page.request.get('/pentaho/plugin/studio-dashboards/api/assistant/status');
+  const ai = status.ok() ? ((await status.json()) as { on?: boolean; ai?: { label?: string; model?: string; ready?: boolean } }) : {};
+  test.skip(!ai.on || !ai.ai?.ready, 'no AI provider is set up for the widget assistant on this server');
+  const writes: string[] = [];
+  page.on('request', (r) => { if (r.method() !== 'GET' && r.url().includes('/assistant/settings')) writes.push(r.url()); });
+  await page.route('**/plugin/studio-dashboards/api/assistant/widget', (route) => route.fulfill({ json: { answer: {
+    title: 'Invoices by payment method', problem: null, chart: 'bar', rows: [BILLING.payment.level], columns: [], measures: ['[Measures].[Invoices]'], filters: [], latest: null, top: null } } }));
+  const askForWidget = async () => {
+    await page.goto('/pentaho/api/repos/studio-dashboards/dashboards.new?type=dashboard');
+    await page.getByRole('button', { name: 'Add widget' }).click();
+    await page.getByRole('menuitem', { name: /Ask for a widget/ }).click();
+    return page.getByRole('dialog', { name: 'Ask for a widget' });
+  };
+  // a request turned into a widget that opens with its settings to check
+  let dialog = await askForWidget();
+  const from = dialog.getByLabel('From');
+  await expect(from.locator('option', { hasText: 'SaaS · Billing' })).toHaveCount(1, { timeout: 60_000 });
+  await from.selectOption({ label: 'SaaS · Billing' });
+  await dialog.getByLabel('Describe the widget').fill('Invoices by payment method as a bar chart');
+  await dialog.getByRole('button', { name: 'Build widget' }).click();
+  const widget = page.getByRole('dialog', { name: 'Widget settings' });
+  await expect(widget.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue('Invoices by payment method', { timeout: 60_000 });
+  await evidence(page, 'CWBA-967', 'built-widget-mocked');
+  // the settings show the Console's provider and only the switches; Save is never pressed here
+  page.once('dialog', (d) => void d.accept());
+  dialog = await askForWidget();
+  await dialog.getByRole('button', { name: 'Assistant settings' }).click();
+  await expect(dialog).toContainText('Widget assistant settings');
+  await expect(dialog).toContainText(`${ai.ai?.label} · ${ai.ai?.model}`);
+  await expect(dialog.getByRole('link', { name: 'Open AI providers in the Console' })).toHaveAttribute('href', /tab=ai-providers/);
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  await expect(dialog.getByRole('combobox')).toHaveCount(0);
+  await expect(dialog.getByRole('checkbox')).toHaveCount(3);
+  await evidence(page, 'CWBA-967', 'settings-shared-provider');
+  expect(writes).toEqual([]);
+});
