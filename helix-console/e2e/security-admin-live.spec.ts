@@ -95,7 +95,7 @@ async function names(ctx: APIRequestContext, folder: string): Promise<string[]> 
 }
 
 test.describe('Security headers and error pages', () => {
-  test('the sign-in page, an API answer and a console script carry the hardening headers', { tag: ['@CWBA-950'] }, async ({ page }) => {
+  test('the sign-in page, an API answer and a console script carry the hardening headers', { tag: ['@SEC-01', '@CWBA-950'] }, async ({ page }) => {
     const fresh = await anonymous();
     const login = await fresh.get('/pentaho/Login');
     expect(login.headers()).toMatchObject({ 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-store' });
@@ -114,7 +114,7 @@ test.describe('Security headers and error pages', () => {
 });
 
 test.describe('Users, roles and who may list them', () => {
-  test('a user or role name with markup is refused with the allowed characters, and nothing is made', { tag: ['@CWBA-951'] }, async ({ page, server }) => {
+  test('a user or role name with markup is refused with the allowed characters, and nothing is made', { tag: ['@USR-01', '@CWBA-951'] }, async ({ page, server }) => {
     const markup = `<img src=x onerror=alert(1)>${PREFIX}`;
     const before = await server.names('users');
     const r = await write(page.request, 'put', `${API}/userroledao/createUser`, { data: { userName: markup, password: PASSWORD } });
@@ -138,7 +138,7 @@ test.describe('Users, roles and who may list them', () => {
     expect(await server.names('users')).toEqual(before);
   });
 
-  test('a user without Administer Security gets 403 on the user and role lists, and still finds a name by typing it', { tag: ['@CWBA-952', '@CWBA-994'] }, async ({ newUser, visitor }) => {
+  test('a user without Administer Security gets 403 on the user and role lists, and still finds a name by typing it', { tag: ['@PRP-03', '@CWBA-952', '@CWBA-994'] }, async ({ newUser, visitor }) => {
     const user = await newUser('952-author', ['Report Author']);
     const other = await newUser('952-other');
     const ctx = await apiAs(user);
@@ -175,7 +175,7 @@ test.describe('Users, roles and who may list them', () => {
     await page.keyboard.press('Escape');
   });
 
-  test('Business Analyst holds Create Content, so its users can save', { tag: ['@CWBA-1043'] }, async ({ page, newUser }) => {
+  test('Business Analyst holds Create Content, so its users can save', { tag: ['@USR-03', '@CWBA-1043'] }, async ({ page, newUser }) => {
     const r = await page.request.get(`${API}/userroledao/logicalRoleMap`, { headers: { Accept: 'application/json' } });
     const { assignments } = (await r.json()) as { assignments: { roleName: string; logicalRoles: string[] | string }[] };
     const analyst = assignments.find((a) => a.roleName === 'Business Analyst');
@@ -193,7 +193,7 @@ test.describe('Users, roles and who may list them', () => {
 });
 
 test.describe('Sign-in lockout', () => {
-  test('failed passwords lock the account whatever X-Forwarded-For says, and an administrator unlocks it', { tag: ['@CWBA-956'] }, async ({ newUser, page }) => {
+  test('failed passwords lock the account whatever X-Forwarded-For says, and an administrator unlocks it', { tag: ['@LOG-03', '@CWBA-956'] }, async ({ newUser, page }) => {
     // Through 127.0.0.1, so that the address this test counts against is not the one the rest of the suite uses.
     const user = await newUser('956-lock');
     const loopback = BASE.replace('localhost', '127.0.0.1');
@@ -222,7 +222,7 @@ test.describe('Sign-in lockout', () => {
 });
 
 test.describe('Repository permissions and refusals', () => {
-  test('a folder sent back with inheriting on, with or without its entries, inherits again', { tag: ['@CWBA-958', '@CWBA-1068'] }, async ({ page, newFolder }) => {
+  test('a folder sent back with inheriting on, with or without its entries, inherits again', { tag: ['@PRP-04', '@CWBA-958', '@CWBA-1068'] }, async ({ page, newFolder }) => {
     const folder = await newFolder('958-inherit');
     const acl = `${API}/repo/files/${pathId(folder)}/acl`;
     const own = { owner: 'admin', ownerType: 0, entriesInheriting: false, aces: [{ recipient: 'Authenticated', recipientType: 1, modifiable: true, permissions: ['0', '1'] }] };
@@ -246,7 +246,7 @@ test.describe('Repository permissions and refusals', () => {
     expect(after.aces.map((a) => a.recipient)).not.toContain('nobody');
   });
 
-  test('a user who may only read answers 403 when writing, and when changing permissions', { tag: ['@CWBA-989', '@CWBA-1067'] }, async ({ page, newFolder, newUser }) => {
+  test('a user who may only read answers 403 when writing, and when changing permissions', { tag: ['@PRP-02', '@CWBA-989', '@CWBA-1067'] }, async ({ page, newFolder, newUser }) => {
     const folder = await newFolder('989-readonly');
     const file = `${folder}/readable.txt`;
     expect((await write(page.request, 'put', `${API}/repo/files/${pathId(file)}`, { data: 'read me', headers: { 'Content-Type': 'text/plain' } })).ok()).toBe(true);
@@ -272,7 +272,7 @@ test.describe('Repository permissions and refusals', () => {
 });
 
 test.describe('Files', () => {
-  test('a CSV file downloads with its content for an administrator', { tag: ['@CWBA-1077'] }, async ({ page, newFolder }) => {
+  test('a CSV file downloads with its content for an administrator', { tag: ['@DWN-02', '@CWBA-1077'] }, async ({ page, newFolder }) => {
     const folder = await newFolder('1077-csv');
     const body = 'Plan,MRR\nPro,1200\n';
     for (const name of ['out.csv', 'out.txt']) {
@@ -284,7 +284,7 @@ test.describe('Files', () => {
     }
   });
 
-  test('downloading several items, one of them gone, says so plainly', { tag: ['@CWBA-1063'] }, async ({ page, newFolder, newUser, visitor }) => {
+  test('downloading several items, one of them gone, says so plainly', { tag: ['@DWN-03', '@CWBA-1063'] }, async ({ page, newFolder, newUser, visitor }) => {
     const folder = await newFolder('1063-gone');
     for (const name of ['alpha.txt', 'beta.txt']) {
       await write(page.request, 'put', `${API}/repo/files/${pathId(`${folder}/${name}`)}`, { data: name, headers: { 'Content-Type': 'text/plain' } });
@@ -309,7 +309,7 @@ test.describe('Files', () => {
     await expect(reader.getByText(/Couldn't start the download/)).toHaveCount(0);
   });
 
-  test('Recent and Go to name a file by its name, whatever title the address gave', { tag: ['@CWBA-1024'] }, async ({ page, newFolder, newUser, visitor }) => {
+  test('Recent and Go to name a file by its name, whatever title the address gave', { tag: ['@SHL-02', '@CWBA-1024'] }, async ({ page, newFolder, newUser, visitor }) => {
     const folder = await newFolder('1024-recent');
     const request = page.request;
     await copySample(request, SAMPLE.analysis, folder);
@@ -330,7 +330,7 @@ test.describe('Files', () => {
 });
 
 test.describe('Console shell', () => {
-  test('after the session ends elsewhere, a page not opened yet shows the sign-in dialog, not the sign-in page', { tag: ['@CWBA-1062', '@CWBA-992'] }, async ({ newUser, visitor }) => {
+  test('after the session ends elsewhere, a page not opened yet shows the sign-in dialog, not the sign-in page', { tag: ['@LOG-02', '@CWBA-1062', '@CWBA-992'] }, async ({ newUser, visitor }) => {
     // Report Author: a role that has the Schedules page
     const user = await newUser('1062-session', ['Report Author']);
     const page = await visitor();
@@ -358,7 +358,7 @@ test.describe('Console shell', () => {
     await expect(page).toHaveURL(/\/console\/schedules/);
   });
 
-  test('an open menu closes when you click in a Studio editor under it, or press Escape there', { tag: ['@CWBA-1095'] }, async ({ page, newFolder }) => {
+  test('an open menu closes when you click in a Studio editor under it, or press Escape there', { tag: ['@TAB-01', '@CWBA-1095'] }, async ({ page, newFolder }) => {
     const folder = await newFolder('1095-menus');
     await copySample(page.request, SAMPLE.analysis, folder);
     await page.goto(`/pentaho/console/view?path=${encodeURIComponent(`${folder}/${SAMPLE.title}.xview`)}`);
@@ -380,7 +380,7 @@ test.describe('Console shell', () => {
 });
 
 test.describe('Administration pages', () => {
-  test('Audit lists who did what, filters by user, downloads CSV, and is for administrators only', { tag: ['@CWBA-1020'] }, async ({ page, newUser }) => {
+  test('Audit lists who did what, filters by user, downloads CSV, and is for administrators only', { tag: ['@SYS-10', '@CWBA-1020'] }, async ({ page, newUser }) => {
     const user = await newUser('1020-audited');
     const ctx = await apiAs(user);
     try {
@@ -402,7 +402,7 @@ test.describe('Administration pages', () => {
     expect(readFileSync(csv!, 'utf8')).toContain(user);
   });
 
-  test('AI providers shows the shared provider without its key, for administrators only', { tag: ['@CWBA-969'] }, async ({ page, newUser }) => {
+  test('AI providers shows the shared provider without its key, for administrators only', { tag: ['@AI-01', '@CWBA-969'] }, async ({ page, newUser }) => {
     const settings = '/pentaho/plugin/data-access/api/v2/settings/ai-providers';
     const r = await page.request.get(settings, { headers: { Accept: 'application/json' } });
     expect(r.ok()).toBe(true);
@@ -424,7 +424,7 @@ test.describe('Administration pages', () => {
 });
 
 test.describe('Schedules', () => {
-  test('a schedule set to repeat twice runs three times and stops', { tag: ['@CWBA-1246'] }, async ({ page, newFolder }) => {
+  test('a schedule set to repeat twice runs three times and stops', { tag: ['@SCH-04', '@CWBA-1246'] }, async ({ page, newFolder }) => {
     test.setTimeout(240_000);
     const folder = await newFolder('1246-repeat');
     await write(page.request, 'put', `${API}/repo/dirs/${pathId(`${folder}/out`)}`);
@@ -444,7 +444,7 @@ test.describe('Schedules', () => {
     }
   });
 
-  test('a run whose file is gone is marked failed with a reason, is in History, and leaves no second schedule', { tag: ['@CWBA-1013', '@CWBA-1023', '@CWBA-1012'] }, async ({ page, newFolder }) => {
+  test('a run whose file is gone is marked failed with a reason, is in History, and leaves no second schedule', { tag: ['@SCH-06', '@CWBA-1013', '@CWBA-1023', '@CWBA-1012'] }, async ({ page, newFolder }) => {
     test.setTimeout(180_000);
     const folder = await newFolder('1013-gone');
     await write(page.request, 'put', `${API}/repo/dirs/${pathId(`${folder}/out`)}`);
@@ -491,7 +491,7 @@ test.describe('Schedules', () => {
 });
 
 test.describe('Schedule notes', () => {
-  test("the owner sees a run's summary note under the schedule, as plain text", { tag: ['@CWBA-1028'] }, async ({ newUser, newFolder, page, visitor }) => {
+  test("the owner sees a run's summary note under the schedule, as plain text", { tag: ['@SCH-03', '@CWBA-1028'] }, async ({ newUser, newFolder, page, visitor }) => {
     // The note is what Studio Reporting's scheduled summary step writes (studio-common ScheduleNotes); here the test
     // writes it the same way, into the owner's own setting, so the console's part is checked without an AI call.
     const folder = await newFolder('1028-notes');
@@ -535,7 +535,7 @@ test.describe('Schedule notes', () => {
 });
 
 test.describe('Single sign-on', () => {
-  test('the sign-in request to the identity provider carries a PKCE S256 challenge', { tag: ['@CWBA-953'] }, async () => {
+  test('the sign-in request to the identity provider carries a PKCE S256 challenge', { tag: ['@SSO-01', '@CWBA-953'] }, async () => {
     const nobody = await anonymous();
     const methods = await nobody.get('/pentaho/Login');
     test.skip(!(await methods.text()).includes('oauth2/authorization/'), 'No single sign-on provider on this server');
@@ -548,7 +548,7 @@ test.describe('Single sign-on', () => {
     await nobody.dispose();
   });
 
-  test('a person signs in through the identity provider with PKCE and signs out', { tag: ['@CWBA-953'] }, async ({ visitor }) => {
+  test('a person signs in through the identity provider with PKCE and signs out', { tag: ['@SSO-01', '@CWBA-953'] }, async ({ visitor }) => {
     const user = process.env.HELIX_SSO_TEST_USER;
     const password = process.env.HELIX_SSO_TEST_PASSWORD;
     test.skip(!user || !password, 'Set HELIX_SSO_TEST_USER and HELIX_SSO_TEST_PASSWORD (a test identity provider user)');
