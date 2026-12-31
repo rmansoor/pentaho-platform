@@ -132,7 +132,7 @@ public class PluginManagerV1Resource {
   /**
    * One license answer per installed plugin that names a license in its manifest (CWBA-576), the same answer the
    * plugins get from {@code helixLicenses}: {@code {"licenses": [{"pluginId", "name", "licenseId", "state", "usable",
-   * "endsAt", "reason"}]}}. For every signed-in user, because the console's menus need it; {@code reason}, which can
+   * "endsAt", "reason", "reasonCode"}]}}. For every signed-in user, because the console's menus need it; {@code reason}, which can
    * name the license file's place on the server, only for those who may manage plugins, as the rest of
    * {@code /plugin-manager/v1} (others get no {@code reason} at all). Plugins that need no license, and built-in ones,
    * aren't listed.
@@ -156,9 +156,13 @@ public class PluginManagerV1Resource {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put( "pluginId", p.id() );
         row.put( "name", p.name() );
-        row.putAll( answers.apply( p.license() ) );
+        // CWBA-1278: the sentence names the plugin, in the caller's language
+        row.putAll( answers instanceof HelixLicenses h
+          ? h.answer( p.license(), p.name(), org.pentaho.platform.util.messages.LocaleHelper.getLocale() )
+          : answers.apply( p.license() ) );
         if ( !admin ) {
           row.remove( "reason" );
+          row.remove( "reasonCode" );
         }
         out.add( row );
       }

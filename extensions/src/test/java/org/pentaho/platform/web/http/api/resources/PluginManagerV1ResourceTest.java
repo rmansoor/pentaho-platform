@@ -328,6 +328,7 @@ public class PluginManagerV1ResourceTest {
     a.put( "state", id.endsWith( "reporting" ) ? "LICENSED" : "NOT_LICENSED" );
     a.put( "usable", id.endsWith( "reporting" ) );
     a.put( "reason", "No license is installed (/srv/pentaho-solutions/system/helix-license/.helix-license)" );
+    a.put( "reasonCode", "NO_LICENSE" );
     a.put( "endsAt", id.endsWith( "reporting" ) ? "2027-06-30" : null );
     return a;
   }
@@ -347,7 +348,8 @@ public class PluginManagerV1ResourceTest {
     assertEquals( "NOT_LICENSED", list.get( 1 ).get( "state" ).asText() );
     assertTrue( "administrators see why", list.get( 1 ).get( "reason" ).asText().contains( "No license" ) );
     for ( JsonNode row : list ) {
-      assertEquals( List.of( "pluginId", "name", "licenseId", "state", "usable", "reason", "endsAt" ), fields( row ) );
+      assertEquals( List.of( "pluginId", "name", "licenseId", "state", "usable", "reason", "reasonCode", "endsAt" ),
+        fields( row ) );
     }
   }
 
@@ -368,6 +370,7 @@ public class PluginManagerV1ResourceTest {
       assertEquals( "no reason, which can name a path of the server", List.of( "pluginId", "name", "licenseId",
         "state", "usable", "endsAt" ), fields( row ) );
       assertFalse( row.has( "reason" ) );
+      assertFalse( "nor its code (CWBA-1278)", row.has( "reasonCode" ) );
     }
     assertFalse( "nothing of the reason anywhere", r.getEntity().toString().contains( "helix-license" ) );
   }
