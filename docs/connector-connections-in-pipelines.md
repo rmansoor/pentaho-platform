@@ -71,6 +71,21 @@ The worker needs to reach the server's address (`HELIX_SERVER_URL`, which the ru
 - **An administrator approves the worker in Tray.** Compare the fingerprint the worker writes in its log with the one Tray shows, then approve it.
 - **Who may run:** anyone with Execute can run a pipeline on a worker, and the run acts as that person, with the connections shared with them. Steps that run code or commands run on workers only for administrators, or in a schedule an administrator approved. Connector input and Connector output aren't among those steps.
 
+## Kettle's own database types in the server
+
+Inside the Helix server, some of Kettle's built-in database types get their driver from a connector plugin instead of a driver in the web application: PostgreSQL and Greenplum from the `postgresql` connector, SQLite from `sqlite`, MySQL from `mysql`, and so on. Transformations don't change: a connection of type PostgreSQL, saved on the server or defined in the file, keeps its type and settings. The server's log names the types this applies to when it starts:
+
+```
+Built-in types served by connectors: SQLITE -> sqlite, POSTGRESQL -> postgresql, GREENPLUM -> greenplum
+```
+
+If the connector for a type isn't installed, steps on such a connection fail with *The connection X is of type MYSQL, which the connector mysql replaces on this server; install it (Administration > Plugins)*. Install the connector, or run the transformation somewhere with its own driver.
+
+Known issues (live check of 2026-12-31):
+
+- The **PostgreSQL bulk loader** step fails in the server with a `ClassCastException` (`PGConnection`) when PostgreSQL comes from the connector (CWBA-1446). Use Table output, or run the transformation on a worker.
+- After an administrator deletes a connection under **Data sources**, saving a transformation whose connection has the same name fails (500) until the server restarts (CWBA-1447). Give the connection a new name, or restart.
+
 ## When something goes wrong
 
 | Message | What it means | What to do |
@@ -78,6 +93,7 @@ The worker needs to reach the server's address (`HELIX_SERVER_URL`, which the ru
 | *There is no connector connection named X that you can use for reading/writing* | The connection doesn't exist, or isn't shared with the user (or the run's owner) for that access | Share the connection for Read or Write, or check the name |
 | *the connection … is kept on the server* | The connection's **Usable by workers** switch is off | Turn it on, or run the pipeline in the server |
 | *The connector connection X needs a Helix server* | The step runs outside the server, but no grant or signed-in repository was found | Run it from the Helix server, or sign in to the Helix repository in the designer |
+| *The connection X is of type T, which the connector Y replaces on this server* | Kettle's built-in type T is served by connector Y in this server, and Y isn't installed | Install the connector Y (Administration > Plugins) |
 | *The connector Y of the connection X isn't installed here*, or the database type is missing | The connector plugin's PDI part isn't installed there | Install it next to `helix-connectors-kettle` |
 | Runs fail right after a server restart | Their grants ended with the restart | Run them again |
 | *Tray doesn't take runs from this server* (in the schedule's record) | Tray has no `tray.server-runs.servers.<name>` for the token Studio Pipelines uses | Give the server a submitter and an address in Tray, and use that submitter's token |

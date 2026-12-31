@@ -71,6 +71,21 @@ Der Worker muss die Adresse des Servers erreichen (`HELIX_SERVER_URL`, die der L
 - **Ein Administrator gibt den Worker in Tray frei.** Dazu den Fingerabdruck, den der Worker in sein Log schreibt, mit dem in Tray vergleichen und dann freigeben.
 - **Wer ausführen darf:** Jeder mit dem Recht Ausführen kann eine Pipeline auf einem Worker ausführen. Der Lauf handelt als diese Person, mit den für sie freigegebenen Verbindungen. Schritte, die Code oder Befehle ausführen, laufen auf Workern nur für Administratoren oder in einem Zeitplan, den ein Administrator freigegeben hat. Connector-Eingabe und Connector-Ausgabe gehören nicht zu diesen Schritten.
 
+## Kettles eigene Datenbanktypen im Server
+
+Im Helix-Server bekommen einige der eingebauten Datenbanktypen von Kettle ihren Treiber aus einem Connector-Plugin statt aus einem Treiber in der Webanwendung: PostgreSQL und Greenplum aus dem Connector `postgresql`, SQLite aus `sqlite`, MySQL aus `mysql` und so weiter. Transformationen ändern sich nicht: Eine Verbindung vom Typ PostgreSQL, ob auf dem Server gespeichert oder in der Datei definiert, behält ihren Typ und ihre Einstellungen. Beim Start nennt das Server-Log die betroffenen Typen:
+
+```
+Built-in types served by connectors: SQLITE -> sqlite, POSTGRESQL -> postgresql, GREENPLUM -> greenplum
+```
+
+Ist der Connector für einen Typ nicht installiert, scheitern Schritte mit einer solchen Verbindung mit *The connection X is of type MYSQL, which the connector mysql replaces on this server; install it (Administration > Plugins)*. Installieren Sie den Connector oder führen Sie die Transformation dort aus, wo sie einen eigenen Treiber hat.
+
+Bekannte Probleme (Live-Prüfung vom 31.12.2026):
+
+- Der Schritt **PostgreSQL-Massenlader** (Bulk Loader) scheitert im Server mit einer `ClassCastException` (`PGConnection`), wenn PostgreSQL aus dem Connector kommt (CWBA-1446). Nutzen Sie die Tabellenausgabe oder führen Sie die Transformation auf einem Worker aus.
+- Nachdem ein Administrator unter **Datenquellen** eine Verbindung gelöscht hat, scheitert das Speichern einer Transformation mit einer gleichnamigen Verbindung (500), bis der Server neu startet (CWBA-1447). Geben Sie der Verbindung einen neuen Namen oder starten Sie neu.
+
 ## Wenn etwas nicht klappt
 
 | Meldung | Bedeutung | Was tun |
@@ -78,6 +93,7 @@ Der Worker muss die Adresse des Servers erreichen (`HELIX_SERVER_URL`, die der L
 | *There is no connector connection named X that you can use for reading/writing* | Die Verbindung gibt es nicht, oder sie ist für den Benutzer (oder den Eigentümer des Laufs) nicht mit diesem Zugriff freigegeben | Die Verbindung zum Lesen oder Schreiben freigeben oder den Namen prüfen |
 | *the connection … is kept on the server* | Der Schalter **Für Worker nutzbar** der Verbindung ist aus | Ihn einschalten oder die Pipeline im Server ausführen |
 | *The connector connection X needs a Helix server* | Der Schritt läuft außerhalb des Servers, aber es gibt weder eine Laufberechtigung noch ein angemeldetes Repository | Aus dem Helix-Server starten oder im Designer am Helix-Repository anmelden |
+| *The connection X is of type T, which the connector Y replaces on this server* | Kettles eingebauter Typ T kommt in diesem Server aus dem Connector Y, und Y ist nicht installiert | Den Connector Y installieren (Administration > Plugins) |
 | *The connector Y of the connection X isn't installed here*, oder der Datenbanktyp fehlt | Der PDI-Teil des Connector-Plugins ist dort nicht installiert | Ihn neben `helix-connectors-kettle` installieren |
 | Läufe scheitern direkt nach einem Serverneustart | Ihre Laufberechtigungen endeten mit dem Neustart | Sie erneut starten |
 | *Tray doesn't take runs from this server* (im Eintrag des Zeitplans) | Tray hat kein `tray.server-runs.servers.<name>` für das Token, das Studio Pipelines verwendet | Dem Server in Tray einen Einreicher und eine Adresse geben und dessen Token verwenden |
