@@ -178,12 +178,13 @@ test.describe('engine split and removed steps', () => {
     expect(await server.list(folder)).toEqual([name]);
   });
 
-  test('a transformation with the removed MongoDB step is refused on upload, naming the step and the connector', { tag: ['@UPL-02', '@CWBA-991', '@CWBA-1254'] }, async ({ page, server, newFolder }) => {
+  test('a transformation with the removed MongoDB step is refused on upload, naming the step and the connector', { tag: ['@UPL-02', '@CWBA-991', '@CWBA-1254', '@CWBA-1416'] }, async ({ page, server, newFolder }) => {
     const folder = await newFolder('991');
     const name = `${PREFIX}-991 mongodb.ktr`;
     const dialog = await uploadThroughConsole(page, folder, name, Buffer.from(MONGODB_KTR), 'text/xml');
-    // the server refuses it and says why in its import log; the console's own message is generic (bug CWBA-1416)
-    await expect(page.getByText('The server could not import the file.', { exact: false })).toBeVisible({ timeout: 60_000 });
+    // the server refuses it, and the console shows the server's reason, not "it may be damaged" (CWBA-1416)
+    await expect(page.getByText(/MongoDB steps MongoDbInput.*MongoDB connector/)).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText('It may be damaged', { exact: false })).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath('console-toast.png') });
     await dialog.getByRole('button', { name: 'Show the server’s import log' }).click();
     // the reason names the step's plugin id (CWBA-1254: carried by the exception) and the connector to use instead

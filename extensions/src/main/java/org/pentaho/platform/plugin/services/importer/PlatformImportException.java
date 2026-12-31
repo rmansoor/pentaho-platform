@@ -67,4 +67,21 @@ public class PlatformImportException extends Exception {
   public int getErrorStatus() {
     return this.errorStatusCode;
   }
+
+  /**
+   * CWBA-1416: whether the message is a sentence written for the person importing the file (why it was refused and what
+   * to do), not an internal error. The import log marks such messages, so the console can show them in place of its
+   * generic "could not import" message.
+   */
+  private boolean forUser;
+
+  /** Marks the message as written for the person importing the file (CWBA-1416); returns this exception. */
+  public PlatformImportException forUser() {
+    this.forUser = true;
+    return this;
+  }
+
+  public boolean isForUser() {
+    return forUser;
+  }
 }

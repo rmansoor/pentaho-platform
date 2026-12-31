@@ -160,12 +160,12 @@ public class RepositoryFileImportFileHandler implements IPlatformImportHandler {
       if ( bundle.isFolder() ) {
         if ( !fileService.isValidFolderName( name ) ) {
           throw new PlatformImportException( messages.getString( "DefaultImportHandler.ERROR_0012_INVALID_FOLDER_NAME",
-            name ), PlatformImportException.PUBLISH_PROHIBITED_SYMBOLS_ERROR );
+            name ), PlatformImportException.PUBLISH_PROHIBITED_SYMBOLS_ERROR ).forUser();
         }
       } else {
         if ( !fileService.isValidFileName( name ) ) {
           throw new PlatformImportException( messages.getString( "DefaultImportHandler.ERROR_0011_INVALID_FILE_NAME",
-            name ), PlatformImportException.PUBLISH_PROHIBITED_SYMBOLS_ERROR );
+            name ), PlatformImportException.PUBLISH_PROHIBITED_SYMBOLS_ERROR ).forUser();
         }
       }
     }
@@ -572,10 +572,10 @@ public class RepositoryFileImportFileHandler implements IPlatformImportHandler {
     } catch ( Exception ex ) {
       if ( bundle.isFolder() ) {
         throw new PlatformImportException( messages.getString( "DefaultImportHandler.ERROR_0012_INVALID_FOLDER_NAME",
-          name ), PlatformImportException.PUBLISH_NAME_ERROR );
+          name ), PlatformImportException.PUBLISH_NAME_ERROR ).forUser();
       } else {
         throw new PlatformImportException( messages.getString( "DefaultImportHandler.ERROR_0011_INVALID_FILE_NAME",
-          name ), PlatformImportException.PUBLISH_NAME_ERROR );
+          name ), PlatformImportException.PUBLISH_NAME_ERROR ).forUser();
       }
     }
   }
