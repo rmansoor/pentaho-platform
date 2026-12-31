@@ -19,6 +19,14 @@
   The 401, 404 and 503 messages are unchanged and still carry no portal text. The Plugin Manager API's answer has the
   reason as `portalText`, only for a 403.
 
+### Connection forms: the connector's own host and port (CWBA-1420)
+
+- **A new Google BigQuery or Google Cloud Spanner connection starts with Google's endpoint** (`bigquery.googleapis.com`,
+  `spanner.googleapis.com`, port 443) instead of `localhost`, so **Test connection** no longer fails with "no database
+  answers at localhost:443". This holds for every connector that gives a host or port a default. A value you type is kept
+  when you change the type, and a saved connection is never changed. Connections already saved with `localhost` keep it:
+  open them and type the Google host.
+
 ### Repository on PostgreSQL (CWBA-1398)
 
 - **The repository database on PostgreSQL must use collation `C`.** With `oak.store=document` on a PostgreSQL database

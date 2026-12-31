@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { describe, expect, it } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
@@ -230,5 +230,100 @@ describe('a connection\'s files (CWBA-1370)', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Edit "Memory"' });
     expect(await within(sheet).findByLabelText('Database *')).toHaveValue('mem1');
     expect(within(sheet).queryByRole('heading', { name: 'Files' })).toBeNull();
+  });
+});
+
+// CWBA-1420: a new connection starts with the connector's own host and port, not the form's `localhost`
+function withGoogle(items?: Parameters<typeof createFixtureDataSourceSource>[0]) {
+  const ds = createFixtureDataSourceSource(items);
+  const types = ds.databaseTypes.bind(ds);
+  const connectors = ds.connectors!.bind(ds);
+  const prop = (name: string, label: string, def: string | number | null, group: 'basic' | 'advanced', required = true) =>
+    ({ name, label, type: 'string' as const, required, secret: false, default: def, values: null, group, showWhen: null, help: null });
+  const google = (id: string, name: string, host: string): Connector => ({
+    id,
+    name,
+    description: '',
+    category: 'database',
+    kind: 'jdbc',
+    type: `CONNECTOR_${id.toUpperCase().replace(/-/g, '_')}`,
+    icon: null,
+    capabilities: ['read', 'test'],
+    properties: [prop('host', 'Endpoint host', host, 'advanced'), prop('port', 'Endpoint port', 443, 'advanced'), prop('database', 'Project ID', null, 'basic')],
+  });
+  ds.databaseTypes = async (...a: Parameters<typeof types>) => [
+    ...(await types(...a)),
+    { name: 'Google BigQuery (JDBC)', shortName: 'CONNECTOR_BIGQUERY_JDBC', accessTypes: ['NATIVE'] },
+    { name: 'Google Cloud Spanner', shortName: 'CONNECTOR_SPANNER', accessTypes: ['NATIVE'] },
+  ];
+  ds.connectors = async (...a: Parameters<typeof connectors>) => [
+    ...(await connectors(...a)),
+    google('bigquery-jdbc', 'Google BigQuery (JDBC)', 'bigquery.googleapis.com'),
+    google('spanner', 'Google Cloud Spanner', 'spanner.googleapis.com'),
+  ];
+  return ds;
+}
+
+describe('a new connection starts with the connector\'s host and port (CWBA-1420)', () => {
+  const openNew = async (ds = withGoogle()) => {
+    const user = userEvent.setup();
+    await open(ds);
+    await user.click(await screen.findByRole('button', { name: 'New database connection' }));
+    const sheet = await screen.findByRole('dialog', { name: 'New database connection' });
+    await within(sheet).findByLabelText('Database type');
+    return { user, sheet, ds };
+  };
+  const choose = async (user: ReturnType<typeof userEvent.setup>, sheet: HTMLElement, value: string) => {
+    await user.selectOptions(within(sheet).getByLabelText('Database type'), value);
+    await within(sheet).findByLabelText(/^Endpoint host/, {}, { timeout: 3000 }).catch(() => undefined);
+  };
+
+  it('shows and saves Google\'s host and port for BigQuery and for Spanner', async () => {
+    const { user, sheet } = await openNew();
+    await choose(user, sheet, 'CONNECTOR_BIGQUERY_JDBC');
+    expect(await within(sheet).findByLabelText(/^Endpoint host/)).toHaveValue('bigquery.googleapis.com');
+    expect(within(sheet).getByLabelText(/^Endpoint port/)).toHaveValue('443');
+    // an untouched form moves on to the next connector's host
+    await choose(user, sheet, 'CONNECTOR_SPANNER');
+    expect(await within(sheet).findByLabelText(/^Endpoint host/)).toHaveValue('spanner.googleapis.com');
+  });
+
+  it('saves the connector\'s host, not localhost', async () => {
+    const { user, sheet, ds } = await openNew();
+    await choose(user, sheet, 'CONNECTOR_BIGQUERY_JDBC');
+    await user.type(within(sheet).getByLabelText('Connection name'), 'Google');
+    await user.type(await within(sheet).findByLabelText('Project ID *'), 'my-project');
+    await user.click(within(sheet).getByRole('button', { name: 'Create connection' }));
+    await screen.findByText('Created connection "Google"');
+    expect(ds.saved[0]).toMatchObject({ hostname: 'bigquery.googleapis.com', databasePort: '443' });
+  });
+
+  it('keeps a host the person typed when the type changes', async () => {
+    const { user, sheet } = await openNew();
+    await choose(user, sheet, 'CONNECTOR_BIGQUERY_JDBC');
+    const host = await within(sheet).findByLabelText(/^Endpoint host/);
+    fireEvent.change(host, { target: { value: 'localhost:9050' } });
+    await choose(user, sheet, 'CONNECTOR_SPANNER');
+    expect(await within(sheet).findByLabelText(/^Endpoint host/)).toHaveValue('localhost:9050');
+  });
+
+  it('puts the usual host back when the type changes to one without a host default and nothing was typed', async () => {
+    const { user, sheet } = await openNew();
+    await choose(user, sheet, 'CONNECTOR_BIGQUERY_JDBC');
+    expect(await within(sheet).findByLabelText(/^Endpoint host/)).toHaveValue('bigquery.googleapis.com');
+    await user.selectOptions(within(sheet).getByLabelText('Database type'), 'POSTGRESQL');
+    expect(await within(sheet).findByLabelText('Server (host name)')).toHaveValue('localhost');
+  });
+
+  it('never changes the values of a saved connection being edited', async () => {
+    const ds = withGoogle([{ kind: 'jdbc', id: 'Memory', detail: 'Google BigQuery (JDBC)' }]);
+    const saved = await ds.getConnection('Memory');
+    ds.getConnection = async () => ({ ...saved, typeShortName: 'CONNECTOR_BIGQUERY_JDBC', host: 'bq.internal.example', port: '8443' });
+    const user = userEvent.setup();
+    await open(ds);
+    await user.click(await screen.findByRole('button', { name: 'Edit Memory' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit "Memory"' });
+    expect(await within(sheet).findByLabelText(/^Endpoint host/)).toHaveValue('bq.internal.example');
+    expect(within(sheet).getByLabelText(/^Endpoint port/)).toHaveValue('8443');
   });
 });
