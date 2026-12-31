@@ -80,6 +80,24 @@ public class SessionCachingMetadataDomainRepositoryTest {
   }
 
   @Test
+  public void aSessionThreadRunsWithItsOwnSessionNotItsCreators() throws Exception {
+    StandaloneSession creators = new StandaloneSession( "admin", "creator" );
+    StandaloneSession own = new StandaloneSession( "admin", "own" );
+    PentahoSessionHolder.setSession( creators );
+    try {
+      IPentahoSession[] seen = new IPentahoSession[ 1 ];
+      Thread t = new SessionCachingMetadataDomainRepository.PentahoSessionThread(
+        () -> seen[ 0 ] = PentahoSessionHolder.getSession(), own );
+      assertEquals( creators, PentahoSessionHolder.getSession() );   // creating it doesn't change the creator's
+      t.start();
+      t.join();
+      assertEquals( own, seen[ 0 ] );                                // inherited the creator's before CWBA-1430
+    } finally {
+      PentahoSessionHolder.removeSession();
+    }
+  }
+
+  @Test
   public void noWarmUpForAGoneSession() {
     StandaloneSession caller = new StandaloneSession( "admin", "importer-2" );
     caller.destroy();
