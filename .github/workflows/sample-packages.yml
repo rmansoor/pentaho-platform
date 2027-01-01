@@ -19,13 +19,13 @@ name: sample-packages
 
 on:
   pull_request:
-    paths: [ 'assemblies/pentaho-samples/**', '.github/check-sample-packages.py', '.github/check-samples.py',
+    paths: [ 'assemblies/pentaho-samples/**', '.github/check-sample-packages.py', '.github/test-check-sample-packages.py', '.github/check-samples.py',
              '.github/business-samples-manifest.py',
              'extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json',
              '.github/workflows/sample-packages.yml' ]
   push:
     branches: [ helix-rebrand ]
-    paths: [ 'assemblies/pentaho-samples/**', '.github/check-sample-packages.py', '.github/check-samples.py',
+    paths: [ 'assemblies/pentaho-samples/**', '.github/check-sample-packages.py', '.github/test-check-sample-packages.py', '.github/check-samples.py',
              '.github/business-samples-manifest.py',
              'extensions/src/main/resources/com/crosswalkdata/helix/samples/business-samples-1.0-manifest.json',
              '.github/workflows/sample-packages.yml' ]
@@ -57,6 +57,8 @@ jobs:
               | tee -a "$GITHUB_STEP_SUMMARY"
           done
           diff -r "$RUNNER_TEMP/layout1" "$RUNNER_TEMP/layout2" || { echo "::error::Two builds of the layout differ"; exit 1; }
+      - name: The checker's own tests (CWBA-1343 pipeline guard)
+        run: python3 .github/test-check-sample-packages.py
       - name: The layout agrees with the samples
         run: python3 .github/check-sample-packages.py "$RUNNER_TEMP/layout1"
       - name: The samples define no connection in a pipeline
