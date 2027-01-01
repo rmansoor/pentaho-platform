@@ -150,6 +150,15 @@ and the action error template `system/ui/templates/viewActionErrorTemplate.html`
 (`MessageFormatter.*`). Their footer shows the server's version number only, not the product title. Start-up errors on
 `InitFailure.jsp` are HTML escaped. `ErrorPagesTest` keeps it so.
 
+## For plugins on the server (CWBA-1509)
+
+`com.crosswalkdata.platform.brand.PublishedBrand.current()` (platform core) gives the published brand, read-only, with no
+reflection: `isDefault()`, `name()`, `shortName()`, `colors()` (light theme: `accent bg surface fg fgMuted border`,
+each `#rrggbb`), `chart()`, `font()` (from the fixed list, else null for the product's font), `wordmark()` and `mark()`
+(PNG or JPEG bytes and media type, else null). It never throws: without a brand, or when it can't be read, it is
+Helix's own (`isDefault()` true). Extensions provides it (`com.crosswalkdata.helix.brand.BrandPublished`,
+`META-INF/services`). Texts are plain: escape them for HTML.
+
 ## For lane C (console) and lane S (Studio)
 
 - Load `brand.css` in the page head after the bundle: `<link rel="stylesheet" href="../api/helix/brand.css">`. The
