@@ -204,6 +204,42 @@ public class SignInBrandTest {
   }
 
   @Test
+  public void anSvgMarkIsShownAndTheIconsAreItsPngDrawings() throws Exception {
+    // CWBA-1510: the mark is the served, rewritten SVG (an img: no script runs); favicon and apple-touch are PNG
+    Map<String, byte[]> e = BrandZipTest.sampleEntries( "lakeside-health" );
+    com.fasterxml.jackson.databind.node.ObjectNode b = (com.fasterxml.jackson.databind.node.ObjectNode) JSON.readTree(
+      e.get( "brand.json" ) );
+    b.with( "logos" ).put( "mark", "logos/mark.svg" ).put( "favicon", "logos/mark.svg" )
+      .put( "appleTouch", "logos/mark.svg" );
+    e.put( "brand.json", JSON.writeValueAsBytes( b ) );
+    e.put( "logos/mark.svg", BrandSvgTest.LOGO.getBytes( java.nio.charset.StandardCharsets.UTF_8 ) );
+    e.keySet().removeIf( k -> k.startsWith( "logos/" ) && k.endsWith( ".png" ) && !b.toString().contains( k ) );
+    service.importZip( new ByteArrayInputStream( BrandZipTest.zip( e, false ) ), "admin", false );
+    service.publish( "admin", null );
+    SignInBrand s = SignInBrand.of( service.published(), service.tokenMap(), "/pentaho", null );
+    assertTrue( s.markUrl(), s.markUrl().matches( "/pentaho/api/helix/brand/assets/[0-9a-f]{32}\\.svg" ) );
+    assertTrue( s.faviconUrl(), s.faviconUrl().matches( "/pentaho/api/helix/brand/assets/[0-9a-f]{32}\\.png" ) );
+    assertTrue( s.appleTouchUrl(), s.appleTouchUrl().matches( "/pentaho/api/helix/brand/assets/[0-9a-f]{32}\\.png" ) );
+    String file = s.markUrl().substring( s.markUrl().lastIndexOf( '/' ) + 1 );
+    BrandService.Asset a = service.asset( file ).orElseThrow();
+    assertEquals( "svg", a.type() );
+    assertFalse( "served rewritten", new String( a.bytes(), java.nio.charset.StandardCharsets.UTF_8 ).contains(
+      "inkscape" ) );
+  }
+
+  @Test
+  public void svgIsOnlyLinkedAsTheMark() {
+    String svg = "/pentaho/api/helix/brand/assets/0d4c7a9b1e2f30415263748596a7b8c9.svg";
+    assertEquals( svg, SignInBrand.markAsset( svg ) );
+    assertNull( "favicon, apple-touch and panel stay raster", SignInBrand.rasterAsset( svg ) );
+    assertEquals( svg.replace( ".svg", ".png" ), SignInBrand.rasterAsset( svg.replace( ".svg", ".png" ) ) );
+    assertNull( SignInBrand.markAsset( svg.replace( ".svg", ".svgz" ) ) );
+    assertNull( SignInBrand.markAsset( "https://evil.example/api/helix/brand/assets/0d4c7a9b1e2f30415263748596a7b8c9"
+      + ".svg" ) );
+    assertNull( SignInBrand.markAsset( "data:image/svg+xml,<svg onload=alert(1)>" ) );
+  }
+
+  @Test
   public void aBrokenServiceGivesHelixsPage() {
     SignInBrand b = SignInBrand.of( null, null, "/pentaho", null );
     assertTrue( b.isDefault() );
