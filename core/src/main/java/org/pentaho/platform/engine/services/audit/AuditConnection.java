@@ -90,7 +90,8 @@ public class AuditConnection {
       try {
         IDBDatasourceService datasourceService = getDBDatasourceService();
         // the audit database is one of the server's own: looked up as the platform, not as whoever is on this thread
-        auditDs = SecurityHelper.getInstance().runAsSystem( () -> datasourceService.getDataSource( AuditConnection.AUDIT_JNDI ) );
+        auditDs = SecurityHelper.getInstance().runAsSystem(
+          () -> datasourceService.getDataSource( AuditConnection.AUDIT_JNDI ) );
         if ( auditDs != null ) {
           AuditConnection.logger.debug( Messages.getInstance().getString(
               "AUDCONN.DEBUG_LOOKUP_FOUND_CLASS", auditDs.getClass().getName() ) ); //$NON-NLS-1$
