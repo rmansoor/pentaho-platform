@@ -37,6 +37,11 @@ record Layout( Path server ) {
     return data().resolve( "secrets.properties" );
   }
 
+  /** CWDI-649: the key Tray encrypts the logs it keeps with; made once, owner-only. */
+  Path runLogKey() {
+    return data().resolve( "run-log-key" );
+  }
+
   Path pids() {
     return data().resolve( "pids.properties" );
   }
