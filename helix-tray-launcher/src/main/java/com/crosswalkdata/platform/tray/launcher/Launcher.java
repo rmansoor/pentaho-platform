@@ -154,11 +154,12 @@ public final class Launcher {
   static int stopWorker( Layout l, BundledSettings s ) throws IOException, InterruptedException {
     Optional<ProcessHandle> launcher = Pids.alive( l.pids(), Supervisor.LAUNCHER );
     if ( launcher.isEmpty() ) {
-      Pids.alive( l.pids(), Supervisor.WORKER ).ifPresent( w -> endWorker( l, s, w ) );
+      endWorkers( l, s );
       return 0;
     }
     Files.writeString( l.stopWorkerRequest(), "" );
     waitGone( l, Supervisor.WORKER, s.workerStopWaitSeconds() + 30 );
+    waitGone( l, Supervisor.LONG_WORKER, 30 );
     return 0;
   }
 
@@ -173,7 +174,7 @@ public final class Launcher {
       }
     }
     // What is left, e.g. after the launcher was killed: only the recorded processes, checked by their start time.
-    Pids.alive( l.pids(), Supervisor.WORKER ).ifPresent( w -> endWorker( l, s, w ) );
+    endWorkers( l, s );
     for ( String name : new String[] { Supervisor.TRAY, Supervisor.LAUNCHER } ) {
       Pids.alive( l.pids(), name ).ifPresent( Launcher::end );
     }
@@ -189,10 +190,16 @@ public final class Launcher {
     }
   }
 
+  /** The workers whose launcher is gone (the one for long runs too, CWDI-652). */
+  private static void endWorkers( Layout l, BundledSettings s ) {
+    Pids.alive( l.pids(), Supervisor.WORKER ).ifPresent( w -> endWorker( l, s, w, l.workerStop() ) );
+    Pids.alive( l.pids(), Supervisor.LONG_WORKER ).ifPresent( w -> endWorker( l, s, w, l.longWorkerStop() ) );
+  }
+
   /** A worker whose launcher is gone: asked as the launcher asks it (CWDI-391), then forced. */
-  private static void endWorker( Layout l, BundledSettings s, ProcessHandle w ) {
+  private static void endWorker( Layout l, BundledSettings s, ProcessHandle w, Path stopFile ) {
     try {
-      Supervisor.endGracefully( w, l.workerStop(), !Supervisor.isWindows(),
+      Supervisor.endGracefully( w, stopFile, !Supervisor.isWindows(),
         TimeUnit.SECONDS.toMillis( s.workerStopWaitSeconds() + 15L ) );
     } catch ( InterruptedException e ) {
       Thread.currentThread().interrupt();

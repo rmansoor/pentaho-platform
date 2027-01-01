@@ -48,6 +48,8 @@ The sizes were measured with a pipeline of 1 million rows, a sort in memory and 
 
 On a small machine, set `worker.heap=1g` and `worker.slots=2`. Big pipelines then run out of memory sooner.
 
+The [worker for long runs](#a-second-worker-for-long-runs), when turned on, needs about **2.5 GB more** (a 2 GB heap, 2 pipelines at once).
+
 ### Ports
 
 Tray listens on `127.0.0.1:8099` and the worker on `127.0.0.1:8098`. Neither port can be reached from other machines. To use other ports, change `tray.port` and `worker.port`. They must differ, and be between 1024 and 65535.
@@ -94,6 +96,10 @@ Changes take effect at the next start of the server. A value that isn't valid st
 | `tray.scans.max-rows` | `1000000` | 1–10,000,000 | The most rows one Helix Data Services scan may read. A query that needs more fails with a message naming this setting. Report previews keep Tray's own limit (100,000) |
 | `tray.scans.max-bytes` | `1073741824` (1 GB) | 1–2147483648 | The most bytes one scan may read |
 | `tray.scans.max-seconds` | `600` | 1–3600 | The most time one scan may take |
+| `long-worker.enabled` | `false` | `true`, `false` | Starts a second worker for long runs. See [A second worker for long runs](#a-second-worker-for-long-runs) |
+| `long-worker.port` | empty | 1024–65535, not `tray.port` or `worker.port` | Its port on 127.0.0.1. Empty: the next free port after `worker.port`, chosen at its first start and kept in `tray/data/worker-long.port` |
+| `long-worker.heap` | `2g` | As `worker.heap` | The most memory its Java heap may use |
+| `long-worker.slots` | `2` | 1–64 | How many long runs it runs at once |
 
 ### Tray's database
 
@@ -114,6 +120,17 @@ The worker uses the drivers in `tomcat/lib` for HSQLDB, PostgreSQL and MySQL. Fo
 
 The worker uses the connector plugins installed on this server. It reads only each connector's description and driver files, and checks them against what the Plugin Manager installed. Connectors that are turned off on the server are not used. Connections can only be used on workers when **Usable by workers** is on for them.
 
+### A second worker for long runs
+
+A long or looping pipeline shares the worker's memory with every other pipeline there. When it runs out of memory, the worker stops, and the other pipelines on it stop with it. With `long-worker.enabled=true`, the launcher starts a second worker for long runs (CWDI-652):
+
+- it has its own heap (`long-worker.heap`, 2 GB), slots (`long-worker.slots`, 2), port, keys and folders in `tray/data` (`worker-long-*`), and its own log, `tray/logs/worker-long.log`;
+- it has the label `pool=long`. Tray sends long runs only to it, and keeps all other runs off it, even when it is idle. A run is long when it is submitted as long (`longRun` in Tray's job API), or when its pipeline's last runs took longer than Tray's `tray.long-runs.hours` (4) at the median. A long run waits while this worker isn't running, with the reason `no_long_run_worker`;
+- Tray approves it for runs of this server by itself, as it does the first worker, with the fingerprint of its own keys;
+- when it runs out of memory, only it stops, and the launcher starts it again. The first worker and its pipelines go on.
+
+It runs under the same account as the first worker and the server (`worker.account=server`), so its pipelines can read what the first worker's can. With `worker.account=separate` it isn't supported yet: the settings check says so.
+
 ## Starting and stopping
 
 - **Start:** `start-pentaho` starts Tray, waits up to `tray.start-wait-seconds` (30) for it, then starts the worker and the server. If Tray or the worker can't start, the server starts anyway.
@@ -132,7 +149,7 @@ java -jar tray/lib/helix-tray-launcher.jar stop .
 ```
 
 - `status` prints one line, such as `Bundled Tray: running` or `Bundled Tray: not_running - <reason>`.
-- `stop` stops the worker, then Tray, without stopping the server. They start again at the next `start-pentaho`.
+- `stop` stops the worker (both workers, with the worker for long runs), then Tray, without stopping the server. They start again at the next `start-pentaho`.
 
 ## The status file
 
