@@ -27,6 +27,15 @@
   when you change the type, and a saved connection is never changed. Connections already saved with `localhost` keep it:
   open them and type the Google host.
 
+### Test connection: TLS and file-path refusals (CWBA-1407)
+
+- **Test connection says when the database refuses TLS**, instead of "no database answers at …": change **TLS** under
+  Advanced settings. Another refusal says "The database refused the connection. Check its TLS setting and the server's
+  access rules."
+- **A SQLite or DuckDB database file outside the connector's folder** now says the file must be inside this server's
+  folder for the connector. The message names no server path. Needs the SQLite and DuckDB connectors from their next
+  release; with older ones the old message stays.
+
 ### Repository on PostgreSQL (CWBA-1398)
 
 - **The repository database on PostgreSQL must use collation `C`.** With `oak.store=document` on a PostgreSQL database
