@@ -332,7 +332,7 @@ export const schedules: Catalog['schedules'] = {
   /** Output to a VFS connection (CWBA-377). */
   cloud: {
     saveIn: '输出保存位置',
-    repository: 'Helix 文件夹',
+    repository: '{product} 文件夹',
     cloud: '云存储',
     connection: 'VFS 连接',
     connections: 'VFS 连接',

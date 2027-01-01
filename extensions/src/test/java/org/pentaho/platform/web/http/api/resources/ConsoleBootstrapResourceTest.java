@@ -110,7 +110,7 @@ public class ConsoleBootstrapResourceTest {
     List<String> flags = new ArrayList<>();
     body.get( "permissions" ).fieldNames().forEachRemaining( flags::add );
     assertEquals( List.of( "canRead", "canCreate", "canEdit", "canPublish", "canAdminister", "canSchedule",
-      "canExecuteSchedules", "hasDataAccess", "canManagePlugins" ), flags );
+      "canExecuteSchedules", "hasDataAccess", "canManagePlugins", "canManageBranding" ), flags );
   }
 
   /** CWBA-1032: every engine is listed, installed or not, with its file types; a designer needs its runtime. */
@@ -165,6 +165,20 @@ public class ConsoleBootstrapResourceTest {
     assertTrue( body( stub ).at( "/permissions/canManagePlugins" ).asBoolean() );
   }
 
+  /** CWBA-1482: Manage Branding is its own permission too: neither Administer Security nor Manage Plugins gives it. */
+  @Test
+  public void manageBrandingIsItsOwnPermission() throws Exception {
+    Stub stub = new Stub();
+    stub.allowed = Set.of( ConsoleBootstrapResource.ADMINISTER_SECURITY, ConsoleBootstrapResource.MANAGE_PLUGINS );
+    assertFalse( body( stub ).at( "/permissions/canManageBranding" ).asBoolean() );
+    stub.allowed = Set.of( ConsoleBootstrapResource.MANAGE_BRANDING );
+    JsonNode brander = body( stub );
+    assertTrue( brander.at( "/permissions/canManageBranding" ).asBoolean() );
+    assertFalse( brander.at( "/permissions/canAdminister" ).asBoolean() );
+    assertFalse( brander.at( "/permissions/canManagePlugins" ).asBoolean() );
+    assertEquals( "org.pentaho.helix.branding.manage", ConsoleBootstrapResource.MANAGE_BRANDING );
+  }
+
   @Test
   public void userAndPermissionsComeFromTheSession() throws Exception {
     JsonNode body = body( new Stub() );
@@ -178,6 +192,7 @@ public class ConsoleBootstrapResourceTest {
     assertFalse( body.at( "/permissions/canSchedule" ).asBoolean() );
     assertFalse( body.at( "/permissions/hasDataAccess" ).asBoolean() );
     assertFalse( body.at( "/permissions/canManagePlugins" ).asBoolean() );
+    assertFalse( body.at( "/permissions/canManageBranding" ).asBoolean() );
     assertEquals( "en_US", body.get( "locale" ).asText() );
     assertEquals( "11.1.0.0-SNAPSHOT", body.get( "productVersion" ).asText() );
     assertEquals( "docs/", body.at( "/system/documentation-url" ).asText() );
@@ -191,7 +206,8 @@ public class ConsoleBootstrapResourceTest {
     admin.allowed = Set.of( ConsoleBootstrapResource.READ, ConsoleBootstrapResource.CREATE,
       ConsoleBootstrapResource.PUBLISH, ConsoleBootstrapResource.ADMINISTER_SECURITY,
       ConsoleBootstrapResource.SCHEDULE, ConsoleBootstrapResource.EXECUTE_SCHEDULES,
-      ConsoleBootstrapResource.MANAGE_DATA_SOURCES, ConsoleBootstrapResource.MANAGE_PLUGINS );
+      ConsoleBootstrapResource.MANAGE_DATA_SOURCES, ConsoleBootstrapResource.MANAGE_PLUGINS,
+      ConsoleBootstrapResource.MANAGE_BRANDING );
     JsonNode permissions = body( admin ).get( "permissions" );
     permissions.fields().forEachRemaining( e -> assertTrue( e.getKey(), e.getValue().asBoolean() ) );
   }

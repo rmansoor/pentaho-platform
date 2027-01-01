@@ -1,0 +1,88 @@
+/* SPDX-FileCopyrightText: 2027 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
+/* Mock of GET /pentaho/api/helix/brand.css for docs/brand/samples/acme-analytics (CWBA-1479). Made from token-map-v1.json;
+ * BrandContractTest checks every value. The server adds @font-face for uploaded fonts (phase 2). */
+
+:root {
+  --hx-bg: #f6f8f7;
+  --hx-surface: #ffffff;
+  --hx-fg: #14201c;
+  --hx-fg-soft: #434d49;
+  --hx-fg-muted: #666e6b;
+  --hx-border: #dde5e1;
+  --hx-border-strong: #cdd5d1;
+  --hx-divider: #eef2f0;
+  --hx-accent: #0b6e4f;
+  --hx-accent-hover: #09583f;
+  --hx-accent-soft: #e2eeea;
+  --hx-accent-ink: #ffffff;
+  --hx-focus: #0b6e4f;
+  --hx-rail-bg: #0d2b24;
+  --hx-rail-fg: #c3cac8;
+  --hx-rail-fg-strong: #ffffff;
+  --hx-rail-hover-bg: rgb(255 255 255 / 0.08);
+  --hx-rail-active-bg: #0b6e4f;
+  --hx-rail-section: #92a09c;
+  --hx-rail-divider: #314b45;
+  --hx-rail-mark: #6da895;
+  --hx-highlight: #c47f00;
+  --hx-chart-1: #0b6e4f;
+  --hx-chart-2: #c47f00;
+  --hx-chart-3: #2f6fb5;
+  --hx-chart-4: #a23b72;
+  --hx-chart-5: #5a8f29;
+  --hx-chart-6: #7a5c3e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --hx-bg: #0e1714;
+    --hx-surface: #15221d;
+    --hx-fg: #e4efe9;
+    --hx-fg-soft: #c5d0ca;
+    --hx-fg-muted: #a6b2ac;
+    --hx-border: #2a3a33;
+    --hx-border-strong: #3d4c45;
+    --hx-divider: #202e28;
+    --hx-accent: #4fc79b;
+    --hx-accent-hover: #72d2af;
+    --hx-accent-soft: #244b3d;
+    --hx-accent-ink: #111111;
+    --hx-focus: #72d2af;
+    --hx-rail-bg: #07140f;
+    --hx-rail-fg: #c1c4c3;
+    --hx-rail-fg-strong: #ffffff;
+    --hx-rail-hover-bg: rgb(255 255 255 / 0.08);
+    --hx-rail-active-bg: #0b6e4f;
+    --hx-rail-section: #8f9593;
+    --hx-rail-divider: #2c3733;
+    --hx-rail-mark: #95ddc3;
+    --hx-highlight: #f2b632;
+  }
+}
+
+:root[data-theme="dark"] {
+  --hx-bg: #0e1714;
+  --hx-surface: #15221d;
+  --hx-fg: #e4efe9;
+  --hx-fg-soft: #c5d0ca;
+  --hx-fg-muted: #a6b2ac;
+  --hx-border: #2a3a33;
+  --hx-border-strong: #3d4c45;
+  --hx-divider: #202e28;
+  --hx-accent: #4fc79b;
+  --hx-accent-hover: #72d2af;
+  --hx-accent-soft: #244b3d;
+  --hx-accent-ink: #111111;
+  --hx-focus: #72d2af;
+  --hx-rail-bg: #07140f;
+  --hx-rail-fg: #c1c4c3;
+  --hx-rail-fg-strong: #ffffff;
+  --hx-rail-hover-bg: rgb(255 255 255 / 0.08);
+  --hx-rail-active-bg: #0b6e4f;
+  --hx-rail-section: #8f9593;
+  --hx-rail-divider: #2c3733;
+  --hx-rail-mark: #95ddc3;
+  --hx-highlight: #f2b632;
+}
