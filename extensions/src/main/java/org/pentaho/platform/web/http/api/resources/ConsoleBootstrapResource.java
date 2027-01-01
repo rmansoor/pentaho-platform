@@ -72,6 +72,8 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
   static final String MANAGE_DATA_SOURCES = "org.pentaho.platform.dataaccess.datasource.security.manage";
   /** Manage Plugins (ManagePluginsAction): the Plugin Manager's pages and the connector drivers (CWBA-1231). */
   static final String MANAGE_PLUGINS = "org.pentaho.helix.plugins.manage";
+  /** Manage Branding (ManageBrandingAction, CWBA-1482): Administration > Branding and the brand API's admin calls. */
+  static final String MANAGE_BRANDING = "org.pentaho.helix.branding.manage";
 
   /** Security providers whose passwords the user can change from the console (as the GWT user menu decides). */
   static final Set<String> PASSWORD_PROVIDERS = Set.of( "jackrabbit", "super" );
@@ -222,6 +224,8 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     out.put( "hasDataAccess", allowed( MANAGE_DATA_SOURCES ) );
     // CWBA-1231: added within contract 1; a console that doesn't know it ignores it
     out.put( "canManagePlugins", allowed( MANAGE_PLUGINS ) );
+    // CWBA-1482: added within contract 1, like canManagePlugins
+    out.put( "canManageBranding", allowed( MANAGE_BRANDING ) );
     return out;
   }
 

@@ -189,7 +189,7 @@ export const files: Omit<Catalog['files'], 'report' | 'upload' | 'trashPage'> = 
       ok: 'Reemplazar',
     },
     content: 'Contenido',
-    outside: 'Esta dirección no se puede mostrar en la consola porque no forma parte de este servidor Helix.',
+    outside: 'Esta dirección no se puede mostrar en la consola porque no forma parte de este servidor {product}.',
     newWindow: 'Abrir en una ventana nueva',
     noViewer: 'No hay visor para archivos .{ext}',
     noViewerUnknown: 'No hay visor para este archivo',

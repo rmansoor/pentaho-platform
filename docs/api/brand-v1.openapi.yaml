@@ -1,0 +1,629 @@
+# SPDX-FileCopyrightText: 2027 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+openapi: 3.0.3
+info:
+  title: Helix Brand API
+  version: "1"
+  description: >-
+    The brand (white label) API (epic CWBA-1477, contract CWBA-1479, built in CWBA-1483). Served under
+    /pentaho/api/helix: /brand, /brand.css and /brand/... The public calls need no sign-in and return public fields only. The admin calls need the
+    Manage Branding permission (org.pentaho.helix.branding.manage, CWBA-1482) and, for every call that changes
+    something, the CSRF header from GET /pentaho/api/csrf/token?url=<the call's URL> (the X-CSRF-HEADER response header
+    names the request header, X-CSRF-TOKEN holds the value). A call without the permission gets 403 before anything is
+    read, whether or not a draft exists. Publish, Revert, Reset and Import are written to the audit log (who, when,
+    revision). The storage and every call take a tenant, "default" until tenant brands exist; it is not a parameter
+    yet. The brand.json format is brand-pack-v1.schema.json; the token rules are token-map-v1.json (both in
+    extensions/src/main/resources/com/crosswalkdata/helix/brand/). See docs/brand/brand-pack.md.
+servers:
+  - url: /pentaho/api/helix
+paths:
+  /brand:
+    get:
+      summary: The published brand, public fields only (anyone, also before sign-in)
+      description: >-
+        The Helix default (isDefault true, revision 0) when nothing is published or the published pack can't be read.
+        Texts are in the request's language (Accept-Language, then the server's) with the top-level texts as fallback;
+        "localized" is not returned. Asset URLs are absolute paths on this server and change when the file changes.
+        The email, reports and layout groups are not public: they come in the bootstrap's brand block after sign-in.
+      operationId: getBrand
+      parameters:
+        - $ref: "#/components/parameters/IfNoneMatch"
+      responses:
+        "200":
+          description: The brand
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+            Cache-Control: { schema: { type: string, example: "public, max-age=60" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicBrand" }
+              examples:
+                acme: { $ref: "#/components/examples/AcmePublic" }
+                default: { $ref: "#/components/examples/DefaultPublic" }
+        "304": { description: Not changed (If-None-Match matched) }
+  /brand.css:
+    get:
+      summary: The design tokens of the published brand, light and dark, plus @font-face (anyone)
+      description: >-
+        Overrides the --hx-* tokens of helix-console/packages/ui/src/theme.css with the same selectors, so it is loaded
+        after the bundle. The Helix default is an empty style sheet (a comment only). Tokens with a value equal to
+        Helix's are still written, so the file is self-contained.
+      operationId: getBrandCss
+      parameters:
+        - $ref: "#/components/parameters/IfNoneMatch"
+      responses:
+        "200":
+          description: The style sheet
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+            Cache-Control: { schema: { type: string, example: "public, max-age=60" } }
+            X-Content-Type-Options: { schema: { type: string, example: nosniff } }
+          content:
+            text/css:
+              schema: { type: string }
+              example: |
+                /* Helix brand acme-analytics revision 3 (a1b2c3d4e5f60718) */
+                :root {
+                  --hx-bg: #f6f8f7;
+                  --hx-accent: #0b6e4f;
+                  --hx-chart-1: #0b6e4f;
+                }
+                @media (prefers-color-scheme: dark) {
+                  :root:not([data-theme="light"]) { --hx-bg: #0e1714; --hx-accent: #4fc79b; }
+                }
+                :root[data-theme="dark"] { --hx-bg: #0e1714; --hx-accent: #4fc79b; }
+        "304": { description: Not changed }
+  /brand/assets/{file}:
+    get:
+      summary: A published image or font, by content hash (anyone)
+      description: >-
+        The name is the first 32 hex characters of the SHA-256 of the served bytes, so a URL never changes meaning.
+        Only files of the published pack and of the last 10 revisions are served; anything else is 404. Images are the
+        server's PNG re-encoding; fonts are WOFF2 as uploaded (phase 2).
+      operationId: getBrandAsset
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[0-9a-f]{32}\\.(png|woff2)$" }
+      responses:
+        "200":
+          description: The file
+          headers:
+            Cache-Control: { schema: { type: string, example: "public, max-age=31536000, immutable" } }
+            X-Content-Type-Options: { schema: { type: string, example: nosniff } }
+            Content-Security-Policy: { schema: { type: string, example: "default-src 'none'; style-src 'unsafe-inline'; sandbox" } }
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            font/woff2: { schema: { type: string, format: binary } }
+        "404": { description: No such file }
+  /brand/status:
+    get:
+      summary: What administrators need for the banner and the Branding page (Manage Branding)
+      operationId: getBrandStatus
+      responses:
+        "200":
+          description: The status
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "401": { description: Not signed in }
+        "403": { description: No Manage Branding permission }
+  /brand/draft:
+    get:
+      summary: The draft (Manage Branding). Without a draft, a copy of the published pack (draft false).
+      operationId: getDraft
+      responses:
+        "200":
+          description: The draft, its assets and its validation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Draft" }
+        "403": { description: No Manage Branding permission }
+    put:
+      summary: Save the draft's brand.json (Manage Branding, CSRF)
+      description: >-
+        Replaces the draft's brand.json. The logos object must name files the draft has (upload them first). revision
+        is ignored. Saved even when validation finds problems (so work is not lost); Publish refuses it until they are
+        fixed. 422 only when the body is not a brand.json at all (not JSON, wrong schema, unknown fields, too large:
+        64 KB).
+      operationId: saveDraft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrandJson" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Draft" }
+        "403": { description: No Manage Branding permission or no CSRF header }
+        "422":
+          description: Not a brand.json
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Validation" }
+    delete:
+      summary: Discard the draft (Manage Branding, CSRF)
+      operationId: discardDraft
+      responses:
+        "204": { description: Discarded (also when there was none) }
+        "403": { description: No Manage Branding permission or no CSRF header }
+  /brand/draft/files/{path}:
+    put:
+      summary: Upload or replace one file of the draft (Manage Branding, CSRF)
+      description: >-
+        path is a pack path such as logos/mark.png, signin/panel.jpg or client/splash.png. The body is the raw file
+        (Content-Type image/png or image/jpeg). Checked as on import: magic bytes, decoded on the server, at most
+        512 KB and 2048 x 2048 px, re-encoded to PNG (metadata dropped). The draft's brand.json is not changed: save it
+        to point a logo slot at the file.
+      operationId: putDraftFile
+      parameters:
+        - $ref: "#/components/parameters/PackPath"
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary } }
+          image/jpeg: { schema: { type: string, format: binary } }
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Draft" }
+        "403": { description: No Manage Branding permission or no CSRF header }
+        "413": { description: Larger than 512 KB }
+        "422":
+          description: Not a valid image, wrong type for the path, or too many pixels
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Validation" }
+    delete:
+      summary: Remove one file of the draft (Manage Branding, CSRF)
+      operationId: deleteDraftFile
+      parameters:
+        - $ref: "#/components/parameters/PackPath"
+      responses:
+        "204": { description: Removed (also when it was not there) }
+        "403": { description: No Manage Branding permission or no CSRF header }
+    get:
+      summary: One file of the draft, for the preview (Manage Branding)
+      operationId: getDraftFile
+      parameters:
+        - $ref: "#/components/parameters/PackPath"
+      responses:
+        "200":
+          description: The re-encoded file
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            image/png: { schema: { type: string, format: binary } }
+        "403": { description: No Manage Branding permission }
+        "404": { description: No such file in the draft }
+  /brand/draft/brand.css:
+    get:
+      summary: The draft's tokens, for the preview (Manage Branding). Same format as /brand.css.
+      operationId: getDraftCss
+      responses:
+        "200":
+          description: The style sheet
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            text/css: { schema: { type: string } }
+        "403": { description: No Manage Branding permission }
+  /brand/publish:
+    post:
+      summary: Publish the draft as the next revision (Manage Branding, CSRF, audited)
+      description: >-
+        Refused (422) while the draft has errors (warnings do not block). expectedRevision guards against two
+        administrators publishing over each other (409 when the published revision is not that one). The draft is
+        removed after a publish. The previous published pack becomes a revision (10 kept).
+      operationId: publish
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedRevision: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: Published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "403": { description: No Manage Branding permission or no CSRF header }
+        "404": { description: No draft }
+        "409": { description: The published revision changed meanwhile }
+        "422":
+          description: The draft has errors
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Validation" }
+  /brand/revisions:
+    get:
+      summary: The published revision and the last 10 before it (Manage Branding)
+      operationId: listRevisions
+      responses:
+        "200":
+          description: Newest first
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Revision" }
+        "403": { description: No Manage Branding permission }
+  /brand/revert:
+    post:
+      summary: Publish a copy of an earlier revision as the next revision (Manage Branding, CSRF, audited)
+      operationId: revert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision]
+              properties:
+                revision: { type: integer, minimum: 0 }
+                expectedRevision: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: Published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "403": { description: No Manage Branding permission or no CSRF header }
+        "404": { description: No such revision kept }
+        "409": { description: The published revision changed meanwhile }
+  /brand/reset:
+    post:
+      summary: Publish the Helix default as the next revision (Manage Branding, CSRF, audited)
+      description: The previous pack stays in the revisions, so a reset can be reverted. A draft is kept.
+      operationId: reset
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedRevision: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: Published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "403": { description: No Manage Branding permission or no CSRF header }
+        "409": { description: The published revision changed meanwhile }
+  /brand/export:
+    get:
+      summary: Download a pack as brand-pack.zip (Manage Branding)
+      operationId: exportPack
+      parameters:
+        - name: which
+          in: query
+          schema: { type: string, enum: [published, draft], default: published }
+        - name: revision
+          in: query
+          description: An earlier revision instead (which is then ignored)
+          schema: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: The pack; file name <id>-r<revision>.zip
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+            Content-Disposition: { schema: { type: string, example: "attachment; filename=\"acme-analytics-r3.zip\"" } }
+          content:
+            application/zip: { schema: { type: string, format: binary } }
+        "403": { description: No Manage Branding permission }
+        "404": { description: No draft, or no such revision }
+  /brand/import:
+    post:
+      summary: Check a brand-pack.zip, and unless dryRun, make it the draft (Manage Branding, CSRF, audited)
+      description: >-
+        Import never publishes: it replaces the draft, and the administrator publishes after looking at the preview.
+        dryRun=true only checks and returns what would change. Refused (422) when the zip breaks a rule: at most 5 MB,
+        50 entries, no path outside the pack (no .., no absolute paths, no backslashes), no nested zips, no files the
+        schema does not name, a brand.json that fits the schema. Images are checked and re-encoded as on upload.
+        Contrast problems do not refuse an import (they block Publish).
+      operationId: importPack
+      parameters:
+        - name: dryRun
+          in: query
+          schema: { type: boolean, default: false }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "brand-pack.zip, at most 5 MB" }
+      responses:
+        "200":
+          description: Checked (dryRun) or imported into the draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "403": { description: No Manage Branding permission or no CSRF header }
+        "413": { description: Larger than 5 MB }
+        "422":
+          description: Refused
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Validation" }
+components:
+  parameters:
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      schema: { type: string }
+    PackPath:
+      name: path
+      in: path
+      required: true
+      description: A pack path, URL-encoded (logos%2Fmark.png)
+      schema: { type: string, pattern: "^(logos|signin|client)/[a-z0-9][a-z0-9-]{0,63}\\.(png|jpg|jpeg)$" }
+  headers:
+    ETag:
+      description: The quoted pack hash; changes on every Publish, Revert, Reset
+      schema: { type: string, example: "\"a1b2c3d4e5f60718\"" }
+    NoStore:
+      schema: { type: string, example: "no-store, private" }
+  schemas:
+    BrandJson:
+      description: brand.json, as in brand-pack-v1.schema.json (not repeated here)
+      type: object
+      required: [schema]
+      properties:
+        schema: { type: integer, enum: [1] }
+      additionalProperties: true
+    Logos:
+      description: >-
+        URLs (absolute paths on this server) of the published logos. null: the pack has none for that slot, so the
+        page keeps its built-in Helix image (the console's SVG mark and favicon.svg). The server does not fill one slot
+        from another (no dark word mark: null, and the page picks what to show).
+      type: object
+      properties:
+        mark: { type: string, nullable: true }
+        wordmarkLight: { type: string, nullable: true }
+        wordmarkDark: { type: string, nullable: true }
+        favicon: { type: string, nullable: true }
+        appleTouch: { type: string, nullable: true }
+    PublicBrand:
+      type: object
+      required: [schema, tenant, revision, hash, isDefault, name, shortName, logos, css]
+      properties:
+        schema: { type: integer, example: 1 }
+        tenant: { type: string, example: default }
+        id: { type: string, nullable: true }
+        revision: { type: integer, description: "0 for the Helix default" }
+        hash: { type: string, description: "16 hex characters; also the ETag" }
+        isDefault: { type: boolean }
+        name: { type: string, description: "Helix when the pack names none" }
+        shortName: { type: string }
+        tagline: { type: string, nullable: true }
+        language: { type: string, description: "The language the texts are in" }
+        logos: { $ref: "#/components/schemas/Logos" }
+        css: { type: string, description: "URL of brand.css with ?v=<hash>" }
+        colors:
+          type: object
+          nullable: true
+          description: The base colours after defaults (what the pack set plus Helix's for the rest); null for the Helix default
+          properties:
+            light: { type: object, additionalProperties: { type: string } }
+            dark: { type: object, additionalProperties: { type: string } }
+            chart: { type: array, items: { type: string } }
+        font: { type: string, description: "The sans font family name" }
+        signin:
+          type: object
+          properties:
+            claim: { type: string, nullable: true }
+            subClaim: { type: string, nullable: true }
+            notice: { type: string, nullable: true }
+            panel: { type: string, nullable: true, description: "URL" }
+        links:
+          type: object
+          description: null fields mean the Helix default (help falls back to the documentation-url setting)
+          properties:
+            help: { type: string, nullable: true }
+            support: { type: string, nullable: true }
+            supportEmail: { type: string, nullable: true }
+            status: { type: string, nullable: true }
+        legal:
+          type: object
+          properties:
+            footer: { type: string, nullable: true }
+            terms: { type: string, nullable: true }
+            privacy: { type: string, nullable: true }
+    BootstrapBrand:
+      description: >-
+        The brand block of GET /pentaho/api/helix/bootstrap (after sign-in): the public brand plus the groups that are
+        not public, and for users with Manage Branding the problem flag for the admin banner. permissions gains
+        canManageBranding (CWBA-1482).
+      allOf:
+        - $ref: "#/components/schemas/PublicBrand"
+        - type: object
+          properties:
+            email:
+              type: object
+              properties:
+                senderName: { type: string, nullable: true }
+                footer: { type: string, nullable: true }
+            reports:
+              type: object
+              properties:
+                pdfCreator: { type: string, nullable: true }
+                companyLogo: { type: string, nullable: true, description: "URL" }
+            layout:
+              type: object
+              properties:
+                railCollapsed: { type: boolean }
+                homeBanner:
+                  type: object
+                  nullable: true
+                  properties:
+                    text: { type: string }
+                    linkText: { type: string, nullable: true }
+                    linkUrl: { type: string, nullable: true }
+            problem:
+              type: string
+              nullable: true
+              description: Only for Manage Branding users; see Status.problem
+    Status:
+      type: object
+      required: [tenant, revision, hash, isDefault, draft]
+      properties:
+        tenant: { type: string }
+        revision: { type: integer }
+        hash: { type: string }
+        isDefault: { type: boolean }
+        draft: { type: boolean, description: "A draft exists" }
+        draftSavedBy: { type: string, nullable: true }
+        draftSavedAt: { type: string, format: date-time, nullable: true }
+        publishedBy: { type: string, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        problem:
+          type: string
+          nullable: true
+          description: >-
+            Set when the published pack could not be read and the Helix default is served instead (the admin banner).
+            One of UNREADABLE, NEWER_SCHEMA, INVALID; details in problemMessage.
+        problemMessage: { type: string, nullable: true }
+        storage: { type: string, description: "The folder, for administrators (system/helix-brand or HELIX_BRAND_DIR)" }
+    Draft:
+      type: object
+      required: [draft, brand, files, validation]
+      properties:
+        draft: { type: boolean, description: "false: no draft yet, this is a copy of the published pack" }
+        brand: { $ref: "#/components/schemas/BrandJson" }
+        files:
+          type: object
+          description: Pack path to the draft file's URL (/pentaho/api/helix/brand/draft/files/...)
+          additionalProperties: { type: string }
+        tokens:
+          type: object
+          description: The worked-out --hx-* tokens, for the contrast badges
+          properties:
+            light: { type: object, additionalProperties: { type: string } }
+            dark: { type: object, additionalProperties: { type: string } }
+        validation: { $ref: "#/components/schemas/Validation" }
+    Validation:
+      type: object
+      required: [ok, errors, warnings]
+      properties:
+        ok: { type: boolean, description: "No errors (warnings allowed)" }
+        errors: { type: array, items: { $ref: "#/components/schemas/Problem" } }
+        warnings: { type: array, items: { $ref: "#/components/schemas/Problem" } }
+    Problem:
+      type: object
+      required: [field, rule, message]
+      properties:
+        field: { type: string, description: "JSON pointer-ish path: colors.light.fg, logos.mark, zip, signin.claim", example: colors.light.fg }
+        theme: { type: string, enum: [light, dark], nullable: true }
+        rule:
+          type: string
+          enum: [SCHEMA, CONTRAST_TEXT, CONTRAST_NON_TEXT, IMAGE_TYPE, IMAGE_DECODE, IMAGE_SIZE, IMAGE_PIXELS, MISSING_FILE,
+                 ZIP_SIZE, ZIP_ENTRIES, ZIP_PATH, ZIP_NESTED, ZIP_UNKNOWN_FILE, URL, TEXT, FONT_NOT_SUPPORTED]
+        message: { type: string, description: "In the request's language" }
+        tokens: { type: array, items: { type: string }, description: "For contrast: the two tokens", example: ["--hx-fg", "--hx-bg"] }
+        ratio: { type: number, example: 3.9 }
+        required: { type: number, example: 4.5 }
+        suggestion: { type: string, nullable: true, description: "For contrast: the nearest base colour that passes", example: "#1f2a25" }
+    Revision:
+      type: object
+      required: [revision, current]
+      properties:
+        revision: { type: integer }
+        current: { type: boolean }
+        name: { type: string, nullable: true }
+        isDefault: { type: boolean }
+        publishedBy: { type: string }
+        publishedAt: { type: string, format: date-time }
+        action: { type: string, enum: [publish, revert, reset, import-publish] }
+    ImportResult:
+      type: object
+      required: [applied, validation, changes]
+      properties:
+        applied: { type: boolean, description: "false for dryRun" }
+        validation: { $ref: "#/components/schemas/Validation" }
+        changes:
+          type: array
+          description: What differs from the current draft (or published pack when there is no draft)
+          items:
+            type: object
+            properties:
+              field: { type: string, example: colors.light.accent }
+              from: { nullable: true }
+              to: { nullable: true }
+  examples:
+    AcmePublic:
+      value:
+        schema: 1
+        tenant: default
+        id: acme-analytics
+        revision: 3
+        hash: a1b2c3d4e5f60718
+        isDefault: false
+        name: Acme Analytics
+        shortName: Acme
+        tagline: Numbers you can trust
+        language: en
+        logos:
+          mark: /pentaho/api/helix/brand/assets/0d4c7a9b1e2f30415263748596a7b8c9.png
+          wordmarkLight: /pentaho/api/helix/brand/assets/1e5d8b0c2f3041526374859607b8c9da.png
+          wordmarkDark: /pentaho/api/helix/brand/assets/2f6e9c1d304152637485960718c9daeb.png
+          favicon: /pentaho/api/helix/brand/assets/307fad2e41526374859607182930a1bc.png
+          appleTouch: /pentaho/api/helix/brand/assets/418abe3f5263748596071829304a5b6c.png
+        css: /pentaho/api/helix/brand.css?v=a1b2c3d4e5f60718
+        colors:
+          light: { accent: "#0b6e4f", rail: "#0d2b24", bg: "#f6f8f7", surface: "#ffffff", fg: "#14201c", border: "#dde5e1", highlight: "#c47f00" }
+          dark: { accent: "#4fc79b", rail: "#07140f", bg: "#0e1714", surface: "#15221d", fg: "#e4efe9", border: "#2a3a33", highlight: "#f2b632" }
+          chart: ["#0b6e4f", "#c47f00", "#2f6fb5", "#a23b72", "#5a8f29", "#7a5c3e"]
+        font: Plus Jakarta Sans
+        signin:
+          claim: Welcome to Acme Analytics
+          subClaim: Reports, dashboards and pipelines in one place.
+          notice: Authorised users only.
+          panel: /pentaho/api/helix/brand/assets/5290cf40637485960718293a4b5c6d7e.png
+        links:
+          help: https://docs.acme.example/analytics
+          support: https://support.acme.example
+          supportEmail: analytics-support@acme.example
+          status: https://status.acme.example
+        legal:
+          footer: © 2027 Acme Corp. All rights reserved.
+          terms: https://acme.example/terms
+          privacy: https://acme.example/privacy
+    DefaultPublic:
+      value:
+        schema: 1
+        tenant: default
+        id: null
+        revision: 0
+        hash: "0000000000000000"
+        isDefault: true
+        name: Helix
+        shortName: Helix
+        tagline: null
+        language: en
+        logos: { mark: null, wordmarkLight: null, wordmarkDark: null, favicon: null, appleTouch: null }
+        css: /pentaho/api/helix/brand.css?v=0000000000000000
+        colors: null
+        font: Plus Jakarta Sans
+        signin: { claim: null, subClaim: null, notice: null, panel: null }
+        links: { help: null, support: null, supportEmail: null, status: null }
+        legal: { footer: null, terms: null, privacy: null }

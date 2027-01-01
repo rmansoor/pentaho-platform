@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:crosswalkdata:helix:brand-pack:1",
+  "title": "Helix brand pack, brand.json, schema version 1",
+  "description": "The brand.json file at the root of brand-pack.zip (CWBA-1479, epic CWBA-1477). Every field except schema is optional: a missing field falls back to the Helix default. Unknown fields are refused: a newer format gets a new schema number. The product's licence and notices block is not part of the pack and cannot be changed by it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema"],
+  "properties": {
+    "schema": {
+      "description": "Format version. The server reads older versions and refuses newer ones.",
+      "const": 1
+    },
+    "id": {
+      "description": "A short id for the pack, for export file names and audit lines.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "revision": {
+      "description": "Set by the server on Publish (the last 10 are kept). Ignored on import and on Save draft.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": { "$ref": "#/$defs/text", "maxLength": 60, "description": "Product name, e.g. Acme Analytics. Replaces {product} in messages, page titles and About." },
+    "shortName": { "$ref": "#/$defs/text", "maxLength": 24, "description": "Short name for tight places (the rail, e-mail subjects), e.g. Acme." },
+    "tagline": { "$ref": "#/$defs/text", "maxLength": 120 },
+    "localized": {
+      "description": "Texts per language, keyed by a language tag (de, fr, pt-BR). A missing text falls back to the top-level one.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+      "maxProperties": 20,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "#/$defs/text", "maxLength": 60 },
+          "shortName": { "$ref": "#/$defs/text", "maxLength": 24 },
+          "tagline": { "$ref": "#/$defs/text", "maxLength": 120 },
+          "claim": { "$ref": "#/$defs/text", "maxLength": 80 },
+          "subClaim": { "$ref": "#/$defs/text", "maxLength": 200 },
+          "notice": { "$ref": "#/$defs/text", "maxLength": 200 },
+          "legalFooter": { "$ref": "#/$defs/text", "maxLength": 200 },
+          "emailFooter": { "$ref": "#/$defs/text", "maxLength": 200 },
+          "bannerText": { "$ref": "#/$defs/text", "maxLength": 200 },
+          "bannerLinkText": { "$ref": "#/$defs/text", "maxLength": 40 }
+        }
+      }
+    },
+    "logos": {
+      "description": "Paths inside the pack. PNG or JPEG (SVG is a later schema). The server re-encodes each to PNG and serves it under a content hash.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mark": { "$ref": "#/$defs/logoPath", "description": "Square mark (rail, collapsed rail, sign-in). At least 128 x 128." },
+        "wordmarkLight": { "$ref": "#/$defs/logoPath", "description": "Word mark for light backgrounds." },
+        "wordmarkDark": { "$ref": "#/$defs/logoPath", "description": "Word mark for dark backgrounds (the rail, dark theme)." },
+        "favicon": { "$ref": "#/$defs/logoPath", "description": "32 x 32." },
+        "appleTouch": { "$ref": "#/$defs/logoPath", "description": "180 x 180." },
+        "email": { "$ref": "#/$defs/logoPath", "description": "E-mail header logo." },
+        "pdf": { "$ref": "#/$defs/logoPath", "description": "Report and dashboard PDF header logo." }
+      }
+    },
+    "colors": {
+      "description": "Base colours per theme. The server works out every --hx-* token from them (token-map-v1.json). A theme without colours keeps the Helix values; dark without colours is worked out from light.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "light": { "$ref": "#/$defs/palette" },
+        "dark": { "$ref": "#/$defs/palette" },
+        "chart": {
+          "description": "Chart series colours, in order.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/hex" },
+          "minItems": 1,
+          "maxItems": 12
+        }
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sans": {
+          "description": "The interface font: a name from the fixed list, or an uploaded WOFF2 family (the server accepts uploaded fonts from phase 2 on; until then it refuses them with a clear message).",
+          "oneOf": [
+            { "enum": ["Plus Jakarta Sans", "system-ui", "Arial", "Helvetica", "Verdana", "Georgia", "Times New Roman"] },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["family", "files", "licenseConfirmed"],
+              "properties": {
+                "family": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 -]{0,39}$" },
+                "files": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "items": { "type": "string", "pattern": "^fonts/[a-z0-9][a-z0-9-]{0,63}\\.woff2$" }
+                },
+                "licenseConfirmed": { "const": true, "description": "The administrator confirmed the font licence allows web use." }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "signin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "claim": { "$ref": "#/$defs/text", "maxLength": 80, "description": "Headline beside the sign-in form." },
+        "subClaim": { "$ref": "#/$defs/text", "maxLength": 200 },
+        "notice": { "$ref": "#/$defs/text", "maxLength": 200, "description": "Shown under the form, e.g. Authorised users only." },
+        "panel": { "type": "string", "pattern": "^signin/[a-z0-9][a-z0-9-]{0,63}\\.(png|jpg|jpeg)$", "description": "Panel image." }
+      }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "help": { "$ref": "#/$defs/url", "description": "Help and documentation; replaces the documentation-url setting." },
+        "support": { "$ref": "#/$defs/url" },
+        "supportEmail": { "type": "string", "maxLength": 254, "pattern": "^[^\\s@<>\"]+@[^\\s@<>\"]+\\.[^\\s@<>\"]+$" },
+        "status": { "$ref": "#/$defs/url" }
+      }
+    },
+    "legal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "footer": { "$ref": "#/$defs/text", "maxLength": 200 },
+        "terms": { "$ref": "#/$defs/url" },
+        "privacy": { "$ref": "#/$defs/url" }
+      }
+    },
+    "email": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "senderName": { "$ref": "#/$defs/text", "maxLength": 60, "description": "Default sender name when Administration > Mail sets none." },
+        "footer": { "$ref": "#/$defs/text", "maxLength": 200 }
+      }
+    },
+    "reports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pdfCreator": { "$ref": "#/$defs/text", "maxLength": 60, "description": "PDF Creator metadata." },
+        "companyLogo": { "enum": ["pdf", "mark", "wordmarkLight"], "description": "Which logo a report's 'Company logo' means." }
+      }
+    },
+    "layout": {
+      "description": "Layout tier 1. Arrangement per role (tier 2) comes with a later schema.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "railCollapsed": { "type": "boolean", "description": "Rail collapsed by default (each user can still expand it)." },
+        "homeBanner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text"],
+          "properties": {
+            "text": { "$ref": "#/$defs/text", "maxLength": 200 },
+            "linkText": { "$ref": "#/$defs/text", "maxLength": 40 },
+            "linkUrl": { "$ref": "#/$defs/url" }
+          }
+        }
+      }
+    },
+    "client": {
+      "description": "PDI client kit images (phase 4).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "splash": { "type": "string", "pattern": "^client/[a-z0-9][a-z0-9-]{0,63}\\.png$", "description": "700 x 500 PNG." },
+        "icon": { "type": "string", "pattern": "^client/[a-z0-9][a-z0-9-]{0,63}\\.ico$" }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "description": "Plain text: no markup, no control characters. The server escapes it wherever it is shown.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^<>\\u0000-\\u001f\\u007f]*$"
+    },
+    "url": {
+      "description": "An https URL, or a path on this server (starting with a single /).",
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^(https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[^\\s<>\"]*)?|/(?![/\\\\])[^\\s<>\"]*)$"
+    },
+    "hex": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "logoPath": {
+      "type": "string",
+      "pattern": "^logos/[a-z0-9][a-z0-9-]{0,63}\\.(png|jpg|jpeg)$"
+    },
+    "palette": {
+      "description": "Base colours of one theme. accent is required when any colour is set; the others fall back to Helix.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accent"],
+      "properties": {
+        "accent": { "$ref": "#/$defs/hex", "description": "Buttons, links, focus, active rail item." },
+        "rail": { "$ref": "#/$defs/hex", "description": "Navigation rail background." },
+        "bg": { "$ref": "#/$defs/hex", "description": "Page background." },
+        "surface": { "$ref": "#/$defs/hex", "description": "Cards, panels, dialogs." },
+        "fg": { "$ref": "#/$defs/hex", "description": "Body text." },
+        "border": { "$ref": "#/$defs/hex" },
+        "highlight": { "$ref": "#/$defs/hex", "description": "Second brand colour for small highlights." }
+      }
+    }
+  }
+}

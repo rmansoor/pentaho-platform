@@ -20,6 +20,8 @@ import type { filesMore } from './en/files-more';
  * makes a missing or extra key a type error). Messages use ICU MessageFormat, so plurals and
  * selections follow each language's rules: "{count, plural, one {# run} other {# runs}}".
  * In ICU an apostrophe only escapes before { } # |, so "can't" needs no escaping.
+ * Messages name the product with {product}, never "Helix" (CWBA-1488): t() fills in the brand's name, and
+ * product-name.test.ts fails on a message in any language that says Helix.
  *
  * The language is the user's Pentaho locale (GET /api/system/locale), read once before the app
  * renders. Changing it saves it on the server (POST /api/system/locale, as PUC's language menu does)
@@ -100,7 +102,17 @@ function lookup(catalog: FirstTexts, key: string): Message | undefined {
   return typeof node === 'string' || Array.isArray(node) ? (node as Message) : undefined;
 }
 
-/** The message for `key` in the current language, with `values` filled in. */
+/** The product's name when no brand names another (CWBA-1477). */
+export const DEFAULT_PRODUCT = 'Helix';
+let product = DEFAULT_PRODUCT;
+/** The name messages use for {product} (CWBA-1488): the brand's, or Helix. */
+export const productName = (): string => product;
+/** Sets the name for {product} from the brand (CWBA-1487); empty or missing means Helix again. */
+export function setProductName(name: string | null | undefined): void {
+  product = name?.trim() || DEFAULT_PRODUCT;
+}
+
+/** The message for `key` in the current language, with `values` filled in; {product} is the product's name (CWBA-1488). */
 export function t(key: MessageKey, values?: Values): string {
   let format = compiled.get(key);
   if (!format) {
@@ -111,7 +123,7 @@ export function t(key: MessageKey, values?: Values): string {
     format = new IntlMessageFormat(text, own === undefined || inEnglish.has(key) ? 'en' : intlLocale);
     compiled.set(key, format);
   }
-  const out = String(format.format(values as Record<string, string | number | Date | boolean>));
+  const out = String(format.format({ product, ...values } as Record<string, string | number | Date | boolean>));
   return pseudoMode ? pseudo(out) : out;
 }
 

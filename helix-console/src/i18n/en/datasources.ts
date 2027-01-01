@@ -112,7 +112,7 @@ export const datasources = {
       database: 'Couldn\'t connect: the server has no database named "{database}".',
       unreachable: "Couldn't connect: no database answers at {server}. Check the server and port.",
       timeout: "Couldn't connect: the database at {server} didn't answer in time. Check the server and port.",
-      driver: "Couldn't connect: the Helix server has no driver for this type of database.",
+      driver: "Couldn't connect: the {product} server has no driver for this type of database.",
       tls: "Couldn't connect: the database refused the connection's TLS. Change TLS under Advanced settings, or ask the database's administrator whether it accepts TLS.",
       refused: "Couldn't connect: the database refused the connection. Check its TLS setting and the server's access rules.",
       path: "Couldn't connect: the database file must be inside this server's folder for this connector. Use a path such as sales/sales.db.",

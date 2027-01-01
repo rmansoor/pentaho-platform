@@ -5,7 +5,7 @@
 /** The run panel's texts (CWDI-326): a transformation or job that runs on a worker. Loaded with the panel. */
 export const runs = {
   // The viewer's "Import as Helix dashboard" for an .xdash (CWBA-1018): loaded with the viewer, like the run panel
-  importXdash: { button: '导入为 Helix 仪表板', hint: '在新文件夹中据此创建 Helix 仪表板。原文件保持不变。' },
+  importXdash: { button: '导入为 {product} 仪表板', hint: '在新文件夹中据此创建 {product} 仪表板。原文件保持不变。' },
   title: { transformation: '运行此转换', job: '运行此作业' },
   intro: '它在工作节点上运行，而不是在此服务器上。您可以离开此页面，运行会继续。',
   file: '文件',

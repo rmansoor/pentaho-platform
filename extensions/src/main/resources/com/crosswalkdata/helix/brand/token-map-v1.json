@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "description": "How the server turns a brand pack's base colours into the console's semantic design tokens (helix-console/packages/ui/src/theme.css), for light and dark (CWBA-1479). A theme the pack gives no colours for keeps the exact Helix values below ('helix'). A theme with colours: missing base colours come from 'defaults', then every 'derived' token is worked out from its rule. 'fixed' tokens are product colours or sizes and never come from the pack, so status colours keep their meaning. When the pack has light colours but no dark ones, dark is worked out from light with 'darkFromLight'.",
+  "base": ["accent", "rail", "bg", "surface", "fg", "border", "highlight"],
+  "functions": {
+    "mix(a, b, t)": "a blended towards b by t (0..1) in sRGB, each channel rounded half up: floor(a + (b - a) * t + 0.5)",
+    "ink(a)": "#ffffff or #111111, whichever has the higher WCAG contrast ratio with a (ties go to #ffffff)",
+    "alpha(a, t)": "a at opacity t, written rgb(r g b / t)",
+    "light.x": "base colour x of the light theme (after defaults), used in the dark theme"
+  },
+  "defaults": {
+    "light": { "accent": "#3451d1", "rail": "#1c2150", "bg": "#f7f8fc", "surface": "#ffffff", "fg": "#1a1d3a", "border": "#e1e4ef", "highlight": "#d9542f" },
+    "dark": { "accent": "#7c93ff", "rail": "#0b0e26", "bg": "#0f1230", "surface": "#171b3d", "fg": "#e6e8f7", "border": "#2a2f5c", "highlight": "#d9542f" }
+  },
+  "darkFromLight": {
+    "accent": "mix(light.accent, #ffffff, 0.35)",
+    "rail": "mix(light.rail, #000000, 0.5)",
+    "highlight": "light.highlight"
+  },
+  "derived": {
+    "--hx-bg": { "light": "bg", "dark": "bg" },
+    "--hx-surface": { "light": "surface", "dark": "surface" },
+    "--hx-fg": { "light": "fg", "dark": "fg" },
+    "--hx-fg-soft": { "light": "mix(fg, surface, 0.2)", "dark": "mix(fg, surface, 0.15)" },
+    "--hx-fg-muted": { "light": "mix(fg, surface, 0.35)", "dark": "mix(fg, surface, 0.3)" },
+    "--hx-border": { "light": "border", "dark": "border" },
+    "--hx-border-strong": { "light": "mix(border, fg, 0.08)", "dark": "mix(border, fg, 0.1)" },
+    "--hx-divider": { "light": "mix(border, surface, 0.5)", "dark": "mix(border, surface, 0.5)" },
+    "--hx-accent": { "light": "accent", "dark": "accent" },
+    "--hx-accent-hover": { "light": "mix(accent, #000000, 0.2)", "dark": "mix(accent, #ffffff, 0.2)" },
+    "--hx-accent-soft": { "light": "mix(accent, surface, 0.88)", "dark": "mix(accent, surface, 0.75)" },
+    "--hx-accent-ink": { "light": "ink(accent)", "dark": "ink(accent)" },
+    "--hx-focus": { "light": "accent", "dark": "mix(accent, #ffffff, 0.2)" },
+    "--hx-rail-bg": { "light": "rail", "dark": "rail" },
+    "--hx-rail-fg": { "light": "mix(ink(rail), rail, 0.25)", "dark": "mix(ink(rail), rail, 0.25)" },
+    "--hx-rail-fg-strong": { "light": "ink(rail)", "dark": "ink(rail)" },
+    "--hx-rail-hover-bg": { "light": "alpha(ink(rail), 0.08)", "dark": "alpha(ink(rail), 0.08)" },
+    "--hx-rail-active-bg": { "light": "accent", "dark": "light.accent" },
+    "--hx-rail-section": { "light": "mix(ink(rail), rail, 0.45)", "dark": "mix(ink(rail), rail, 0.45)" },
+    "--hx-rail-divider": { "light": "mix(ink(rail), rail, 0.85)", "dark": "mix(ink(rail), rail, 0.85)" },
+    "--hx-rail-mark": { "light": "mix(accent, ink(rail), 0.4)", "dark": "mix(accent, ink(rail), 0.4)" },
+    "--hx-highlight": { "light": "highlight", "dark": "highlight" }
+  },
+  "chart": "colors.chart[i] becomes --hx-chart-<i+1> in both themes; no chart tokens are written when the pack has none.",
+  "fixed": [
+    "--hx-success-bg", "--hx-success-fg", "--hx-danger-bg", "--hx-danger-fg", "--hx-warning-bg", "--hx-warning-fg",
+    "--hx-shadow-card", "--hx-shadow-overlay", "--hx-rail-w-expanded", "--hx-rail-w-collapsed", "--hx-topbar-h"
+  ],
+  "contrast": {
+    "description": "Pairs BR-3 checks after the tokens are worked out, in both themes. text: at least 4.5:1, blocks Publish. nonText: at least 3:1, a warning. Control borders are not checked: Helix's own are decorative (about 1.4:1), the focus ring and labels carry the meaning.",
+    "text": [
+      ["--hx-fg", "--hx-bg"], ["--hx-fg", "--hx-surface"], ["--hx-fg-muted", "--hx-surface"],
+      ["--hx-accent-ink", "--hx-accent"], ["--hx-rail-fg", "--hx-rail-bg"], ["--hx-rail-fg-strong", "--hx-rail-active-bg"]
+    ],
+    "nonText": [
+      ["--hx-focus", "--hx-surface"], ["--hx-focus", "--hx-bg"], ["--hx-accent", "--hx-surface"]
+    ]
+  },
+  "helix": {
+    "light": {
+      "--hx-bg": "#f7f8fc", "--hx-surface": "#ffffff", "--hx-fg": "#1a1d3a", "--hx-fg-soft": "#3d415c", "--hx-fg-muted": "#5b6079",
+      "--hx-border": "#e1e4ef", "--hx-border-strong": "#d2d7ea", "--hx-divider": "#eef0f7",
+      "--hx-accent": "#3451d1", "--hx-accent-hover": "#2639a3", "--hx-accent-soft": "#e8ecff", "--hx-accent-ink": "#ffffff", "--hx-focus": "#3451d1",
+      "--hx-rail-bg": "#1c2150", "--hx-rail-fg": "#c3c9f2", "--hx-rail-fg-strong": "#ffffff", "--hx-rail-hover-bg": "rgb(255 255 255 / 0.08)",
+      "--hx-rail-active-bg": "#3451d1", "--hx-rail-section": "#8c93c8", "--hx-rail-divider": "#2e3466", "--hx-rail-mark": "#8ea2ff",
+      "--hx-highlight": "#d9542f"
+    },
+    "dark": {
+      "--hx-bg": "#0f1230", "--hx-surface": "#171b3d", "--hx-fg": "#e6e8f7", "--hx-fg-soft": "#c9cde8", "--hx-fg-muted": "#a3a9cc",
+      "--hx-border": "#2a2f5c", "--hx-border-strong": "#3a4072", "--hx-divider": "#232850",
+      "--hx-accent": "#7c93ff", "--hx-accent-hover": "#9aadff", "--hx-accent-soft": "#252c63", "--hx-accent-ink": "#0f1230", "--hx-focus": "#9aadff",
+      "--hx-rail-bg": "#0b0e26", "--hx-rail-fg": "#c3c9f2", "--hx-rail-fg-strong": "#ffffff", "--hx-rail-hover-bg": "rgb(255 255 255 / 0.08)",
+      "--hx-rail-active-bg": "#3451d1", "--hx-rail-section": "#8c93c8", "--hx-rail-divider": "#232850", "--hx-rail-mark": "#8ea2ff",
+      "--hx-highlight": "#d9542f"
+    }
+  }
+}

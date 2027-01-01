@@ -115,7 +115,7 @@ export const datasources: Catalog['datasources'] = {
       database: 'No se pudo conectar: el servidor no tiene ninguna base de datos llamada “{database}”.',
       unreachable: 'No se pudo conectar: ninguna base de datos responde en {server}. Compruebe el servidor y el puerto.',
       timeout: 'No se pudo conectar: la base de datos en {server} no respondió a tiempo. Compruebe el servidor y el puerto.',
-      driver: 'No se pudo conectar: el servidor Helix no tiene controlador para este tipo de base de datos.',
+      driver: 'No se pudo conectar: el servidor {product} no tiene controlador para este tipo de base de datos.',
       tls: "No se pudo conectar: la base de datos rechazó el TLS de la conexión. Cambie TLS en Configuración avanzada, o pregunte al administrador de la base de datos si acepta TLS.",
       refused: "No se pudo conectar: la base de datos rechazó la conexión. Revise su configuración de TLS y las reglas de acceso del servidor.",
       path: "No se pudo conectar: el archivo de base de datos debe estar dentro de la carpeta de este servidor para este conector. Use una ruta como sales/sales.db.",
