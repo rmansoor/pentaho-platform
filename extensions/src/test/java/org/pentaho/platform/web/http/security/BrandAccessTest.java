@@ -78,6 +78,8 @@ public class BrandAccessTest {
     assertTrue( allowed( "GET", "/helix/brand.css", null ) );
     assertTrue( allowed( "GET", "/helix/brand.css", "v=a1b2c3d4e5f60718" ) );
     assertTrue( allowed( "GET", "/helix/brand/assets/0d4c7a9b1e2f30415263748596a7b8c9.png", null ) );
+    assertTrue( "SVG logos (CWBA-1494)", allowed( "GET", "/helix/brand/assets/0d4c7a9b1e2f30415263748596a7b8c9.svg",
+      null ) );
     assertTrue( allowed( "GET", "/helix/brand/assets/0d4c7a9b1e2f30415263748596a7b8c9.woff2", null ) );
   }
 
@@ -86,7 +88,7 @@ public class BrandAccessTest {
     String[] paths = { "/helix/brand/status", "/helix/brand/draft", "/helix/brand/draft/brand.css",
       "/helix/brand/draft/files/logos/mark.png", "/helix/brand/revisions", "/helix/brand/export",
       "/helix/brand/assets/../draft", "/helix/brand/assets/x.png", "/helix/brand/assets/0D4C7A9B1E2F30415263748596A7B8C9.png",
-      "/helix/brand/assets/0d4c7a9b1e2f30415263748596a7b8c9.svg", "/helix/BRAND", "/helix/brand.css/x",
+      "/helix/brand/assets/0d4c7a9b1e2f30415263748596a7b8c9.gif", "/helix/BRAND", "/helix/brand.css/x",
       "/helix/brandx", "/helix/bootstrap" };
     for ( String path : paths ) {
       assertFalse( path, allowed( "GET", path, null ) );
