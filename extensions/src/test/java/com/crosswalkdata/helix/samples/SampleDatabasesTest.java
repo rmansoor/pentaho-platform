@@ -32,8 +32,9 @@ import org.junit.rules.TemporaryFolder;
 
 /**
  * The sample databases of the installed samples packages (CWBA-1122), on packages made here: which are served, the seed
- * unzipped only when it changed, the turned-off and refused ones kept but not served, and the renames when a package is
- * gone, a second time too. Nothing is deleted.
+ * unzipped only when it changed, the turned-off and refused ones kept but not served, and the renames when a package no
+ * longer declares its database, or has left the Plugin Manager and the importer has decided (CWBA-1468): a second time
+ * too. Nothing is deleted.
  */
 public class SampleDatabasesTest {
 
@@ -107,6 +108,14 @@ public class SampleDatabasesTest {
     try ( Stream<Path> s = Files.list( data ) ) {
       return s.map( p -> p.getFileName().toString() ).collect( Collectors.toCollection( TreeSet::new ) );
     }
+  }
+
+  /** The databases {@code decide} was asked to stop serving, in order. */
+  private final java.util.List<String> stopped = new java.util.ArrayList<>();
+
+  /** The importer's decision for a database of a package that left. */
+  List<String> decide( String name, boolean keep ) throws IOException {
+    return SampleDatabases.decide( data, name, keep, CLOCK, stopped::add );
   }
 
   JsonNode record() throws IOException {
@@ -224,19 +233,109 @@ public class SampleDatabasesTest {
   }
 
   @Test
-  public void aRemovedPackagesDatabaseIsRenamedNeverDeleted() throws Exception {
+  public void aRemovedPackagesDatabaseStaysServedUntilTheImporterDecides() throws Exception {
     start( retail() );
     databaseFiles( "retail" );
-    SampleDatabases.Result r = start();
-    assertEquals( List.of( "retail" ), r.renamed() );
+    for ( int starts = 0; starts < 2; starts++ ) {
+      SampleDatabases.Result r = start();
+      assertEquals( List.of( new SampleDatabases.Started( "retail", "file:./data/hsqldb/retaildb", "samples-retail", "1.0.0" ) ),
+        r.started() );
+      assertEquals( List.of( "retail" ), r.retiring() );
+      assertTrue( r.renamed().isEmpty() );
+      assertEquals( new TreeSet<>( List.of( SampleDatabases.RECORD, "retaildb.log", "retaildb.properties", "retaildb.script" ) ),
+        dataFiles() );
+      assertTrue( record().path( "retail" ).path( "retiring" ).asBoolean() );
+      assertEquals( "samples-retail", record().path( "retail" ).path( "package" ).asText() );
+    }
+    assertEquals( java.util.Map.of( "retail", "samples-retail" ), SampleDatabases.retiringIn( data ) );
+  }
+
+  @Test
+  public void whenTheConnectionIsGoneTheDecisionRenamesTheDatabaseNeverDeletesIt() throws Exception {
+    start( retail() );
+    databaseFiles( "retail" );
+    start();
+    assertEquals( List.of( "retaildb.log.removed", "retaildb.properties.removed", "retaildb.script.removed" ),
+      decide( "retail", false ) );
+    assertEquals( List.of( "retail" ), stopped );                 // stopped first, then renamed
     assertEquals( new TreeSet<>( List.of( SampleDatabases.RECORD, "retaildb.log.removed", "retaildb.properties.removed",
       "retaildb.script.removed" ) ), dataFiles() );
     assertEquals( "user data script", Files.readString( data.resolve( "retaildb.script.removed" ) ) );
     assertTrue( record().path( "retail" ).isMissingNode() );
-    // the seed stays too
-    assertTrue( Files.exists( seeds.resolve( "retail.script" ) ) );
+    assertTrue( Files.exists( seeds.resolve( "retail.script" ) ) );     // the seed stays too
     // once only
-    assertTrue( start().renamed().isEmpty() );
+    assertEquals( List.of(), decide( "retail", false ) );
+    SampleDatabases.Result r = start();
+    assertTrue( r.started().isEmpty() );
+    assertTrue( r.retiring().isEmpty() );
+    assertTrue( r.renamed().isEmpty() );
+  }
+
+  @Test
+  public void whenTheConnectionStaysTheFilesStayAndTheEntryIsDropped() throws Exception {
+    start( retail() );
+    databaseFiles( "retail" );
+    start();
+    assertEquals( List.of(), decide( "retail", true ) );
+    assertTrue( stopped.isEmpty() );                              // still served: its reports keep their data
+    assertEquals( new TreeSet<>( List.of( SampleDatabases.RECORD, "retaildb.log", "retaildb.properties", "retaildb.script" ) ),
+      dataFiles() );
+    assertTrue( record().path( "retail" ).isMissingNode() );
+    // from the next start the legacy databases list serves it (healthcare, saas and retail), not this class
+    SampleDatabases.Result r = start();
+    assertTrue( r.started().isEmpty() );
+    assertTrue( r.renamed().isEmpty() );
+    assertTrue( Files.exists( data.resolve( "retaildb.script" ) ) );
+  }
+
+  @Test
+  public void aDecisionForADatabaseNotWaitingForOneChangesNothing() throws Exception {
+    start( retail() );
+    databaseFiles( "retail" );
+    assertEquals( List.of(), decide( "retail", false ) );         // its package is installed
+    assertEquals( List.of(), decide( "nosuch", false ) );
+    assertEquals( List.of(), decide( "hibernate", false ) );
+    assertTrue( stopped.isEmpty() );
+    assertTrue( Files.exists( data.resolve( "retaildb.script" ) ) );
+    assertEquals( "samples-retail", record().path( "retail" ).path( "package" ).asText() );
+  }
+
+  @Test
+  public void aPackageInstalledAgainBeforeTheDecisionTakesItsDatabaseOver() throws Exception {
+    start( retail() );
+    databaseFiles( "retail" );
+    start();
+    SampleDatabases.Result r = start( retail() );
+    assertEquals( List.of( new SampleDatabases.Started( "retail", "file:./data/hsqldb/retaildb", "samples-retail", "1.0.0" ) ),
+      r.started() );
+    assertTrue( r.retiring().isEmpty() );
+    assertFalse( record().path( "retail" ).has( "retiring" ) );
+    assertEquals( List.of(), decide( "retail", false ) );         // nothing is waiting for one any more
+    assertTrue( Files.exists( data.resolve( "retaildb.script" ) ) );
+  }
+
+  @Test
+  public void twoPackagesGoneOneDecidedEachWay() throws Exception {
+    start( retail(), pkg( "samples-saas", "1.0.0", "saas", SEED, false ) );
+    databaseFiles( "retail" );
+    databaseFiles( "saas" );
+    SampleDatabases.Result r = start();
+    assertEquals( List.of( "retail", "saas" ), r.retiring().stream().sorted().toList() );
+    decide( "retail", true );
+    decide( "saas", false );
+    assertTrue( dataFiles().containsAll( List.of( "retaildb.script", "saasdb.script.removed" ) ) );
+    assertFalse( dataFiles().contains( "saasdb.script" ) );
+    assertTrue( record().path( "retail" ).isMissingNode() );
+    assertTrue( record().path( "saas" ).isMissingNode() );
+  }
+
+  @Test
+  public void aGonePackagesDatabaseWithoutFilesIsDroppedAtOnce() throws Exception {
+    start( retail() );                                            // never written: the server didn't get to make it
+    SampleDatabases.Result r = start();
+    assertTrue( r.started().isEmpty() );
+    assertEquals( List.of( "retail" ), r.renamed() );
+    assertTrue( record().path( "retail" ).isMissingNode() );
   }
 
   @Test
@@ -244,9 +343,11 @@ public class SampleDatabasesTest {
     start( retail() );
     databaseFiles( "retail" );
     start();
+    decide( "retail", false );
     start( retail() );
     databaseFiles( "retail" );
     start();
+    decide( "retail", false );
     assertTrue( dataFiles().containsAll( List.of( "retaildb.script.removed", "retaildb.script.removed-20261228-183005",
       "retaildb.properties.removed-20261228-183005", "retaildb.log.removed-20261228-183005" ) ) );
   }
@@ -282,6 +383,7 @@ public class SampleDatabasesTest {
     databaseFiles( "retailx" );
     Files.writeString( data.resolve( "retail.script" ), "a seed, not the database" );
     start();
+    decide( "retail", false );
     assertTrue( dataFiles().containsAll( List.of( "retailxdb.script", "retail.script" ) ) );
   }
 

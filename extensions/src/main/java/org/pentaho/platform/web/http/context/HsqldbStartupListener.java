@@ -186,7 +186,7 @@ public class HsqldbStartupListener implements ServletContextListener {
    * seeding below looks; the record and the renames are in ./data/hsqldb, where HSQLDB keeps the files.
    */
   private static SampleDatabases.Result sampleDatabases( ServletContext ctx ) {
-    SampleDatabases.Result none = new SampleDatabases.Result( List.of(), Set.of(), List.of() );
+    SampleDatabases.Result none = new SampleDatabases.Result( List.of(), Set.of(), List.of(), List.of() );
     try {
       String solutions = PentahoHttpSessionHelper.getSolutionPath( ctx );
       String webapp = ctx.getRealPath( "/" ); //$NON-NLS-1$
@@ -197,7 +197,7 @@ public class HsqldbStartupListener implements ServletContextListener {
         return none;
       }
       Path seeds = Paths.get( webapp ).resolve( init ).normalize();
-      Path data = Paths.get( "data", "hsqldb" ).toAbsolutePath().normalize(); //$NON-NLS-1$ //$NON-NLS-2$
+      Path data = SampleDatabases.dataFolder();
       return SampleDatabases.atStart( Paths.get( solutions, "system" ), seeds, data, Clock.systemUTC() ); //$NON-NLS-1$
     } catch ( RuntimeException e ) {
       // never stop the start: the server's own databases are served without them

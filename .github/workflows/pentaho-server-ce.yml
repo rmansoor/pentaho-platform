@@ -897,10 +897,14 @@ jobs:
         with:
           name: ${{ needs.build.outputs.zip-name }}
           path: brand-upgrade/zip
+      # CWBA-1484: screenshots of the sign-in page, Helix's and the brand's, light and dark
+      - name: A browser for the sign-in screenshots
+        run: npx --yes playwright@1.65.1 install --with-deps --only-shell chromium
       - name: Publish a brand, upgrade, restore from a backup
         env:
           HELIX_ADMIN_USER: admin
           HELIX_ADMIN_PASSWORD: password
+          BRAND_SHOTS: ${{ runner.temp }}/brand-upgrade-shots
         run: bash .github/ci-brand-upgrade.sh brand-upgrade/zip/${{ needs.build.outputs.zip-name }} "$RUNNER_TEMP/brand-upgrade"
       - name: Server logs
         if: always()
@@ -911,6 +915,14 @@ jobs:
             ${{ runner.temp }}/brand-upgrade/a/pentaho-server/tomcat/logs
             ${{ runner.temp }}/brand-upgrade/b/pentaho-server/tomcat/logs
             ${{ runner.temp }}/brand-upgrade/*.json
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Sign-in screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brand-signin-screenshots
+          path: ${{ runner.temp }}/brand-upgrade-shots
           retention-days: 14
           if-no-files-found: ignore
   # CWBA-1030: this build without any engine plugin (sign-in, console, Files, Datasets, Schedules, the "needs the
