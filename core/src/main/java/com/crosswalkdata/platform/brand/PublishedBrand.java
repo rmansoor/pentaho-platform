@@ -89,7 +89,7 @@ public final class PublishedBrand {
   }
 
   private static final PublishedBrand HELIX_BRAND = new PublishedBrand( true, HELIX, HELIX, HELIX_COLORS, List.of(),
-    null, null, null );
+    null, null, null, HELIX, null );
 
   private static volatile Provider provider;
   private static volatile boolean loaded;
@@ -102,9 +102,12 @@ public final class PublishedBrand {
   private final String font;
   private final Logo wordmark;
   private final Logo mark;
+  private final String pdfCreator;
+  private final Logo companyLogo;
 
   private PublishedBrand( boolean isDefault, String name, String shortName, Map<String, String> colors,
-                          List<String> chart, String font, Logo wordmark, Logo mark ) {
+                          List<String> chart, String font, Logo wordmark, Logo mark, String pdfCreator,
+                          Logo companyLogo ) {
     this.isDefault = isDefault;
     this.name = name;
     this.shortName = shortName;
@@ -113,6 +116,8 @@ public final class PublishedBrand {
     this.font = font;
     this.wordmark = wordmark;
     this.mark = mark;
+    this.pdfCreator = pdfCreator;
+    this.companyLogo = companyLogo;
   }
 
   /**
@@ -122,6 +127,15 @@ public final class PublishedBrand {
    */
   public static PublishedBrand of( String name, String shortName, Map<String, String> colors, List<String> chart,
                                    String font, Logo wordmark, Logo mark ) {
+    return of( name, shortName, colors, chart, font, wordmark, mark, null, null );
+  }
+
+  /**
+   * As {@link #of(String, String, Map, List, String, Logo, Logo)}, with the reports' fields (CWBA-1493): the PDF
+   * Creator (blank gives the name) and the company logo (null gives the word mark).
+   */
+  public static PublishedBrand of( String name, String shortName, Map<String, String> colors, List<String> chart,
+                                   String font, Logo wordmark, Logo mark, String pdfCreator, Logo companyLogo ) {
     String n = line( name );
     String s = line( shortName );
     Map<String, String> c = new LinkedHashMap<>();
@@ -132,9 +146,10 @@ public final class PublishedBrand {
     List<String> series = chart == null ? List.of()
       : chart.stream().map( PublishedBrand::lower ).filter( v -> v != null && HEX.matcher( v ).matches() ).limit( 12 )
         .toList();
+    String creator = line( pdfCreator );
     return new PublishedBrand( false, n != null ? n : HELIX, s != null ? s : n != null ? n : HELIX,
       Collections.unmodifiableMap( c ), series, font != null && FONTS.contains( font ) ? font : null, wordmark,
-      mark );
+      mark, creator != null ? creator : n != null ? n : HELIX, companyLogo != null ? companyLogo : wordmark );
   }
 
   /** Helix's own brand. */
@@ -247,5 +262,18 @@ public final class PublishedBrand {
   /** The square mark, PNG or JPEG; null when none (use your own). */
   public Logo mark() {
     return mark;
+  }
+
+  /** For reports (CWBA-1493): the PDF Creator, the pack's {@code reports.pdfCreator} or else the name. Plain text. */
+  public String pdfCreator() {
+    return pdfCreator;
+  }
+
+  /**
+   * For reports (CWBA-1493): the "Company logo", PNG or JPEG: the logo the pack's {@code reports.companyLogo} names
+   * ({@code pdf} by default; an SVG logo gives its PNG drawing), else the light word mark; null when none.
+   */
+  public Logo companyLogo() {
+    return companyLogo;
   }
 }

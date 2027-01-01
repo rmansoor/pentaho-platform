@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.ServiceLoader;
 import org.junit.After;
 import org.junit.Before;
@@ -115,5 +116,37 @@ public class BrandPublishedTest {
     assertEquals( List.of( BrandPublished.class.getName() ), found );
     PublishedBrand.setProvider( null );
     assertTrue( "outside a running server: Helix", PublishedBrand.current().isDefault() );
+  }
+
+  @Test
+  public void reportsGetThePacksPdfCreatorAndCompanyLogo() throws Exception {
+    // CWBA-1493
+    publish( "acme-analytics" );
+    JsonNode sample = BrandContractTest.sample( "acme-analytics" );
+    PublishedBrand b = provider.published();
+    assertEquals( sample.path( "reports" ).path( "pdfCreator" ).asText(), b.pdfCreator() );
+    assertEquals( "the server stores images as PNG", "image/png", b.companyLogo().mediaType() );
+    assertArrayEquals( "the pdf slot, not the word mark", service.published().pack().file( sample.path( "logos" ).path( "pdf" ).asText() ),
+      b.companyLogo().bytes() );
+  }
+
+  @Test
+  public void aCompanyLogoSlotAndSvgLogosGiveTheirPngDrawings() throws Exception {
+    Map<String, byte[]> e = BrandZipTest.sampleEntries( "lakeside-health" );
+    com.fasterxml.jackson.databind.node.ObjectNode b = (com.fasterxml.jackson.databind.node.ObjectNode)
+      BrandContractTest.JSON.readTree( e.get( "brand.json" ) );
+    b.with( "logos" ).put( "mark", "logos/mark.svg" ).put( "wordmarkLight", "logos/mark.svg" );
+    b.with( "reports" ).put( "companyLogo", "mark" );
+    b.with( "reports" ).remove( "pdfCreator" );
+    e.put( "brand.json", BrandContractTest.JSON.writeValueAsBytes( b ) );
+    e.put( "logos/mark.svg", BrandSvgTest.LOGO.getBytes( java.nio.charset.StandardCharsets.UTF_8 ) );
+    e.keySet().removeIf( k -> k.startsWith( "logos/" ) && !b.toString().contains( k ) );
+    service.importZip( new ByteArrayInputStream( BrandZipTest.zip( e, false ) ), "admin", false );
+    service.publish( "admin", null );
+    PublishedBrand p = provider.published();
+    assertEquals( b.path( "name" ).asText(), p.pdfCreator() );
+    assertEquals( "image/png", p.companyLogo().mediaType() );
+    assertEquals( "image/png", p.mark().mediaType() );
+    assertEquals( "image/png", p.wordmark().mediaType() );
   }
 }
