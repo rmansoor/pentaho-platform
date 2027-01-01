@@ -258,6 +258,11 @@ The Datasets and Administration texts load with those areas (`AREAS` in `src/i18
 code in those areas may use `datasets.*` and `admin.*` keys; anywhere else they show as the bare key until
 the area has been opened. The exception is `admin.refresh.*` (`cache-refresh.ts`), which the command palette uses.
 
+Messages name the product with the `{product}` placeholder, never "Helix" itself (CWBA-1488, white label):
+`t()` fills in the brand's name (`setProductName`), Helix when there is no brand. `product-name.test.ts` reads
+every language folder and fails on a message with the word "Helix"; technical names in lower or upper case
+(`helix-license.sh`, `HELIX1-` keys) are not the product's name and may stay.
+
 To add a language (CWBA-1456): add its entry to `src/i18n/language-list.ts` (code, own name, default number and
 date locale) and a folder `src/i18n/<code>/` with the same files as `en/`. Text files load by file name, so
 nothing else changes. `languages.test.ts` fails if a folder and the list disagree.

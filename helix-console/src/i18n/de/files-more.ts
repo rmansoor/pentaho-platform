@@ -76,7 +76,7 @@ export const filesMore: Pick<Catalog['files'], 'report' | 'upload' | 'trashPage'
     failed: 'Der Bericht konnte nicht geladen werden: {message}',
   },
   upload: {
-    cantStore: 'Kann nicht in Dateien gespeichert werden: Helix legt diesen Typ hier nicht ab.',
+    cantStore: 'Kann nicht in Dateien gespeichert werden: {product} legt diesen Typ hier nicht ab.',
     makeDataset: 'Datensatz erstellen',
     removeRefused: 'Entfernen Sie die Dateien, die Dateien nicht speichern kann',
     typesSummary: 'Welche Dateien können hochgeladen werden?',
@@ -100,7 +100,7 @@ export const filesMore: Pick<Catalog['files'], 'report' | 'upload' | 'trashPage'
     progress: 'Fortschritt des Hochladens',
     sending: 'Wird gesendet… {percent} %',
     importing: 'Gesendet. Der Server importiert die Dateien…',
-    archiveOptions: 'Beim Hochladen einer aus Helix heruntergeladenen .zip-Datei',
+    archiveOptions: 'Beim Hochladen einer aus {product} heruntergeladenen .zip-Datei',
     archivePermissions: 'In der .zip-Datei gespeicherte Berechtigungen verwenden',
     archivePermissionsHint: 'Sonst erhalten neue Dateien die Berechtigungen dieses Ordners und ersetzte Dateien behalten ihre.',
     archiveOwner: 'In der .zip-Datei gespeicherte Eigentümer verwenden',
