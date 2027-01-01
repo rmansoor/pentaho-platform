@@ -34,7 +34,13 @@ public final class SignInBrand {
   static final Map<String, String> DARK = vars( "--hx-bg" );
 
   private static final Pattern COLOR = Pattern.compile( "#[0-9a-f]{6}|rgb\\(\\d{1,3} \\d{1,3} \\d{1,3} / [0-9.]{1,6}\\)" );
-  private static final Pattern ASSET = Pattern.compile( "(/[A-Za-z0-9_.-]+)*/api/helix/brand/assets/[0-9a-f]{32}\\.(png|jpg|ico)" );
+  private static final String ASSETS = "(/[A-Za-z0-9_.-]+)*/api/helix/brand/assets/[0-9a-f]{32}\\.";
+  private static final Pattern ASSET = Pattern.compile( ASSETS + "(png|jpg|ico)" );
+  /**
+   * The mark may also be an SVG (CWBA-1510): the server's rewritten copy, shown in an img (no script runs there) and
+   * served with the sandbox CSP and nosniff. The favicon, apple-touch icon and panel are the PNG drawings or images.
+   */
+  private static final Pattern MARK = Pattern.compile( ASSETS + "(png|jpg|svg)" );
 
   private final boolean isDefault;
   private final String name;
@@ -107,9 +113,10 @@ public final class SignInBrand {
       Map<String, Object> logos = (Map<String, Object>) v.get( "logos" );
       @SuppressWarnings( "unchecked" )
       Map<String, Object> signin = (Map<String, Object>) v.get( "signin" );
-      String favicon = asset( logos.get( "favicon" ) );
-      return new SignInBrand( false, text( v.get( "name" ) ), asset( logos.get( "mark" ) ),
-        favicon != null ? favicon : DEFAULT_FAVICON, asset( logos.get( "appleTouch" ) ), asset( signin.get( "panel" ) ),
+      String favicon = rasterAsset( logos.get( "favicon" ) );
+      return new SignInBrand( false, text( v.get( "name" ) ), markAsset( logos.get( "mark" ) ),
+        favicon != null ? favicon : DEFAULT_FAVICON, rasterAsset( logos.get( "appleTouch" ) ),
+        rasterAsset( signin.get( "panel" ) ),
         text( signin.get( "claim" ) ), text( signin.get( "subClaim" ) ), text( signin.get( "notice" ) ),
         style( s.pack().brand(), tokenMap ) );
     } catch ( RuntimeException e ) {
@@ -148,8 +155,12 @@ public final class SignInBrand {
     return out.toString();
   }
 
-  private static String asset( Object url ) {
+  static String rasterAsset( Object url ) {
     return url instanceof String && ASSET.matcher( (String) url ).matches() ? (String) url : null;
+  }
+
+  static String markAsset( Object url ) {
+    return url instanceof String && MARK.matcher( (String) url ).matches() ? (String) url : null;
   }
 
   private static String text( Object o ) {
