@@ -121,10 +121,9 @@ public class MessageFormatter implements IMessageFormatter {
         messageBuffer.append( StringEscapeUtils.escapeHtml4( (String) messageIterator.next() ) ).append( BR_TAG ); //$NON-NLS-1$
       }
       messageBuffer.append( "</td></tr></table><p>" ); //$NON-NLS-1$
-      if ( PentahoSystem.getObjectFactory().objectDefined( IVersionHelper.class.getSimpleName() ) ) {
-        IVersionHelper versionHelper = PentahoSystem.get( IVersionHelper.class, null );
-        messageBuffer
-            .append( "&nbsp;&nbsp;" + Messages.getInstance().getString( "MessageFormatter.USER_SERVER_VERSION", versionHelper.getVersionInformation( PentahoSystem.class ) ) ); //$NON-NLS-1$ //$NON-NLS-2$
+      String serverInfo = serverInfo();
+      if ( !serverInfo.isEmpty() ) {
+        messageBuffer.append( "&nbsp;&nbsp;" ).append( serverInfo ); //$NON-NLS-1$
       }
       messageBuffer.append( "</body></html>" ); //$NON-NLS-1$
     }
@@ -306,15 +305,44 @@ public class MessageFormatter implements IMessageFormatter {
       templateFile = templateFile.replace( "%EXCEPTION_MESSAGES_LABEL%", Messages.getInstance() //$NON-NLS-1$
           .getString( "MessageFormatter.RESPONSE_EXCEPTION_MESSAGES_LABEL" ) ); //$NON-NLS-1$
 
-      // %SERVER_INFO% (if available)
-      if ( PentahoSystem.getObjectFactory().objectDefined( IVersionHelper.class.getSimpleName() ) ) {
-        IVersionHelper versionHelper = PentahoSystem.get( IVersionHelper.class );
-        templateFile = templateFile.replace( "%SERVER_INFO%", Messages.getInstance().getString( //$NON-NLS-1$
-            "MessageFormatter.USER_SERVER_VERSION", versionHelper.getVersionInformation( PentahoSystem.class ) ) ); //$NON-NLS-1$
-      }
+      // %SERVER_INFO%: the version only, never the product's name (CWBA-1485); empty when unknown
+      templateFile = templateFile.replace( "%SERVER_INFO%", serverInfo() ); //$NON-NLS-1$
 
       messageBuffer.append( templateFile );
     }
+  }
+
+  /**
+   * "Server version: 11.1.0.0-123" for error pages, or "" when the version is unknown. Only the version number: the
+   * version information starts with the product's title, and error pages name no product (CWBA-1485, white label).
+   */
+  @VisibleForTesting
+  String serverInfo() {
+    try {
+      if ( !PentahoSystem.getObjectFactory().objectDefined( IVersionHelper.class.getSimpleName() ) ) {
+        return "";
+      }
+      IVersionHelper versionHelper = PentahoSystem.get( IVersionHelper.class, null );
+      String version = versionHelper == null ? null
+        : versionNumber( versionHelper.getVersionInformation( PentahoSystem.class ) );
+      return version == null ? ""
+        : Messages.getInstance().getString( "MessageFormatter.USER_SERVER_VERSION", version ); //$NON-NLS-1$
+    } catch ( RuntimeException e ) {
+      return "";
+    }
+  }
+
+  private static final java.util.regex.Pattern VERSION =
+    java.util.regex.Pattern.compile( "(?<![\\w.-])(\\d+(?:\\.\\d+)+(?:[-+][A-Za-z0-9.-]+)?)" );
+
+  /** The version number in "Some Title 11.1.0.0-123 (class)", HTML-safe; null when there is none. */
+  @VisibleForTesting
+  static String versionNumber( String versionInformation ) {
+    if ( versionInformation == null ) {
+      return null;
+    }
+    java.util.regex.Matcher m = VERSION.matcher( versionInformation );
+    return m.find() ? m.group( 1 ) : null;
   }
 
   @VisibleForTesting

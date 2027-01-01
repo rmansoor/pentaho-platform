@@ -112,6 +112,14 @@ contains. A copy of the folder is a full backup (pack, draft, revisions) and wor
   `com.crosswalkdata.helix.brand.BrandEmail` (extensions, `META-INF/services`); without it, or when the brand can't be
   read, e-mails are as before.
 
+## Error pages (CWBA-1485)
+
+The error pages name no product, so they fit any brand without reading it: `unavailable.html` (403/404/500),
+`jsp/InitFailure.jsp` ("The server could not start"; shown when start-up failed, so it never uses the brand service)
+and the action error template `system/ui/templates/viewActionErrorTemplate.html` with its texts
+(`MessageFormatter.*`). Their footer shows the server's version number only, not the product title. Start-up errors on
+`InitFailure.jsp` are HTML escaped. `ErrorPagesTest` keeps it so.
+
 ## For lane C (console) and lane S (Studio)
 
 - Load `brand.css` in the page head after the bundle: `<link rel="stylesheet" href="../api/helix/brand.css">`. The
