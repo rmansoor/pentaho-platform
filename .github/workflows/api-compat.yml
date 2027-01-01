@@ -1,0 +1,85 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+name: api-compat
+
+# API compatibility report for the platform's release units (CWBA-1307), report only. No unit has a release yet and no
+# snapshot of helix-10.1 is published, so the baseline is the base branch built from source next to the pull request's
+# build; scripts/api-compat-units.sh compares the module jars with japicmp and the job summary names the smallest version
+# bump each unit needs (api, server, security-web). It never fails a pull request: the job is continue-on-error and the
+# scripts exit 0. Blocking is CWBA-1316, after two weeks of reports. Runs only for a pull request that changes one of the
+# reported modules, a pom or this check.
+
+on:
+  pull_request:
+    branches: [ helix-10.1, 'helix-10.1-*' ]
+    paths:
+      - 'api/**'
+      - 'core/**'
+      - 'repository*/**'
+      - 'extensions/**'
+      - 'helix-security-web*/**'
+      - 'pom.xml'
+      - 'scripts/api-compat*.sh'
+      - '.github/workflows/api-compat.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-compat-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  api-compat:
+    name: api compat (report only)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 60
+    env:
+      HELIX_DEPS_TOKEN: ${{ secrets.HELIX_DEPS_TOKEN }}
+      MODULES: api,core,repository,repository-jackrabbit2,repository-oak,repository-oak-upgrade,repository-oak-migration,extensions,helix-security-web,helix-security-web-plugin
+      BASE_REF: ${{ github.base_ref || 'helix-10.1' }}
+    steps:
+      - name: Registry token present
+        run: |
+          if [ -z "$HELIX_DEPS_TOKEN" ]; then
+            echo "::error::Secret HELIX_DEPS_TOKEN is not set (see the build workflow)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          path: new
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE_REF }}
+          path: base
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build the base branch (the baseline)
+        working-directory: base
+        run: mvn -B -ntp -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true -Dhelix.console.skip -DskipTests -pl "$MODULES" -am package
+      - name: Build the pull request
+        working-directory: new
+        run: mvn -B -ntp -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true -Dhelix.console.skip -DskipTests -pl "$MODULES" -am package
+      - name: Compare the units
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          API_BASE_NAME: ${{ env.BASE_REF }}
+          API_OUT: ${{ github.workspace }}/api-compat-out
+        run: |
+          for l in $LABELS; do case "$l" in bump:*) export API_PR_LABEL="$l" ;; esac; done
+          bash new/scripts/api-compat-units.sh base new
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-compat-report
+          path: |
+            api-compat-out/summary.md
+            api-compat-out/*/report*.md
+            api-compat-out/*/report*.xml
+          retention-days: 30
+          if-no-files-found: ignore
