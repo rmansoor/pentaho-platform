@@ -23,12 +23,17 @@ import java.util.Properties;
  * @param separateWorker worker.account=separate (CWDI-392): the worker runs as its own service under its own account,
  *                       set up by tray/service/install-worker-service; the launcher only writes its kit
  * @param keepLogs tray.keep.logs (CWDI-649): Tray keeps the logs of ended runs, encrypted with a key the launcher makes
+ * @param longWorker long-worker.enabled (CWDI-652): a second worker, with the label pool=long, for long runs only
+ * @param longWorkerPort long-worker.port; 0: the next free port after worker.port, chosen once and kept
+ * @param longWorkerHeap long-worker.heap
+ * @param longWorkerSlots long-worker.slots
  */
 record BundledSettings( Mode mode, int trayPort, int workerPort, String trayHeap, String workerHeap, int workerSlots,
                         int workerStopWaitSeconds, int trayStartWaitSeconds, int workerConnectorRescanSeconds,
                         String databaseUrl,
                         String databaseUser, long scanMaxRows, long scanMaxBytes, int scanMaxSeconds,
-                        boolean separateWorker, boolean keepLogs, List<String> problems ) {
+                        boolean separateWorker, boolean keepLogs, boolean longWorker, int longWorkerPort,
+                        String longWorkerHeap, int longWorkerSlots, List<String> problems ) {
 
   /** Helix Data Services' own defaults (scan.maxRows, scan.maxBytes, scan.maxSeconds), and Tray's bounds. */
   static final long SCAN_MAX_ROWS = 1_000_000L;
@@ -70,6 +75,20 @@ record BundledSettings( Mode mode, int trayPort, int workerPort, String trayHeap
     if ( trayPort == workerPort ) {
       problems.add( "tray.port and worker.port must differ" );
     }
+    boolean separate = account( p, problems );
+    boolean longWorker = yesNo( p, "long-worker.enabled", false, problems );
+    int longWorkerPort = p.getProperty( "long-worker.port", "" ).isBlank() ? 0
+      : number( p, "long-worker.port", 0, 1024, 65535, problems );
+    if ( longWorkerPort == trayPort || longWorkerPort == workerPort ) {
+      problems.add( "long-worker.port must differ from tray.port and worker.port" );
+      longWorkerPort = 0;
+    }
+    if ( longWorker && separate ) {
+      problems.add( "long-worker.enabled needs worker.account=server: a worker for long runs under its own account "
+        + "isn't supported yet" );
+    }
+    String longWorkerHeap = heap( p, "long-worker.heap", "2g", problems );
+    int longWorkerSlots = number( p, "long-worker.slots", 2, 1, 64, problems );
     return new BundledSettings( mode, trayPort, workerPort, heap( p, "tray.heap", "256m", problems ),
       heap( p, "worker.heap", "2g", problems ), number( p, "worker.slots", 3, 1, 64, problems ),
       number( p, "worker.stop-wait-seconds", 60, 0, 3600, problems ),
@@ -79,7 +98,8 @@ record BundledSettings( Mode mode, int trayPort, int workerPort, String trayHeap
       longNumber( p, "tray.scans.max-rows", SCAN_MAX_ROWS, 1, 10_000_000L, problems ),
       longNumber( p, "tray.scans.max-bytes", SCAN_MAX_BYTES, 1, 2L << 30, problems ),
       number( p, "tray.scans.max-seconds", SCAN_MAX_SECONDS, 1, 3600, problems ),
-      account( p, problems ), yesNo( p, "tray.keep.logs", true, problems ), List.copyOf( problems ) );
+      separate, yesNo( p, "tray.keep.logs", true, problems ), longWorker, longWorkerPort, longWorkerHeap,
+      longWorkerSlots, List.copyOf( problems ) );
   }
 
   /** worker.account: server (the worker is the launcher's child, as before) or separate (CWDI-392). */

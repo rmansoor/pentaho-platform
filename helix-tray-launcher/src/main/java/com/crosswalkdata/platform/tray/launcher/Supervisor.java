@@ -24,14 +24,19 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 /**
- * Runs the bundled Tray and its one worker next to the server, restarts either when it stops by itself, and stops both
- * when asked: the worker first, so its runs can finish, then Tray.
+ * Runs the bundled Tray and its worker next to the server (and a second worker for long runs when
+ * long-worker.enabled, CWDI-652), restarts each when it stops by itself, and stops them when asked: the workers first,
+ * so their runs can finish, then Tray.
  */
 final class Supervisor {
 
   static final String LAUNCHER = "launcher";
   static final String TRAY = "tray";
   static final String WORKER = "worker";
+  /** CWDI-652: the worker for long runs. */
+  static final String LONG_WORKER = "worker-long";
+  /** CWDI-652: the label Tray sends long runs by (its pool for long runs), and keeps other runs off. */
+  static final String LONG_RUN_LABELS = "pool=long";
   private static final Duration FIRST_BACKOFF = Duration.ofSeconds( 5 );
   private static final Duration LONGEST_BACKOFF = Duration.ofMinutes( 5 );
   /** A process that ran this long counts as healthy: its next stop waits only the first backoff again. */
@@ -47,7 +52,11 @@ final class Supervisor {
   private String fingerprint;
   private Child tray;
   private Child worker;
+  private Child longWorker;
   private boolean workerHeld;
+  /** The fingerprints of the workers' keys, as {@code tray.bundled-worker.*} gets them; the second one may be null. */
+  private String longFingerprint;
+  private int longPort;
   /** CWDI-392: why the worker service can't run, when its kit couldn't be written; null otherwise. */
   private String workerProblem;
 
@@ -56,16 +65,82 @@ final class Supervisor {
     this.s = s;
   }
 
+  /**
+   * One worker the launcher starts: where it keeps its things, and what it is told.
+   *
+   * @param heapKey the setting for its heap, named when it runs out of memory
+   * @param labels its labels (TRAY_LABELS), or null for none
+   */
+  record WorkerSpec( String name, String id, int port, String heap, String heapKey, String slotsKey, int slots,
+                     Path home, Path run, Path stopFile, Path syncedPlugins, String labels ) {
+  }
+
+  /** The first worker, as before CWDI-652. */
+  WorkerSpec firstWorker() {
+    return new WorkerSpec( WORKER, Layout.WORKER_ID, s.workerPort(), s.workerHeap(), "worker.heap", "worker.slots",
+      s.workerSlots(), l.workerHome(), l.workerRun(), l.workerStop(), l.workerSyncedPlugins(), null );
+  }
+
+  /** CWDI-652: the worker for long runs, or null when long-worker.enabled is off. */
+  WorkerSpec longRunWorker() {
+    if ( !s.longWorker() ) {
+      return null;
+    }
+    if ( longPort == 0 ) {
+      longPort = s.longWorkerPort() > 0 ? s.longWorkerPort() : keptLongPort();
+    }
+    return new WorkerSpec( LONG_WORKER, Layout.LONG_WORKER_ID, longPort, s.longWorkerHeap(), "long-worker.heap",
+      "long-worker.slots", s.longWorkerSlots(), l.longWorkerHome(), l.longWorkerRun(), l.longWorkerStop(),
+      l.longWorkerSyncedPlugins(), LONG_RUN_LABELS );
+  }
+
+  /**
+   * The port chosen for the worker for long runs at its first start, or the next free one after worker.port. Kept: Tray
+   * ends its approval for server runs when its address changes.
+   */
+  private int keptLongPort() {
+    try {
+      if ( Files.isRegularFile( l.longWorkerPort() ) ) {
+        int kept = Integer.parseInt( Files.readString( l.longWorkerPort(), StandardCharsets.UTF_8 ).trim() );
+        if ( kept >= 1024 && kept <= 65535 && kept != s.trayPort() && kept != s.workerPort() ) {
+          return kept;
+        }
+      }
+    } catch ( IOException | NumberFormatException e ) {
+      // chosen again below
+    }
+    return nextFreePort( s.workerPort(), s.trayPort() );
+  }
+
+  /** The first port after {@code after} that is free on 127.0.0.1, other than {@code skip}. */
+  static int nextFreePort( int after, int skip ) {
+    for ( int p = after + 1; p <= 65535; p++ ) {
+      if ( p != skip && free( p ) ) {
+        return p;
+      }
+    }
+    return after + 1 == skip ? after + 2 : after + 1; // none free: it says which is taken when it starts
+  }
+
+  /** For tests: the fingerprints {@link #prepare()} gets from the workers' keys. */
+  void fingerprints( String first, String longRuns ) {
+    fingerprint = first;
+    longFingerprint = longRuns;
+  }
+
   /** A child process with when it started and when it may be started again. */
   private static final class Child {
     final String name;
+    /** The worker it is, or null for Tray. */
+    final WorkerSpec spec;
     Process process;
     Instant started;
     Duration backoff = FIRST_BACKOFF;
     Instant nextStart = Instant.EPOCH;
 
-    Child( String name ) {
+    Child( String name, WorkerSpec spec ) {
       this.name = name;
+      this.spec = spec;
     }
 
     boolean alive() {
@@ -83,9 +158,11 @@ final class Supervisor {
     Files.deleteIfExists( l.stopRequest() );
     Files.deleteIfExists( l.stopWorkerRequest() );
     Files.deleteIfExists( l.workerStop() );
+    Files.deleteIfExists( l.longWorkerStop() );
     Pids.put( l.pids(), LAUNCHER, ProcessHandle.current() );
     Runtime.getRuntime().addShutdownHook( new Thread( () -> {
-      boolean running = tray != null && tray.alive() || worker != null && worker.alive();
+      boolean running = tray != null && tray.alive() || worker != null && worker.alive()
+        || longWorker != null && longWorker.alive();
       stopAll();
       if ( running ) {
         Status.write( l.status(), Status.STOPPED, null );
@@ -129,11 +206,23 @@ final class Supervisor {
           + l.settings();
       }
     }
-    String fp = workerKeys();
+    String fp = workerKeys( firstWorker() );
     if ( fp == null ) {
       return "the worker's keys couldn't be made or read; see " + l.logs().resolve( "launcher.log" );
     }
     fingerprint = fp;
+    WorkerSpec longRuns = longRunWorker();
+    if ( longRuns != null ) {
+      if ( s.longWorkerPort() == 0 ) {
+        OwnerOnly.write( l.longWorkerPort(), longRuns.port() + "\n" );
+      }
+      longFingerprint = workerKeys( longRuns );
+      if ( longFingerprint == null ) {
+        Log.line( "The keys of the worker for long runs couldn't be made or read; it starts without Tray's approval for "
+          + "server runs." );
+      }
+      Log.line( "The worker for long runs uses port " + longRuns.port() + "." );
+    }
     if ( s.separateWorker() ) {
       String why = WorkerKit.write( l, s, secrets, serverUrl );
       if ( why != null ) {
@@ -169,8 +258,10 @@ final class Supervisor {
   }
 
   private void supervise() throws InterruptedException {
-    tray = new Child( TRAY );
-    worker = new Child( WORKER );
+    tray = new Child( TRAY, null );
+    worker = new Child( WORKER, firstWorker() );
+    WorkerSpec longRuns = longRunWorker();
+    longWorker = longRuns == null ? null : new Child( LONG_WORKER, longRuns );
     String lastState = null;
     while ( true ) {
       if ( Files.exists( l.stopRequest() ) ) {
@@ -181,7 +272,7 @@ final class Supervisor {
       }
       if ( Files.exists( l.stopWorkerRequest() ) && !workerHeld ) {
         workerHeld = true;
-        stopWorker();
+        stopWorkers();
       }
       String problem = null;
       if ( !tray.alive() ) {
@@ -189,9 +280,13 @@ final class Supervisor {
       } else if ( s.separateWorker() ) {
         problem = workerProblem; // the worker runs as its own service (CWDI-392)
       } else if ( !worker.alive() && !workerHeld ) {
-        problem = startWorker();
+        problem = startWorker( worker );
       }
-      boolean workerOk = s.separateWorker() ? workerProblem == null : worker.alive() || workerHeld;
+      if ( problem == null && tray.alive() && longWorker != null && !longWorker.alive() && !workerHeld ) {
+        problem = startWorker( longWorker );
+      }
+      boolean workerOk = ( s.separateWorker() ? workerProblem == null : worker.alive() || workerHeld )
+        && ( longWorker == null || longWorker.alive() || workerHeld );
       String state = problem == null && tray.alive() && workerOk ? Status.RUNNING : Status.NOT_RUNNING;
       String key = state + "|" + problem;
       if ( !key.equals( lastState ) && ( problem != null || state.equals( Status.RUNNING ) ) ) {
@@ -274,6 +369,10 @@ final class Supervisor {
     if ( !s.databaseUser().isEmpty() ) {
       cmd.add( "--spring.datasource.username=" + s.databaseUser() );
     }
+    if ( s.longWorker() && longFingerprint != null ) {
+      // CWDI-652: approved for server runs by Tray itself as the first worker is, with keys of its own
+      cmd.add( "--tray.bundled-worker.others." + Layout.LONG_WORKER_ID + "=" + longFingerprint );
+    }
     return cmd;
   }
 
@@ -303,35 +402,50 @@ final class Supervisor {
     return b.append( '}' ).toString();
   }
 
-  private String startWorker() throws InterruptedException {
-    if ( noteEnd( worker ) ) {
-      return worker.process == null ? null
-        : "the worker stopped by itself; it starts again soon (see " + log( WORKER ) + ")";
+  private String startWorker( Child c ) throws InterruptedException {
+    WorkerSpec w = c.spec;
+    String which = c == worker ? "the worker" : "the worker for long runs";
+    if ( noteEnd( c ) ) {
+      return c.process == null ? null : which + " stopped by itself; it starts again soon (see " + log( c.name ) + ")";
     }
-    if ( !free( s.workerPort() ) ) {
-      worker.nextStart = Instant.now().plus( worker.backoff );
-      return "port " + s.workerPort() + " on 127.0.0.1 is taken by another program; the worker can't start";
+    if ( !free( w.port() ) ) {
+      c.nextStart = Instant.now().plus( c.backoff );
+      return "port " + w.port() + " on 127.0.0.1 is taken by another program; " + which + " can't start";
     }
     try {
-      OwnerOnly.folder( l.workerHome() );
-      OwnerOnly.folder( l.workerRun().resolve( "pwd" ) );
-      PluginSync.seed( l.workerSyncedPlugins(), l.serverTrustedKeys() );
+      OwnerOnly.folder( w.home() );
+      OwnerOnly.folder( w.run().resolve( "pwd" ) );
+      PluginSync.seed( w.syncedPlugins(), l.serverTrustedKeys() );
       // Carte's own login: random, and only in this file. Workers are reached through Tray's signed calls.
-      OwnerOnly.write( l.workerRun().resolve( "pwd" ).resolve( "kettle.pwd" ),
+      OwnerOnly.write( w.run().resolve( "pwd" ).resolve( "kettle.pwd" ),
         "cluster: " + secrets.get( Secrets.CARTE ) + "\n" );
     } catch ( IOException e ) {
-      return "the worker's folders can't be set up: " + e.getMessage();
+      return which + "'s folders can't be set up: " + e.getMessage();
     }
-    ProcessBuilder pb = new ProcessBuilder( workerCommand() ).directory( l.workerRun().toFile() );
-    workerEnvironment( pb.environment(), s, secrets.get( Secrets.REGISTRATION ), serverUrl, l.workerHome(), l.workerStop() );
+    ProcessBuilder pb = new ProcessBuilder( workerCommand( w ) ).directory( w.run().toFile() );
+    workerEnvironment( pb.environment(), s, w, secrets.get( Secrets.REGISTRATION ), serverUrl );
     try {
-      Files.deleteIfExists( l.workerStop() );
+      Files.deleteIfExists( w.stopFile() );
     } catch ( IOException e ) {
-      return "the worker's old stop request " + l.workerStop() + " can't be removed: " + e.getMessage();
+      return which + "'s old stop request " + w.stopFile() + " can't be removed: " + e.getMessage();
     }
     connectorSettings( pb.environment(), l, s );
-    PluginSync.environment( pb.environment(), l, l.workerSyncedPlugins() );
-    return start( worker, pb ) ? null : "the worker can't start; see " + log( WORKER );
+    PluginSync.environment( pb.environment(), l, w.syncedPlugins() );
+    return start( c, pb ) ? null : which + " can't start; see " + log( c.name );
+  }
+
+  /** The environment of a worker this launcher starts: the first one, or the one for long runs (CWDI-652). */
+  static void workerEnvironment( Map<String, String> env, BundledSettings s, WorkerSpec w, String registrationToken,
+                                 String serverUrl ) {
+    workerEnvironment( env, s, registrationToken, serverUrl, w.home(), w.stopFile() );
+    env.put( "TRAY_WORKER_ID", w.id() );
+    env.put( "TRAY_ADVERTISED_URL", "http://127.0.0.1:" + w.port() );
+    env.put( "TRAY_SLOTS", Integer.toString( w.slots() ) );
+    if ( w.labels() == null ) {
+      env.remove( "TRAY_LABELS" );
+    } else {
+      env.put( "TRAY_LABELS", w.labels() );
+    }
   }
 
   /**
@@ -360,15 +474,24 @@ final class Supervisor {
     return workerCommand( l.workerSyncedPlugins() );
   }
 
+  /** The command line of a worker this launcher starts (CWDI-652: the first, or the one for long runs). */
+  List<String> workerCommand( WorkerSpec w ) {
+    return workerCommand( w.syncedPlugins(), w.heap(), w.port() );
+  }
+
   /** The worker's command line; {@code syncedPlugins} is the plugin folder it keeps in step with Tray (CWDI-636). */
   List<String> workerCommand( Path syncedPlugins ) {
-    List<String> cmd = new ArrayList<>( jvm( s.workerHeap() ) );
+    return workerCommand( syncedPlugins, s.workerHeap(), s.workerPort() );
+  }
+
+  private List<String> workerCommand( Path syncedPlugins, String heap, int port ) {
+    List<String> cmd = new ArrayList<>( jvm( heap ) );
     cmd.addAll( List.of( "-DKETTLE_PLUGIN_BASE_FOLDERS=" + l.kettlePlugins() + "," + l.workerPlugins() + ","
       + syncedPlugins.toAbsolutePath().normalize(), "-cp", workerClasspath( false ) ) );
     for ( String open : OPENS ) {
       cmd.add( "--add-opens=" + open + "=ALL-UNNAMED" );
     }
-    cmd.addAll( List.of( "org.pentaho.di.www.Carte", "127.0.0.1", Integer.toString( s.workerPort() ) ) );
+    cmd.addAll( List.of( "org.pentaho.di.www.Carte", "127.0.0.1", Integer.toString( port ) ) );
     return cmd;
   }
 
@@ -388,7 +511,8 @@ final class Supervisor {
     String line = name + " stopped by itself (exit code " + exitCode + ")";
     if ( exitCode == OUT_OF_MEMORY ) {
       line += ": it ran out of memory (" + heapKey + "=" + heap + "). Raise " + heapKey
-        + ( "worker.heap".equals( heapKey ) ? " or lower worker.slots" : "" ) + " in bundled.properties";
+        + ( heapKey.endsWith( "worker.heap" ) ? " or lower " + heapKey.replace( ".heap", ".slots" ) : "" )
+        + " in bundled.properties";
     }
     return line + ".";
   }
@@ -420,8 +544,8 @@ final class Supervisor {
     }
     if ( c.process != null && c.started != null ) {
       boolean isTray = c == tray;
-      Log.line( endLine( c.name, c.process.exitValue(), isTray ? "tray.heap" : "worker.heap",
-        isTray ? s.trayHeap() : s.workerHeap() ) );
+      Log.line( endLine( c.name, c.process.exitValue(), isTray ? "tray.heap" : c.spec.heapKey(),
+        isTray ? s.trayHeap() : c.spec.heap() ) );
       Pids.remove( l.pids(), c.name );
       boolean stable = Duration.between( c.started, Instant.now() ).compareTo( STABLE ) >= 0;
       c.backoff = stable ? FIRST_BACKOFF : min( c.backoff.multipliedBy( 2 ), LONGEST_BACKOFF );
@@ -462,11 +586,9 @@ final class Supervisor {
     }
   }
 
-  /** Stops the worker, then Tray. Each is asked first and forced only after its wait. */
+  /** Stops the workers, then Tray. Each is asked first and forced only after its wait. */
   synchronized void stopAll() {
-    if ( worker != null ) {
-      stopWorker();
-    }
+    stopWorkers();
     if ( tray != null ) {
       stop( tray, 30 );
     }
@@ -476,22 +598,41 @@ final class Supervisor {
    * CWDI-391: the worker is asked through its stop file on every system, and with SIGTERM too where there is one, so
    * on Windows (where destroy() ends a process at once) its running pipelines also get worker.stop-wait-seconds.
    */
-  private void stopWorker() {
-    if ( !worker.alive() ) {
+  private void stopWorkers() {
+    // both at once: each may wait up to worker.stop-wait-seconds for its runs
+    Thread other = null;
+    if ( longWorker != null && longWorker.alive() ) {
+      other = new Thread( () -> stopWorker( longWorker ), "helix-tray-stop-" + LONG_WORKER );
+      other.start();
+    }
+    if ( worker != null ) {
+      stopWorker( worker );
+    }
+    if ( other != null ) {
+      try {
+        other.join();
+      } catch ( InterruptedException e ) {
+        Thread.currentThread().interrupt();
+      }
+    }
+  }
+
+  private void stopWorker( Child c ) {
+    if ( !c.alive() ) {
       return;
     }
-    Log.line( "Stopping " + worker.name + " (waits up to " + s.workerStopWaitSeconds() + " s)." );
+    Log.line( "Stopping " + c.name + " (waits up to " + s.workerStopWaitSeconds() + " s)." );
     try {
-      if ( !endGracefully( worker.process.toHandle(), l.workerStop(), !isWindows(),
+      if ( !endGracefully( c.process.toHandle(), c.spec.stopFile(), !isWindows(),
         TimeUnit.SECONDS.toMillis( s.workerStopWaitSeconds() + 15L ) ) ) {
-        Log.line( worker.name + " didn't stop in time; forced it." );
+        Log.line( c.name + " didn't stop in time; forced it." );
       }
     } catch ( InterruptedException e ) {
       Thread.currentThread().interrupt();
-      worker.process.destroyForcibly();
+      c.process.destroyForcibly();
     }
-    worker.started = null;
-    Pids.remove( l.pids(), worker.name );
+    c.started = null;
+    Pids.remove( l.pids(), c.name );
   }
 
   /**
@@ -550,11 +691,11 @@ final class Supervisor {
   }
 
   /** Makes the worker's keys if needed (WorkerRunKeys in the Tray plugin) and returns their fingerprint, or null. */
-  private String workerKeys() throws IOException, InterruptedException {
-    OwnerOnly.folder( l.workerHome() );
+  private String workerKeys( WorkerSpec w ) throws IOException, InterruptedException {
+    OwnerOnly.folder( w.home() );
     ProcessBuilder pb = new ProcessBuilder( java(), "-cp", workerClasspath( true ),
-      "org.pentaho.di.plugins.tray.WorkerRunKeys", Layout.WORKER_ID ).directory( l.data().toFile() );
-    pb.environment().put( "KETTLE_HOME", l.workerHome().toString() );
+      "org.pentaho.di.plugins.tray.WorkerRunKeys", w.id() ).directory( l.data().toFile() );
+    pb.environment().put( "KETTLE_HOME", w.home().toString() );
     pb.redirectErrorStream( false );
     pb.redirectError( ProcessBuilder.Redirect.appendTo( l.logs().resolve( "launcher.log" ).toFile() ) );
     Process p = pb.start();
@@ -570,7 +711,8 @@ final class Supervisor {
     if ( p.exitValue() != 0 || !last.matches( "([0-9a-f]{4} ){7}[0-9a-f]{4}" ) ) {
       return null;
     }
-    Log.line( "The bundled worker's key fingerprint: " + last );
+    Log.line( ( w.labels() == null ? "The bundled worker's" : "The bundled worker for long runs'" )
+      + " key fingerprint: " + last );
     return last;
   }
 

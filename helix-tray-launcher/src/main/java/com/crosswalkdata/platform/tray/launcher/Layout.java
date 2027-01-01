@@ -9,6 +9,8 @@ import java.nio.file.Path;
 record Layout( Path server ) {
 
   static final String WORKER_ID = "helix-bundled-worker";
+  /** CWDI-652: the second bundled worker, for long runs (long-worker.enabled). */
+  static final String LONG_WORKER_ID = "helix-bundled-worker-long";
 
   Layout {
     server = server.toAbsolutePath().normalize();
@@ -164,6 +166,28 @@ record Layout( Path server ) {
   /** The worker's KETTLE_HOME, owner-only: its keys and secret are there. */
   Path workerHome() {
     return data().resolve( "worker-home" );
+  }
+
+  /** CWDI-652: the same four for the worker for long runs: its KETTLE_HOME (keys, secret), working folder, stop file, plugins. */
+  Path longWorkerHome() {
+    return data().resolve( "worker-long-home" );
+  }
+
+  Path longWorkerRun() {
+    return data().resolve( "worker-long-run" );
+  }
+
+  Path longWorkerStop() {
+    return data().resolve( "worker-long.stop" );
+  }
+
+  Path longWorkerSyncedPlugins() {
+    return data().resolve( "worker-long-plugins" );
+  }
+
+  /** CWDI-652: the port chosen for the worker for long runs, kept so Tray sees the same address after each start. */
+  Path longWorkerPort() {
+    return data().resolve( "worker-long.port" );
   }
 
   /** The worker's working folder (pwd/kettle.pwd, its Carte login). */
