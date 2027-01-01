@@ -147,6 +147,10 @@ public class AccessDecisionRecordTest {
     { "/webservices/rolebindingdao", null, "wsdl" }, { "/webservices/plugins/scheduler-plugin/scheduler", null, "wsdl" },
     { "/webservices/repositorysync", null, "wsdl" }, { "/webservices/datasourcemgmtservice", null, "wsdl" },
     { "/api/auth/methods", null, null }, { "/api/auth/methods", null, "x=1" }, { "/api/auth/methodsx", null, null },
+    // CWBA-1483: the public brand, its style sheet and files; the rest of /api/helix/brand needs a sign-in
+    { "/api/helix/brand", null, null }, { "/api/helix/brand.css", null, "v=a1b2c3d4e5f60718" },
+    { "/api/helix/brand/assets/0d4c7a9b1e2f30415263748596a7b8c9.png", null, null },
+    { "/api/helix/brand/draft", null, null }, { "/api/helix/brand/assets/x.png", null, null },
     { "/api/session/userName", null, null }, { "/plugin/a/api/b", null, null }, { "/plugin", null, null },
     { "/home", null, null }, { "/", null, null }, { "/index.jsp", null, null }, { "", null, null } };
 
