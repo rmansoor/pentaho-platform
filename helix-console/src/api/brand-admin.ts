@@ -115,7 +115,12 @@ async function answer<T>(response: Response): Promise<T> {
 }
 
 const BRAND = '/helix/brand';
-const file = (path: string) => `${BRAND}/draft/files/${encodeURIComponent(path)}`;
+/**
+ * A draft file's address: the pack path keeps its slashes and each segment is encoded. Tomcat refuses an encoded
+ * slash (%2F), so encoding the whole path made every upload fail (CWBA-1489 follow-up; brand-v1.openapi.yaml).
+ */
+export const draftFilePath = (path: string) => `${BRAND}/draft/files/${path.split('/').map(encodeURIComponent).join('/')}`;
+const file = draftFilePath;
 
 export const httpBrandAdminSource: BrandAdminSource = {
   status: (signal) => getJson(`${BRAND}/status`, anyJson, signal) as Promise<BrandStatus>,
