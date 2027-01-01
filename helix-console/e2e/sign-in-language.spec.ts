@@ -75,7 +75,7 @@ test.describe('sign-in page language (CWBA-1457)', { tag: ['@LOG-01'] }, () => {
   });
 });
 
-test('the sign-in page names every listed language in the switch', async ({ browser }) => {
+test('the sign-in page names every listed language in the switch @LOG-01', async ({ browser }) => {
   const { context, page } = await signInPage(browser, 'en');
   await expect(page.locator('#lang option')).toHaveCount(LANGUAGES.length);
   await expect(page.locator('label[for="j_username"]')).toHaveText('User name');
