@@ -3,6 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { coverage, LANGUAGES, languageOf, withEnglish } from '.';
+import { startLocale } from './languages';
+import list from './languages.json' with { type: 'json' };
 import { en as firstEn } from './en';
 
 /** Every file of the first download and of the areas, by language ("./de/admin.ts"). */
@@ -11,7 +13,7 @@ const AREA_FILES = ['admin', 'apply-children', 'datasets', 'datasources', 'file-
 
 describe('language list (CWBA-1456)', () => {
   it('starts with English and has one entry per code, each with a name and a number/date locale', () => {
-    expect(LANGUAGES[0].code).toBe('en');
+    expect(LANGUAGES[0]?.code).toBe('en');
     expect(new Set(LANGUAGES.map((l) => l.code)).size).toBe(LANGUAGES.length);
     for (const l of LANGUAGES) {
       expect(l.name, l.code).not.toBe('');
@@ -60,5 +62,28 @@ describe('coverage (CWBA-1456)', () => {
   it('finds nothing missing in the first download of a complete language', async () => {
     const { de } = await import('./de');
     expect(coverage(firstEn, de).missing).toBe(0);
+  });
+});
+
+describe('startLocale: the language before the user picks one (CWBA-1457)', () => {
+  it('is the list in ./languages.json, the file the server reads too', () => {
+    expect(LANGUAGES).toEqual(list);
+  });
+
+  it('takes the server locale (the saved language) when it is listed, whatever the browser says', () => {
+    expect(startLocale('de_DE', ['fr-FR', 'en'])).toBe('de_DE');
+    expect(startLocale('zh_CN', ['ja'])).toBe('zh_CN');
+  });
+
+  it('takes the browser\'s first listed language when the server locale is not a listed one', () => {
+    expect(startLocale('ja', ['ja-JP', 'fr-CA', 'de'])).toBe('fr-CA');
+    expect(startLocale(null, ['it', 'es-MX'])).toBe('es-MX');
+  });
+
+  it('keeps an unlisted locale for its number formats when nothing is listed, else English', () => {
+    expect(startLocale('ja_JP', ['ja-JP'])).toBe('ja_JP');
+    expect(startLocale(null, ['ja-JP'])).toBe('ja-JP');
+    expect(startLocale(null, [])).toBe('en');
+    expect(startLocale('', undefined)).toBe('en');
   });
 });

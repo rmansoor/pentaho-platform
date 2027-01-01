@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "tenant": "default",
+  "id": null,
+  "revision": 0,
+  "hash": "0000000000000000",
+  "isDefault": true,
+  "name": "Helix",
+  "shortName": "Helix",
+  "tagline": null,
+  "language": "en",
+  "logos": { "mark": null, "wordmarkLight": null, "wordmarkDark": null, "favicon": null, "appleTouch": null },
+  "css": "/pentaho/api/helix/brand.css?v=0000000000000000",
+  "colors": null,
+  "font": "Plus Jakarta Sans",
+  "signin": { "claim": null, "subClaim": null, "notice": null, "panel": null },
+  "links": { "help": null, "support": null, "supportEmail": null, "status": null },
+  "legal": { "footer": null, "terms": null, "privacy": null }
+}

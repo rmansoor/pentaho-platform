@@ -19,6 +19,7 @@
 <%@
     page language="java"
     import="org.springframework.security.web.savedrequest.SavedRequest,
+            com.crosswalkdata.platform.i18n.HelixLanguages,
             org.pentaho.platform.web.http.security.PreventBruteForceException,
             java.time.Instant,
             java.time.ZoneId,
@@ -34,6 +35,7 @@
             java.util.Iterator,
             java.util.LinkedHashMap,
             java.util.List,
+            java.util.Locale,
             java.util.Map,
             java.util.StringTokenizer,
             jakarta.servlet.http.HttpSession,
@@ -119,6 +121,17 @@
     return;
   }
 %>
+<%
+  // [helix] CWBA-1457: the page's language is the one picked with its switch (kept for this browser), else the
+  // browser's first language that Helix has, else English; the same list as the console (HelixLanguages).
+  String pickedLang = request.getParameter(HelixLanguages.PARAM);
+  String pageLang = HelixLanguages.signInLanguage(pickedLang, HelixLanguages.cookie(request), HelixLanguages.browserLocales(request));
+  Locale pageLocale = HelixLanguages.toLocale(pageLang);
+  LocaleHelper.setThreadLocaleOverride(pageLocale);
+  if (HelixLanguages.languageOf(pickedLang) != null) {
+    HelixLanguages.remember(request, response, pageLang);
+  }
+%>
 <%!
   public boolean isUserBlocked(HttpSession session) {
     Object springLastException = session.getAttribute(SPRING_SECURITY_LAST_EXCEPTION_KEY);
@@ -126,7 +139,7 @@
   }
 %>
 <!DOCTYPE html>
-<html lang="<%=Encode.forHtmlAttribute(request.getLocale().getLanguage())%>">
+<html lang="<%=Encode.forHtmlAttribute(pageLang)%>">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <title><%=Messages.getInstance().getString("UI.PUC.TITLE")%></title>
@@ -212,7 +225,7 @@
   boolean errorIsWarning = false;
   if (lockedUntil != null) {
     String at = "<time id=\"locked-until\" datetime=\"" + Encode.forHtmlAttribute(lockedUntil.toString()) + "\">"
-      + Encode.forHtml(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(request.getLocale())
+      + Encode.forHtml(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(pageLocale)
         .withZone(ZoneId.systemDefault()).format(lockedUntil)) + "</time>";
     long secondsLeft = Math.max(1, (lockedUntil.toEpochMilli() - System.currentTimeMillis() + 999) / 1000);
     errorText = msg.getString("UI.PUC.LOGIN.HELIX.LOCKED_UNTIL", at, String.valueOf((secondsLeft + 59) / 60));
@@ -282,6 +295,10 @@
   .local{display:inline-flex;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:12px;background:var(--warn-bg);color:var(--warn-fg)}
   .back{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:var(--accent);font-weight:600}
   footer{color:var(--muted);font-size:13px;margin-top:28px}
+  .lang{display:flex;align-items:center;gap:8px;margin-top:16px;color:var(--muted);font-size:13px}
+  .lang select{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 8px;font-family:inherit;font-size:13px}
+  .lang button{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 10px;font-family:inherit;font-size:13px;cursor:pointer}
+  .lang select:focus-visible,.lang button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
   @media (max-width:820px){.page{grid-template-columns:minmax(0,1fr)}.panel{display:none}.signin .brand{display:flex}main{place-items:start center;padding-top:48px}}
 </style>
 </head>
@@ -362,6 +379,21 @@
       <% } %>
 
       <footer><%=msg.getString("UI.PUC.LOGIN.HELIX.FOOTER")%></footer>
+
+      <%-- CWBA-1457: the language switch; the page reloads in the language picked and keeps it for this browser. --%>
+      <form class="lang" id="language" method="get" action="<%=Encode.forHtmlAttribute(path + "/Login")%>">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>
+        <label for="lang"><%=msg.getString("UI.PUC.LOGIN.HELIX.LANGUAGE")%></label>
+        <select id="lang" name="<%=HelixLanguages.PARAM%>">
+          <% for (HelixLanguages.Language l : HelixLanguages.list()) { %>
+          <option value="<%=Encode.forHtmlAttribute(l.code())%>" lang="<%=Encode.forHtmlAttribute(l.code())%>"<%= l.code().equals(pageLang) ? " selected" : "" %>><%=Encode.forHtml(l.name())%></option>
+          <% } %>
+        </select>
+        <% if (localForm) { %><input type="hidden" name="local" value="1"><% } %>
+        <% if (ssoError != null) { %><input type="hidden" name="sso_error" value="<%=Encode.forHtmlAttribute(ssoError)%>"><% } %>
+        <% if (ssoErrorIdp != null) { %><input type="hidden" name="idp" value="<%=Encode.forHtmlAttribute(request.getParameter("idp"))%>"><% } %>
+        <button type="submit" id="lang-apply"><%=msg.getString("UI.PUC.LOGIN.HELIX.LANGUAGE_APPLY")%></button>
+      </form>
     </div>
   </main>
 </div>
@@ -370,6 +402,14 @@
   // CWBA-784: after a wrong password the page comes back empty, so the user name is kept in this tab's
   // sessionStorage (never the password) and put back; the cursor goes to the password, the only field to retype.
   // CWBA-948: the lock's end in the browser's own time zone (the server wrote it in its own)
+  // CWBA-1457: picking a language applies it at once; without script the Change button does
+  (function () {
+    var form = document.getElementById('language');
+    var apply = document.getElementById('lang-apply');
+    if (!form || !apply) return;
+    apply.hidden = true;
+    document.getElementById('lang').addEventListener('change', function () { form.submit(); });
+  })();
   (function () {
     var t = document.getElementById('locked-until');
     if (!t || !t.dateTime) return;

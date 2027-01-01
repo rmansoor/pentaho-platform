@@ -1,0 +1,82 @@
+/* SPDX-FileCopyrightText: 2027 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
+/* Mock of GET /pentaho/api/helix/brand.css for docs/brand/samples/lakeside-health (CWBA-1479). Made from token-map-v1.json;
+ * BrandContractTest checks every value. The server adds @font-face for uploaded fonts (phase 2). */
+
+:root {
+  --hx-bg: #f7f8fc;
+  --hx-surface: #ffffff;
+  --hx-fg: #1a1d3a;
+  --hx-fg-soft: #484a61;
+  --hx-fg-muted: #6a6c7f;
+  --hx-border: #e1e4ef;
+  --hx-border-strong: #d1d4e1;
+  --hx-divider: #f0f2f7;
+  --hx-accent: #7a1fa2;
+  --hx-accent-hover: #621982;
+  --hx-accent-soft: #efe4f4;
+  --hx-accent-ink: #ffffff;
+  --hx-focus: #7a1fa2;
+  --hx-rail-bg: #1c2150;
+  --hx-rail-fg: #c6c8d3;
+  --hx-rail-fg-strong: #ffffff;
+  --hx-rail-hover-bg: rgb(255 255 255 / 0.08);
+  --hx-rail-active-bg: #7a1fa2;
+  --hx-rail-section: #999bb0;
+  --hx-rail-divider: #3e426a;
+  --hx-rail-mark: #af79c7;
+  --hx-highlight: #d9542f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --hx-bg: #0f1230;
+    --hx-surface: #171b3d;
+    --hx-fg: #e6e8f7;
+    --hx-fg-soft: #c7c9db;
+    --hx-fg-muted: #a8abbf;
+    --hx-border: #2a2f5c;
+    --hx-border-strong: #3d426c;
+    --hx-divider: #21254d;
+    --hx-accent: #a96dc3;
+    --hx-accent-hover: #ba8acf;
+    --hx-accent-soft: #3c305f;
+    --hx-accent-ink: #111111;
+    --hx-focus: #ba8acf;
+    --hx-rail-bg: #0e1128;
+    --hx-rail-fg: #c3c4c9;
+    --hx-rail-fg-strong: #ffffff;
+    --hx-rail-hover-bg: rgb(255 255 255 / 0.08);
+    --hx-rail-active-bg: #7a1fa2;
+    --hx-rail-section: #93949e;
+    --hx-rail-divider: #323548;
+    --hx-rail-mark: #cba7db;
+    --hx-highlight: #d9542f;
+  }
+}
+
+:root[data-theme="dark"] {
+  --hx-bg: #0f1230;
+  --hx-surface: #171b3d;
+  --hx-fg: #e6e8f7;
+  --hx-fg-soft: #c7c9db;
+  --hx-fg-muted: #a8abbf;
+  --hx-border: #2a2f5c;
+  --hx-border-strong: #3d426c;
+  --hx-divider: #21254d;
+  --hx-accent: #a96dc3;
+  --hx-accent-hover: #ba8acf;
+  --hx-accent-soft: #3c305f;
+  --hx-accent-ink: #111111;
+  --hx-focus: #ba8acf;
+  --hx-rail-bg: #0e1128;
+  --hx-rail-fg: #c3c4c9;
+  --hx-rail-fg-strong: #ffffff;
+  --hx-rail-hover-bg: rgb(255 255 255 / 0.08);
+  --hx-rail-active-bg: #7a1fa2;
+  --hx-rail-section: #93949e;
+  --hx-rail-divider: #323548;
+  --hx-rail-mark: #cba7db;
+  --hx-highlight: #d9542f;
+}

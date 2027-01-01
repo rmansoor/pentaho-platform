@@ -16,6 +16,7 @@ import { httpAdminSource } from './api/admin';
 import { httpDatasetSource } from './api/datasets';
 import { httpPluginMenuSource } from './api/plugin-menu';
 import { applyLanguage } from './i18n';
+import { startLocale } from './i18n/languages';
 import { fetchServerLocale } from './i18n/server';
 import { applyStoredAppearance } from './shell/appearance';
 import { httpBrandSource, loadBrand } from './api/brand';
@@ -52,8 +53,8 @@ const brandSource = mock
 const brandLoading = loadBrand(brandSource);
 if (mock) (await import('./api/mock/brand-admin-fixture')).installFixtureBrandAdmin();
 
-// The user's Pentaho locale picks the language; without a server (mock mode), the browser's.
-await applyLanguage((mock ? null : await fetchServerLocale()) ?? navigator.language);
+// The user's saved language, else this browser's (CWBA-1457: the server answers in that order; startLocale has the rest).
+await applyLanguage(startLocale(mock ? null : await fetchServerLocale(), navigator.languages?.length ? navigator.languages : [navigator.language]));
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root element');

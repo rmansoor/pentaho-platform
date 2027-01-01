@@ -26,3 +26,18 @@ export function languageOf(locale: string | null | undefined): Language | null {
 
 /** The language's entry. */
 export const languageInfo = (code: Language): LanguageInfo => (LANGUAGES as readonly LanguageInfo[]).find((l) => l.code === code)!;
+
+/**
+ * The locale the console starts in (CWBA-1457), from what the server answers (GET /api/system/locale: the user's
+ * saved language, else the one picked on this browser's sign-in page, else the browser's) and the browser's own list:
+ *
+ * 1. the server's locale, when it is a listed language;
+ * 2. else the browser's first listed language (navigator.languages: "ja, fr" gives French while Japanese is unlisted);
+ * 3. else the server's locale anyway (English texts, its number and date formats), else the browser's, else "en".
+ */
+export function startLocale(server: string | null | undefined, browser: readonly string[] = []): string {
+  if (server && languageOf(server)) return server;
+  const listedBrowser = browser.find((b) => languageOf(b));
+  if (listedBrowser) return listedBrowser;
+  return server || browser[0] || 'en';
+}

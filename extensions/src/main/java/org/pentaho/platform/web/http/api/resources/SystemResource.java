@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
+import com.crosswalkdata.platform.i18n.HelixLanguages;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.LocaleUtils;
 import org.apache.commons.logging.Log;
@@ -29,6 +30,7 @@ import org.pentaho.platform.api.engine.IPluginOperation;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.repository2.unified.webservices.ExecutableFileTypeDtoWrapper;
 import org.pentaho.platform.api.usersettings.IUserSettingService;
+import org.pentaho.platform.api.usersettings.pojo.IUserSetting;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.api.repository2.unified.webservices.ExecutableFileTypeDto;
@@ -169,7 +171,47 @@ public class SystemResource extends AbstractJaxRSResource {
   @Path( "/locale" )
   @Facet ( name = "Unsupported" )
   public Response getLocale() {
-    return Response.ok( LocaleHelper.getLocale().toString() ).build();
+    Locale own = LocaleHelper.getThreadLocaleOverride();
+    if ( own != null ) {
+      return Response.ok( own.toString() ).build();
+    }
+    // CWBA-1457: a new session starts in the user's saved language (on any browser), else this browser's
+    String saved = savedLocale();
+    String locale = HelixLanguages.startLocale( saved, HelixLanguages.cookie( httpServletRequest ),
+      HelixLanguages.browserLocales( httpServletRequest ), LocaleHelper.getLocale() );
+    if ( HelixLanguages.languageOf( saved ) != null ) {
+      // the server-rendered parts (report prompts, Studio pages) follow it for the rest of the session
+      Locale sessionLocale = LocaleHelper.parseLocale( locale );
+      LocaleHelper.setSessionLocaleOverride( sessionLocale );
+      LocaleHelper.setThreadLocaleOverride( sessionLocale );
+      HelixLanguages.remember( httpServletRequest, httpServletResponse, locale );
+    }
+    return Response.ok( locale ).build();
+  }
+
+  /** The user's saved language (the setting the language dialog and PUC's language menu save), or null. */
+  private String savedLocale() {
+    try {
+      IUserSettingService settings = PentahoSystem.get( IUserSettingService.class, PentahoSessionHolder.getSession() );
+      IUserSetting setting = settings != null ? settings.getUserSetting( LocaleHelper.USER_LOCALE_SETTING, null ) : null;
+      return setting != null ? setting.getSettingValue() : null;
+    } catch ( RuntimeException e ) {
+      logger.debug( "No saved language", e );
+      return null;
+    }
+  }
+
+  /**
+   * Helix's languages (CWBA-1457): the one list the console, the Studio pages and the sign-in page use, English first.
+   * Each entry has the code ("zh-CN"), the language's own name, the default number/date locale, and {@code preview}
+   * (texts may still be missing and show in English).
+   */
+  @GET
+  @Path( "/languages" )
+  @Produces( { APPLICATION_JSON } )
+  @Facet ( name = "Unsupported" )
+  public List<HelixLanguages.Language> getLanguages() {
+    return HelixLanguages.list();
   }
 
   /**
@@ -201,6 +243,8 @@ public class SystemResource extends AbstractJaxRSResource {
 
     LocaleHelper.setSessionLocaleOverride( sessionLocale );
     LocaleHelper.setThreadLocaleOverride( sessionLocale );
+    // CWBA-1457: the sign-in page on this browser follows the choice after sign-out
+    HelixLanguages.remember( httpServletRequest, httpServletResponse, locale );
 
     return getLocale();
   }
