@@ -386,6 +386,38 @@ public class BrandResource {
       .header( "X-Content-Type-Options", "nosniff" ) );
   }
 
+  /**
+   * A Keycloak login theme JAR made from the published pack, or the draft (CWBA-1496). Manage Branding, as export. The
+   * customer's Keycloak gets it from the administrator; the server sends nothing to Keycloak.
+   */
+  @GET
+  @Path( "/keycloak-theme.jar" )
+  @Produces( "application/java-archive" )
+  public Response keycloakTheme( @QueryParam( "which" ) String which ) throws IOException {
+    if ( !allowed( "export a Keycloak theme" ) ) {
+      return forbidden();
+    }
+    if ( which != null && !"published".equals( which ) && !"draft".equals( which ) ) {
+      return message( 400, "which is published or draft" );
+    }
+    boolean draft = "draft".equals( which );
+    Optional<BrandPack> pack = service().exportPack( which, null );
+    if ( pack.isEmpty() ) {
+      return message( 404, "There is no draft" );
+    }
+    String id = pack.get().brand().path( "id" ).asText( "helix" ).replaceAll( "[^a-z0-9-]", "" );
+    id = id.isEmpty() ? "helix" : id;
+    BrandService.Snapshot pub = service().published();
+    String suffix = draft ? "draft" : "r" + pub.revision();
+    String label = "Helix brand " + id + ( draft ? " draft" : " revision " + pub.revision() + " ("
+      + pub.hash().substring( 0, Math.min( 8, pub.hash().length() ) ) + ")" );
+    byte[] jar = BrandKeycloakTheme.build( pack.get(), service().tokenMap(), label );
+    return noStore( Response.ok( jar, "application/java-archive" )
+      .header( "Content-Disposition", "attachment; filename=\"helix-brand-keycloak-theme-" + id + "-" + suffix
+        + ".jar\"" )
+      .header( "X-Content-Type-Options", "nosniff" ) );
+  }
+
   @POST
   @Path( "/import" )
   @Consumes( MediaType.MULTIPART_FORM_DATA )

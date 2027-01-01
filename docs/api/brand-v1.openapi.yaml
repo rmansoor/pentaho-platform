@@ -344,6 +344,30 @@ paths:
             application/zip: { schema: { type: string, format: binary } }
         "403": { description: No Manage Branding permission }
         "404": { description: No draft, or no such revision }
+  /brand/keycloak-theme.jar:
+    get:
+      summary: Download a Keycloak login theme made from the pack (Manage Branding)
+      description: >-
+        A JAR with one login theme, helix-brand (parent keycloak.v2): the pack's colours as PatternFly variables, the
+        logo (SVG drawn as PNG), a favicon, uploaded fonts and the product name in the messages of each language.
+        The administrator installs it in their own Keycloak (docs/brand/keycloak-theme.md); the server sends nothing
+        to Keycloak. theme.properties names the brand revision in its first line. Same pack, same bytes.
+      operationId: keycloakTheme
+      parameters:
+        - name: which
+          in: query
+          schema: { type: string, enum: [published, draft], default: published }
+      responses:
+        "200":
+          description: The theme; file name helix-brand-keycloak-theme-<id>-r<revision>.jar (or -draft.jar)
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+            Content-Disposition: { schema: { type: string, example: "attachment; filename=\"helix-brand-keycloak-theme-acme-analytics-r3.jar\"" } }
+          content:
+            application/java-archive: { schema: { type: string, format: binary } }
+        "400": { description: which is not published or draft }
+        "403": { description: No Manage Branding permission }
+        "404": { description: No draft }
   /brand/import:
     post:
       summary: Check a brand-pack.zip, and unless dryRun, make it the draft (Manage Branding, CSRF, audited)
