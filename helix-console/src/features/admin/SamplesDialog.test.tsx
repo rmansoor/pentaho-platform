@@ -8,6 +8,7 @@ import { renderApp, adminPageLink } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
+import { businessName } from './SamplesDialog';
 import { createFixtureAdminSource, SAMPLE_INSTALLED_PLUGINS } from '../../api/mock/admin-fixture';
 import { httpPluginActions, type InstalledPlugins, type SamplesState } from '../../api/plugin-manager';
 import * as http from '../../api/http';
@@ -48,7 +49,7 @@ const RETAIL: SamplesState = {
 /** The fixture's plugins with a samples package, and another plugin that isn't one. */
 function withSamples(samples: Partial<InstalledPlugins['plugins'][number]> = {}): InstalledPlugins {
   const plugins = structuredClone(SAMPLE_INSTALLED_PLUGINS);
-  plugins.plugins.push({ id: 'samples-retail', name: 'Retail samples', version: '1.0.0', vendor: 'Helix', kind: 'server', builtIn: false, status: 'running', samples: true, ...samples });
+  plugins.plugins.push({ id: 'samples-retail', name: 'Samples: Retail', version: '1.0.0', vendor: 'Helix', kind: 'server', builtIn: false, status: 'running', samples: true, ...samples });
   return plugins;
 }
 
@@ -60,9 +61,9 @@ async function open(admin = createFixtureAdminSource({ plugins: withSamples(), s
 }
 
 async function openSamples(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: 'More actions for Retail samples' }));
+  await user.click(await screen.findByRole('button', { name: 'More actions for Samples: Retail' }));
   await user.click(await screen.findByRole('menuitem', { name: 'Samples…' }));
-  return screen.findByRole('dialog', { name: 'Samples of Retail samples' });
+  return screen.findByRole('dialog', { name: 'Samples of Retail' });
 }
 
 describe('Samples dialog (CWBA-1127)', () => {
@@ -76,7 +77,7 @@ describe('Samples dialog (CWBA-1127)', () => {
 
   it('a turned-off samples package has no Samples item', async () => {
     const { user } = await open(createFixtureAdminSource({ plugins: withSamples({ status: 'disabled' }), samplesStates: { 'samples-retail': RETAIL } }));
-    await user.click(await screen.findByRole('button', { name: 'More actions for Retail samples' }));
+    await user.click(await screen.findByRole('button', { name: 'More actions for Samples: Retail' }));
     expect(screen.queryByRole('menuitem', { name: 'Samples…' })).not.toBeInTheDocument();
   });
 
@@ -97,7 +98,7 @@ describe('Samples dialog (CWBA-1127)', () => {
     const { user, admin } = await open();
     const dialog = await openSamples(user);
     await user.click(await within(dialog).findByRole('button', { name: 'Restore samples…' }));
-    const confirm = await screen.findByRole('dialog', { name: 'Restore the samples of Retail samples?' });
+    const confirm = await screen.findByRole('dialog', { name: 'Restore the samples of Retail?' });
     const headings = within(confirm).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(headings).toEqual(['Role', 'Connection', 'File']);
     expect(confirm).toHaveTextContent('/public/Retail/Reports/Sales.prpt');
@@ -107,9 +108,9 @@ describe('Samples dialog (CWBA-1127)', () => {
     expect(confirm).toHaveTextContent('1 missing piece waits for an engine or data-access');
     expect(admin.pluginActions.calls).toEqual(['samples samples-retail']);
     await user.click(within(confirm).getByRole('button', { name: 'Restore at the next start' }));
-    expect(await screen.findByText('The missing samples of Retail samples come back at the next start.')).toBeInTheDocument();
+    expect(await screen.findByText('The missing samples of Retail come back at the next start.')).toBeInTheDocument();
     expect(admin.pluginActions.calls).toEqual(['samples samples-retail', 'restore-samples samples-retail']);
-    const after = await screen.findByRole('dialog', { name: 'Samples of Retail samples' });
+    const after = await screen.findByRole('dialog', { name: 'Samples of Retail' });
     expect(after).toHaveTextContent('Restore samples asked for by admin');
     expect(within(after).getByRole('button', { name: 'Restore samples…' })).toHaveAttribute('aria-disabled', 'true');
   });
@@ -121,7 +122,7 @@ describe('Samples dialog (CWBA-1127)', () => {
     const dialog = await openSamples(user);
     expect(await within(dialog).findByText(/Restore samples asked for by suzy/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel restore' }));
-    expect(await screen.findByText('Restore samples for Retail samples cancelled.')).toBeInTheDocument();
+    expect(await screen.findByText('Restore samples for Retail cancelled.')).toBeInTheDocument();
     expect(admin.pluginActions.calls.at(-1)).toBe('cancel-restore-samples samples-retail');
     expect(within(dialog).queryByText(/asked for by/)).not.toBeInTheDocument();
   });
@@ -136,7 +137,7 @@ describe('Samples dialog (CWBA-1127)', () => {
     const dialog = await openSamples(user);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('The samples stopped after 3 failed starts: reports: the import failed.');
     await user.click(within(dialog).getByRole('button', { name: 'Restore samples…' }));
-    const confirm = await screen.findByRole('dialog', { name: 'Restore the samples of Retail samples?' });
+    const confirm = await screen.findByRole('dialog', { name: 'Restore the samples of Retail?' });
     expect(confirm).toHaveTextContent('Nothing is missing.');
     expect(confirm).toHaveTextContent('The package is also tried again after its failed starts.');
   });
@@ -151,9 +152,9 @@ describe('Samples dialog (CWBA-1127)', () => {
   it('reads German', async () => {
     await applyLanguage('de_DE');
     const { user } = await open(undefined, 'Installierte Plugins', 'Verwaltungsseiten');
-    await user.click(await screen.findByRole('button', { name: 'Weitere Aktionen für Retail samples' }));
+    await user.click(await screen.findByRole('button', { name: 'Weitere Aktionen für Samples: Retail' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Beispiele…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Beispiele von Retail samples' });
+    const dialog = await screen.findByRole('dialog', { name: 'Beispiele von Retail' });
     expect(await within(dialog).findByText('4 Teile fehlen')).toBeInTheDocument();
   });
 });
@@ -170,5 +171,15 @@ describe('httpPluginActions samples', () => {
       'POST /plugin-manager/v1/plugins/samples-retail/samples/restore',
       'DELETE /plugin-manager/v1/plugins/samples-retail/samples/restore',
     ]);
+  });
+});
+
+describe('businessName (CWBA-1469)', () => {
+  it('drops the package name prefix, in any case, and keeps other names whole', () => {
+    expect(businessName('Samples: Retail')).toBe('Retail');
+    expect(businessName('samples:Meridian Health')).toBe('Meridian Health');
+    expect(businessName('  SAMPLES :  Flowboard SaaS ')).toBe('Flowboard SaaS');
+    expect(businessName('Retail samples')).toBe('Retail samples');
+    expect(businessName('Samples:')).toBe('Samples:');
   });
 });
