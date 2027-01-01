@@ -692,10 +692,19 @@ the samples it imported, in this order: the files, then the datasets, the models
 - a role that has members, that someone changed, or that another samples package also has;
 - anything another package or your own content still uses.
 
-The audit log names each removed and kept sample, and why. The sample database isn't deleted: its files
-(`tomcat/bin/data/hsqldb/<name>db.*`) are renamed to `*.removed`, and the server no longer serves it. A report you
-kept that uses it then has no data. To bring the database back, rename the files back and restart, or install the
-package again. The sample users are never removed with a package: remove them with **Sample users…**.
+The audit log names each removed and kept sample, and why.
+
+**The sample database** is never deleted, and goes only when nothing is left that uses it:
+- **A connection of the package stays** (a report or model you kept uses it, or you changed it): the database stays
+  where it is and is served as before, so those reports keep their data. The audit log says `action=database-kept`.
+- **No connection of the package is left:** the database's files (`tomcat/bin/data/hsqldb/<name>db.*`) are renamed to
+  `*.removed`, and the server no longer serves it (`action=database-renamed`).
+- **When:** the server decides what to keep only after it has started, and it can't rename files of a database it has
+  open. So the database stays served for the start that removes the package, and its files are renamed **at the next
+  restart**.
+
+To bring a renamed database back, rename the files back and restart, or install the package again. The sample users
+are never removed with a package: remove them with **Sample users…**.
 
 ### Where the server keeps track
 

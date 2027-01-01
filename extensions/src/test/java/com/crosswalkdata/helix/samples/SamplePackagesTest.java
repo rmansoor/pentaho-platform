@@ -257,6 +257,28 @@ public class SamplePackagesTest {
       deletedRoles.add( role );
     }
 
+    // CWBA-1468
+    /** Databases of packages that left the Plugin Manager, still served: name to package id. */
+    final Map<String, String> retiring = new TreeMap<>();
+    /** The decisions, in order: "name kept" or "name renamed". */
+    final List<String> decisions = new ArrayList<>();
+    /** A decision that fails, as a database that can't be renamed. */
+    boolean decisionFails;
+
+    @Override
+    public Map<String, String> retiringDatabases() {
+      return new TreeMap<>( retiring );
+    }
+
+    @Override
+    public void decideDatabase( String name, boolean keep ) throws IOException {
+      if ( decisionFails ) {
+        throw new IOException( "can't rename" );
+      }
+      retiring.remove( name );
+      decisions.add( name + ( keep ? " kept" : " renamed" ) );
+    }
+
     // CWBA-1126
     /** data-access's installer; null while it isn't registered. */
     FakeDatasets datasets;

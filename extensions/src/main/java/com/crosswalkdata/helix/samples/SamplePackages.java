@@ -238,6 +238,24 @@ public final class SamplePackages {
      * ({@code /etc/datasets/samples-installed.json}); empty when there is none.
      */
     Optional<byte[]> oldDatasetsMarker() throws IOException;
+
+    // ---------------------------------------------------------------------------------------------- CWBA-1468
+
+    /**
+     * The sample databases of packages the Plugin Manager no longer has, still served until this importer has removed
+     * the package's samples and decided (name to the package's id); none by default.
+     */
+    default Map<String, String> retiringDatabases() throws IOException {
+      return Map.of();
+    }
+
+    /**
+     * Decides a database {@link #retiringDatabases} lists: {@code keep} (the package's connection stays) leaves its
+     * files, served as a legacy database from the next start; otherwise it is stopped and its files are renamed
+     * {@code *.removed}, never deleted.
+     */
+    default void decideDatabase( String name, boolean keep ) throws IOException {
+    }
   }
 
   /** Something wrong with one package: logged, counted, and the package is tried again at the next start. */
@@ -301,6 +319,18 @@ public final class SamplePackages {
         log.error( "Samples package {}: its removal failed, and is tried again at the next start: {}", id, e.toString(), e );
         lines.add( id + ": removal failed (" + e + ")" );
       }
+    }
+    // CWBA-1468: a database whose package left the Plugin Manager without ever importing (no record): nothing is kept
+    try {
+      for ( Map.Entry<String, String> db : env.retiringDatabases().entrySet() ) {
+        if ( !records.contains( db.getValue() ) && !env.isInstalled( db.getValue() ) ) {
+          env.decideDatabase( db.getKey(), false );
+          SamplesAudit.line( "database-renamed", db.getValue(), "", "database:" + db.getKey() + " (the package left without "
+            + "importing; its files are renamed, not deleted)" );
+        }
+      }
+    } catch ( IOException | RuntimeException e ) {
+      log.error( "Samples packages: a sample database of a removed package can't be decided: {}", e.toString(), e );
     }
     return lines;
   }
