@@ -33,6 +33,7 @@ left-hand menu. If you open its address anyway, the console says "You don't have
 | Datasets, Connections and models | **Manage Data Sources**. Making a dataset or a connection also needs **Create Content**. |
 | Administration | **Administer Security** |
 | Installed plugins (changing them) | **Manage Plugins** |
+| Branding (changing the server's name, logos and colours) | **Manage Branding** |
 
 In Administration, a page or card you can't use stays in the side list with a lock. Opening it names the permission
 it needs, for example "This page needs the Manage Plugins permission." (**Installed plugins**, **Plugins from the
@@ -669,6 +670,7 @@ change saves that role at once. **Changes apply the next time a user signs in.**
 | **Administer Security** | Administration | Full administration: every page, all content and all schedules, whatever else is ticked. |
 | **Execute Schedules** | Administration | See every schedule, and pause, resume or run any of them now, including other people's; run reports in the background. |
 | **Manage Plugins** | Administration | Install, upgrade, turn off and remove plugins. Changes apply at the next start of the server. |
+| **Manage Branding** | Administration | Change the product name, logos, colours, sign-in page, links and legal texts (Administration > Branding), and publish, revert, export and import brand packs. Everyone sees the published brand; Administer Security alone does not give this. |
 
 **Plugin permissions.** A plugin can add permissions of its own. They appear in a group named after the plugin, after
 Data and Administration, in your language when the plugin translates them; point at one to see what it allows.
