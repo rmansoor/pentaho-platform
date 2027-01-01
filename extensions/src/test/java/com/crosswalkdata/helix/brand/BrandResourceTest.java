@@ -1,0 +1,323 @@
+/* SPDX-FileCopyrightText: 2027 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
+package com.crosswalkdata.helix.brand;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.ws.rs.core.Response;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+/** The brand API (CWBA-1483): public reads, Manage Branding for the rest, status codes and headers. */
+public class BrandResourceTest {
+
+  @Rule
+  public TemporaryFolder tmp = new TemporaryFolder();
+
+  static final ObjectMapper JSON = new ObjectMapper();
+
+  BrandService service;
+  boolean manager = true;
+  String language;
+  final List<String> permissionChecks = new ArrayList<>();
+  BrandResource api;
+  BrandCssResource css;
+
+  @Before
+  public void setUp() throws Exception {
+    BrandContractTest.load();
+    service = new BrandService( tmp.getRoot().toPath().resolve( "helix-brand" ), BrandStore.DEFAULT_TENANT,
+      new BrandServiceTest.TestClock(), new BrandValidator() );
+    api = new BrandResource( service, new BrandResource.Caller() {
+      @Override
+      public boolean canManageBranding() {
+        permissionChecks.add( "check" );
+        return manager;
+      }
+
+      @Override
+      public String user() {
+        return "suzy";
+      }
+
+      @Override
+      public String contextPath() {
+        return "/pentaho";
+      }
+
+      @Override
+      public String language() {
+        return language;
+      }
+    } );
+    css = new BrandCssResource( service );
+  }
+
+  static InputStream in( String s ) {
+    return new ByteArrayInputStream( s.getBytes( StandardCharsets.UTF_8 ) );
+  }
+
+  static JsonNode body( Response r ) throws Exception {
+    return JSON.readTree( (String) r.getEntity() );
+  }
+
+  void publishSample( String name ) throws Exception {
+    Response r = api.importPack( new ByteArrayInputStream( BrandZipTest.zip( BrandZipTest.sampleEntries( name ), false ) ),
+      false );
+    assertEquals( r.getEntity().toString(), 200, r.getStatus() );
+    assertEquals( 200, api.publish( in( "" ) ).getStatus() );
+  }
+
+  @Test
+  public void theDefaultBrandIsTheContractsExample() throws Exception {
+    Response r = api.getBrand( null );
+    assertEquals( 200, r.getStatus() );
+    JsonNode expected = JSON.readTree( BrandContractTest.MOCK.resolve( "default.brand.json" ).toFile() );
+    assertEquals( expected, body( r ) );
+    assertEquals( "public, max-age=60", r.getHeaderString( "Cache-Control" ) );
+    assertEquals( "\"" + BrandService.DEFAULT_HASH + "\"", r.getHeaderString( "ETag" ) );
+  }
+
+  @Test
+  public void thePublicBrandHasOnlyPublicFields() throws Exception {
+    publishSample( "acme-analytics" );
+    JsonNode b = body( api.getBrand( null ) );
+    assertEquals( "Acme Analytics", b.path( "name" ).asText() );
+    assertEquals( 1, b.path( "revision" ).asInt() );
+    assertTrue( b.path( "logos" ).path( "mark" ).asText().matches( "/pentaho/api/helix/brand/assets/[0-9a-f]{32}\\.png" ) );
+    for ( String hidden : List.of( "email", "reports", "layout", "localized", "problem", "storage", "client", "fonts" ) ) {
+      assertFalse( hidden, b.has( hidden ) );
+    }
+    assertEquals( "/pentaho/api/helix/brand.css?v=" + b.path( "hash" ).asText(), b.path( "css" ).asText() );
+  }
+
+  @Test
+  public void textsComeInTheRequestsLanguage() throws Exception {
+    publishSample( "acme-analytics" );
+    JsonNode brand = BrandContractTest.sample( "acme-analytics" );
+    String lang = brand.path( "localized" ).fieldNames().next();
+    language = lang;
+    JsonNode b = body( api.getBrand( null ) );
+    assertEquals( lang, b.path( "language" ).asText() );
+    JsonNode loc = brand.path( "localized" ).path( lang );
+    if ( loc.has( "name" ) ) {
+      assertEquals( loc.path( "name" ).asText(), b.path( "name" ).asText() );
+    }
+    language = "xx";
+    assertEquals( "Acme Analytics", body( api.getBrand( null ) ).path( "name" ).asText() );
+  }
+
+  @Test
+  public void aMatchingETagGives304() throws Exception {
+    publishSample( "lakeside-health" );
+    Response r = api.getBrand( null );
+    String tag = r.getHeaderString( "ETag" );
+    assertEquals( 304, api.getBrand( tag ).getStatus() );
+    assertEquals( 304, api.getBrand( "W/" + tag ).getStatus() );
+    assertEquals( 200, api.getBrand( "\"0000000000000000\"" ).getStatus() );
+    Response c = css.getCss( null );
+    assertEquals( 200, c.getStatus() );
+    assertEquals( "nosniff", c.getHeaderString( "X-Content-Type-Options" ) );
+    assertTrue( c.getMediaType().toString().startsWith( "text/css" ) );
+    assertTrue( c.getEntity().toString().contains( "--hx-accent" ) );
+    assertEquals( 304, css.getCss( c.getHeaderString( "ETag" ) ).getStatus() );
+  }
+
+  @Test
+  public void assetsAreServedByHashWithSafeHeaders() throws Exception {
+    publishSample( "lakeside-health" );
+    String url = body( api.getBrand( null ) ).path( "logos" ).path( "mark" ).asText();
+    String file = url.substring( url.lastIndexOf( '/' ) + 1 );
+    Response r = api.getAsset( file );
+    assertEquals( 200, r.getStatus() );
+    assertEquals( "image/png", r.getMediaType().toString() );
+    assertEquals( BrandResource.IMMUTABLE, r.getHeaderString( "Cache-Control" ) );
+    assertEquals( "nosniff", r.getHeaderString( "X-Content-Type-Options" ) );
+    assertEquals( BrandResource.ASSET_CSP, r.getHeaderString( "Content-Security-Policy" ) );
+    assertEquals( file.substring( 0, 32 ), BrandPack.assetName( (byte[]) r.getEntity() ).substring( 0, 32 ) );
+    for ( String bad : List.of( "../current.json", "current.json", file.replace( ".png", ".jpg" ),
+      "00000000000000000000000000000000.png", file.toUpperCase(), file + "/x" ) ) {
+      assertEquals( bad, 404, api.getAsset( bad ).getStatus() );
+    }
+  }
+
+  @Test
+  public void withoutManageBrandingEveryAdminCallIs403BeforeAnythingIsRead() throws Exception {
+    publishSample( "acme-analytics" );
+    api.saveDraft( in( "{\"schema\":1,\"name\":\"Secret draft\"}" ) );
+    manager = false;
+    byte[] zip = BrandZipTest.zip( BrandZipTest.sampleEntries( "lakeside-health" ), false );
+    List<Response> refused = List.of( api.getStatus(), api.getDraft(), api.saveDraft( in( "{\"schema\":1}" ) ),
+      api.discardDraft(), api.getDraftCss(), api.getDraftFile( "logos/mark.png" ),
+      api.putDraftFile( "logos/mark.png", new ByteArrayInputStream( BrandImagesTest.png( 4, 4 ) ) ),
+      api.deleteDraftFile( "logos/mark.png" ), api.publish( in( "" ) ), api.getRevisions(),
+      api.revert( in( "{\"revision\":1}" ) ), api.reset( in( "" ) ), api.export( null, null ),
+      api.importPack( new ByteArrayInputStream( zip ), false ) );
+    for ( Response r : refused ) {
+      assertEquals( 403, r.getStatus() );
+      assertNull( r.getEntity() );
+    }
+    manager = true;
+    assertEquals( "Secret draft", body( api.getDraft() ).path( "brand" ).path( "name" ).asText() );
+    assertEquals( 1, body( api.getStatus() ).path( "revision" ).asInt() );
+    // the public calls need no permission
+    permissionChecks.clear();
+    manager = false;
+    assertEquals( 200, api.getBrand( null ).getStatus() );
+    assertEquals( List.of(), permissionChecks );
+  }
+
+  @Test
+  public void theDraftRoundTrip() throws Exception {
+    JsonNode none = body( api.getDraft() );
+    assertFalse( none.path( "draft" ).asBoolean() );
+    String cc = api.getDraft().getHeaderString( "Cache-Control" );
+    assertTrue( cc, cc.contains( "no-store" ) && cc.contains( "private" ) );
+    Response up = api.putDraftFile( "logos/mark.png", new ByteArrayInputStream( BrandImagesTest.png( 64, 64 ) ) );
+    assertEquals( 200, up.getStatus() );
+    assertEquals( "/pentaho/api/helix/brand/draft/files/logos/mark.png",
+      body( up ).path( "files" ).path( "logos/mark.png" ).asText() );
+    Response saved = api.saveDraft( in( "{\"schema\":1,\"name\":\"Acme\",\"logos\":{\"mark\":\"logos/mark.png\"},"
+      + "\"colors\":{\"light\":{\"accent\":\"#0b6e4f\"}}}" ) );
+    JsonNode d = body( saved );
+    assertTrue( d.path( "draft" ).asBoolean() );
+    assertTrue( d.path( "validation" ).path( "ok" ).asBoolean() );
+    assertEquals( "#0b6e4f", d.path( "tokens" ).path( "light" ).path( "--hx-accent" ).asText() );
+    assertEquals( "suzy", d.path( "savedBy" ).asText() );
+    Response file = api.getDraftFile( "logos/mark.png" );
+    assertEquals( 200, file.getStatus() );
+    assertEquals( "image/png", file.getMediaType().toString() );
+    assertEquals( 404, api.getDraftFile( "logos/none.png" ).getStatus() );
+    assertEquals( 404, api.getDraftFile( "../current.json" ).getStatus() );
+    assertTrue( api.getDraftCss().getEntity().toString().contains( "files/logos/mark.png" )
+      || api.getDraftCss().getEntity().toString().contains( "--hx-accent: #0b6e4f" ) );
+    assertEquals( 204, api.deleteDraftFile( "logos/mark.png" ).getStatus() );
+    assertEquals( 204, api.discardDraft().getStatus() );
+    assertFalse( body( api.getDraft() ).path( "draft" ).asBoolean() );
+  }
+
+  @Test
+  public void badDraftsAndFilesGetTheirStatus() throws Exception {
+    assertEquals( 422, api.saveDraft( in( "{not json" ) ).getStatus() );
+    assertEquals( 422, api.saveDraft( in( "{\"schema\":2}" ) ).getStatus() );
+    assertEquals( 422, api.saveDraft( in( "[1]" ) ).getStatus() );
+    Response big = api.saveDraft( new ByteArrayInputStream( new byte[ BrandResource.MAX_BRAND_JSON + 1 ] ) );
+    assertEquals( 413, big.getStatus() );
+    // saved with problems: work is not lost, Publish refuses it
+    Response withProblems = api.saveDraft( in( "{\"schema\":1,\"name\":\"<script>\"}" ) );
+    assertEquals( 200, withProblems.getStatus() );
+    assertFalse( body( withProblems ).path( "validation" ).path( "ok" ).asBoolean() );
+    Response pub = api.publish( in( "" ) );
+    assertEquals( 422, pub.getStatus() );
+    assertEquals( "SCHEMA", body( pub ).path( "errors" ).path( 0 ).path( "rule" ).asText() );
+
+    Response svg = api.putDraftFile( "logos/mark.png", in( "<svg onload=alert(1)/>" ) );
+    assertEquals( 422, svg.getStatus() );
+    assertEquals( "IMAGE_TYPE", body( svg ).path( "errors" ).path( 0 ).path( "rule" ).asText() );
+    assertEquals( 413, api.putDraftFile( "logos/mark.png",
+      new ByteArrayInputStream( new byte[ BrandImages.MAX_BYTES + 1 ] ) ).getStatus() );
+    for ( String bad : List.of( "../../current.json", "logos/Mark.png", "logos/mark.svg", "fonts/a.woff2", "brand.json",
+      "logos/../x.png" ) ) {
+      assertEquals( bad, 422, api.putDraftFile( bad, new ByteArrayInputStream( BrandImagesTest.png( 4, 4 ) ) )
+        .getStatus() );
+    }
+    assertFalse( Files.exists( tmp.getRoot().toPath().resolve( "current.json" ) ) );
+  }
+
+  @Test
+  public void publishRevertResetAndConflicts() throws Exception {
+    assertEquals( 404, api.publish( in( "" ) ).getStatus() );
+    publishSample( "lakeside-health" );
+    api.saveDraft( in( "{\"schema\":1,\"name\":\"Second\"}" ) );
+    assertEquals( 409, api.publish( in( "{\"expectedRevision\":0}" ) ).getStatus() );
+    Response ok = api.publish( in( "{\"expectedRevision\":1}" ) );
+    assertEquals( 200, ok.getStatus() );
+    assertEquals( 2, body( ok ).path( "revision" ).asInt() );
+    assertEquals( 400, api.publish( in( "not json" ) ).getStatus() );
+
+    Response reset = api.reset( in( "{}" ) );
+    assertEquals( 200, reset.getStatus() );
+    assertTrue( body( reset ).path( "isDefault" ).asBoolean() );
+    assertEquals( "Helix", body( api.getBrand( null ) ).path( "name" ).asText() );
+
+    assertEquals( 400, api.revert( in( "{}" ) ).getStatus() );
+    assertEquals( 404, api.revert( in( "{\"revision\":99}" ) ).getStatus() );
+    Response back = api.revert( in( "{\"revision\":1,\"expectedRevision\":3}" ) );
+    assertEquals( 200, back.getStatus() );
+    assertEquals( BrandContractTest.sample( "lakeside-health" ).path( "name" ).asText(),
+      body( api.getBrand( null ) ).path( "name" ).asText() );
+
+    JsonNode revs = body( api.getRevisions() );
+    assertEquals( 4, revs.path( 0 ).path( "revision" ).asInt() );
+    assertTrue( revs.path( 0 ).path( "current" ).asBoolean() );
+    assertEquals( "revert", revs.path( 0 ).path( "action" ).asText() );
+    assertEquals( "suzy", revs.path( 0 ).path( "publishedBy" ).asText() );
+    assertEquals( "reset", revs.path( 1 ).path( "action" ).asText() );
+    assertTrue( revs.path( 1 ).path( "isDefault" ).asBoolean() );
+  }
+
+  @Test
+  public void importAndExport() throws Exception {
+    byte[] zip = BrandZipTest.zip( BrandZipTest.sampleEntries( "acme-analytics" ), false );
+    Response dry = api.importPack( new ByteArrayInputStream( zip ), true );
+    assertEquals( 200, dry.getStatus() );
+    assertFalse( body( dry ).path( "applied" ).asBoolean() );
+    assertFalse( body( api.getStatus() ).path( "draft" ).asBoolean() );
+    Response real = api.importPack( new ByteArrayInputStream( zip ), false );
+    assertTrue( body( real ).path( "applied" ).asBoolean() );
+    assertEquals( 0, body( api.getStatus() ).path( "revision" ).asInt() );
+
+    Response exp = api.export( "draft", null );
+    assertEquals( 200, exp.getStatus() );
+    assertEquals( "attachment; filename=\"acme-analytics-draft.zip\"", exp.getHeaderString( "Content-Disposition" ) );
+    assertTrue( BrandZip.read( new ByteArrayInputStream( (byte[]) exp.getEntity() ) ).ok() );
+    assertEquals( 404, api.export( null, 5 ).getStatus() );
+    assertEquals( 400, api.export( "everything", null ).getStatus() );
+
+    Map<String, byte[]> evil = BrandZipTest.sampleEntries( "lakeside-health" );
+    evil.put( "../../evil.png", BrandImagesTest.png( 4, 4 ) );
+    Response refused = api.importPack( new ByteArrayInputStream( BrandZipTest.zip( evil, false ) ), false );
+    assertEquals( 422, refused.getStatus() );
+    assertEquals( "ZIP_PATH", body( refused ).path( "errors" ).path( 0 ).path( "rule" ).asText() );
+    assertEquals( 422, api.importPack( null, false ).getStatus() );
+  }
+
+  /** Every call of the contract (docs/api/brand-v1.openapi.yaml) has its method here, and nothing more. */
+  @Test
+  public void theResourcesServeExactlyTheContractsCalls() throws Exception {
+    java.util.Set<String> contract = new java.util.TreeSet<>();
+    JsonNode paths = BrandContractTest.openApi().path( "paths" );
+    paths.fieldNames().forEachRemaining( p -> paths.path( p ).fieldNames().forEachRemaining(
+      m -> contract.add( m.toUpperCase( java.util.Locale.ROOT ) + " " + p.replace( "{path}", "{path: .+}" ) ) ) );
+    java.util.Set<String> served = new java.util.TreeSet<>();
+    for ( Class<?> c : List.of( BrandResource.class, BrandCssResource.class ) ) {
+      String root = c.getAnnotation( jakarta.ws.rs.Path.class ).value().substring( "/helix".length() );
+      for ( java.lang.reflect.Method m : c.getDeclaredMethods() ) {
+        jakarta.ws.rs.Path sub = m.getAnnotation( jakarta.ws.rs.Path.class );
+        for ( Class<? extends java.lang.annotation.Annotation> verb : List.of( jakarta.ws.rs.GET.class,
+          jakarta.ws.rs.PUT.class, jakarta.ws.rs.POST.class, jakarta.ws.rs.DELETE.class ) ) {
+          if ( m.isAnnotationPresent( verb ) ) {
+            served.add( verb.getSimpleName() + " " + root + ( sub == null ? "" : sub.value() ) );
+          }
+        }
+      }
+    }
+    assertEquals( contract, served );
+  }
+}

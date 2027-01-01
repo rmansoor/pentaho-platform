@@ -210,6 +210,10 @@
   <bean class="org.pentaho.platform.web.http.api.resources.AuthenticationMethodsResource" scope="request"/>
   <!-- [helix] GET /api/helix/bootstrap: what the Helix console needs to start, for the current session (CWBA-9) -->
   <bean class="org.pentaho.platform.web.http.api.resources.ConsoleBootstrapResource" scope="request"/>
+  <!-- [helix] CWBA-1483: the brand (white label): GET /api/helix/brand, /brand.css and /brand/assets for anyone; the
+       draft, publishing, revisions, import and export for Manage Branding -->
+  <bean class="com.crosswalkdata.helix.brand.BrandResource" scope="request"/>
+  <bean class="com.crosswalkdata.helix.brand.BrandCssResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.PipelineRunsResource" scope="request" />
   <!-- [helix] GET /api/helix/pdi/jobs/{id}/details: the entries of a job on this server, for administrators (CWDI-248) -->
   <bean class="org.pentaho.platform.web.http.api.resources.PdiJobEntriesResource" scope="request"/>

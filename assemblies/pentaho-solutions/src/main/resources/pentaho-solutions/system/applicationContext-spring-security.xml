@@ -856,6 +856,12 @@
             <bean parent="accessRule" p:matcher-ref="requireJsConfigRequestMatcher" p:access="Anonymous,Authenticated" />
             <!-- [helix] the sign-in screens ask which sign-in methods exist before anyone is signed in -->
             <bean parent="accessRule" p:pattern="\A/api/auth/methods(\?.*)?\Z" p:access="Anonymous,Authenticated" />
+            <!-- [helix] CWBA-1483: the published brand (name, logos, colours), its style sheet and its files, for the sign-in
+                 page before anyone is signed in. They hold only what the brand shows to everyone. Only GET, case as
+                 written; a file only by its content hash. Everything else under /api/helix/brand/ (the draft, publishing,
+                 import, export) still needs a sign-in here, and BrandResource answers 403 without Manage Branding. -->
+            <bean parent="accessRule" p:pattern="(?-i)\A/api/helix/brand(\.css)?(\?[^#\s]*)?\Z" p:method="GET" p:access="Anonymous,Authenticated" />
+            <bean parent="accessRule" p:pattern="(?-i)\A/api/helix/brand/assets/[0-9a-f]{32}\.(png|jpg|woff2|ico)\Z" p:method="GET" p:access="Anonymous,Authenticated" />
             <bean parent="accessRule" p:pattern="\A/api/.*\Z" p:access="Authenticated" />
             <bean parent="accessRule" p:pattern="\A/plugin/.*\Z" p:access="Authenticated" />
           </util:list>

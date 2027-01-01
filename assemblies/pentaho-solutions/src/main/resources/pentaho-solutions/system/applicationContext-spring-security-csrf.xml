@@ -109,6 +109,12 @@
           POST   /api/license/update-check          (CWDI-536: fetch a newer revision from the portal)
         -->
         <hsw:regex-request-matcher pattern="^/api/license/.*" methods="POST DELETE" />
+        <!--
+          PUT    /api/helix/brand/draft, /api/helix/brand/draft/files/{path}   (CWBA-1483: the brand's draft)
+          DELETE /api/helix/brand/draft, /api/helix/brand/draft/files/{path}
+          POST   /api/helix/brand/publish | revert | reset | import
+        -->
+        <hsw:regex-request-matcher pattern="^/api/helix/brand/.*" methods="POST PUT DELETE" />
 
         <!-- GWT-RPC ws/gwt/* -->
 
