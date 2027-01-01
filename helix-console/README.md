@@ -263,6 +263,13 @@ Messages name the product with the `{product}` placeholder, never "Helix" itself
 every language folder and fails on a message with the word "Helix"; technical names in lower or upper case
 (`helix-license.sh`, `HELIX1-` keys) are not the product's name and may stay.
 
+The brand (CWBA-1487, white label): before the first render `main.tsx` reads `GET /api/helix/brand` (public; Helix
+when the server has none, is offline or takes over 3 s) and `src/shell/brand.ts` applies it: the name for `{product}`
+and the tab title ("Files · Acme Analytics"), the favicon, the rail's word mark or mark, and "Built on Helix" in About
+(the licence text there is fixed). Colours come from `brand.css`, which `vite.config.ts` links in `index.html` after
+the bundle's styles, so they are in place before the first paint. With `npm run dev:mock`, set
+`localStorage['helix.sample.brand']` to `acme-analytics` or `lakeside-health` to see the sample packs.
+
 To add a language (CWBA-1456): add its entry to `src/i18n/language-list.ts` (code, own name, default number and
 date locale) and a folder `src/i18n/<code>/` with the same files as `en/`. Text files load by file name, so
 nothing else changes. `languages.test.ts` fails if a folder and the list disagree.

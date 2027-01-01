@@ -55,6 +55,8 @@ export const shell = {
     title: 'About {product}',
     version: 'Version',
     unknown: 'Not known',
+    /** Fixed, not the brand's (CWBA-1477 §9): shown under a brand's name. */
+    builtOn: 'Built on Helix',
     licence: 'Pentaho Developer Edition, licensed under the Business Source License 1.1. Third-party components are licensed by their copyright owners; the licence and notices are in LICENSE.TXT in the server installation folder.',
   },
   tokens: {

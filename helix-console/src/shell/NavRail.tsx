@@ -10,6 +10,8 @@ import { useSession } from '../api/repo-context';
 import { usePluginAreas } from '../api/plugin-menu';
 import { t } from '../i18n';
 import { useHidden } from '../api/hidden';
+import { railWordmark, useBrand } from './brand';
+import { useAppearance } from './appearance';
 
 export const NAV_RAIL_ID = 'helix-nav-rail';
 
@@ -23,8 +25,31 @@ export interface NavRailProps {
   id?: string;
 }
 
+/** Whether the page shows the dark theme: the user's choice, or the browser's for System. */
+function useDarkTheme(): boolean {
+  const theme = useAppearance((s) => s.theme);
+  const chosen = document.documentElement.dataset.theme ?? (theme === 'system' ? undefined : theme);
+  return chosen ? chosen === 'dark' : typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 /**
- * The Atlas brand rail: navy, carries Helix on every screen. Collapses to a 64 px icon rail so
+ * The product's mark and name at the top of the rail (CWBA-1487): the brand's word mark for the rail's background, or
+ * its mark and short name, or Helix's. Collapsed, the mark alone; the name stays for screen readers.
+ */
+function RailBrand({ collapsed }: { collapsed: boolean }) {
+  const brand = useBrand();
+  const wordmark = railWordmark(brand, useDarkTheme());
+  if (wordmark && !collapsed) return <img src={wordmark} alt={brand.name} className="h-8 w-auto max-w-full object-contain object-left" />;
+  return (
+    <>
+      {brand.logos.mark ? <img src={brand.logos.mark} alt="" className="size-7 shrink-0 rounded-control object-contain" /> : <HelixMark size={28} />}
+      <span className={cn('truncate text-xl font-extrabold tracking-[-0.02em]', collapsed && 'sr-only')}>{brand.shortName}</span>
+    </>
+  );
+}
+
+/**
+ * The Atlas brand rail: navy, carries the product's name on every screen. Collapses to a 64 px icon rail so
  * the content gets the full width; labels stay in the DOM for screen readers and show as
  * tooltips on hover.
  */
@@ -61,8 +86,7 @@ export function NavRail({
       )}
     >
       <div className={cn('flex h-11 items-center gap-2.5 pb-5', collapsed ? 'justify-center' : 'px-2')}>
-        <HelixMark size={28} />
-        <span className={cn('text-xl font-extrabold tracking-[-0.02em]', collapsed && 'sr-only')}>Helix</span>
+        <RailBrand collapsed={collapsed} />
       </div>
 
       <ul className="flex flex-col gap-1" role="list">
