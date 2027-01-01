@@ -51,6 +51,8 @@ FIXES = {
          'Method org/pentaho/reporting/engine/classic/core/ParameterMapping.getName:'),
         ('CWBA-471 CSV keeps the whole value of a narrow field', 'org/pentaho/reporting/engine/classic/core/modules/output/table/csv/CSVPrinter',
          f'Method {CORE}output/table/base/DefaultTextExtractor.setWholeText:'),
+        ('CWBA-1493 the PDF Creator from the report (the brand)', CORE + 'output/pageable/pdf/internal/PdfDocumentWriter',
+         'String org.pentaho.reporting.engine.classic.core.modules.output.pageable.pdf.Creator'),
     ],
     'classic-extensions-olap4j': [
         ('CWBA-298 JDBC policy', OLAP4J + 'DriverConnectionProvider', f'Method {SQL}JdbcPolicy.olapReason:'),
