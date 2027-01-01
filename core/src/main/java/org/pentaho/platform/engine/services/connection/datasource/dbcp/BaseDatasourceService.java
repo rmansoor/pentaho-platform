@@ -22,11 +22,15 @@ import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
 import javax.sql.DataSource;
 
 public abstract class BaseDatasourceService implements IDBDatasourceService {
+  private static final Log log = LogFactory.getLog( BaseDatasourceService.class );
   ICacheManager cacheManager;
 
   public BaseDatasourceService() {
@@ -60,12 +64,43 @@ public abstract class BaseDatasourceService implements IDBDatasourceService {
       }
       Object foundDs = cacheManager.getFromRegionCache( IDBDatasourceService.JDBC_DATASOURCE, dsName );
       if ( foundDs != null ) {
-        dataSource = (DataSource) foundDs;
+        // The cache is shared by every caller and keyed by name only: it keeps pools, not permissions. A cached data
+        // source is returned only to a caller who can still read the connection; anyone else gets what the name
+        // means without the repository: a container (JNDI) data source of that name, or an error.
+        if ( callerMayUse( dsName ) ) {
+          dataSource = (DataSource) foundDs;
+        } else {
+          dataSource = getJndiDataSource( dsName );
+        }
       } else {
         dataSource = retrieve( dsName );
       }
     }
     return dataSource;
+  }
+
+  /**
+   * Whether the current caller may use the connection called {@code dsName}: true when the repository's data source
+   * service returns it for the caller (its read permission applies there). A name the caller can't read, and any
+   * failure, is false. Without a data source service there are no repository connections, so nothing to check.
+   */
+  protected boolean callerMayUse( String dsName ) {
+    IDatasourceMgmtService mgmt;
+    try {
+      mgmt = getDatasourceMgmtService();
+    } catch ( RuntimeException e ) {
+      log.debug( "No data source service; a cached data source is not returned", e );
+      return false;
+    }
+    if ( mgmt == null ) {
+      return true;
+    }
+    try {
+      return mgmt.getDatasourceByName( dsName ) != null;
+    } catch ( Exception e ) {
+      log.debug( "The caller's connection could not be read; a cached data source is not returned", e );
+      return false;
+    }
   }
 
   /**
