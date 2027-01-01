@@ -207,7 +207,7 @@ export const files: Omit<Catalog['files'], 'report' | 'upload' | 'trashPage'> = 
       ok: 'Ersetzen',
     },
     content: 'Inhalt',
-    outside: 'Diese Adresse kann in der Konsole nicht angezeigt werden, weil sie nicht zu diesem Helix-Server gehört.',
+    outside: 'Diese Adresse kann in der Konsole nicht angezeigt werden, weil sie nicht zu diesem {product}-Server gehört.',
     newWindow: 'In neuem Fenster öffnen',
     noViewer: 'Keine Anzeige für .{ext}-Dateien',
     noViewerUnknown: 'Keine Anzeige für diese Datei',

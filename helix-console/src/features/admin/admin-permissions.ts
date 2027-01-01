@@ -22,6 +22,7 @@ export const PERMISSION_IDS: Partial<Record<Permission, string>> = {
   canExecuteSchedules: 'org.pentaho.scheduler.execute',
   hasDataAccess: 'org.pentaho.platform.dataaccess.datasource.security.manage',
   canManagePlugins: 'org.pentaho.helix.plugins.manage',
+  canManageBranding: 'org.pentaho.helix.branding.manage',
 };
 
 /** Pages that need more than Administer Security: the Plugin Manager's, and the connector drivers. */
@@ -29,6 +30,8 @@ export const PAGE_REQUIRES: Partial<Record<PageId, Permission[]>> = {
   plugins: ['canManagePlugins'],
   catalog: ['canManagePlugins'],
   drivers: ['canManagePlugins'],
+  // CWBA-1489: Administration › Branding needs Manage Branding (CWBA-1482)
+  branding: ['canManageBranding'],
 };
 
 /** Cards (on a page anyone in Administration opens) that need more: data-access reads them as a dataset manager. */

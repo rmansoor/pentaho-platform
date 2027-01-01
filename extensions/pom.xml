@@ -2424,6 +2424,14 @@
       <resource>
         <directory>src/main/resources</directory>
       </resource>
+      <!-- CWBA-1457: Helix's language list is defined once, in the console; the server reads the same file -->
+      <resource>
+        <directory>../helix-console/src/i18n</directory>
+        <includes>
+          <include>languages.json</include>
+        </includes>
+        <targetPath>com/crosswalkdata/platform/i18n</targetPath>
+      </resource>
       <!-- CWBA-3: the description's starting point, with the version filled in -->
       <resource>
         <directory>src/main/openapi</directory>

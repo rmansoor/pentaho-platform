@@ -14,6 +14,8 @@ const frame = (title: string) => `<!doctype html><html lang="en"><head><title>${
 
 /** The few server answers the sample sources (src/api/mock) don't cover. */
 const ANSWERS: Array<{ path: RegExp; type: string; body: string }> = [
+  // brand.css (CWBA-1487), which index.html links: empty, as the server answers without a brand, so the gates see Helix
+  { path: /^\/pentaho\/api\/helix\/brand\.css$/, type: 'text/css', body: '' },
   { path: /^\/pentaho\/plugin\/reporting\/api\/jobs\/config$/, type: 'application/json', body: '{"supportAsync":false}' },
   { path: /^\/pentaho\/api\/repos\/[^/]+\/report$/, type: 'text/html', body: frame('Sample report') },
   { path: /^\/pentaho\/plugin\/sample\/page$/, type: 'text/html', body: frame('Sample plugin page') },

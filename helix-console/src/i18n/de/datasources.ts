@@ -114,7 +114,7 @@ export const datasources: Catalog['datasources'] = {
       database: 'Keine Verbindung: Auf dem Server gibt es keine Datenbank „{database}“.',
       unreachable: 'Keine Verbindung: Unter {server} antwortet keine Datenbank. Prüfen Sie Server und Port.',
       timeout: 'Keine Verbindung: Die Datenbank unter {server} hat nicht rechtzeitig geantwortet. Prüfen Sie Server und Port.',
-      driver: 'Keine Verbindung: Der Helix-Server hat keinen Treiber für diesen Datenbanktyp.',
+      driver: 'Keine Verbindung: Der {product}-Server hat keinen Treiber für diesen Datenbanktyp.',
       tls: "Keine Verbindung: Die Datenbank hat das TLS der Verbindung abgelehnt. Ändern Sie TLS unter Erweiterte Einstellungen oder fragen Sie die Datenbankadministration, ob sie TLS annimmt.",
       refused: "Keine Verbindung: Die Datenbank hat die Verbindung abgelehnt. Prüfen Sie die TLS-Einstellung und die Zugriffsregeln des Servers.",
       path: "Keine Verbindung: Die Datenbankdatei muss im Ordner dieses Servers für diesen Connector liegen. Verwenden Sie einen Pfad wie sales/sales.db.",

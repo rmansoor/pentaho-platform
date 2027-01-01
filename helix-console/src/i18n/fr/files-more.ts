@@ -77,7 +77,7 @@ export const filesMore: Pick<Catalog['files'], 'report' | 'upload' | 'trashPage'
     failed: 'Impossible de charger le rapport : {message}',
   },
   upload: {
-    cantStore: 'Ne peut pas être stocké dans Fichiers : Helix ne conserve pas ce type ici.',
+    cantStore: 'Ne peut pas être stocké dans Fichiers : {product} ne conserve pas ce type ici.',
     makeDataset: 'Créer un jeu de données',
     removeRefused: 'Retirez les fichiers que Fichiers ne peut pas stocker',
     typesSummary: 'Quels fichiers peut-on téléverser ?',
@@ -101,7 +101,7 @@ export const filesMore: Pick<Catalog['files'], 'report' | 'upload' | 'trashPage'
     progress: 'Progression du téléversement',
     sending: 'Envoi… {percent} %',
     importing: 'Envoyé. Le serveur importe les fichiers…',
-    archiveOptions: 'Lors du téléversement d’un .zip téléchargé depuis Helix',
+    archiveOptions: 'Lors du téléversement d’un .zip téléchargé depuis {product}',
     archivePermissions: 'Utiliser les autorisations enregistrées dans le .zip',
     archivePermissionsHint: 'Sinon, les nouveaux fichiers prennent les autorisations de ce dossier et les fichiers remplacés gardent les leurs.',
     archiveOwner: 'Utiliser les propriétaires enregistrés dans le .zip',

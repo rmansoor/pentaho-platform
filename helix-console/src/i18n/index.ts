@@ -12,6 +12,7 @@ import type { fileDialogs } from './en/file-dialogs';
 import type { schedules } from './en/schedules';
 import type { datasources } from './en/datasources';
 import type { filesMore } from './en/files-more';
+import type { branding } from './en/branding';
 
 /*
  * Translations.
@@ -20,6 +21,8 @@ import type { filesMore } from './en/files-more';
  * makes a missing or extra key a type error). Messages use ICU MessageFormat, so plurals and
  * selections follow each language's rules: "{count, plural, one {# run} other {# runs}}".
  * In ICU an apostrophe only escapes before { } # |, so "can't" needs no escaping.
+ * Messages name the product with {product}, never "Helix" (CWBA-1488): t() fills in the brand's name, and
+ * product-name.test.ts fails on a message in any language that says Helix.
  *
  * The language is the user's Pentaho locale (GET /api/system/locale), read once before the app
  * renders. Changing it saves it on the server (POST /api/system/locale, as PUC's language menu does)
@@ -34,7 +37,7 @@ import type { filesMore } from './en/files-more';
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 /** The texts in the first download. */
 export type FirstTexts = Shape<typeof en>;
-type English = Omit<typeof en, 'admin' | 'files'> & { admin: (typeof en)['admin'] & typeof admin; files: (typeof en)['files'] & typeof filesMore; datasets: typeof datasets; applyChildren: typeof applyChildren; runs: typeof runs; fileDialogs: typeof fileDialogs; schedules: typeof schedules; datasources: typeof datasources };
+type English = Omit<typeof en, 'admin' | 'files'> & { admin: (typeof en)['admin'] & typeof admin; files: (typeof en)['files'] & typeof filesMore; datasets: typeof datasets; applyChildren: typeof applyChildren; runs: typeof runs; fileDialogs: typeof fileDialogs; schedules: typeof schedules; datasources: typeof datasources; branding: typeof branding };
 export type Catalog = Shape<English>;
 
 type Paths<T, P extends string = ''> = {
@@ -63,6 +66,7 @@ const AREA_FILES = import.meta.glob<Record<string, unknown>>([
   './*/runs.ts',
   './*/schedules.ts',
   './*/file-dialogs.ts',
+  './*/branding.ts',
 ]);
 
 /** The texts that load with their area: the file in each language folder and the name it exports. */
@@ -79,6 +83,8 @@ const AREAS = {
   /** The Schedules area's texts, also the schedule sheets' and the jobs list's (useJobs loads them first). */
   schedules: { file: 'schedules', name: 'schedules' },
   fileDialogs: { file: 'file-dialogs', name: 'fileDialogs' },
+  /** Administration › Branding (CWBA-1489). */
+  branding: { file: 'branding', name: 'branding' },
 } as const;
 export type TextArea = keyof typeof AREAS;
 const loaded = new Set<TextArea>();
@@ -100,7 +106,17 @@ function lookup(catalog: FirstTexts, key: string): Message | undefined {
   return typeof node === 'string' || Array.isArray(node) ? (node as Message) : undefined;
 }
 
-/** The message for `key` in the current language, with `values` filled in. */
+/** The product's name when no brand names another (CWBA-1477). */
+export const DEFAULT_PRODUCT = 'Helix';
+let product = DEFAULT_PRODUCT;
+/** The name messages use for {product} (CWBA-1488): the brand's, or Helix. */
+export const productName = (): string => product;
+/** Sets the name for {product} from the brand (CWBA-1487); empty or missing means Helix again. */
+export function setProductName(name: string | null | undefined): void {
+  product = name?.trim() || DEFAULT_PRODUCT;
+}
+
+/** The message for `key` in the current language, with `values` filled in; {product} is the product's name (CWBA-1488). */
 export function t(key: MessageKey, values?: Values): string {
   let format = compiled.get(key);
   if (!format) {
@@ -111,7 +127,7 @@ export function t(key: MessageKey, values?: Values): string {
     format = new IntlMessageFormat(text, own === undefined || inEnglish.has(key) ? 'en' : intlLocale);
     compiled.set(key, format);
   }
-  const out = String(format.format(values as Record<string, string | number | Date | boolean>));
+  const out = String(format.format({ product, ...values } as Record<string, string | number | Date | boolean>));
   return pseudoMode ? pseudo(out) : out;
 }
 

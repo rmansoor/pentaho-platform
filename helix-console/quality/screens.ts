@@ -59,6 +59,8 @@ export const SCREENS: Screen[] = [
   adminTab('admin-maintenance', 'Maintenance', text('Automatic clean-up')),
   adminTab('admin-tokens', 'Tokens for scripts', card('Tokens for scripts')),
   adminTab('admin-pdi', 'Pipeline runs', card('Pipelines on this server')),
+  // CWBA-1489: the sample brand (Acme Analytics) with its preview
+  adminTab('admin-branding', 'Branding', text('Identity')),
   adminTab('admin-mail', 'Mail server', async (page) => page.getByRole('main').getByRole('textbox', { name: 'Mail server (SMTP host)' }).waitFor()),
   { name: 'report', route: '/view', url: `/view?path=${REPORT}`, ready: text('How many') },
   { name: 'content', route: '/content', url: '/content?url=/pentaho/plugin/sample/page&title=Sample', ready: heading('Sample') },

@@ -189,7 +189,7 @@ export const files: Omit<Catalog['files'], 'report' | 'upload' | 'trashPage'> = 
       ok: 'Remplacer',
     },
     content: 'Contenu',
-    outside: 'Cette adresse ne peut pas être affichée dans la console car elle ne fait pas partie de ce serveur Helix.',
+    outside: 'Cette adresse ne peut pas être affichée dans la console car elle ne fait pas partie de ce serveur {product}.',
     newWindow: 'Ouvrir dans une nouvelle fenêtre',
     noViewer: 'Aucune visionneuse pour les fichiers .{ext}',
     noViewerUnknown: 'Aucune visionneuse pour ce fichier',

@@ -77,7 +77,7 @@ export const filesMore: Pick<Catalog['files'], 'report' | 'upload' | 'trashPage'
     failed: '无法加载报表：{message}',
   },
   upload: {
-    cantStore: '无法存储在“文件”中：Helix 不在此处保存此类型。',
+    cantStore: '无法存储在“文件”中：{product} 不在此处保存此类型。',
     makeDataset: '创建数据集',
     removeRefused: '请移除“文件”无法存储的文件',
     typesSummary: '可以上传哪些文件？',
@@ -101,7 +101,7 @@ export const filesMore: Pick<Catalog['files'], 'report' | 'upload' | 'trashPage'
     progress: '上传进度',
     sending: '正在发送… {percent}%',
     importing: '已发送。服务器正在导入文件…',
-    archiveOptions: '上传从 Helix 下载的 .zip 时',
+    archiveOptions: '上传从 {product} 下载的 .zip 时',
     archivePermissions: '使用 .zip 中保存的权限',
     archivePermissionsHint: '否则，新文件将获得此文件夹的权限，被替换的文件保留其原有权限。',
     archiveOwner: '使用 .zip 中保存的所有者',

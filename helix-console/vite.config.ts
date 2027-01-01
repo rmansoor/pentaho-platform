@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -14,10 +14,26 @@ import { precompileMessages } from './quality/precompile-messages';
 // Point it at another server with HELIX_SERVER=http://localhost:8090.
 const server = process.env.HELIX_SERVER ?? 'http://localhost:8080';
 
+/**
+ * CWBA-1487 (white label): the server's brand.css, linked after the bundle's styles so the brand's --hx-* tokens win.
+ * A stylesheet in the head holds the first paint, so a reload never shows Helix's colours first. It is empty while
+ * there is no brand. src/shell/brand.ts adds the brand's hash to it.
+ */
+function brandStylesheet(): Plugin {
+  const href = `${process.env.VITE_API_ROOT ?? '/pentaho/api'}/helix/brand.css`;
+  return {
+    name: 'helix:brand-css',
+    transformIndexHtml: {
+      order: 'post',
+      handler: () => [{ tag: 'link', attrs: { rel: 'stylesheet', id: 'helix-brand-css', href }, injectTo: 'head' }],
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   base: '/pentaho/console/',
   // CWBA-597: messages are parsed at build time (quality/precompile-messages.ts), so the build ships no ICU parser
-  plugins: [react(), tailwindcss(), precompileMessages()],
+  plugins: [react(), tailwindcss(), precompileMessages(), brandStylesheet()],
   resolve: {
     alias:
       command === 'build'
