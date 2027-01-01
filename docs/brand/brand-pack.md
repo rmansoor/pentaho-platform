@@ -25,6 +25,7 @@ JSON equals the OpenAPI examples, and the sample images are real PNG/JPEG within
 brand-pack.zip
   brand.json          this schema (schema: 1)
   logos/              mark, wordmark-light, wordmark-dark, favicon (32 px), apple-touch (180 px), email, pdf
+                      (PNG, JPEG or SVG)
   signin/             panel image (optional)
   fonts/              up to 4 WOFF2 files, at most 400 KB each (optional)
   client/             PDI splash 700 x 500 PNG, .ico (optional; phase 4)
@@ -42,6 +43,19 @@ pack paths (`logos/x.png`), never outside the pack's folders; fonts from the fix
 Rules the server adds (BR-3, CWBA-1481): contrast (below), images (magic bytes, decoded, at most 512 KB and
 2048 x 2048, re-encoded to PNG), zip (at most 5 MB and 50 entries, no `..`, absolute paths or backslashes, no nested
 zips, no file the brand.json doesn't name), every named file present.
+
+SVG logos (CWBA-1494): `logos/*.svg` only (not the sign-in panel or client files). The server parses the file with no
+DTD, entities or XInclude and writes it again from an allow-list: `svg g defs title desc path rect circle ellipse line
+polyline polygon linearGradient radialGradient stop clipPath text tspan` with geometry, paint, gradient and font-name
+attributes; links only to `#id`, `url(#id)` only. It refuses the file (`SVG_UNSAFE`) for script, foreignObject, image,
+use, a, style (element or attribute), animation and set, filters, patterns, masks, markers, event handlers, any link or
+`url()` outside the image, `javascript:`/`data:` values, or a dangerous element hidden in metadata; more than 5000
+elements or 32 levels is `SVG_TOO_COMPLEX`; it needs a `viewBox` (or pixel width and height). Editor metadata
+(Inkscape, Illustrator, `class`, `data-*`, comments) is dropped. SVG files are served as `image/svg+xml` with
+`default-src 'none'; style-src 'unsafe-inline'; sandbox` and `nosniff`. Where SVG can't go the server draws a PNG
+(512 px on the longest side, with JSVG): the favicon and apple-touch icon in the API, the e-mail and PDF logos, and
+from Java `Snapshot.raster(path)` / `rasterAsset(path)` (e-mail, reports, Keycloak export). `BrandSvgTest` holds the
+malicious set (`extensions/src/test/resources/com/crosswalkdata/helix/brand/svg-bad/`).
 
 Texts per language go in `localized.<tag>` (`de`, `pt-BR`); a missing text falls back to the top-level one. The
 product's licence and notices block (About, `LICENSE.TXT`) is not part of the pack and cannot be changed by it.
@@ -75,7 +89,7 @@ Full contract: `docs/api/brand-v1.openapi.yaml`.
 |---|---|---|
 | `GET /api/helix/brand` | anyone, before sign-in too; public fields only | ETag = pack hash, `max-age=60` |
 | `GET /api/helix/brand.css` | anyone | ETag, `max-age=60` |
-| `GET /api/helix/brand/assets/<sha256-32>.png` | anyone; published pack and kept revisions only | `max-age=31536000, immutable` |
+| `GET /api/helix/brand/assets/<sha256-32>.<png, jpg, svg, ico, woff2>` | anyone; published pack and kept revisions only | `max-age=31536000, immutable` |
 | `GET /api/helix/brand/status`, `GET /api/helix/brand/revisions` | Manage Branding | `no-store` |
 | `GET/PUT/DELETE /api/helix/brand/draft`, `GET/PUT/DELETE /api/helix/brand/draft/files/{path}`, `GET /api/helix/brand/draft/brand.css` | Manage Branding (+ CSRF for changes) | `no-store` |
 | `POST /api/helix/brand/publish`, `/revert`, `/reset` | Manage Branding, CSRF, audited, `expectedRevision` guard | `no-store` |

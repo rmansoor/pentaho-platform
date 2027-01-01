@@ -17,7 +17,8 @@ import javax.imageio.stream.ImageInputStream;
 /**
  * Image rules (CWBA-1481): PNG or JPEG by their bytes (whatever the name says), at most 512 KB and 2048 x 2048 pixels
  * (read from the header before anything is decoded, so a small file can't unpack into a huge image), decoded on the
- * server and written again as PNG, which drops metadata and anything hidden after the image data. SVG comes later.
+ * server and written again as PNG, which drops metadata and anything hidden after the image data. SVG logos
+ * (CWBA-1494, logos/*.svg only) go through {@link BrandSvg}: an allow-list rewrite.
  */
 public final class BrandImages {
 
@@ -36,6 +37,11 @@ public final class BrandImages {
   private BrandImages() {
   }
 
+  /** SVG only for logos/ (the sign-in panel and client files stay raster). */
+  static boolean svgAllowed( String path ) {
+    return path.startsWith( "logos/" ) && path.endsWith( ".svg" );
+  }
+
   /** Checks and re-encodes one uploaded or imported file of the pack. */
   public static Result accept( String path, byte[] bytes ) {
     List<BrandProblem> problems = new ArrayList<>();
@@ -51,6 +57,14 @@ public final class BrandImages {
         problems.add( BrandProblem.of( path, "IMAGE_TYPE", path + " is not an .ico file" ) );
       }
       return new Result( problems.isEmpty() ? bytes.clone() : null, problems );
+    }
+    if ( path.endsWith( ".svg" ) ) {
+      BrandSvg.Result r = svgAllowed( path ) ? BrandSvg.sanitize( path, bytes ) : null;
+      if ( r == null ) {
+        problems.add( BrandProblem.of( path, "IMAGE_TYPE", path + ": SVG is allowed for logos only (logos/)" ) );
+        return new Result( null, problems );
+      }
+      return new Result( r.bytes(), r.problems() );
     }
     if ( bytes.length > MAX_BYTES ) {
       problems.add( BrandProblem.of( path, "IMAGE_SIZE", path + " is larger than 512 KB" ) );
@@ -110,6 +124,13 @@ public final class BrandImages {
         problems.add( BrandProblem.of( path, "IMAGE_TYPE", path + " is not an .ico file of at most 512 KB" ) );
       }
       return problems;
+    }
+    if ( path.endsWith( ".svg" ) ) {
+      if ( !svgAllowed( path ) ) {
+        problems.add( BrandProblem.of( path, "IMAGE_TYPE", path + ": SVG is allowed for logos only (logos/)" ) );
+        return problems;
+      }
+      return new ArrayList<>( BrandSvg.checkStored( path, bytes ) );
     }
     if ( bytes.length > MAX_BYTES ) {
       problems.add( BrandProblem.of( path, "IMAGE_SIZE", path + " is larger than 512 KB" ) );

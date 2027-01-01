@@ -25,7 +25,8 @@ public final class BrandPack {
 
   /** A pack path: one of the pack's folders, a plain lower-case name, a known extension. Nothing else is read. */
   public static final Pattern PATH =
-    Pattern.compile( "^(logos|signin|fonts|client)/[a-z0-9][a-z0-9-]{0,63}\\.(png|jpg|jpeg|woff2|ico)$" );
+    Pattern.compile( "^(?:(logos|signin|fonts|client)/[a-z0-9][a-z0-9-]{0,63}\\.(png|jpg|jpeg|woff2|ico)"
+      + "|logos/[a-z0-9][a-z0-9-]{0,63}\\.svg)$" );
 
   static final ObjectMapper JSON = new ObjectMapper();
 
@@ -130,7 +131,7 @@ public final class BrandPack {
     }
   }
 
-  /** png, jpg, woff2, ico or bin, by the file's first bytes. */
+  /** png, jpg, woff2, ico, svg (an XML document, checked by BrandSvg) or bin, by the file's first bytes. */
   public static String type( byte[] b ) {
     if ( b.length >= 8 && ( b[ 0 ] & 0xff ) == 0x89 && b[ 1 ] == 'P' && b[ 2 ] == 'N' && b[ 3 ] == 'G' && b[ 4 ] == 0x0d
       && b[ 5 ] == 0x0a && b[ 6 ] == 0x1a && b[ 7 ] == 0x0a ) {
@@ -144,6 +145,9 @@ public final class BrandPack {
     }
     if ( b.length >= 4 && b[ 0 ] == 0 && b[ 1 ] == 0 && b[ 2 ] == 1 && b[ 3 ] == 0 ) {
       return "ico";
+    }
+    if ( BrandSvg.looksLikeSvg( b ) ) {
+      return "svg";
     }
     return "bin";
   }

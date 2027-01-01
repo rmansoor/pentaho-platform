@@ -379,4 +379,68 @@ public class BrandResourceTest {
     assertEquals( "no licence confirmation in brand.json", 422,
       api.importPack( new ByteArrayInputStream( BrandZipTest.zip( e, false ) ), false ).getStatus() );
   }
+
+  /** CWBA-1494: a pack with SVG logos; the mark stays SVG, the favicon and the e-mail logo are drawn as PNG. */
+  Map<String, byte[]> svgPack( String mark ) throws Exception {
+    Map<String, byte[]> e = BrandZipTest.sampleEntries( "lakeside-health" );
+    com.fasterxml.jackson.databind.node.ObjectNode b = (com.fasterxml.jackson.databind.node.ObjectNode) JSON.readTree(
+      e.get( "brand.json" ) );
+    com.fasterxml.jackson.databind.node.ObjectNode logos = b.with( "logos" );
+    logos.put( "mark", "logos/mark.svg" );
+    logos.put( "favicon", "logos/mark.svg" );
+    logos.put( "email", "logos/mark.svg" );
+    logos.put( "appleTouch", "logos/favicon.png" );
+    e.remove( "logos/mark.png" );
+    e.put( "brand.json", JSON.writeValueAsBytes( b ) );
+    e.put( "logos/mark.svg", mark.getBytes( StandardCharsets.UTF_8 ) );
+    return e;
+  }
+
+  @Test
+  public void svgLogosAreServedSandboxedAndDrawnAsPngWhereNeeded() throws Exception {
+    Response r = api.importPack( new ByteArrayInputStream( BrandZipTest.zip( svgPack( BrandSvgTest.LOGO ), false ) ),
+      false );
+    assertEquals( r.getEntity().toString(), 200, r.getStatus() );
+    assertEquals( 200, api.publish( in( "" ) ).getStatus() );
+    JsonNode logos = body( api.getBrand( null ) ).path( "logos" );
+    String mark = logos.path( "mark" ).asText();
+    String favicon = logos.path( "favicon" ).asText();
+    assertTrue( mark, mark.matches( "/pentaho/api/helix/brand/assets/[0-9a-f]{32}\\.svg" ) );
+    assertTrue( favicon, favicon.matches( "/pentaho/api/helix/brand/assets/[0-9a-f]{32}\\.png" ) );
+
+    Response svg = api.getAsset( mark.substring( mark.lastIndexOf( '/' ) + 1 ) );
+    assertEquals( 200, svg.getStatus() );
+    assertEquals( "image/svg+xml", svg.getMediaType().toString() );
+    assertEquals( "nosniff", svg.getHeaderString( "X-Content-Type-Options" ) );
+    assertTrue( svg.getHeaderString( "Content-Security-Policy" ).contains( "sandbox" ) );
+    assertTrue( svg.getHeaderString( "Content-Security-Policy" ).startsWith( "default-src 'none'" ) );
+    String served = new String( (byte[]) svg.getEntity(), StandardCharsets.UTF_8 );
+    assertFalse( served, served.contains( "inkscape" ) );
+
+    Response png = api.getAsset( favicon.substring( favicon.lastIndexOf( '/' ) + 1 ) );
+    assertEquals( 200, png.getStatus() );
+    assertEquals( "image/png", png.getMediaType().toString() );
+    assertEquals( "png", BrandPack.type( (byte[]) png.getEntity() ) );
+
+    // the Java side (e-mail, PDF, Keycloak export) gets PNG bytes for any logo
+    BrandService.Snapshot s = service.published();
+    assertEquals( "png", BrandPack.type( s.raster( "logos/mark.svg" ) ) );
+    assertEquals( "png", BrandPack.type( s.raster( "logos/favicon.png" ) ) );
+    assertTrue( s.rasterAsset( "logos/mark.svg" ).endsWith( ".png" ) );
+  }
+
+  @Test
+  public void aMaliciousSvgIsRefusedOnImportAndUpload() throws Exception {
+    String bad = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><script>alert(1)</script></svg>";
+    Response r = api.importPack( new ByteArrayInputStream( BrandZipTest.zip( svgPack( bad ), false ) ), false );
+    assertEquals( 422, r.getStatus() );
+    assertTrue( r.getEntity().toString(), r.getEntity().toString().contains( "SVG_UNSAFE" ) );
+    Response up = api.putDraftFile( "logos/mark.svg", new ByteArrayInputStream( bad.getBytes( StandardCharsets.UTF_8 ) ) );
+    assertEquals( 422, up.getStatus() );
+    assertTrue( up.getEntity().toString(), up.getEntity().toString().contains( "SVG_UNSAFE" ) );
+    // and an SVG is for logos only
+    Response panel = api.putDraftFile( "signin/panel.svg", new ByteArrayInputStream(
+      BrandSvgTest.LOGO.getBytes( StandardCharsets.UTF_8 ) ) );
+    assertEquals( 422, panel.getStatus() );
+  }
 }
