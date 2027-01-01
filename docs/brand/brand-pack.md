@@ -116,6 +116,18 @@ The server draws the sign-in page (`PUCLogin.jsp`) with the published brand, wit
 The CI job "Brand kept by upgrades" checks the page's HTML for the default and for `lakeside-health`, and keeps
 screenshots of both, light and dark (artifact `brand-signin-screenshots`).
 
+## E-mails (CWBA-1486)
+
+- Sender name, when Administration › Mail sets none: `email.senderName`, else the brand's `name`, else "Helix" (the
+  bundles' `emailFromName` is `{product}`). A name set in Administration › Mail always wins. The test e-mail uses the
+  same rule, so it shows the sender e-mails will have.
+- `email.footer`: one line under the plain text of scheduled, failure and test e-mails (`-- ` separator). HTML
+  e-mails (a report embedded in the message) get it with the HTML layout later.
+- Brand texts are one line in e-mails: line breaks and control characters become spaces (no header injection).
+- How it is wired: `com.crosswalkdata.platform.email.EmailBrand` in core asks the provider
+  `com.crosswalkdata.helix.brand.BrandEmail` (extensions, `META-INF/services`); without it, or when the brand can't be
+  read, e-mails are as before.
+
 ## For lane C (console) and lane S (Studio)
 
 - Load `brand.css` in the page head after the bundle: `<link rel="stylesheet" href="../api/helix/brand.css">`. The
