@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { httpDataSourceSource } from './datasources';
+import { describeTest, httpDataSourceSource } from './datasources';
 import { resetCsrfCache } from './http';
 import { loadTexts } from '../i18n';
 
@@ -86,6 +86,19 @@ describe('testing a connection (CWBA-438)', () => {
   it.each(['tls', 'refused', 'path'])('names no host or port for %s (CWBA-1407)', async (reason) => {
     const { result } = await answer(200, { connected: false, reason });
     expect(result.message).not.toMatch(/db\.example\.com|5432/);
+  });
+});
+
+// CWBA-1452: a file database (SQLite, DuckDB) has no database name; the test names the file as typed
+describe('what a successful test names (CWBA-1452)', () => {
+  it.each([
+    [{ databaseName: 'sales' }, 'Connected to "sales".'],
+    [{ databaseName: '', attributes: { file: 'sales/s.db' } }, 'Connected to "sales/s.db".'],
+    [{ attributes: { file: '  sales/s.duckdb ' } }, 'Connected to "sales/s.duckdb".'],
+    [{ databaseName: '', attributes: {} }, 'Connected.'],
+    [{}, 'Connected.'],
+  ])('%j says %s', (connection, message) => {
+    expect(describeTest(connection, 200, { connected: true })).toEqual({ ok: true, message });
   });
 });
 

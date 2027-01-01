@@ -106,6 +106,7 @@ export const datasources: Catalog['datasources'] = {
     jndiName: 'Nom JNDI',
     jndiHint: 'Le nom d’une source de données définie dans le serveur d’applications.',
     connected: 'Connecté à « {database} ».',
+    connectedNoName: 'Connecté.',
     failed: {
       signIn: 'Connexion impossible : la base de données a refusé le nom d’utilisateur ou le mot de passe.',
       database: 'Connexion impossible : le serveur n’a pas de base de données nommée « {database} ».',

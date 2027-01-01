@@ -239,7 +239,13 @@ export function describeTest(
 ): { ok: boolean; message: string } {
   const database = String(connection.databaseName ?? '');
   const server = [connection.hostname, connection.databasePort].filter(Boolean).join(':') || database;
-  if (status === 200 && answer.connected) return { ok: true, message: t('datasources.connection.connected', { database }) };
+  if (status === 200 && answer.connected) {
+    // CWBA-1452: a file database (SQLite, DuckDB) has no database name: name its file as typed (always relative to the
+    // connector's folder, CWBA-1407), or nothing
+    const file = String((connection.attributes as Record<string, unknown> | undefined)?.file ?? '').trim();
+    const named = database.trim() || file;
+    return { ok: true, message: named ? t('datasources.connection.connected', { database: named }) : t('datasources.connection.connectedNoName') };
+  }
   const failed = (message: string) => ({ ok: false, message });
   if (status === 200) {
     switch (answer.reason) {
