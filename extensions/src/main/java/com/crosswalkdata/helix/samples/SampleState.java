@@ -51,12 +51,25 @@ public final class SampleState {
     }
   }
 
-  /** Restore samples can't be asked for: nothing of the package was imported yet. */
+  /** Restore samples can't be asked for: nothing of the package was imported yet, or its record can't be read. */
   public static final class NothingToRestore extends Exception {
     private static final long serialVersionUID = 1L;
 
     NothingToRestore( String id ) {
       super( id + " has no samples imported yet: they come at the next start" );
+    }
+
+    NothingToRestore( String id, String why ) {
+      super( id + ": " + why );
+    }
+  }
+
+  /** CWBA-1193: there is no record to clear, or the package is being removed. */
+  public static final class NothingToClear extends Exception {
+    private static final long serialVersionUID = 1L;
+
+    NothingToClear( String message ) {
+      super( message );
     }
   }
 
@@ -78,6 +91,7 @@ public final class SampleState {
     ObjectNode out = JSON.createObjectNode();
     out.put( "id", id );
     out.put( "version", p.version() );
+    out.put( "recordState", recordState( env, id ) );
     putText( out, "lastStart", record.path( "lastStart" ) );
     if ( record.path( "lastChange" ).isObject() ) {
       out.set( "lastChange", record.get( "lastChange" ) );
@@ -170,6 +184,10 @@ public final class SampleState {
   public static ObjectNode requestRestore( SamplePackages.Environment env, String id, String user )
     throws NotFound, NothingToRestore, IOException {
     installed( env, id );
+    if ( "unreadable".equals( recordState( env, id ) ) ) {
+      throw new NothingToRestore( id, "its record can't be read, so Restore samples can't work; an administrator can clear "
+        + "the record" );
+    }
     ObjectNode record = SamplePackages.readRecord( env, id );
     if ( !record.path( "pieces" ).isObject() ) {
       throw new NothingToRestore( id );
@@ -178,6 +196,75 @@ public final class SampleState {
     r.put( "requestedAt", env.now().toString() );
     r.put( "by", user == null ? "?" : user );
     SamplePackages.writeRecord( env, id, record );
+    return describe( env, id );
+  }
+
+  /**
+   * The package's record: {@code ok} (readable), {@code unreadable} (there, but not JSON or of another format: the
+   * importer treats it as empty and overwrites nothing) or {@code none} (the package wasn't imported yet).
+   */
+  public static String recordState( SamplePackages.Environment env, String id ) throws IOException {
+    Optional<String> text = env.readRecord( id );
+    if ( text.isEmpty() ) {
+      return "none";
+    }
+    try {
+      JsonNode n = JSON.readTree( text.get() );
+      return n instanceof ObjectNode && n.path( "formatVersion" ).asInt( -1 ) == SamplePackages.RECORD_FORMAT ? "ok"
+        : "unreadable";
+    } catch ( IOException | RuntimeException e ) {
+      return "unreadable";
+    }
+  }
+
+  /** A record entry the package keeps owning through a clear: its datasets and pipelines, which can't be adopted again. */
+  private static boolean keptThroughAClear( String key ) {
+    return key.startsWith( "dataset:" ) || key.startsWith( "file:" ) && ( key.endsWith( ".ktr" ) || key.endsWith( ".kjb" ) );
+  }
+
+  /**
+   * CWBA-1193: clears the package's record, for one that can't be read (Restore samples can't work on it) and the rare
+   * start over; Restore samples comes first otherwise. The next start imports the package from nothing: what was
+   * deleted comes back, what was changed is kept as the user's. A readable record keeps the entries of the datasets
+   * and pipelines, which an import from nothing couldn't adopt again (it would record them as the user's); an
+   * unreadable one has nothing to keep. A pending Restore request, and a stop after failed starts, go with it. Audited
+   * on {@code helix.audit.samples}.
+   */
+  public static ObjectNode clearRecord( SamplePackages.Environment env, String id, String user )
+    throws NotFound, NothingToClear, IOException {
+    SamplePackages.Installed p = installed( env, id );
+    String state = recordState( env, id );
+    if ( "none".equals( state ) ) {
+      throw new NothingToClear( id + " has no record to clear" );
+    }
+    String detail;
+    if ( "unreadable".equals( state ) ) {
+      env.deleteRecord( id );
+      detail = "unreadable";
+    } else {
+      ObjectNode record = SamplePackages.readRecord( env, id );
+      if ( record.path( "removing" ).asBoolean( false ) ) {
+        throw new NothingToClear( id + " is being removed" );
+      }
+      ObjectNode kept = JSON.createObjectNode();
+      kept.put( "formatVersion", SamplePackages.RECORD_FORMAT );
+      kept.put( "id", id );
+      putText( kept, "version", record.path( "version" ) );
+      putText( kept, "folder", record.path( "folder" ) );
+      ObjectNode pieces = kept.putObject( "pieces" );
+      record.path( "pieces" ).fields().forEachRemaining( e -> {
+        if ( keptThroughAClear( e.getKey() ) ) {
+          pieces.set( e.getKey(), e.getValue() );
+        }
+      } );
+      if ( pieces.isEmpty() ) {
+        env.deleteRecord( id );
+      } else {
+        SamplePackages.writeRecord( env, id, kept );
+      }
+      detail = "kept=" + pieces.size();
+    }
+    SamplesAudit.line( "clear-record", id, p.version(), "user=" + ( user == null ? "?" : user ) + " " + detail );
     return describe( env, id );
   }
 

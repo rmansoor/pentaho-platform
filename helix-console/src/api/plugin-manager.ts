@@ -159,6 +159,10 @@ export const samplesStateSchema = z.object({
   kept: z.array(samplePieceSchema.extend({ why: z.string() })),
   missing: z.array(samplePieceSchema.extend({ restorable: z.boolean(), notNow: z.string().nullish() })),
   restore: z.object({ requestedAt: z.string().nullish(), by: z.string().nullish() }).nullish(),
+  /** CWBA-1193: the caller may clear the package's record (Administer Security); the server checks again. */
+  canClear: z.boolean().nullish(),
+  /** The record: ok, unreadable (Restore samples can't work on it) or none (nothing imported yet). */
+  recordState: z.enum(['ok', 'unreadable', 'none']).nullish().catch('ok'),
 });
 export type SamplesState = z.infer<typeof samplesStateSchema>;
 
@@ -238,6 +242,8 @@ export interface PluginActions {
   restoreSamples(id: string): Promise<SamplesState>;
   /** Cancels a Restore samples request the next start hasn't used yet. */
   cancelRestoreSamples(id: string): Promise<SamplesState>;
+  /** CWBA-1193: clears the package's record (Administer Security); the next start imports it from nothing. */
+  clearSamplesRecord(id: string): Promise<SamplesState>;
 }
 
 /** The server's link to the license portal (CWBA-588). The token itself is never sent back. */
@@ -612,6 +618,11 @@ export const httpPluginActions: PluginActions = {
   },
   async cancelRestoreSamples(id) {
     const path = pluginPath(id, 'samples/restore');
+    const response = await ok(await send('DELETE', path, { accept: 'application/json' }), path);
+    return samplesStateSchema.parse(await response.json());
+  },
+  async clearSamplesRecord(id) {
+    const path = pluginPath(id, 'samples/record');
     const response = await ok(await send('DELETE', path, { accept: 'application/json' }), path);
     return samplesStateSchema.parse(await response.json());
   },

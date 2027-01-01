@@ -683,6 +683,29 @@ public class PluginManagerV1Resource {
     } );
   }
 
+  /**
+   * Clears a samples package's record (CWBA-1193), for one Restore samples can't work on (it can't be read) and the rare
+   * start over: the next start imports the package from nothing. Needs Administer Security as well as Manage Plugins;
+   * refused before anything is looked up. 404 when the id isn't an installed, enabled samples package; 409 when there
+   * is no record or the package is being removed.
+   */
+  @DELETE
+  @Path( "/plugins/{id}/samples/record" )
+  @Produces( APPLICATION_JSON )
+  @Facet( name = "Unsupported" )
+  public Response clearSamplesRecord( @PathParam( "id" ) String id ) {
+    if ( !allowed() || !administrator() ) {
+      return Response.status( Response.Status.FORBIDDEN ).build();
+    }
+    String user = user();
+    return samplesCall( id, "clear the record", env -> {
+      com.fasterxml.jackson.databind.node.ObjectNode state =
+        com.crosswalkdata.helix.samples.SampleState.clearRecord( env, id, user );
+      PluginAudit.line( "clear-samples-record", id, state.path( "version" ).asText( null ), user, "from the next start" );
+      return state;
+    } );
+  }
+
   /** Cancels a Restore samples request the next start hasn't used yet (CWBA-1127). */
   @DELETE
   @Path( "/plugins/{id}/samples/restore" )
@@ -713,7 +736,9 @@ public class PluginManagerV1Resource {
       return Response.status( Response.Status.NOT_FOUND ).build();
     }
     try {
+      boolean canClear = administrator();                  // the caller's, not the system's
       com.fasterxml.jackson.databind.node.ObjectNode out = asSystem( () -> work.run( samplesEnvironment() ) );
+      out.put( "canClear", canClear );
       CacheControl none = new CacheControl();
       none.setNoStore( true );
       return Response.ok( JSON.writeValueAsString( out ), APPLICATION_JSON ).cacheControl( none ).build();
@@ -721,6 +746,8 @@ public class PluginManagerV1Resource {
       return Response.status( Response.Status.NOT_FOUND ).build();
     } catch ( com.crosswalkdata.helix.samples.SampleState.NothingToRestore e ) {
       return refusedResponse( Response.Status.CONFLICT, "NOTHING_IMPORTED", e.getMessage() );
+    } catch ( com.crosswalkdata.helix.samples.SampleState.NothingToClear e ) {
+      return refusedResponse( Response.Status.CONFLICT, "NOTHING_TO_CLEAR", e.getMessage() );
     } catch ( Exception e ) {
       log.error( "Plugin Manager: samples of {}: can't {}: {}", id, what, e.toString() );
       return Response.serverError().build();
@@ -1220,6 +1247,12 @@ public class PluginManagerV1Resource {
 
   protected PluginManagerFolders folders() {
     return new PluginManagerFolders( Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) ) );
+  }
+
+  /** Administer Security (CWBA-1193): what clearing a samples package's record needs besides Manage Plugins. */
+  protected boolean administrator() {
+    IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+    return policy != null && policy.isAllowed( org.pentaho.platform.security.policy.rolebased.actions.AdministerSecurityAction.NAME );
   }
 
   /** Manage Plugins, or a script signed in with a Plugin Manager token (CWBA-565). */

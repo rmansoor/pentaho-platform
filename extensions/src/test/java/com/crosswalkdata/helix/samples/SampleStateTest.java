@@ -421,4 +421,162 @@ public class SampleStateTest {
       assertFalse( env.records.containsKey( ID ) );
     }
   }
+
+  // ------------------------------------------------------------------------------------------------ clear the record
+
+  private static final String PIPELINE = "file:/public/Retail/Pipelines/Monthly.ktr";
+
+  /** The record as after an import, plus a pipeline entry kept since 1.0 and a stopped, restore-pending state. */
+  private void importedWithAPipelineAndTrouble() throws Exception {
+    SamplePackages.run( env );
+    com.fasterxml.jackson.databind.node.ObjectNode r = (com.fasterxml.jackson.databind.node.ObjectNode) record();
+    ( (com.fasterxml.jackson.databind.node.ObjectNode) r.get( "pieces" ) ).putObject( PIPELINE ).put( "group", "pipelines" )
+      .put( "state", "kept" ).put( "stored", "node:1.0:0" ).put( "how", "kept user version" );
+    r.put( "stopped", true ).put( "failedStarts", 3 ).put( "lastFailure", "reports: the import failed" );
+    r.putObject( SampleState.RESTORE ).put( "requestedAt", "2027-01-01T10:00:00Z" ).put( "by", "suzy" );
+    env.records.put( ID, r.toString() );
+  }
+
+  @Test
+  public void clearingAReadableRecordKeepsTheDatasetsAndPipelinesAndNothingElse() throws Exception {
+    importedWithAPipelineAndTrouble();
+    JsonNode after = SampleState.clearRecord( env, ID, "suzy" );
+    JsonNode r = record();
+    List<String> kept = new ArrayList<>();
+    r.path( "pieces" ).fieldNames().forEachRemaining( kept::add );
+    assertEquals( List.of( "dataset:" + DATASET, PIPELINE ), kept.stream().sorted().toList() );
+    for ( String gone : List.of( "lastStart", "lastChange", "stopped", "failedStarts", "lastFailure", SampleState.RESTORE,
+      "waiting" ) ) {
+      assertFalse( gone, r.has( gone ) );
+    }
+    assertEquals( ID, r.path( "id" ).asText() );
+    assertEquals( "1.0.0", r.path( "version" ).asText() );
+    assertEquals( "ok", after.path( "recordState" ).asText() );
+    assertFalse( after.path( "stopped" ).asBoolean() );
+    assertTrue( after.path( "restore" ).isNull() );
+  }
+
+  @Test
+  public void afterAClearTheNextStartImportsAgainAndEditsAreKeptNotOverwritten() throws Exception {
+    importedWithAPipelineAndTrouble();
+    env.files.remove( SALES );                                                     // deleted: comes back
+    env.files.put( STOCK, "my stock".getBytes( StandardCharsets.UTF_8 ) );        // changed: kept as theirs
+    SampleState.clearRecord( env, ID, "suzy" );
+    List<String> lines = SamplePackages.run( env );
+    assertEquals( lines.toString(), 1, lines.size() );
+    assertEquals( "sales", new String( env.files.get( SALES ), StandardCharsets.UTF_8 ) );
+    assertEquals( "my stock", new String( env.files.get( STOCK ), StandardCharsets.UTF_8 ) );
+    assertEquals( "kept user version", record().path( "pieces" ).path( "file:" + STOCK ).path( "how" ).asText() );
+    assertEquals( "owned", record().path( "pieces" ).path( "file:" + SALES ).path( "state" ).asText() );
+    assertFalse( record().path( "stopped" ).asBoolean( false ) );
+  }
+
+  @Test
+  public void anUnreadableRecordCanBeClearedWhichRestoreRefuses() throws Exception {
+    SamplePackages.run( env );
+    env.records.put( ID, "{not json" );
+    assertEquals( "unreadable", SampleState.describe( env, ID ).path( "recordState" ).asText() );
+    try {
+      SampleState.requestRestore( env, ID, "suzy" );
+      fail( "restore on a record that can't be read" );
+    } catch ( SampleState.NothingToRestore expected ) {
+      assertTrue( expected.getMessage(), expected.getMessage().contains( "can't be read" ) );
+    }
+    JsonNode after = SampleState.clearRecord( env, ID, "suzy" );
+    assertFalse( env.records.containsKey( ID ) );
+    assertEquals( "none", after.path( "recordState" ).asText() );
+    // nothing of it could be kept: the next start imports all, and the dataset that is there is the user's
+    SamplePackages.run( env );
+    assertEquals( "a sample that equals the package's is the package's again", "adopted",
+      record().path( "pieces" ).path( "file:" + SALES ).path( "how" ).asText() );
+    assertEquals( "kept user version", record().path( "pieces" ).path( "dataset:" + DATASET ).path( "how" ).asText() );
+  }
+
+  @Test
+  public void aStoppedPackageCanBeClearedAndStartsAgain() throws Exception {
+    env.dropOnImport.add( SALES );
+    for ( int i = 0; i < SamplePackages.MAX_FAILED_STARTS; i++ ) {
+      SamplePackages.run( env );
+    }
+    assertTrue( record().path( "stopped" ).asBoolean() );
+    SampleState.clearRecord( env, ID, "suzy" );
+    env.dropOnImport.clear();
+    assertTrue( SamplePackages.run( env ).get( 0 ).contains( "imported=" ) );
+    assertFalse( record().has( "stopped" ) );
+    assertTrue( env.files.containsKey( SALES ) );
+  }
+
+  @Test
+  public void clearingWritesTheAuditLineWithTheUser() throws Exception {
+    SamplePackages.run( env );
+    List<String> lines = new ArrayList<>();
+    org.apache.logging.log4j.core.LoggerContext ctx =
+      (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext( false );
+    org.apache.logging.log4j.core.config.LoggerConfig lc = ctx.getConfiguration().getLoggerConfig( SamplesAudit.LOGGER );
+    org.apache.logging.log4j.Level level = lc.getLevel();
+    org.apache.logging.log4j.core.appender.AbstractAppender appender =
+      new org.apache.logging.log4j.core.appender.AbstractAppender( "CWBA-1193-samples", null, null, true,
+        org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY ) {
+        @Override
+        public void append( org.apache.logging.log4j.core.LogEvent event ) {
+          if ( SamplesAudit.LOGGER.equals( event.getLoggerName() ) ) {
+            lines.add( event.getMessage().getFormattedMessage() );
+          }
+        }
+      };
+    appender.start();
+    lc.addAppender( appender, org.apache.logging.log4j.Level.INFO, null );
+    lc.setLevel( org.apache.logging.log4j.Level.INFO );
+    ctx.updateLoggers();
+    try {
+      SampleState.clearRecord( env, ID, "suzy" );
+    } finally {
+      lc.removeAppender( appender.getName() );
+      lc.setLevel( level );
+      ctx.updateLoggers();
+      appender.stop();
+    }
+    assertEquals( lines.toString(), 1, lines.size() );
+    assertTrue( lines.get( 0 ), lines.get( 0 ).startsWith( "action=clear-record package=" + ID + " version=1.0.0 user=suzy " ) );
+  }
+
+  @Test
+  public void nothingToClearWithoutARecordAndNoClearWhileItsBeingRemoved() throws Exception {
+    try {
+      SampleState.clearRecord( env, ID, "suzy" );
+      fail( "no record" );
+    } catch ( SampleState.NothingToClear expected ) {
+      assertTrue( expected.getMessage(), expected.getMessage().contains( "no record" ) );
+    }
+    SamplePackages.run( env );
+    com.fasterxml.jackson.databind.node.ObjectNode r = (com.fasterxml.jackson.databind.node.ObjectNode) record();
+    r.put( "removing", true );
+    env.records.put( ID, r.toString() );
+    try {
+      SampleState.clearRecord( env, ID, "suzy" );
+      fail( "being removed" );
+    } catch ( SampleState.NothingToClear expected ) {
+      assertTrue( expected.getMessage(), expected.getMessage().contains( "being removed" ) );
+    }
+    assertTrue( env.records.containsKey( ID ) );
+  }
+
+  @Test
+  public void anUnknownPackageCantBeCleared() throws Exception {
+    try {
+      SampleState.clearRecord( env, "samples-other", "suzy" );
+      fail( "not installed" );
+    } catch ( SampleState.NotFound expected ) {
+      // fine
+    }
+  }
+
+  @Test
+  public void theStateSaysWhetherItsRecordIsThere() throws Exception {
+    assertEquals( "none", SampleState.describe( env, ID ).path( "recordState" ).asText() );
+    SamplePackages.run( env );
+    assertEquals( "ok", SampleState.describe( env, ID ).path( "recordState" ).asText() );
+    env.records.put( ID, "{\"formatVersion\":99}" );
+    assertEquals( "unreadable", SampleState.describe( env, ID ).path( "recordState" ).asText() );
+  }
 }

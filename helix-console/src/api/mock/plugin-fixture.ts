@@ -251,6 +251,21 @@ export function createFixturePluginActions(
       s.restore = null;
       return structuredClone(s);
     },
+    // CWBA-1193: the record goes (the fixture keeps no datasets or pipelines), a pending restore and a stop with it
+    async clearSamplesRecord(id) {
+      calls.push(`clear-samples-record ${id}`);
+      const s = samplesOf(id);
+      if (!s.canClear) throw new ApiError(403, `/plugin-manager/v1/plugins/${id}/samples/record`, '403 Forbidden');
+      if (s.recordState === 'none') throw refuse('NOTHING_TO_CLEAR', `${id} has no record to clear`);
+      s.restore = null;
+      s.stopped = false;
+      s.failedStarts = 0;
+      s.lastFailure = null;
+      s.lastStart = null;
+      s.lastChange = null;
+      s.recordState = 'none';
+      return structuredClone(s);
+    },
   };
   return Object.assign(actions, { calls });
 }
