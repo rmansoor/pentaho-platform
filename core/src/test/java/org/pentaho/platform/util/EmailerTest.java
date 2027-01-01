@@ -20,14 +20,20 @@
 
 package org.pentaho.platform.util;
 
+import com.crosswalkdata.platform.email.EmailBrand;
+import com.crosswalkdata.platform.email.EmailBrandTest;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.pentaho.platform.api.email.IEmailConfiguration;
 import org.pentaho.platform.api.email.IEmailService;
 
 import jakarta.mail.Session;
+import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
 import java.io.ByteArrayInputStream;
 import java.util.UUID;
 
@@ -66,6 +72,63 @@ public class EmailerTest {
     emailer = new Emailer();
 
     MockMail.clear();
+  }
+
+  @After
+  public void tearDown() {
+    EmailBrand.setProvider( null );
+  }
+
+  private static IEmailService mailSettings( String fromName ) {
+    IEmailService service = Mockito.mock( IEmailService.class );
+    IEmailConfiguration config = Mockito.mock( IEmailConfiguration.class );
+    Mockito.when( service.getEmailConfig() ).thenReturn( config );
+    Mockito.when( config.getSmtpHost() ).thenReturn( "smtp.example.com" );
+    Mockito.when( config.getSmtpPort() ).thenReturn( 25 );
+    Mockito.when( config.getSmtpProtocol() ).thenReturn( "smtp" );
+    Mockito.when( config.getDefaultFrom() ).thenReturn( "reports@example.com" );
+    Mockito.when( config.getAuthMechanism() ).thenReturn( "basic" );
+    Mockito.when( config.getFromName() ).thenReturn( fromName );
+    return service;
+  }
+
+  /** CWBA-1486: no sender name in Administration › Mail: Helix without a brand, the brand's name with one. */
+  @Test
+  public void theSenderNameDefaultsToTheBrand() {
+    EmailBrand.setProvider( EmailBrandTest.brand( null, null, null ) );
+    Emailer plain = new Emailer( mailSettings( "" ) );
+    assertTrue( plain.setup() );
+    assertEquals( "Helix", plain.getProperties().getProperty( "mail.from.name" ) );
+
+    EmailBrand.setProvider( EmailBrandTest.brand( "Lakeside Health Insights", null, null ) );
+    Emailer branded = new Emailer( mailSettings( null ) );
+    assertTrue( branded.setup() );
+    assertEquals( "Lakeside Health Insights", branded.getProperties().getProperty( "mail.from.name" ) );
+
+    Emailer configured = new Emailer( mailSettings( "Finance Team" ) );
+    assertTrue( configured.setup() );
+    assertEquals( "Finance Team", configured.getProperties().getProperty( "mail.from.name" ) );
+  }
+
+  /** CWBA-1486: a sent e-mail has the brand's sender name and its footer line under the text. */
+  @Test
+  public void aSentEmailHasTheBrandSenderAndFooter() throws Exception {
+    EmailBrand.setProvider( EmailBrandTest.brand( "Acme Analytics", "Acme Reports", "Sent by Acme Analytics." ) );
+    IEmailService service = mailSettings( "" );
+    Emailer mail = new Emailer( service );
+    assertTrue( mail.setup() );
+    mail.setTo( "someone@example.com" );
+    mail.setSubject( "Weekly sales" );
+    mail.setBody( "Report attached." );
+    assertTrue( mail.send() );
+    ArgumentCaptor<MimeMessage> sent = ArgumentCaptor.forClass( MimeMessage.class );
+    Mockito.verify( service ).sendEmail( Mockito.any(), sent.capture() );
+    MimeMessage msg = sent.getValue();
+    msg.saveChanges();
+    assertEquals( "Acme Reports", ( (InternetAddress) msg.getFrom()[ 0 ] ).getPersonal() );
+    assertEquals( "reports@example.com", ( (InternetAddress) msg.getFrom()[ 0 ] ).getAddress() );
+    String text = (String) ( (MimeMultipart) msg.getContent() ).getBodyPart( 0 ).getContent();
+    assertEquals( "Report attached.\n\n-- \nSent by Acme Analytics.", text );
   }
 
   @Test

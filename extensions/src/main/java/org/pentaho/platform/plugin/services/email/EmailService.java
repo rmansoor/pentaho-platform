@@ -22,6 +22,7 @@ package org.pentaho.platform.plugin.services.email;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gwt.user.server.Base64Utils;
+import com.crosswalkdata.platform.email.EmailBrand;
 import org.eclipse.angus.mail.smtp.SMTPTransport;
 import org.apache.commons.lang.ObjectUtils;
 import org.apache.commons.lang.StringUtils;
@@ -203,10 +204,12 @@ public class EmailService implements IEmailService {
     String sendEmailMessage = "";
     try {
       MimeMessage msg = new MimeMessage( session );
-      msg.setFrom( new InternetAddress( emailConfig.getDefaultFrom(), emailConfig.getFromName() ) );
+      // CWBA-1486: the test e-mail shows the sender name e-mails will have: the configured one, else the brand's
+      msg.setFrom( new InternetAddress( emailConfig.getDefaultFrom(),
+        EmailBrand.senderName( emailConfig.getFromName(), null ) ) );
       msg.setRecipients( Message.RecipientType.TO, InternetAddress.parse( emailConfig.getDefaultFrom() ) );
       msg.setSubject( messages.getString( "EmailService.SUBJECT" ) );
-      msg.setText( messages.getString( "EmailService.MESSAGE" ) );
+      msg.setText( EmailBrand.withFooter( messages.getString( "EmailService.MESSAGE" ) ) );
       msg.setHeader( "X-Mailer", "smtpsend" );
       msg.setSentDate( new Date() );
       sendEmail( session, msg );

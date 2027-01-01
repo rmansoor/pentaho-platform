@@ -20,6 +20,7 @@
 
 package org.pentaho.platform.plugin.services.email;
 
+import com.crosswalkdata.platform.email.EmailBrand;
 import junit.framework.TestCase;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -227,6 +228,46 @@ public class EmailServiceTest extends TestCase {
 
     boolean response = emailService.isValid( emailConfigOriginal );
     assertEquals( false, response );
+  }
+
+  /** CWBA-1486: the test e-mail shows the brand's sender name and footer when Mail sets no sender name. */
+  @Test
+  public void theTestEmailShowsTheBrandSender() throws Exception {
+    EmailBrand.setProvider( new EmailBrand.Provider() {
+      @Override
+      public String productName() {
+        return "Lakeside Health Insights";
+      }
+
+      @Override
+      public String senderName() {
+        return null;
+      }
+
+      @Override
+      public String footer() {
+        return "For Lakeside Health staff only.";
+      }
+    } );
+    try {
+      EmailConfiguration noSenderName =
+        new EmailConfiguration( false, false, "test@pentaho.com", "", "", 25,
+          EmailConstants.PROTOCOL_SMTP, true, true, "", "", true, true );
+      assertEquals( EmailService.TEST_EMAIL_SUCCESS, emailService.sendEmailTest( noSenderName ) );
+      Message message = MockMail.get( MockMail.size() - 1 );
+      assertEquals( "Lakeside Health Insights", ( (InternetAddress) message.getFrom()[ 0 ] ).getPersonal() );
+      assertEquals( "This is a test message to verify that email is configured properly.\n\n-- \n"
+        + "For Lakeside Health staff only.", message.getContent() );
+
+      EmailConfiguration named =
+        new EmailConfiguration( false, false, "test@pentaho.com", "Finance Team", "", 25,
+          EmailConstants.PROTOCOL_SMTP, true, true, "", "", true, true );
+      assertEquals( EmailService.TEST_EMAIL_SUCCESS, emailService.sendEmailTest( named ) );
+      message = MockMail.get( MockMail.size() - 1 );
+      assertEquals( "Finance Team", ( (InternetAddress) message.getFrom()[ 0 ] ).getPersonal() );
+    } finally {
+      EmailBrand.setProvider( null );
+    }
   }
 
   @Test
