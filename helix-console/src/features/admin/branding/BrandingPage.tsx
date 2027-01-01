@@ -201,9 +201,9 @@ function BrandingForm({ draft, status }: { draft: BrandDraft; status: NonNullabl
       )}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start">
-        <div className="flex min-w-0 flex-col gap-5">
+        <div className="@container flex min-w-0 flex-col gap-5">
           <Section id="identity" title={t('branding.sections.identity')}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               <Field label={t('branding.identity.name')} hint={t('branding.identity.nameHint')} error={fieldError('name')}>
                 {(id, d) => <Input id={id} aria-describedby={d} maxLength={60} value={text('name')} onChange={(e) => change('name', e.target.value)} />}
               </Field>
@@ -219,7 +219,7 @@ function BrandingForm({ draft, status }: { draft: BrandDraft; status: NonNullabl
           </Section>
 
           <Section id="logos" title={t('branding.sections.logos')} hint={t('branding.logos.rules')}>
-            <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
+            <ul className="m-0 grid list-none gap-3 p-0 @lg:grid-cols-2">
               {LOGO_SLOTS.map((slot) => (
                 <LogoRow
                   key={slot}
@@ -258,7 +258,7 @@ function BrandingForm({ draft, status }: { draft: BrandDraft; status: NonNullabl
           </Section>
 
           <Section id="colors" title={t('branding.sections.colors')} hint={t('branding.colors.hint')}>
-            <div className="grid gap-5 2xl:grid-cols-2">
+            <div className="grid gap-5 @2xl:grid-cols-2">
               {(['light', 'dark'] as const).map((theme) => (
                 <fieldset key={theme} className="m-0 flex flex-col gap-3 border-0 p-0">
                   <legend className="mb-2 p-0 text-[14px] font-bold">{t(`branding.colors.${theme}`)}</legend>
@@ -338,7 +338,7 @@ function BrandingForm({ draft, status }: { draft: BrandDraft; status: NonNullabl
           </Section>
 
           <Section id="links" title={t('branding.sections.links')} hint={t('branding.links.urlHint')}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               <TextRow label={t('branding.links.help')} path="links.help" type="url" {...{ text, change, fieldError }} />
               <TextRow label={t('branding.links.support')} path="links.support" type="url" {...{ text, change, fieldError }} />
               <TextRow label={t('branding.links.supportEmail')} path="links.supportEmail" type="email" {...{ text, change, fieldError }} />
@@ -350,7 +350,7 @@ function BrandingForm({ draft, status }: { draft: BrandDraft; status: NonNullabl
           </Section>
 
           <Section id="email" title={t('branding.sections.emailReports')}>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               <TextRow
                 label={t('branding.emailReports.senderName')}
                 hint={t('branding.emailReports.senderNameHint')}
@@ -385,7 +385,7 @@ function BrandingForm({ draft, status }: { draft: BrandDraft; status: NonNullabl
               <p className="m-0 pl-7 text-[12.5px] text-fg-muted">{t('branding.layout.railCollapsedHint')}</p>
             </div>
             <TextRow label={t('branding.layout.banner')} path="layout.homeBanner.text" max={200} {...{ text, change, fieldError }} />
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 @lg:grid-cols-2">
               <TextRow label={t('branding.layout.bannerLink')} path="layout.homeBanner.linkText" max={40} {...{ text, change, fieldError }} />
               <TextRow label={t('branding.layout.bannerUrl')} path="layout.homeBanner.linkUrl" type="url" {...{ text, change, fieldError }} />
             </div>
@@ -638,7 +638,7 @@ function ContrastList({
         {t('branding.colors.contrast')}
       </h3>
       <p className="m-0 text-[13px] text-fg-muted">{dirty ? t('branding.colors.saveToCheck') : t('branding.colors.contrastHint')}</p>
-      <div className="grid gap-4 2xl:grid-cols-2">
+      <div className="grid gap-4 @2xl:grid-cols-2">
         {(['light', 'dark'] as const).map((theme) => {
           const tokens = previewTokens(draft, brand, theme);
           return (
