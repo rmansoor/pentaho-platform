@@ -17,7 +17,7 @@ import { useLayoutStore } from './layout-store';
 import { useTabsStore } from './tabs-store';
 import { ApiError } from '../api/http';
 import { LOGOUT_URL } from '../api/http';
-import { currentLanguage, LANGUAGES, t, type Language } from '../i18n';
+import { currentLanguage, LANGUAGES, t, type Language, type LanguageInfo } from '../i18n';
 import { saveServerLocale } from '../i18n/server';
 
 const initials = (name: string) =>
@@ -244,6 +244,12 @@ export function LanguageDialog({ open, onClose }: { open: boolean; onClose: () =
           <label key={l.code} lang={l.code} className="flex h-10 cursor-pointer items-center gap-3 rounded-control px-2 hover:bg-accent-soft">
             <input type="radio" name="language" value={l.code} checked={choice === l.code} onChange={() => setChoice(l.code)} className="size-4 accent-accent" />
             {l.name}
+            {(l as LanguageInfo).preview && (
+              <>
+                {' '}
+                <span className="text-fg-muted">{t('shell.account.previewLanguage')}</span>
+              </>
+            )}
           </label>
         ))}
       </fieldset>

@@ -45,6 +45,7 @@ export const shell: Catalog['shell'] = {
     language: '语言',
     languageHint: '控制台将以您选择的语言重新加载。报表和其他内容也会使用该语言。',
     switchLanguage: '切换语言',
+    previewLanguage: '（预览：部分文字为英文）',
     changePassword: '更改密码',
     accessTokens: '访问令牌',
     documentation: '文档',
