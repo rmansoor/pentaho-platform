@@ -443,4 +443,27 @@ public class BrandResourceTest {
       BrandSvgTest.LOGO.getBytes( StandardCharsets.UTF_8 ) ) );
     assertEquals( 422, panel.getStatus() );
   }
+
+  @Test
+  public void theKeycloakThemeIsForBrandManagersOnly() throws Exception {
+    publishSample( "acme-analytics" );
+    Response r = api.keycloakTheme( null );
+    assertEquals( 200, r.getStatus() );
+    assertEquals( "application/java-archive", r.getMediaType().toString() );
+    String cd = r.getHeaderString( "Content-Disposition" );
+    assertTrue( cd, cd.matches( "attachment; filename=\"helix-brand-keycloak-theme-[a-z0-9-]+-r1\\.jar\"" ) );
+    assertEquals( "nosniff", r.getHeaderString( "X-Content-Type-Options" ) );
+    Map<String, byte[]> e = BrandKeycloakThemeTest.entries( (byte[]) r.getEntity() );
+    assertTrue( new String( e.get( BrandKeycloakTheme.BASE + "theme.properties" ), StandardCharsets.UTF_8 ),
+      new String( e.get( BrandKeycloakTheme.BASE + "theme.properties" ), StandardCharsets.UTF_8 )
+        .matches( "(?s)# Helix brand [a-z0-9-]+ revision 1 \\([0-9a-f]{1,8}\\)\n.*" ) );
+    assertEquals( 404, api.keycloakTheme( "draft" ).getStatus() );
+    api.saveDraft( in( "{\"schema\":1,\"name\":\"Draft Co\"}" ) );
+    Response d = api.keycloakTheme( "draft" );
+    assertEquals( 200, d.getStatus() );
+    assertTrue( d.getHeaderString( "Content-Disposition" ).endsWith( "-draft.jar\"" ) );
+    assertEquals( 400, api.keycloakTheme( "other" ).getStatus() );
+    manager = false;
+    assertEquals( 403, api.keycloakTheme( null ).getStatus() );
+  }
 }

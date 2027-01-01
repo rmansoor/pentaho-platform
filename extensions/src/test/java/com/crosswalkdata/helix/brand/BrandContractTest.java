@@ -492,6 +492,7 @@ public class BrandContractTest {
     expected.put( "/brand/revert", List.of( "post" ) );
     expected.put( "/brand/reset", List.of( "post" ) );
     expected.put( "/brand/export", List.of( "get" ) );
+    expected.put( "/brand/keycloak-theme.jar", List.of( "get" ) ); // CWBA-1496
     expected.put( "/brand/import", List.of( "post" ) );
     Set<String> names = new TreeSet<>();
     paths.fieldNames().forEachRemaining( names::add );

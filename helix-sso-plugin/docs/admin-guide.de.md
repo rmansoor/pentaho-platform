@@ -801,6 +801,14 @@ So werden diese Anfragen behandelt:
 - Bearer-Anfragen sind zustandslos. Senden Sie das Token bei jeder Anfrage und **kein
   Sitzungs-Cookie**: Eine Anfrage mit beidem wird mit `400` abgelehnt.
 
+## Die Keycloak-Anmeldeseite in Ihrer Marke
+
+Wenn Sie sich über Keycloak anmelden, kann die Marke aus Administration › Branding auch auf der Anmeldeseite von
+Keycloak erscheinen. Helix erstellt aus der veröffentlichten Marke ein Keycloak-Login-Theme als JAR
+(`GET /pentaho/api/helix/brand/keycloak-theme.jar`, Berechtigung „Manage Branding“). Sie legen es in den Ordner
+`providers/` Ihres Keycloak und wählen `helix-brand` als Login-Theme des Realms. Helix sendet nichts an Keycloak.
+Schritte, Grenzen und Aktualisierung: `docs/brand/keycloak-theme.md` im Plattform-Repository.
+
 ## Fehlerbehebung
 
 Alle SSO-Meldungen stehen in `tomcat/logs/pentaho.log` unter `org.pentaho.platform.security.sso`.

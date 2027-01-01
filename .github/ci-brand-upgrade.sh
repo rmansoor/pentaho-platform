@@ -12,6 +12,7 @@
 #      (fresh unzip, nothing kept) started with HELIX_BRAND_DIR naming that copy serves the same brand; so does the
 #      container case, a volume named by HELIX_BRAND_DIR
 #   5. nothing of the brand is in the server zip itself (an upgrade can't bring a folder that replaces it)
+#   CWBA-1496: at 2 the Keycloak login theme JAR downloaded from the server installs on Keycloak 26 and shows the brand
 #   CWBA-1484: at 1, 2 and 3 the sign-in page (/pentaho/Login, its HTML as served, no JavaScript) shows Helix's name, mark
 #   and favicon, then the brand's name, logo, favicon, colours and notice; its language switch still works
 #
@@ -188,6 +189,12 @@ check_signin_brand "$NAME" lakeside-health
 revisions=$(admin_get brand/revisions | field '[0]["revision"]')
 [ "$revisions" = 1 ] || fail "the revisions don't start at 1: $revisions"
 grep -rq 'brand publish by' "$SRV/tomcat/logs/" 2>/dev/null || echo "::warning::no helix.audit.brand line in the logs"
+# CWBA-1496: the Keycloak login theme made from it installs on Keycloak 26 and shows the brand
+code=$(curl -sS -o "$WORK/helix-brand-theme.jar" -w '%{http_code}' -b "$JAR" -c "$JAR" -u "$ADMIN" \
+  "$BASE/api/helix/brand/keycloak-theme.jar")
+[ "$code" = 200 ] || fail "keycloak-theme.jar answered $code"
+bash "$REPO/.github/ci-keycloak-theme.sh" "$WORK/helix-brand-theme.jar" "$WORK/keycloak" "$NAME" "${BRAND_SHOTS:-}" \
+  || fail "the Keycloak theme check failed"
 
 # --- 3. the upgrade in place ----------------------------------------------------------------------------------------
 step "3. the same build unzipped over the server (an upgrade in place)"
