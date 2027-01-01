@@ -104,9 +104,8 @@ public class BrandContractTest {
     assertEquals( Set.of(), validate( JSON.readTree( "{\"schema\":1}" ) ) );
   }
 
-  /** Each case is a change to the full sample that the schema must refuse. */
-  @Test
-  public void badPacksAreRefused() throws Exception {
+  /** Changes to the full sample ("/path=json", "/path=" removes) that the schema must refuse. */
+  static Map<String, String> badCases() throws Exception {
     Map<String, String> cases = new LinkedHashMap<>();
     cases.put( "no schema", "/schema=" );
     cases.put( "newer schema", "/schema=2" );
@@ -143,6 +142,12 @@ public class BrandContractTest {
     cases.put( "bad id", "/id=\"Acme Analytics\"" );
     cases.put( "company logo not a slot", "/reports/companyLogo=\"logos/pdf.jpg\"" );
 
+    return cases;
+  }
+
+  @Test
+  public void badPacksAreRefused() throws Exception {
+    Map<String, String> cases = badCases();
     JsonNode good = sample( "acme-analytics" );
     List<String> accepted = new ArrayList<>();
     for ( Map.Entry<String, String> c : cases.entrySet() ) {
