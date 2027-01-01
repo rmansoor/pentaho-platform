@@ -47,7 +47,7 @@
       }
     },
     "logos": {
-      "description": "Paths inside the pack. PNG or JPEG (SVG is a later schema). The server re-encodes each to PNG and serves it under a content hash.",
+      "description": "Paths inside the pack. PNG, JPEG or SVG. The server re-encodes PNG and JPEG to PNG and rewrites SVG from an allow-list (CWBA-1494), and serves each under a content hash. Where SVG can't go (e-mail, PDF, Keycloak, favicon, apple-touch icon) it is drawn as PNG.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -195,7 +195,7 @@
     },
     "logoPath": {
       "type": "string",
-      "pattern": "^logos/[a-z0-9][a-z0-9-]{0,63}\\.(png|jpg|jpeg)$"
+      "pattern": "^logos/[a-z0-9][a-z0-9-]{0,63}\\.(png|jpg|jpeg|svg)$"
     },
     "palette": {
       "description": "Base colours of one theme. accent is required when any colour is set; the others fall back to Helix.",

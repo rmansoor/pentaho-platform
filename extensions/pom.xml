@@ -240,6 +240,12 @@
       </exclusions>
       <scope>test</scope>
     </dependency>
+    <!-- CWBA-1494: draws SVG logos as PNG (e-mail, PDF, Keycloak, favicons). MIT, no dependencies, no scripting -->
+    <dependency>
+      <groupId>com.github.weisj</groupId>
+      <artifactId>jsvg</artifactId>
+      <version>1.6.1</version>
+    </dependency>
     <dependency>
       <groupId>org.apache.xmlgraphics</groupId>
       <artifactId>batik-awt-util</artifactId>
