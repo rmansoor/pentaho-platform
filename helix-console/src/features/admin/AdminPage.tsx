@@ -49,10 +49,12 @@ import { useHidden, useRefreshHidden } from '../../api/hidden';
 import { missingForPage } from './admin-permissions';
 import { NeedsPermission } from './NeedsPermission';
 import { EngineMissing } from '../files/EngineMissing';
-import { t } from '../../i18n';
+import { loadTexts, t } from '../../i18n';
 
 // CWBA-1020: the audit trail's page is loaded only when it is opened
 const AuditPage = lazy(() => import('./AuditPage'));
+// CWBA-1489: Administration › Branding, with its own texts
+const BrandingPage = lazy(() => Promise.all([import('./branding/BrandingPage'), loadTexts('branding')]).then(([m]) => m));
 
 /**
  * Administration (CWBA-786): grouped pages, one job each: People & access, Data & pipelines, Server and Plugins, with
@@ -190,6 +192,16 @@ export function AdminPage({ address = {}, onAddress }: { address?: AdminAddress;
             <DriversPage onOpenPlugins={() => setPage('plugins')} />
           ) : page === 'license' ? (
             <LicensePage />
+          ) : page === 'branding' ? (
+            <Suspense
+              fallback={
+                <p role="status" className="m-0 text-fg-muted">
+                  {t('common.loading')}
+                </p>
+              }
+            >
+              <BrandingPage />
+            </Suspense>
           ) : page === 'maintenance' ? (
             <MaintenancePage usersEditable={usersEditable} />
           ) : page === 'plugins' ? (

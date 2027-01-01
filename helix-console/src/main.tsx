@@ -51,6 +51,7 @@ const brandSource = mock
   ? (await import('./api/mock/brand-fixture')).createFixtureBrandSource(localStorage.getItem('helix.sample.brand'))
   : httpBrandSource;
 const brandLoading = loadBrand(brandSource);
+if (mock) (await import('./api/mock/brand-admin-fixture')).installFixtureBrandAdmin();
 
 // The user's saved language, else this browser's (CWBA-1457: the server answers in that order; startLocale has the rest).
 await applyLanguage(startLocale(mock ? null : await fetchServerLocale(), navigator.languages?.length ? navigator.languages : [navigator.language]));

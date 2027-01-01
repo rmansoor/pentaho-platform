@@ -24,6 +24,7 @@ export type PageId =
   | 'drivers'
   | 'mail'
   | 'license'
+  | 'branding'
   | 'maintenance'
   | 'plugins'
   | 'catalog'
@@ -60,7 +61,7 @@ export interface PageContext {
 
 export const GROUPS: GroupId[] = ['people', 'data', 'server', 'plugins'];
 
-const BUILT_IN: PageId[] = ['users', 'roles', 'permissions', 'sso', 'tokens', 'audit', 'pdi', 'connections', 'storage', 'ai-providers', 'drivers', 'mail', 'license', 'maintenance', 'plugins', 'catalog'];
+const BUILT_IN: PageId[] = ['users', 'roles', 'permissions', 'sso', 'tokens', 'audit', 'pdi', 'connections', 'storage', 'ai-providers', 'drivers', 'mail', 'license', 'branding', 'maintenance', 'plugins', 'catalog'];
 
 /**
  * The old tabs' ids (until CWBA-786): kept for at least one release so saved links and bookmarks still open the
@@ -93,6 +94,8 @@ export function adminPages(c: PageContext): AdminPageEntry[] {
     { id: 'mail', group: 'server', label: t('admin.tabs.mail'), cards: [] },
     // CWBA-574: the license Helix read (read only)
     { id: 'license', group: 'server', label: t('admin.pages.license'), cards: [t('admin.license.title')] },
+    // CWBA-1489: the product's name, logos, colours and sign-in page (white label)
+    { id: 'branding', group: 'server', label: t('admin.pages.branding'), cards: [] },
     {
       id: 'maintenance',
       group: 'server',
