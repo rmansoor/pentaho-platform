@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+# The platform's release units (CWBA-1305): every pom agrees with its unit's versions/<unit>/VERSION, and no module names a
+# module of another unit with ${project.version}. Needs no Maven and no secret, runs on every pull request and push, and
+# is not path-filtered, so it can be a required check ("version check") without ever staying pending.
+name: version-check
+
+on:
+  pull_request:
+    branches: [ helix-10.1, 'helix-10.1-*' ]
+  push:
+    branches: [ helix-10.1 ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-check-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: version check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every pom agrees with its unit's VERSION
+        run: scripts/version.sh check

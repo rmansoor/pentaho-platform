@@ -9,7 +9,7 @@
   </parent>
   <groupId>pentaho</groupId>
   <artifactId>pentaho-platform-ce-parent</artifactId>
-  <version>10.1.0.0-SNAPSHOT</version>
+  <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>Pentaho BI Platform Community Edition</name>
   <description>Parent pom for pentaho-platform projects</description>
@@ -20,6 +20,14 @@
     <url>https://github.com/pentaho/pentaho-platform</url>
   </scm>
   <properties>
+    <!-- Release units (CWBA-1305): each unit's version is in versions/<unit>/VERSION and written here by scripts/version.sh.
+         A module of another unit names a unit's artifacts with these; inside a unit a module uses ${project.version}. -->
+    <helix-platform-api.version>0.1.0-SNAPSHOT</helix-platform-api.version>
+    <helix-platform-server.version>0.1.0-SNAPSHOT</helix-platform-server.version>
+    <helix-security-web.version>0.1.0-SNAPSHOT</helix-security-web.version>
+    <!-- The assemblies name some upstream artifacts (Pentaho reporting, Kettle plugins, mongodb) at the version the parent had
+         before the units; not a unit's version and not changed by scripts/version.sh. -->
+    <helix.upstream.version>10.1.0.0-SNAPSHOT</helix.upstream.version>
     <!-- helix-10.1: Java 17 and Jakarta EE 10; versions chosen by us -->
     <maven.compiler.release>17</maven.compiler.release>
     <maven.compiler.source>17</maven.compiler.source>

@@ -9,12 +9,12 @@
   <parent>
     <groupId>pentaho</groupId>
     <artifactId>pentaho-platform-ce-parent</artifactId>
-    <version>10.1.0.0-SNAPSHOT</version>
+    <version>0.1.0-SNAPSHOT</version>
   </parent>
 
   <groupId>com.crosswalkdata.platform</groupId>
   <artifactId>platform-access</artifactId>
-  <version>10.1.0.0-SNAPSHOT</version>
+  <version>0.1.0-SNAPSHOT</version>
   <name>Platform access</name>
   <description>CWBA-1286: how plugins reach the platform's services, the current session and run-as, through the
     platform API interfaces only. The calls go to a PlatformBridge that the server provides (platform-access-bridge).
@@ -31,7 +31,7 @@
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-api</artifactId>
-      <version>${project.version}</version>
+      <version>${helix-platform-api.version}</version>
     </dependency>
     <dependency>
       <groupId>junit</groupId>

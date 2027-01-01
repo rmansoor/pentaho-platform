@@ -8,11 +8,11 @@
   <parent>
     <groupId>pentaho</groupId>
     <artifactId>pentaho-platform-ce-parent</artifactId>
-    <version>10.1.0.0-SNAPSHOT</version>
+    <version>0.1.0-SNAPSHOT</version>
   </parent>
 
   <artifactId>helix-security-web</artifactId>
-  <version>10.1.0.0-SNAPSHOT</version>
+  <version>0.1.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>Helix Security Web</name>
   <description>The server's web security filters (SSRF, CSRF and CORS) and their configuration. The optional

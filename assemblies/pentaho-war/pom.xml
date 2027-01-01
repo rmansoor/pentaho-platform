@@ -5,10 +5,10 @@
   <parent>
     <groupId>pentaho</groupId>
     <artifactId>pentaho-platform-assemblies</artifactId>
-    <version>10.1.0.0-SNAPSHOT</version>
+    <version>0.1.0-SNAPSHOT</version>
   </parent>
   <artifactId>pentaho-war</artifactId>
-  <version>10.1.0.0-SNAPSHOT</version>
+  <version>0.1.0-SNAPSHOT</version>
   <packaging>war</packaging>
   <properties>
     <rdbms>hsqldb</rdbms>
@@ -32,7 +32,7 @@
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-repository-oak</artifactId>
-      <version>${project.version}</version>
+      <version>${helix-platform-server.version}</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
@@ -75,14 +75,14 @@
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>helix-security-web</artifactId>
-      <version>${project.version}</version>
+      <version>${helix-security-web.version}</version>
       <scope>compile</scope>
     </dependency>
 
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-extensions</artifactId>
-      <version>${project.version}</version>
+      <version>${helix-platform-server.version}</version>
       <scope>compile</scope>
       <exclusions>
         <exclusion>
@@ -181,7 +181,7 @@
     <dependency>
       <groupId>org.pentaho.reporting.plugin</groupId>
       <artifactId>classic-core-platform-plugin</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.upstream.version}</version>
       <scope>compile</scope>
       <exclusions>
         <exclusion>
@@ -193,19 +193,19 @@
     <dependency>
       <groupId>org.pentaho.reporting.engine</groupId>
       <artifactId>classic-core</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.upstream.version}</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
       <groupId>org.pentaho.reporting.engine</groupId>
       <artifactId>classic-extensions</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.upstream.version}</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
       <groupId>org.pentaho.reporting.library</groupId>
       <artifactId>libserializer</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.upstream.version}</version>
       <scope>compile</scope>
       <exclusions>
         <exclusion>
@@ -265,12 +265,12 @@
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-mongodb-plugin</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.upstream.version}</version>
     </dependency>
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-mongo-utils</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.upstream.version}</version>
     </dependency>
     <dependency>
       <groupId>org.mongodb</groupId>
@@ -438,7 +438,7 @@
     <dependency>
       <groupId>org.pentaho</groupId>
       <artifactId>pdi-engine-api</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.upstream.version}</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
@@ -489,12 +489,12 @@
     <dependency>
       <groupId>org.pentaho.di.plugins</groupId>
       <artifactId>pentaho-metastore-locator-api</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.upstream.version}</version>
     </dependency>
     <dependency>
       <groupId>org.pentaho.di.plugins</groupId>
       <artifactId>pentaho-kettle-repository-locator-api</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.upstream.version}</version>
     </dependency>
 
     <!-- OSGi Dependencies -->
@@ -742,12 +742,12 @@
     <dependency>
       <groupId>org.pentaho.reporting.library</groupId>
       <artifactId>libpixie</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.upstream.version}</version>
     </dependency>
     <dependency>
       <groupId>org.pentaho.reporting.library</groupId>
       <artifactId>libsparkline</artifactId>
-      <version>${project.version}</version>
+      <version>${helix.upstream.version}</version>
     </dependency>
     <dependency>
       <groupId>org.apache.xmlgraphics</groupId>
