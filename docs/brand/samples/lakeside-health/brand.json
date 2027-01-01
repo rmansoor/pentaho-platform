@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "lakeside-health",
+  "name": "Lakeside Health Insights",
+  "shortName": "Lakeside",
+  "logos": {
+    "mark": "logos/mark.png",
+    "favicon": "logos/favicon.png"
+  },
+  "colors": {
+    "light": { "accent": "#7a1fa2" }
+  },
+  "signin": { "notice": "For Lakeside Health staff only." },
+  "links": { "support": "https://intranet.lakeside-health.example/it-help" }
+}

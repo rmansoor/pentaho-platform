@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "acme-analytics",
+  "name": "Acme Analytics",
+  "shortName": "Acme",
+  "tagline": "Numbers you can trust",
+  "localized": {
+    "de": {
+      "tagline": "Zahlen, denen Sie vertrauen",
+      "claim": "Willkommen bei Acme Analytics",
+      "subClaim": "Berichte, Dashboards und Pipelines an einem Ort.",
+      "notice": "Nur für berechtigte Benutzer.",
+      "legalFooter": "© 2027 Acme Corp. Alle Rechte vorbehalten.",
+      "emailFooter": "Gesendet von Acme Analytics.",
+      "bannerText": "Neu: die Quartalsberichte für Q4 sind da.",
+      "bannerLinkText": "Öffnen"
+    }
+  },
+  "logos": {
+    "mark": "logos/mark.png",
+    "wordmarkLight": "logos/wordmark-light.png",
+    "wordmarkDark": "logos/wordmark-dark.png",
+    "favicon": "logos/favicon.png",
+    "appleTouch": "logos/apple-touch.png",
+    "email": "logos/email.png",
+    "pdf": "logos/pdf.jpg"
+  },
+  "colors": {
+    "light": {
+      "accent": "#0b6e4f",
+      "rail": "#0d2b24",
+      "bg": "#f6f8f7",
+      "surface": "#ffffff",
+      "fg": "#14201c",
+      "border": "#dde5e1",
+      "highlight": "#c47f00"
+    },
+    "dark": {
+      "accent": "#4fc79b",
+      "rail": "#07140f",
+      "bg": "#0e1714",
+      "surface": "#15221d",
+      "fg": "#e4efe9",
+      "border": "#2a3a33",
+      "highlight": "#f2b632"
+    },
+    "chart": ["#0b6e4f", "#c47f00", "#2f6fb5", "#a23b72", "#5a8f29", "#7a5c3e"]
+  },
+  "fonts": { "sans": "Plus Jakarta Sans" },
+  "signin": {
+    "claim": "Welcome to Acme Analytics",
+    "subClaim": "Reports, dashboards and pipelines in one place.",
+    "notice": "Authorised users only.",
+    "panel": "signin/panel.jpg"
+  },
+  "links": {
+    "help": "https://docs.acme.example/analytics",
+    "support": "https://support.acme.example",
+    "supportEmail": "analytics-support@acme.example",
+    "status": "https://status.acme.example"
+  },
+  "legal": {
+    "footer": "© 2027 Acme Corp. All rights reserved.",
+    "terms": "https://acme.example/terms",
+    "privacy": "https://acme.example/privacy"
+  },
+  "email": { "senderName": "Acme Analytics", "footer": "Sent by Acme Analytics." },
+  "reports": { "pdfCreator": "Acme Analytics", "companyLogo": "pdf" },
+  "layout": {
+    "railCollapsed": false,
+    "homeBanner": { "text": "New: the Q4 quarterly reports are in.", "linkText": "Open", "linkUrl": "/pentaho/helix/#/browse?path=%2Fpublic%2FQuarterly" }
+  }
+}
