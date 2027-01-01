@@ -29,7 +29,7 @@ import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
 import org.pentaho.helix.plugins.connector.runtime.ConnectorRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import org.pentaho.platform.api.engine.IPentahoSession;
-import org.pentaho.platform.plugin.services.connectors.ServerConnectionResolver;
+import com.crosswalkdata.platform.connectors.ServerConnectionResolver;
 
 /** CWBA-624c: the PDI designer gets a JDBC connection's details by name, as the signed-in user, never cached. */
 public class ConnectorConnectionsResourceTest {
@@ -188,7 +188,7 @@ public class ConnectorConnectionsResourceTest {
         return switch ( name ) {
           case "lake" -> Optional.of( new org.pentaho.helix.plugins.connector.runtime.NativeConnectionResolver.Resolved(
             "memkit", java.util.Map.of( "store", "s" ), java.util.Map.of( "token", "tok" ) ) );
-          case "vault" -> throw new org.pentaho.platform.plugin.services.connectors.ServerConnectionResolver
+          case "vault" -> throw new com.crosswalkdata.platform.connectors.ServerConnectionResolver
             .ServerOnlyException();
           default -> Optional.empty();
         };

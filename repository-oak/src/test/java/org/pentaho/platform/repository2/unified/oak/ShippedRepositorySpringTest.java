@@ -4,7 +4,7 @@
 package org.pentaho.platform.repository2.unified.oak;
 
 import org.junit.Test;
-import org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendSpringLoader;
+import com.crosswalkdata.platform.repository.backend.RepositoryBackendSpringLoader;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.beans.factory.config.BeanDefinitionHolder;
 import org.springframework.beans.factory.config.TypedStringValue;
@@ -88,7 +88,7 @@ public class ShippedRepositorySpringTest {
   private static void assertOak( DefaultListableBeanFactory beans ) {
     assertEquals( "oak", ( (TypedStringValue) beans.getBeanDefinition( "jcrRepository" ).getPropertyValues()
       .get( "backend" ) ).getValue() );
-    assertEquals( "org.pentaho.platform.repository2.unified.jcr.backend.oak.transaction.OakTransactionManager",
+    assertEquals( "com.crosswalkdata.platform.repository.oak.transaction.OakTransactionManager",
       type( beans, "jcrTransactionManager" ) );
   }
 

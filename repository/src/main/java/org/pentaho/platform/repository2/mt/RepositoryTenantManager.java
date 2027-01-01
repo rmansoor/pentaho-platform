@@ -15,6 +15,7 @@
 package org.pentaho.platform.repository2.mt;
 
 import org.apache.commons.io.FilenameUtils;
+import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IPentahoSession;
@@ -31,7 +32,6 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFileSid.Type;
 import org.pentaho.platform.core.mt.Tenant;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
-import org.pentaho.platform.engine.core.system.SystemSessions;
 import org.pentaho.platform.repository2.unified.IRepositoryFileAclDao;
 import org.pentaho.platform.repository2.unified.IRepositoryFileDao;
 import org.pentaho.platform.repository2.unified.ServerRepositoryPaths;
@@ -254,13 +254,13 @@ public class RepositoryTenantManager extends AbstractRepositoryTenantManager {
   }
 
   protected IPentahoSession createAuthenticatedPentahoSession( String tenantId, String userName ) {
-    StandaloneSession pentahoSession = SystemSessions.mark( new StandaloneSession( userName ) );
+    StandaloneSession pentahoSession = PentahoSystem.systemSessions().mark( new StandaloneSession( userName ) );
     pentahoSession.setAuthenticated( tenantId, userName );
     return pentahoSession;
   }
 
   protected void login( final String username, String tenantAdminRoleId ) {
-    StandaloneSession pentahoSession = SystemSessions.mark( new StandaloneSession( username ) );
+    StandaloneSession pentahoSession = PentahoSystem.systemSessions().mark( new StandaloneSession( username ) );
     pentahoSession.setAuthenticated( null, username );
     PentahoSessionHolder.setSession( pentahoSession );
     final String password = "ignored";

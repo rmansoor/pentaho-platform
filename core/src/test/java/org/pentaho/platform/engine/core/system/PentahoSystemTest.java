@@ -71,11 +71,15 @@ public class PentahoSystemTest {
 
     session = mock( IPentahoSession.class );
     PentahoSessionHolder.setSession( session );
+    systemSessions = TestSystemSessions.register();
   }
+
+  private org.pentaho.platform.api.engine.IPentahoObjectRegistration systemSessions;
 
   @After
   public void tearDown() {
     System.setOut( oldOut );
+    systemSessions.remove();
     PentahoSystem.deregisterObjectFactory( pentahoObjectFactory );
     PentahoSystem.setSessionStartupActions( null );
     PentahoSystem.shutdown();
@@ -232,10 +236,10 @@ public class PentahoSystemTest {
     IPentahoSession before = org.pentaho.platform.engine.core.system.PentahoSessionHolder.getSession();
     String during = PentahoSystem.asSystem( "admin", "Admin", null, () -> {
       IPentahoSession s = org.pentaho.platform.engine.core.system.PentahoSessionHolder.getSession();
-      return s.getName() + " " + SystemSessions.isSystem( s );
+      return s.getName() + " " + TestSystemSessions.INSTANCE.isSystem( s );
     } );
     assertEquals( "admin true", during );
-    assertFalse( SystemSessions.isSystem( before ) );
+    assertFalse( TestSystemSessions.INSTANCE.isSystem( before ) );
   }
 
   @Test

@@ -17,11 +17,13 @@ import {
 import { ApiError } from '../../api/http';
 import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
-import { missingSetting, useConnectors, useDriverNeeded } from './connectors';
+import { missingSetting, startValues, useConnectors, useDriverNeeded, type Applied } from './connectors';
 import { hasBuiltInNamed, twinOf, typeOptions } from './typeChoices';
 
 /** A connector plugin's settings (CWBA-622), loaded only when a connector type is chosen. */
 const ConnectorFields = lazy(() => import('./ConnectorFields'));
+/** CWBA-1370: the files of a saved connection whose connector takes uploads (DuckDB). */
+const ConnectionFiles = lazy(() => import('./ConnectionFiles'));
 
 export type ConnectionTarget = { kind: 'new' } | { kind: 'edit'; name: string };
 
@@ -72,6 +74,8 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   const formRef = useRef<HTMLFormElement>(null);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const formId = useId();
+  // CWBA-1420: what choosing a type put in the form's connection fields, to tell it from what the person typed
+  const applied = useRef<Applied>({});
 
   useEffect(() => {
     if (target.kind === 'edit' && existing.data && !form) setForm(existing.data);
@@ -116,10 +120,14 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   const twin = twinOf(types.data, form.typeShortName);
   const chooseType = (shortName: string) => {
     const next = types.data.find((ty) => ty.shortName === shortName);
+    // CWBA-1420: a NEW connection's connector starts its host, port ... with the descriptor's defaults; never on edit
+    const start = target.kind === 'new' ? startValues(form, applied.current, connectors.data?.find((c) => c.type === shortName)) : null;
+    if (start) applied.current = start.applied;
     setForm({
       ...form,
+      ...start?.changes,
       typeShortName: shortName,
-      port: next?.defaultPort ? String(next.defaultPort) : form.port,
+      port: start?.changes.port ?? (next?.defaultPort ? String(next.defaultPort) : form.port),
       access: next && !next.accessTypes.includes(form.access) ? (next.accessTypes[0] as 'NATIVE' | 'JNDI') : form.access,
     });
     setResult(null);
@@ -309,6 +317,9 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
                   setResult(null);
                 }}
               />
+              {target.kind === 'edit' && connector.capabilities.includes('files') && (
+                <ConnectionFiles connection={target.name} hasFolder={!!existing.data?.settings?.files?.trim()} />
+              )}
             </Suspense>
           ) : connectors.isError ? (
             <QueryError error={connectors.error} onRetry={() => void connectors.refetch()} />

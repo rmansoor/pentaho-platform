@@ -45,9 +45,9 @@ import org.pentaho.platform.api.vfs.VfsListing;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.helix.plugins.connector.runtime.NativeConnectionResolver;
 import org.pentaho.platform.engine.security.SecurityHelper;
-import org.pentaho.platform.plugin.services.connectors.Connectors;
-import org.pentaho.platform.plugin.services.connectors.NativeServerConnections;
-import org.pentaho.platform.plugin.services.connectors.ServerConnectionResolver;
+import com.crosswalkdata.platform.connectors.Connectors;
+import com.crosswalkdata.platform.connectors.NativeServerConnections;
+import com.crosswalkdata.platform.connectors.ServerConnectionResolver;
 import org.pentaho.platform.plugin.services.grants.RunGrants;
 
 /**
@@ -518,7 +518,7 @@ public class RunGrantsResource {
 
   /** The installed version of a plugin, from its manifest; {@code 0} when it has none. */
   private static String version( java.nio.file.Path system, String pluginId ) {
-    java.nio.file.Path m = new org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders( system )
+    java.nio.file.Path m = new com.crosswalkdata.platform.pluginmgr.manager.PluginManagerFolders( system )
       .manifest( pluginId );
     if ( !java.nio.file.Files.isRegularFile( m ) ) {
       return "0";

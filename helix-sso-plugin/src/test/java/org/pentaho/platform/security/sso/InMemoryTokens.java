@@ -3,8 +3,8 @@
 
 package org.pentaho.platform.security.sso;
 
-import org.pentaho.platform.security.tokens.AccessToken;
-import org.pentaho.platform.security.tokens.AccessTokenPersistence;
+import com.crosswalkdata.platform.security.tokens.AccessToken;
+import com.crosswalkdata.platform.security.tokens.AccessTokenPersistence;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

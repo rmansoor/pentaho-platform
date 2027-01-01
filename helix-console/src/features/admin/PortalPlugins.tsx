@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Checkbox, toast } from '@helix/ui';
 import { adminKeys, useAdminSource } from '../../api/admin';
-import { PluginRefusedError, PortalNotLinkedError, type PluginActions, type PortalOffer } from '../../api/plugin-manager';
+import { MirrorProblemError, PluginRefusedError, PortalNotLinkedError, type PluginActions, type PortalOffer } from '../../api/plugin-manager';
 import { SignInCheckDialog, errorText } from './PluginsTab';
 import { stagedText } from './plugin-change-text';
 import { t } from '../../i18n';
@@ -71,7 +71,9 @@ export function PortalPlugins() {
   const linked = link.data?.linked === true;
   // CWBA-568: a catalog mirror (set in plugin-manager.properties) is read instead of the portal, with no link
   const mirror = link.data?.mirror ?? null;
-  const offers = usePortalOffers(actions, beta, linked || !!mirror);
+  // CWBA-1432: a mirror address the server won't use is said once, here; the catalog isn't asked for then
+  const mirrorNotAllowed = link.data?.mirrorProblem === 'NOT_ALLOWED';
+  const offers = usePortalOffers(actions, beta, (linked || !!mirror) && !mirrorNotAllowed);
   const [signIn, setSignIn] = useState<PortalOffer | null>(null);
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: portalKeys.link });
@@ -126,13 +128,17 @@ export function PortalPlugins() {
         ) : (
           <LinkForm actions={actions} onLinked={refresh} />
         )}
-        {mirror && <p className="m-0 text-[13.5px]">{t('admin.plugins.portal.mirror', { mirror })}</p>}
+        {mirror && mirrorNotAllowed ? (
+          <p role="alert" className="m-0 text-[13px] text-danger-fg">{t('admin.plugins.portal.mirrorProblem.MIRROR_NOT_ALLOWED', { mirror })}</p>
+        ) : (
+          mirror && <p className="m-0 text-[13.5px]">{t('admin.plugins.portal.mirror', { mirror })}</p>
+        )}
         {link.data && link.data.catalogKeys === 0 && (
           <p role="alert" className="m-0 text-[13px] text-danger-fg">{t('admin.plugins.portal.noCatalogKeys')}</p>
         )}
       </Card>
 
-      {(linked || mirror) && (
+      {(linked || mirror) && !mirrorNotAllowed && (
         <Card className="flex flex-col gap-4 p-[18px]">
           <div className="flex items-center gap-3">
             <h2 className="m-0 text-[15px] font-bold">{t('admin.plugins.portal.catalogTitle')}</h2>
@@ -143,7 +149,11 @@ export function PortalPlugins() {
             <p className="m-0 text-fg-muted">{t('common.loading')}</p>
           ) : offers.isError ? (
             <p role="alert" className="m-0 text-[13px] text-danger-fg">
-              {offers.error instanceof PortalNotLinkedError ? offers.error.message : t('admin.plugins.portal.catalogFailed', { why: errorText(offers.error) })}
+              {offers.error instanceof PortalNotLinkedError
+                ? offers.error.message
+                : offers.error instanceof MirrorProblemError
+                  ? errorText(offers.error)
+                  : t('admin.plugins.portal.catalogFailed', { why: errorText(offers.error) })}
             </p>
           ) : (
             <>

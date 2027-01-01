@@ -464,6 +464,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "Dans le catalogue du portail",
       beta: "Inclure les préversions (bêta)",
       catalogFailed: "Le catalogue du portail ne peut pas être lu : {why}",
+      mirrorProblem: {
+        MIRROR_UNREACHABLE: "Le miroir du catalogue {mirror} est injoignable. Vérifiez qu'il fonctionne et que ce serveur peut le joindre, ou modifiez catalog-mirror dans plugin-manager.properties.",
+        MIRROR_NOT_ALLOWED: "L'adresse du miroir du catalogue {mirror} n'est pas autorisée : elle doit être https://host[/path], ou http uniquement vers cet ordinateur. Modifiez catalog-mirror dans plugin-manager.properties.",
+      },
       // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
       refused: {
         'portal-token-refused': "Le portail a refusé le jeton de liaison de ce serveur : il a été révoqué, a expiré ou est incorrect. Liez de nouveau le serveur avec un nouveau jeton de liaison.",
@@ -472,6 +476,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
         'portal-unavailable': "Le portail ne peut pas fournir le catalogue pour le moment. Réessayez plus tard.",
         'portal-error': "Le portail a répondu par une erreur (HTTP {status}). Réessayez plus tard.",
       },
+      refusedWithReason: "{hint} Le portail indique : {text}",
       withdrawnTitle: "Une version utilisée a été retirée",
       withdrawnLine: "{name} {version} : {reason}",
       noReason: "aucun motif indiqué",
@@ -875,6 +880,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       claimHint: 'Vide utilise {claim}.',
       trustUnverified: 'Accepter les adresses e-mail que le fournisseur n’a pas vérifiées',
       trustUnverifiedHint: 'Uniquement pour un fournisseur qui envoie des adresses qu’il contrôle. Le domaine d’une adresse non vérifiée compte alors aussi pour les domaines autorisés.',
+      requireMappedGroup: 'N’admettre que les utilisateurs dont les groupes donnent un rôle',
+      requireMappedGroupHint: 'Désactivé : une personne dont aucun groupe n’est associé à un rôle se connecte avec le seul rôle par défaut. Activé : elle est refusée et invitée à contacter un administrateur ; chaque refus figure dans le journal d’audit.',
     },
     secret: {
       keep: 'Conserver le secret actuel ({current})',

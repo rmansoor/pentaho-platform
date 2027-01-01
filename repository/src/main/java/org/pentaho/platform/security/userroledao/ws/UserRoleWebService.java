@@ -99,7 +99,7 @@ public class UserRoleWebService implements IUserRoleWebService {
     try {
       getDao().createUser( proxyUser.getTenant(), proxyUser.getName(), proxyUser.getPassword(),
               proxyUser.getDescription(), null );
-      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( proxyUser.getName() ).detail( "user created" ) ); // CWBA-1020
+      PentahoSystem.auditTrail().record( com.crosswalkdata.platform.api.audit.AuditEvent.of( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY ).target( proxyUser.getName() ).detail( "user created" ) ); // CWBA-1020
     } catch ( InvalidAccountNameException e ) {
       // CWBA-951: the allowed characters, without a stack trace
       UserRoleException nameException = new UserRoleException( e.getMessage() );
@@ -125,7 +125,7 @@ public class UserRoleWebService implements IUserRoleWebService {
     }
     for ( int i = 0; i < persistedUsers.length; i++ ) {
       getDao().deleteUser( persistedUsers[i] );
-      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( persistedUsers[i].getUsername() ).detail( "user deleted" ) ); // CWBA-1020
+      PentahoSystem.auditTrail().record( com.crosswalkdata.platform.api.audit.AuditEvent.of( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY ).target( persistedUsers[i].getUsername() ).detail( "user deleted" ) ); // CWBA-1020
     }
     return true;
   }
@@ -179,7 +179,7 @@ public class UserRoleWebService implements IUserRoleWebService {
     }
     if ( !StringUtils.isBlank( proxyUser.getPassword() ) ) {
       getDao().setPassword( proxyUser.getTenant(), proxyUser.getName(), proxyUser.getPassword() );
-      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( proxyUser.getName() ).detail( "password changed" ) ); // CWBA-1020
+      PentahoSystem.auditTrail().record( com.crosswalkdata.platform.api.audit.AuditEvent.of( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY ).target( proxyUser.getName() ).detail( "password changed" ) ); // CWBA-1020
     }
     getDao().setUserDescription( proxyUser.getTenant(), proxyUser.getName(), proxyUser.getDescription() );
     return true;
@@ -197,7 +197,7 @@ public class UserRoleWebService implements IUserRoleWebService {
       roles.add( assignedRole.getName() );
     }
     getDao().setUserRoles( proxyUser.getTenant(), proxyUser.getName(), roles.toArray( new String[0] ) );
-    org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( proxyUser.getName() ).detail( "roles set: " + String.join( ",", roles ) ) ); // CWBA-1020
+    PentahoSystem.auditTrail().record( com.crosswalkdata.platform.api.audit.AuditEvent.of( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY ).target( proxyUser.getName() ).detail( "roles set: " + String.join( ",", roles ) ) ); // CWBA-1020
   }
 
   @Override
@@ -212,7 +212,7 @@ public class UserRoleWebService implements IUserRoleWebService {
       userNames.add( proxyUser.getName() );
     }
     getDao().setRoleMembers( proxyRole.getTenant(), proxyRole.getName(), userNames.toArray( new String[0] ) );
-    org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( "role " + proxyRole.getName() ).detail( "members set: " + String.join( ",", userNames ) ) ); // CWBA-1020
+    PentahoSystem.auditTrail().record( com.crosswalkdata.platform.api.audit.AuditEvent.of( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY ).target( "role " + proxyRole.getName() ).detail( "members set: " + String.join( ",", userNames ) ) ); // CWBA-1020
   }
 
   @Override
@@ -233,7 +233,7 @@ public class UserRoleWebService implements IUserRoleWebService {
     }
     getDao().setRoleDescription( null, roleName, description );
     getDao().setRoleMembers( null, roleName, users.toArray( new String[0] ) );
-    org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( "role " + roleName ).detail( "members set: " + String.join( ",", users ) ) ); // CWBA-1020
+    PentahoSystem.auditTrail().record( com.crosswalkdata.platform.api.audit.AuditEvent.of( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY ).target( "role " + roleName ).detail( "members set: " + String.join( ",", users ) ) ); // CWBA-1020
   }
 
   @Override
@@ -247,7 +247,7 @@ public class UserRoleWebService implements IUserRoleWebService {
     }
     try {
       getDao().createRole( proxyRole.getTenant(), proxyRole.getName(), proxyRole.getDescription(), new String[0] );
-      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( "role " + proxyRole.getName() ).detail( "role created" ) ); // CWBA-1020
+      PentahoSystem.auditTrail().record( com.crosswalkdata.platform.api.audit.AuditEvent.of( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY ).target( "role " + proxyRole.getName() ).detail( "role created" ) ); // CWBA-1020
     } catch ( InvalidAccountNameException e ) {
       // CWBA-951: the allowed characters, without a stack trace
       UserRoleException nameException = new UserRoleException( e.getMessage() );
@@ -274,7 +274,7 @@ public class UserRoleWebService implements IUserRoleWebService {
     }
     for ( int i = 0; i < persistedRoles.length; i++ ) {
       getDao().deleteRole( persistedRoles[i] );
-      org.pentaho.platform.engine.core.audit.AuditTrail.record( org.pentaho.platform.api.audit.AuditEvent.of( org.pentaho.platform.api.audit.AuditEvent.SECURITY ).target( "role " + persistedRoles[i].getName() ).detail( "role deleted" ) ); // CWBA-1020
+      PentahoSystem.auditTrail().record( com.crosswalkdata.platform.api.audit.AuditEvent.of( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY ).target( "role " + persistedRoles[i].getName() ).detail( "role deleted" ) ); // CWBA-1020
     }
     return true;
   }

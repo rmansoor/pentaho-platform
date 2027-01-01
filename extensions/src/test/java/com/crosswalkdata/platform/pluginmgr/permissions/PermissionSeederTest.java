@@ -269,14 +269,14 @@ public class PermissionSeederTest {
     knownServer( "base" );
     bindings.role( "Operations", ADMINISTER_SECURITY );
     sys.builtIn( "tray", manifest( "tray", null, keptFromAdministerSecurity( "tray.admin" ) ) );
-    org.pentaho.platform.api.audit.IAuditLog log = org.mockito.Mockito.mock( org.pentaho.platform.api.audit.IAuditLog.class );
-    org.mockito.ArgumentCaptor<org.pentaho.platform.api.audit.AuditEvent> events =
-      org.mockito.ArgumentCaptor.forClass( org.pentaho.platform.api.audit.AuditEvent.class );
+    com.crosswalkdata.platform.api.audit.IAuditLog log = org.mockito.Mockito.mock( com.crosswalkdata.platform.api.audit.IAuditLog.class );
+    org.mockito.ArgumentCaptor<com.crosswalkdata.platform.api.audit.AuditEvent> events =
+      org.mockito.ArgumentCaptor.forClass( com.crosswalkdata.platform.api.audit.AuditEvent.class );
     try ( org.mockito.MockedStatic<org.pentaho.platform.engine.core.system.PentahoSystem> system =
             org.mockito.Mockito.mockStatic( org.pentaho.platform.engine.core.system.PentahoSystem.class,
               org.mockito.Mockito.CALLS_REAL_METHODS ) ) {
       system.when( () -> org.pentaho.platform.engine.core.system.PentahoSystem.get(
-        org.pentaho.platform.api.audit.IAuditLog.class ) ).thenReturn( log );
+        com.crosswalkdata.platform.api.audit.IAuditLog.class ) ).thenReturn( log );
       start( "tray" );
     }
     org.mockito.Mockito.verify( log, org.mockito.Mockito.atLeastOnce() ).record( events.capture() );

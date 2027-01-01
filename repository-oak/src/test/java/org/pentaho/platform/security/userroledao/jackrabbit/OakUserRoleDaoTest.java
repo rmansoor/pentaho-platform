@@ -35,8 +35,8 @@ import org.pentaho.platform.api.mt.ITenant;
 import org.pentaho.platform.api.mt.ITenantedPrincipleNameResolver;
 import org.pentaho.platform.core.mt.Tenant;
 import org.pentaho.platform.engine.core.system.TenantUtils;
-import org.pentaho.platform.repository2.unified.jcr.backend.oak.OakRepositoryBackend;
-import org.pentaho.platform.repository2.unified.jcr.backend.oak.platform.OakUserManagerProvider;
+import com.crosswalkdata.platform.repository.oak.OakRepositoryBackend;
+import com.crosswalkdata.platform.repository.oak.platform.OakUserManagerProvider;
 import org.pentaho.platform.repository2.userroledao.jackrabbit.security.DefaultPentahoPasswordEncoder;
 import org.pentaho.platform.security.userroledao.DefaultTenantedPrincipleNameResolver;
 import org.springframework.security.core.userdetails.cache.NullUserCache;
@@ -64,7 +64,7 @@ public class OakUserRoleDaoTest {
     ds.setURL( "jdbc:h2:mem:oak-dao-" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1" );
     backend = new OakRepositoryBackend();
     backend.setDataSource( ds );
-    admin = org.pentaho.platform.repository2.unified.jcr.backend.oak.OakTestSessions.system( backend.start() );
+    admin = com.crosswalkdata.platform.repository.oak.OakTestSessions.system( backend.start() );
 
     ITenantedPrincipleNameResolver users = new DefaultTenantedPrincipleNameResolver();
     ITenantedPrincipleNameResolver roles =
@@ -180,7 +180,7 @@ public class OakUserRoleDaoTest {
     dao.setPassword( admin, TENANT, "george", newHash );
     dao.setUserDescription( admin, TENANT, "george", "new" );
 
-    Session fresh = org.pentaho.platform.repository2.unified.jcr.backend.oak.OakTestSessions.system( admin.getRepository() );
+    Session fresh = com.crosswalkdata.platform.repository.oak.OakTestSessions.system( admin.getRepository() );
     try {
       User george = (User) ( (JackrabbitSession) fresh ).getUserManager().getAuthorizable( "george-/pentaho/tenant0" );
       assertEquals( "new", george.getProperty( "description" )[ 0 ].getString() );

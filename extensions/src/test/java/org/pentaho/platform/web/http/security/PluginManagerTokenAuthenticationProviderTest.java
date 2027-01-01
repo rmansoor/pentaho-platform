@@ -4,10 +4,10 @@
 package org.pentaho.platform.web.http.security;
 
 import org.junit.Test;
-import org.pentaho.platform.engine.security.ScopedSignIn;
-import org.pentaho.platform.security.tokens.AccessToken;
-import org.pentaho.platform.security.tokens.AccessTokenPersistence;
-import org.pentaho.platform.security.tokens.AccessTokenStore;
+import com.crosswalkdata.platform.security.ScopedSignIn;
+import com.crosswalkdata.platform.security.tokens.AccessToken;
+import com.crosswalkdata.platform.security.tokens.AccessTokenPersistence;
+import com.crosswalkdata.platform.security.tokens.AccessTokenStore;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;

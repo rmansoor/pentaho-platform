@@ -42,5 +42,5 @@ CP="$DIR/migrate-repository/lib/*:$DIR/tomcat/webapps/pentaho/WEB-INF/lib/*:$DIR
   -DDI_HOME="$DIR/pentaho-solutions/system/pipelines" \
   -Dlog4j2.configurationFile="$DIR/migrate-repository/log4j2.xml" \
   -classpath "$CP" \
-  org.pentaho.platform.repository2.unified.jcr.backend.oak.migration.JackrabbitToOakMigration \
+  com.crosswalkdata.platform.repository.oak.migration.JackrabbitToOakMigration \
   --install "$DIR" ${1+"$@"}

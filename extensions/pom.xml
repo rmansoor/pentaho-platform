@@ -1589,6 +1589,20 @@
         </exclusion>
       </exclusions>
     </dependency>
+    <!-- CWBA-1285: our own server services (extensions may depend on them; core and repository may not) -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-services</artifactId>
+      <version>${project.version}</version>
+      <scope>compile</scope>
+    </dependency>
+    <!-- CWBA-1285: the server side of platform-access, for tests (the war ships it) -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-access-bridge</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-repository</artifactId>
@@ -2317,14 +2331,14 @@
     </dependency>
     <!-- the ITs run on Oak (CWBA-124; the only engine since CWBA-182) -->
     <dependency>
-      <groupId>pentaho</groupId>
+      <groupId>com.crosswalkdata.platform</groupId>
       <artifactId>pentaho-platform-repository-oak</artifactId>
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
       <!-- the Oak test harness: oak-test-override.spring.xml and its principal source -->
-      <groupId>pentaho</groupId>
+      <groupId>com.crosswalkdata.platform</groupId>
       <artifactId>pentaho-platform-repository-oak</artifactId>
       <version>${project.version}</version>
       <type>test-jar</type>

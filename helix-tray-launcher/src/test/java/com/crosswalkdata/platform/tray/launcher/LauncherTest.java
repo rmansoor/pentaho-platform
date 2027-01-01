@@ -15,6 +15,7 @@ import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Properties;
 
 import org.junit.Before;
@@ -266,6 +267,51 @@ public class LauncherTest {
     BundledSettings bad = BundledSettings.from( p );
     assertEquals( 30, bad.workerConnectorRescanSeconds() );
     assertTrue( bad.problems().stream().anyMatch( m -> m.contains( "worker.connector-rescan-seconds" ) ) );
+  }
+
+  /**
+   * CWDI-636: the bundled worker keeps the plugins Tray wants in step in a folder of its own, which Kettle loads plugins
+   * from, with the server's Plugin Manager command line; never in the server's own system/pipelines/plugins.
+   */
+  @Test
+  public void theWorkerKeepsItsPluginsInStepInItsOwnFolder() throws Exception {
+    Supervisor sup = new Supervisor( l, BundledSettings.from( new Properties() ) );
+    String folders = sup.workerCommand().stream().filter( a -> a.startsWith( "-DKETTLE_PLUGIN_BASE_FOLDERS=" ) )
+      .findFirst().orElseThrow();
+    assertTrue( folders, folders.endsWith( "," + l.workerSyncedPlugins() ) );
+    assertTrue( folders, folders.contains( l.kettlePlugins().toString() ) );
+    assertFalse( l.workerSyncedPlugins().startsWith( l.system() ) );
+
+    Map<String, String> env = new java.util.HashMap<>();
+    PluginSync.environment( env, l, l.workerSyncedPlugins() );
+    assertEquals( l.workerSyncedPlugins().toString(), env.get( PluginSync.FOLDER_ENV ) );
+    assertEquals( tmp.getRoot().toPath().toAbsolutePath().normalize().resolve( "plugin-manager/lib/helix-plugins.jar" )
+      .toString(), env.get( PluginSync.CLASSPATH_ENV ) );
+  }
+
+  @Test
+  public void theSeededKeysAreTheServersReadOnlyAndMadeAgainAtEachStart() throws Exception {
+    Path keys = l.workerSyncedPlugins().resolve( ".plugin-manager/trusted-keys.json" );
+    PluginSync.seed( l.workerSyncedPlugins(), l.serverTrustedKeys() );
+    assertTrue( Files.isDirectory( l.workerSyncedPlugins() ) );
+    assertFalse( "no server keys: none trusted", Files.exists( keys ) );
+
+    Files.createDirectories( l.serverTrustedKeys().getParent() );
+    Files.writeString( l.serverTrustedKeys(), "one" );
+    PluginSync.seed( l.workerSyncedPlugins(), l.serverTrustedKeys() );
+    assertEquals( "one", Files.readString( keys ) );
+    assertFalse( Files.isWritable( keys ) );
+
+    Files.writeString( l.serverTrustedKeys(), "two" );
+    PluginSync.seed( l.workerSyncedPlugins(), l.serverTrustedKeys() );
+    assertEquals( "the server's list is the one that counts", "two", Files.readString( keys ) );
+  }
+
+  @Test
+  public void aWorkerThatStagedPluginChangesStartsAgainAtOnce() {
+    assertTrue( Supervisor.pluginRestart( false, 75 ) );
+    assertFalse( "Tray itself has no plugins to load", Supervisor.pluginRestart( true, 75 ) );
+    assertFalse( Supervisor.pluginRestart( false, 1 ) );
   }
 
   /**

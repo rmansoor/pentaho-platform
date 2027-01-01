@@ -3,7 +3,7 @@
 
 package org.pentaho.platform.security.sso;
 
-import org.pentaho.platform.security.tokens.AccessTokenStore;
+import com.crosswalkdata.platform.security.tokens.AccessTokenStore;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.DELETE;
@@ -108,7 +108,7 @@ public class FederatedUsersResource {
     PlatformUserCache.evict( name );
     logger.info( "SSO user '" + name + "' removed by " + currentUser() );
     // CWBA-836: the name can next sign in through another identity provider account
-    org.pentaho.platform.engine.security.UserAccountChanges.changed( name,
+    com.crosswalkdata.platform.security.UserAccountChanges.changed( name,
       org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener.Change.SSO_LINK );
     return Response.noContent().build();
   }

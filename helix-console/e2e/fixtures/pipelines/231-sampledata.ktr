@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info><name>lc-D3-231-sampledata</name><description>Table input on the server's SampleData connection (CWDI-231)</description><trans_type>Normal</trans_type>
+    <parameters/><size_rowset>10000</size_rowset><feedback_shown>Y</feedback_shown><feedback_size>50000</feedback_size>
+    <unique_connections>N</unique_connections><capture_step_performance>N</capture_step_performance></info>
+  <notepads/>
+  <connection>
+    <name>SampleData</name><server/><type>HYPERSONIC</type><access>JNDI</access><database>SampleData</database><port>1</port><username/><password/>
+    <servername/><data_tablespace/><index_tablespace/><attributes/>
+  </connection>
+  <order><hop><from>Customers</from><to>Done</to><enabled>Y</enabled></hop></order>
+  <step>
+    <name>Customers</name><type>TableInput</type><description/><distribute>Y</distribute><custom_distribution/>
+    <copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <connection>SampleData</connection>
+    <sql>SELECT CUSTOMERNUMBER, CUSTOMERNAME, COUNTRY FROM PUBLIC.CUSTOMERS ORDER BY CUSTOMERNUMBER</sql>
+    <limit>5</limit><lookup/><execute_each_row>N</execute_each_row><variables_active>N</variables_active><lazy_conversion_active>N</lazy_conversion_active>
+    <attributes/><cluster_schema/><remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>100</xloc><yloc>100</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Done</name><type>Dummy</type><description/><distribute>Y</distribute><custom_distribution/>
+    <copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <attributes/><cluster_schema/><remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>300</xloc><yloc>100</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

@@ -16,8 +16,8 @@ package org.pentaho.platform.web.http.api.resources;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.pentaho.platform.api.audit.AuditEvent;
-import org.pentaho.platform.engine.core.audit.AuditTrail;
+import com.crosswalkdata.platform.api.audit.AuditEvent;
+import com.crosswalkdata.platform.util.AuditTrail;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.UnsupportedEncodingException;

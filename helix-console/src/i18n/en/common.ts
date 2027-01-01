@@ -49,6 +49,8 @@ export const common = {
     uploadType: "That type of file can't be stored in the repository.",
     uploadDenied: "You don't have permission to upload here.",
     uploadDamaged: 'The server could not import the file. It may be damaged or not a valid file of its type.',
+    /** CWBA-1416: one refused file of several, and the server's reason. */
+    uploadRefusedFile: '{file}: {reason}',
     uploadFailed: 'The upload failed ({status}).',
     restoreFailed: 'Restore failed ({status})',
     badName: 'That name has characters the repository doesn\'t allow.',

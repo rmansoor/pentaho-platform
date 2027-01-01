@@ -114,6 +114,14 @@ public class TenantRoles implements Function<FederatedUser, List<String>> {
   }
 
   /**
+   * CWBA-1389: whether {@code roles} are no more than what everyone gets (the default role), so the user's groups
+   * gave them nothing.
+   */
+  boolean onlyDefault( Collection<String> roles ) {
+    return roleMapper.mapBy( Map.of(), List.of() ).containsAll( roles );
+  }
+
+  /**
    * The roles for someone signing in.
    *
    * @param tenant the signed ID token's {@code tid}, lower case, or null

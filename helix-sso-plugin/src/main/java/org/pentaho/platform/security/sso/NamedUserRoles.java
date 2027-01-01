@@ -82,6 +82,28 @@ public class NamedUserRoles {
    *
    * @param name the Helix user name they sign in as
    */
+  /**
+   * CWBA-1389: the roles by name a bearer token's user holds through {@code r}: those their last browser sign-in through
+   * {@code r} was given (its address checks passed then) that {@code user-roles} still gives that address. A token has
+   * no ID token to check the address on, so the sign-in's answer is used.
+   */
+  static Set<String> keptFor( SsoSettings.Registration r, String user, FederatedUserStore store ) {
+    if ( r.userRoles.isEmpty() || store == null ) {
+      return Set.of();
+    }
+    FederatedUser u = store.user( user );
+    if ( u == null || !r.id.equals( u.getIdp() ) || u.getEmail() == null ) {
+      return Set.of();
+    }
+    List<String> named = r.userRoles.get( u.getEmail().toLowerCase( Locale.ROOT ) );
+    if ( named == null ) {
+      return Set.of();
+    }
+    Set<String> kept = new LinkedHashSet<>( named );
+    kept.retainAll( u.getRoles() );
+    return kept;
+  }
+
   Set<String> rolesFor( SsoSettings.Registration r, OidcUser user, String name, FederatedUserStore store ) {
     if ( r.userRoles.isEmpty() ) {
       return Set.of();

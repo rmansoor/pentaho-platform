@@ -52,6 +52,7 @@ export const common: Catalog['common'] = {
     uploadType: 'Ese tipo de archivo no se puede guardar en el repositorio.',
     uploadDenied: 'No tiene permiso para subir archivos aquí.',
     uploadDamaged: 'El servidor no pudo importar el archivo. Puede estar dañado o no ser un archivo válido de su tipo.',
+    uploadRefusedFile: '{file}: {reason}',
     uploadFailed: 'La subida falló ({status}).',
     restoreFailed: 'La restauración falló ({status})',
     badName: 'Ese nombre tiene caracteres que el repositorio no admite.',

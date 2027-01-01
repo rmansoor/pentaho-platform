@@ -2,6 +2,40 @@
 
 ## Helix 1.1
 
+### License public key (CWBA-1368)
+
+- **The package ships the production license public key** as `pentaho-solutions/system/helix-license/license-public-key.der`
+  (SHA-256 `1d29ff2ad69b76631f36055228fa9bd24f78461e523b74a9340692ac5666cbc0`), so a new server accepts licenses signed
+  by CrossWalk Data's licensing service without placing a key. It replaces the development key.
+- **An upgrade replaces that file.** If you placed a key of your own there (to test with licenses you sign yourself),
+  **put it back after upgrading**, or point the server at it with `-Dcrosswalk.license.publicKeyFile=<file>` (or
+  `CROSSWALK_LICENSE_PUBLIC_KEY_FILE`), which an upgrade doesn't touch. A server that trusts a key that did not sign its
+  license shows the license as not valid (reason code `INVALID_LICENSE`).
+
+### Plugins from the portal: the portal's reason for a 403 (CWBA-1434)
+
+- **When the portal refuses this server's link token for a call (HTTP 403), the page shows the portal's own reason**
+  after its usual sentence, for example "The portal says: Your portal account is not linked to an organization yet."
+  The 401, 404 and 503 messages are unchanged and still carry no portal text. The Plugin Manager API's answer has the
+  reason as `portalText`, only for a 403.
+
+### Connection forms: the connector's own host and port (CWBA-1420)
+
+- **A new Google BigQuery or Google Cloud Spanner connection starts with Google's endpoint** (`bigquery.googleapis.com`,
+  `spanner.googleapis.com`, port 443) instead of `localhost`, so **Test connection** no longer fails with "no database
+  answers at localhost:443". This holds for every connector that gives a host or port a default. A value you type is kept
+  when you change the type, and a saved connection is never changed. Connections already saved with `localhost` keep it:
+  open them and type the Google host.
+
+### Test connection: TLS and file-path refusals (CWBA-1407)
+
+- **Test connection says when the database refuses TLS**, instead of "no database answers at …": change **TLS** under
+  Advanced settings. Another refusal says "The database refused the connection. Check its TLS setting and the server's
+  access rules."
+- **A SQLite or DuckDB database file outside the connector's folder** now says the file must be inside this server's
+  folder for the connector. The message names no server path. Needs the SQLite and DuckDB connectors from their next
+  release; with older ones the old message stays.
+
 ### Repository on PostgreSQL (CWBA-1398)
 
 - **The repository database on PostgreSQL must use collation `C`.** With `oak.store=document` on a PostgreSQL database

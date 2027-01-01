@@ -15,9 +15,8 @@
 package org.pentaho.platform.repository2.unified.webservices;
 
 import java.io.Serializable;
-import org.pentaho.platform.api.audit.AuditEvent;
+import com.crosswalkdata.platform.api.audit.AuditEvent;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
-import org.pentaho.platform.engine.core.audit.AuditTrail;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -445,7 +444,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   /** Whether anything will be recorded (not while recording is held back for a larger action). */
   private static boolean auditing() {
-    return !AuditTrail.isQuiet();
+    return !PentahoSystem.auditTrail().isQuiet();
   }
 
   private String pathOf( Serializable fileId ) {
@@ -462,7 +461,7 @@ public class DefaultUnifiedRepositoryWebService implements IUnifiedRepositoryWeb
 
   private static void audit( String type, String target, String detail ) {
     if ( auditing() ) {
-      AuditTrail.record( AuditEvent.of( type ).target( target ).detail( detail ) );
+      PentahoSystem.auditTrail().record( AuditEvent.of( type ).target( target ).detail( detail ) );
     }
   }
 

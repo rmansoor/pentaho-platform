@@ -95,6 +95,11 @@ export interface Connector {
   icon: string | null;
   properties: ConnectorProperty[];
   capabilities: string[];
+  /**
+   * CWBA-1369: false when a new connection starts not usable by workers, because it names something only this server
+   * reaches (DuckDB's and SQLite's database files). Missing (an older server) means true.
+   */
+  workersDefault?: boolean;
 }
 
 /**
@@ -248,6 +253,13 @@ export function describeTest(
         return failed(t('datasources.connection.failed.timeout', { server }));
       case 'driver':
         return failed(t('datasources.connection.failed.driver'));
+      // CWBA-1407: named causes, with no host or path in the text
+      case 'tls':
+        return failed(t('datasources.connection.failed.tls'));
+      case 'refused':
+        return failed(t('datasources.connection.failed.refused'));
+      case 'path':
+        return failed(t('datasources.connection.failed.path'));
       default:
         return failed(t('datasources.connection.failed.other'));
     }

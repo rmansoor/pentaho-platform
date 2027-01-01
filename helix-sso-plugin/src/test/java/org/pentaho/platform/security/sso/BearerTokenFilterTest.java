@@ -60,6 +60,28 @@ public class BearerTokenFilterTest {
     verify( events ).publishAuthenticationSuccess( svc );
   }
 
+  /** CWBA-1389: a token refused only for its groups passed every other check, so the audit names its user (no groups). */
+  @Test
+  public void aTokenWithNoMappedGroupIsAuditedUnderItsUser() throws Exception {
+    com.crosswalkdata.platform.api.audit.IAuditLog log = mock( com.crosswalkdata.platform.api.audit.IAuditLog.class );
+    try ( org.mockito.MockedStatic<org.pentaho.platform.engine.core.system.PentahoSystem> system =
+            org.mockito.Mockito.mockStatic( org.pentaho.platform.engine.core.system.PentahoSystem.class ) ) {
+      system.when( () -> org.pentaho.platform.engine.core.system.PentahoSystem.get(
+        com.crosswalkdata.platform.api.audit.IAuditLog.class ) ).thenReturn( log );
+      when( authenticator.enabled() ).thenReturn( true );
+      when( authenticator.authenticate( anyString() ) ).thenThrow(
+        new BearerTokenAuthenticator.NoMappedGroup( "uma", "kc", List.of( "staff" ) ) );
+      MockHttpServletResponse response = new MockHttpServletResponse();
+      filter.doFilter( request( "/api/x", "Bearer t.o.k" ), response, ( req, res ) -> { } );
+      assertEquals( 401, response.getStatus() );
+      org.mockito.ArgumentCaptor<com.crosswalkdata.platform.api.audit.AuditEvent> event =
+        org.mockito.ArgumentCaptor.forClass( com.crosswalkdata.platform.api.audit.AuditEvent.class );
+      verify( log ).record( event.capture() );
+      assertEquals( "uma", event.getValue().getActor() );
+      assertEquals( "access token refused: no mapped group (provider kc)", event.getValue().getDetail() );
+    }
+  }
+
   @Test
   public void anInvalidTokenGets401WithTheBearerChallenge() throws Exception {
     when( authenticator.enabled() ).thenReturn( true );

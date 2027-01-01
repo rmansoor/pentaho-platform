@@ -12,7 +12,7 @@ import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.services.importer.IPlatformImporter;
 import org.pentaho.platform.plugin.services.importer.LocaleFilesProcessor;
-import org.pentaho.platform.security.tokens.SystemRunner;
+import com.crosswalkdata.platform.security.tokens.SystemRunner;
 
 import java.io.ByteArrayInputStream;
 

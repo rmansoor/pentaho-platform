@@ -464,6 +464,10 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       catalogTitle: "En el catálogo del portal",
       beta: "Incluir versiones preliminares (beta)",
       catalogFailed: "No se puede leer el catálogo del portal: {why}",
+      mirrorProblem: {
+        MIRROR_UNREACHABLE: "No se puede acceder al espejo del catálogo {mirror}. Compruebe que está en marcha y que este servidor puede acceder a él, o cambie catalog-mirror en plugin-manager.properties.",
+        MIRROR_NOT_ALLOWED: "La dirección del espejo del catálogo {mirror} no está permitida: debe ser https://host[/path], o http solo a este equipo. Cambie catalog-mirror en plugin-manager.properties.",
+      },
       // CWBA-1233: what the portal's refusal codes say; the portal's own API text is in the server log only
       refused: {
         'portal-token-refused': "El portal rechazó el token de vinculación de este servidor: se revocó, caducó o es incorrecto. Vuelva a vincularlo con un nuevo token de vinculación de servidor.",
@@ -472,6 +476,7 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
         'portal-unavailable': "El portal no puede servir el catálogo en este momento. Inténtelo de nuevo más tarde.",
         'portal-error': "El portal respondió con un error (HTTP {status}). Inténtelo de nuevo más tarde.",
       },
+      refusedWithReason: "{hint} El portal indica: {text}",
       withdrawnTitle: "Se ha retirado una versión en uso",
       withdrawnLine: "{name} {version}: {reason}",
       noReason: "sin motivo indicado",
@@ -875,6 +880,8 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       claimHint: 'Vacío usa {claim}.',
       trustUnverified: 'Aceptar direcciones de correo que el proveedor no ha verificado',
       trustUnverifiedHint: 'Solo para un proveedor que envía direcciones que él mismo controla. En ese caso, el dominio de una dirección no verificada también cuenta para los dominios permitidos.',
+      requireMappedGroup: 'Dejar entrar solo a usuarios cuyos grupos les den un rol',
+      requireMappedGroupHint: 'Desactivado: quien no esté en ningún grupo asignado inicia sesión solo con el rol predeterminado. Activado: se le rechaza y se le pide que hable con un administrador; cada rechazo queda en el registro de auditoría.',
     },
     secret: {
       keep: 'Conservar el secreto actual ({current})',

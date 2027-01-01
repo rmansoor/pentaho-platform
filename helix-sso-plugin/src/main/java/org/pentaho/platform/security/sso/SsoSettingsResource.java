@@ -182,6 +182,7 @@ public class SsoSettingsResource {
       return problem( e.getMessage() );
     }
     live.replaceWith( saved.settings() );
+    auditRequireMappedGroup( current.properties(), changes );
     logger.info( "SSO settings saved by " + currentUser() + ": identity providers " + keep
       + ", " + countRoleMap( changes ) + " group(s) mapped to roles, automatic redirect "
       + saved.settings().autoRedirect() );
@@ -402,6 +403,7 @@ public class SsoSettingsResource {
         .map( k -> k.substring( ( prefix + "tenant-role-map." ).length() ).split( "\\.", 2 )[ 0 ].toLowerCase( Locale.ROOT ) )
         .distinct().count() );
       r.put( "trustUnverifiedEmail", Boolean.parseBoolean( value( p, prefix + "trust-unverified-email" ) ) );
+      r.put( "requireMappedGroup", Boolean.parseBoolean( value( p, prefix + "require-mapped-group" ) ) );
       roleMapRows( p, prefix + "role-map.", r.putArray( "roleMap" ) );
       r.put( "clientId", value( p, prefix + "client-id" ) );
       ArrayNode scopes = r.putArray( "scopes" );
@@ -495,6 +497,10 @@ public class SsoSettingsResource {
       if ( r.has( "showOnSignIn" ) ) {
         // shown is the default: write only the exception
         changes.put( prefix + "show-on-sign-in", r.path( "showOnSignIn" ).asBoolean( true ) ? null : "false" );
+      }
+      // CWBA-1389: off is the default, so only on is written; not sent by an older console = kept as written
+      if ( r.path( "requireMappedGroup" ).isBoolean() ) {
+        changes.put( prefix + "require-mapped-group", r.path( "requireMappedGroup" ).asBoolean() ? "true" : null );
       }
       String issuer = text( r, "issuerUri" );
       if ( r.has( "roleMap" ) ) {
@@ -711,6 +717,32 @@ public class SsoSettingsResource {
     CacheControl noStore = new CacheControl();
     noStore.setNoStore( true );
     return Response.ok( body.toString(), MediaType.APPLICATION_JSON ).cacheControl( noStore ).build();
+  }
+
+  /**
+   * CWBA-1389: who turned require-mapped-group on or off, for which provider. It decides who may sign in, so each
+   * change is in the audit log, besides the server log.
+   */
+  static void auditRequireMappedGroup( java.util.Properties before, Map<String, String> changes ) {
+    for ( Map.Entry<String, String> c : changes.entrySet() ) {
+      String key = c.getKey();
+      if ( !key.startsWith( "sso.registration." ) || !key.endsWith( ".require-mapped-group" ) ) {
+        continue;
+      }
+      boolean was = Boolean.parseBoolean( before.getProperty( key ) );
+      boolean now = Boolean.parseBoolean( c.getValue() );
+      if ( was == now ) {
+        continue;
+      }
+      String id = key.substring( "sso.registration.".length(), key.length() - ".require-mapped-group".length() );
+      String who = currentUser();
+      logger.info( "SSO setting changed by " + who + ": " + key + " " + was + " -> " + now );
+      com.crosswalkdata.platform.util.AuditTrail.record( com.crosswalkdata.platform.api.audit.AuditEvent
+        .of( com.crosswalkdata.platform.api.audit.AuditEvent.SECURITY ).outcome( com.crosswalkdata.platform.api.audit.AuditEvent.Outcome.OK )
+        .actor( who ).target( "single sign-on provider " + id )
+        .detail( "only users whose groups give a role may sign in: " + ( now ? "on" : "off" ) + " (was " + ( was ? "on" : "off" )
+          + ")" ) );
+    }
   }
 
   private static String currentUser() {

@@ -27,7 +27,7 @@
   <dependencies>
     <!-- the Oak repository backend (CWBA-124); used when repository.spring.properties says backend=oak -->
     <dependency>
-      <groupId>pentaho</groupId>
+      <groupId>com.crosswalkdata.platform</groupId>
       <artifactId>pentaho-platform-repository-oak</artifactId>
       <version>${project.version}</version>
       <scope>compile</scope>
@@ -164,6 +164,12 @@
     <dependency>
       <groupId>com.crosswalkdata.platform</groupId>
       <artifactId>platform-access-bridge</artifactId>
+      <version>${project.version}</version>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-services</artifactId>
       <version>${project.version}</version>
       <scope>compile</scope>
     </dependency>

@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
-import { chooseFor, csrfHeaders, fileRow, openFolder, test } from './support';
+import { chooseFor, csrfHeaders, fileRow, openAdmin, openFolder, test } from './support';
 
 /*
  * Studio Pipelines runs on workers, Tray and the Kettle steps a server ships, on a running server (live check of
@@ -18,9 +18,11 @@ import { chooseFor, csrfHeaders, fileRow, openFolder, test } from './support';
  *   LC_S3_ENDPOINT, LC_S3_BUCKET, LC_S3_ACCESS_KEY, LC_S3_SECRET_KEY. Without them it skips.
  *
  * On a server without the Studio Pipelines designer plugin, Tray workers or an AI provider (such as CI's), the tests
- * that need them skip. Three tests are expected to fail until their bugs are fixed: CWDI-627, CWDI-628, CWBA-1419.
+ * that need them skip. Two tests are expected to fail until their bugs are fixed: CWDI-627, CWDI-628.
  *
- * Everything made here is in /public/e2e-lc-T-pipelines or named "lc-T ...", and removed afterwards.
+ * - The SampleData test (CWDI-231) needs the server's sample connection SampleData (HSQLDB sample data); without it, it skips.
+ *
+ * Everything made here is in /public/e2e-lc-T-pipelines (or e2e-lc-D3-231) or named "lc-T ...", and removed afterwards.
  */
 
 const SP = '/pentaho/plugin/studio-pipelines/api/v1';
@@ -253,11 +255,30 @@ test.describe('Pipelines in the console', () => {
     expect(await accent.evaluate((e) => getComputedStyle(e).color)).not.toBe('rgb(255, 255, 255)');
   });
 
-  test('an administrator sees the Tray page', { tag: ['@TRY-01', '@CWBA-901', '@CWDI-246', '@CWDI-459'] }, async ({ page }) => {
-    test.fail(true, 'CWBA-1419: administrators see "You can\'t see Tray" (helix-tray installed without helix-plugin.json, so Administer Tray is never declared).');
-    await page.goto('/pentaho/console/admin?tab=tray');
-    await expect(page.getByText("You can't see Tray")).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Restart worker' }).first()).toBeVisible();
+  test('an administrator sees the Tray page, a worker\'s panel and its Restart confirmation', { tag: ['@TRY-01', '@CWBA-1419', '@CWBA-901', '@CWDI-246', '@CWDI-459'] }, async ({ page }) => {
+    const workers = await page.request.get('/pentaho/plugin/helix-tray/api/workers', { headers: { Accept: 'application/json' } });
+    const online = workers.ok() ? ((await workers.json()) as { workers: { name: string; state: string }[] }).workers.filter((w) => w.state === 'ONLINE') : [];
+    test.skip(online.length === 0, `Needs helix-tray connected to a Tray with an online worker (workers: ${workers.status()}).`);
+    await openAdmin(page, 'Tray');
+    const tray = page.getByRole('region', { name: 'Tray' }).frameLocator('iframe');
+    await expect(tray.getByRole('heading', { name: 'Execution environment' })).toBeVisible();
+    await expect(tray.getByText("You can't see Tray")).toHaveCount(0);
+    await expect(tray.getByRole('button', { name: 'Change Tray settings' })).toBeVisible();
+
+    // A worker opens on the same page; the address is in the page's address, and nothing links to Carte.
+    await tray.getByRole('button', { name: `Open details for ${online[0]!.name}` }).click();
+    const panel = tray.getByRole('dialog', { name: `Worker ${online[0]!.name}` });
+    await expect(panel).toBeVisible();
+    await expect(page).toHaveURL(/[?&]at=%2Fworkers%2F/);
+    await expect(panel.getByRole('heading', { name: 'Recent runs' })).toBeVisible();
+    await expect(panel.getByRole('link')).toHaveCount(0);
+
+    // Restart asks first; "Keep as is" leaves the worker alone.
+    await panel.getByRole('button', { name: 'Restart', exact: true }).click();
+    await expect(panel.getByText(`Restart ${online[0]!.name}?`)).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Restart worker' })).toBeVisible();
+    await panel.getByRole('button', { name: 'Keep as is' }).click();
+    await expect(panel.getByRole('button', { name: 'Restart worker' })).toHaveCount(0);
   });
 });
 
@@ -286,6 +307,32 @@ test.describe('Schedules of pipelines', () => {
       await server.deleteSchedules(name);
       await context.close();
     }
+  });
+});
+
+test.describe('The server\'s sample connection in pipelines', () => {
+  test('a Table input on SampleData shows its fields, passes Check and previews rows', { tag: ['@PIP-15', '@CWDI-231'] }, async ({ page, newFolder }) => {
+    await need(page.request, { workers: true });
+    const listed = (await (await page.request.get(`${SP}/connections`, { headers: { Accept: 'application/json' } })).json()) as { connections: string[] };
+    test.skip(!listed.connections.includes('SampleData'), 'Needs the sample connection SampleData.');
+    const xml = fixture('231-sampledata');
+    // Get fields and Check go through the server's own connection (the path that said "No dialect information").
+    const fields = await call(page.request, 'POST', `${SP}/design/fields`, { xml, step: 'Customers', which: 'output' });
+    expect(fields.ok(), await fields.text()).toBe(true);
+    expect(((await fields.json()) as { fields: { name: string }[] }).fields.map((f) => f.name)).toEqual(['CUSTOMERNUMBER', 'CUSTOMERNAME', 'COUNTRY']);
+    const check = (await (await call(page.request, 'POST', `${SP}/design/check`, { xml })).json()) as { remarks: { step: string | null; type: string; text?: string }[] };
+    expect(check.remarks.filter((r) => r.type === 'error')).toEqual([]);
+    expect(JSON.stringify(check.remarks)).toContain('Connection to database OK');
+    // Preview rows from the step's dialog, as a user would.
+    const folder = await newFolder('lc-D3-231');
+    await save(page.request, `${folder}/sampledata.ktr`, xml);
+    await page.goto(pipelines(`${folder}/sampledata.ktr`));
+    await app(page).getByRole('group').filter({ hasText: 'Customers' }).first().dblclick();
+    const dialog = app(page).getByRole('dialog', { name: 'Customers' });
+    await expect(dialog.getByRole('combobox', { name: 'Connection' })).toHaveValue('SampleData');
+    await dialog.getByRole('button', { name: 'Preview rows' }).click();
+    await expect(app(page).getByText('Atelier graphique')).toBeVisible({ timeout: 120_000 });
+    await expect(app(page).getByText(/No dialect information/)).toHaveCount(0);
   });
 });
 

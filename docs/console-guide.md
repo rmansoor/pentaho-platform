@@ -266,7 +266,8 @@ reports and analyses. A .csv kept in Files is only a file: reports can't read fr
 | "Can't be stored in Files: its type isn't one Helix keeps here." | The type isn't in **Which files can be uploaded?**. For a data file, use **Make a dataset**; otherwise ask your administrator. |
 | "That type of file can't be stored in the repository." | The file type isn't allowed on this server. Ask your administrator. |
 | "You don't have permission to upload here." | Upload into your home folder, or ask for Publish Content or write access to the folder. |
-| "The server could not import the file. It may be damaged or not a valid file of its type." | Choose **Show the server's import log**: it says why. A transformation or job that uses steps Helix no longer ships is refused this way, and the log names them, for example "Could not import: this file uses the MongoDB steps MongoDbInput, which Helix no longer includes. Read MongoDB data through the MongoDB connector instead." Otherwise check that the file opens on your computer, then try again. |
+| "Could not import: …" followed by a reason, for example "Could not import: this file uses the MongoDB steps MongoDbInput, which Helix no longer includes. Read MongoDB data through the MongoDB connector instead." | The server refused the file and says why: a transformation or job that uses steps Helix no longer ships or plugins the server doesn't have, or a name the repository doesn't allow. Do what the message says. When a .zip has several such files, each is named. |
+| "The server could not import the file. It may be damaged or not a valid file of its type." | Choose **Show the server's import log**: it says what went wrong. Check that the file opens on your computer, then try again. |
 
 ### Rename, move, copy and paste
 
@@ -345,8 +346,15 @@ run without any of them. Without one:
   to tell their administrator. **Download**, **Share**, **Move** and **Delete** still work, and nothing is deleted.
 - Its schedules are paused, never failing: the Schedules list shows "Paused: needs the Reporting plugin", and they can't
   be resumed or run by hand. A schedule you paused yourself stays as you left it.
+- Without **Pipelines**, a dataset whose rows come from a pipeline keeps the data it last loaded. Its editor says "This
+  needs the Pipelines plugin." and that it can't be loaded again until then. New datasets don't offer a pipeline source.
+- Without **Analysis**, **Connections and models** shows one line, "12 analysis models are kept. They need the Analysis
+  plugin.", instead of listing them, and published datasets are marked "Needs the Analysis plugin". Publishing makes the
+  metadata model only, until the plugin is installed.
 - When the plugin is installed, at the server's next start, its schedules resume by themselves. Runs that were due
-  while it was missing aren't made up: the list says "3 runs were missed while paused".
+  while it was missing aren't made up: the list says "3 runs were missed while paused". A one-time schedule whose time
+  passed while it was paused has nothing left to run, so it ends without running.
+- Everything else comes back with the plugin too: the marks, the messages and the **New** items.
 - If only the designer (Studio Reporting, Studio Pipelines) is missing, files open and run as usual, without **Edit**.
 
 **Administration › Plugins** shows the three engines at the top, each installed or not.
@@ -680,7 +688,13 @@ permissions guards. The server enforces it, whatever screen or tool the request 
   them. Opening one by its address answers "You need the *name* permission". Running, scheduling and exporting it
   can need another permission, and so can editing and saving it. Folder and file permissions still apply on top: a
   plugin permission only takes away.
-- **A plugin's server addresses** answer the same message to someone without the permission.
+- **A plugin's server addresses** answer the same message to someone without the permission, through every route
+  into the plugin (`/plugin/…`, `/content/…`, `/api/repos/<plugin>/…`). The message is a 403 answer with the code
+  `permission-required`, the permission's id and its label in the user's language. An address the server can't
+  read safely (for example with an encoded `/` or `..`) is refused with 400.
+- **The console hides what the server would refuse:** the plugin's area in the side menu, its Administration page and
+  its **New** items are left out for someone without the permission that guards them. A user whose role has only
+  part of a plugin's permissions sees only that part (for example the area, but not the Administration page).
 - **Schedules** of a file whose owner no longer has the permission to run it are paused, never deleted or failing.
   **Schedules** shows "Paused: needs the *name* permission", with a line above the list counting them. They resume by
   themselves within a few minutes of the owner getting the permission back; due times missed meanwhile aren't made up.
@@ -799,6 +813,18 @@ On **Connections**, administrators also find:
   `vfs.local.roots` to the folders that may be chosen (separated by `:` on Linux and macOS, `;` on Windows) and restarts
   it; the card says so. Inside those, administrators choose folders; the server's own folders are always refused. Each
   choice is written to the audit log.
+- **Connector data folders** (administrators only, CWBA-1371): the server folder each DuckDB or SQLite connection's
+  files live in, where it comes from, and a field to choose another. The connector looks in this order, and the first
+  one set wins: its system property (`-Dhelix.duckdb.root`, `-Dhelix.sqlite.root`), its environment variable
+  (`HELIX_DUCKDB_ROOT`, `HELIX_SQLITE_ROOT`), the folder chosen here, then its default
+  (`pentaho-solutions/system/connector-duckdb-data` or `connector-sqlite-data`). When the property or the variable is
+  set, the card says it wins; the choice is kept and applies once it is removed. A choice needs no restart: new
+  connections use it at once, and open ones keep their files. It must be a full path to an existing folder that the
+  server can read and write, not a link, not the file system's root or the home folder (a folder inside it is fine), and
+  not one of the server's own folders (pentaho-solutions, with the repository; the data folder, with HSQLDB; Tomcat;
+  Java), a folder inside one, or a folder holding one. **Files aren't moved**: connections whose files stay in the old
+  folder fail until the files are moved or the choice is changed back, so the card asks before it saves. **Use the
+  default** clears the choice. Each change is written to the audit log with the old and new folder.
 - **VFS connections**: deleting one that a dataset reads from first lists those datasets ("1 dataset reads from it and
   will fail to fetch:") and offers **Delete anyway**; **Cancel** keeps it.
 - **Former cloud connections file**: after the upgrade to VFS connections, the old file stays so that the previous
@@ -809,6 +835,11 @@ On **Connections**, administrators also find:
 database (PostgreSQL, Snowflake), the connector is used; tick **Use the server's built-in driver** for a JNDI data
 source or a driver in the server's library folder. Connections made with the built-in driver open with that box
 ticked. On a saved connection, **Test connection** uses the saved password, as long as the address is unchanged.
+When the test fails it says why in plain words, never with the database's own text: the user name or password, a
+database that isn't there, nothing answering at the address, no answer in time, no driver, the database refusing the
+connection's TLS (change **TLS** under Advanced settings), the database refusing the connection for another reason
+(check TLS and the server's access rules), or a database file outside the connector's folder (SQLite, DuckDB; use a path
+such as `sales/sales.db`).
 
 **Move to the REST connector** (under API connections, administrators only) moves datasets that read through an API
 connection to the REST connector. The panel first lists what would move and why the rest can't, without calling
@@ -912,6 +943,8 @@ On the server, `helix-license.sh` (`helix-license.bat` on Windows) does the same
 file: `request <key>`, `install <activation code>`, `status`, or `activate` for both steps with questions. Run it as the
 user the server runs as. The license is kept in `pentaho-solutions/system/helix-license` unless `HELIX_LICENSE_FILE`
 names another file; set it for the script too.
+The key it checks licenses with is `license-public-key.der` in the same folder, which the package ships; to use another
+key (for tests), start the server with `-Dcrosswalk.license.publicKeyFile=<file>`. An upgrade puts the shipped file back.
 
 Each request, install and refusal writes a line to the audit log (security), with the license id but never a key or
 code.

@@ -30,7 +30,7 @@
        any refusal refuses, and a rule nobody has a say on is refused. The checks, in the order they're asked; this
        was a UnanimousBased access decision manager with these voters, in this order:
          1. authorizationPolicyVoter (AuthorizationPolicyVoter) -->
-  <bean id="businessAccessDecisionManager" class="org.pentaho.platform.engine.security.authorization.EveryAttributeGranted">
+  <bean id="businessAccessDecisionManager" class="com.crosswalkdata.platform.security.authorization.EveryAttributeGranted">
     <constructor-arg>
       <list>
         <ref bean="authorizationPolicyVoter"/>
@@ -358,7 +358,7 @@
       <util:constant static-field="org.springframework.aop.Pointcut.TRUE"/>
     </constructor-arg>
     <constructor-arg>
-      <bean class="org.pentaho.platform.engine.security.authorization.MethodAccessManager">
+      <bean class="com.crosswalkdata.platform.security.authorization.MethodAccessManager">
         <constructor-arg ref="businessAccessDecisionManager"/>
         <constructor-arg ref="authenticationManager"/>
         <constructor-arg value="org.pentaho.platform.api.repository2.unified.IUnifiedRepository"/>
@@ -665,7 +665,7 @@
       <util:constant static-field="org.springframework.aop.Pointcut.TRUE"/>
     </constructor-arg>
     <constructor-arg>
-      <bean class="org.pentaho.platform.engine.security.authorization.MethodAccessManager">
+      <bean class="com.crosswalkdata.platform.security.authorization.MethodAccessManager">
         <constructor-arg ref="businessAccessDecisionManager"/>
         <constructor-arg ref="authenticationManager"/>
         <constructor-arg value="org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao"/>
@@ -683,7 +683,7 @@
        authorization policy allows that action (CWBA-719: was the voter AuthorizationPolicyVoter)
 -->
   <bean id="authorizationPolicyVoter"
-        class="org.pentaho.platform.engine.security.authorization.PermissionCheck">
+        class="com.crosswalkdata.platform.security.authorization.PermissionCheck">
     <constructor-arg ref="authorizationPolicy"/>
     <constructor-arg value="VOTE_AUTHZ_POLICY_"/>
   </bean>
@@ -703,7 +703,7 @@
       <util:constant static-field="org.springframework.aop.Pointcut.TRUE"/>
     </constructor-arg>
     <constructor-arg>
-      <bean class="org.pentaho.platform.engine.security.authorization.MethodAccessManager">
+      <bean class="com.crosswalkdata.platform.security.authorization.MethodAccessManager">
         <constructor-arg ref="businessAccessDecisionManager"/>
         <constructor-arg ref="authenticationManager"/>
         <constructor-arg value="org.pentaho.platform.api.mt.ITenantManager"/>
@@ -758,7 +758,7 @@
       <util:constant static-field="org.springframework.aop.Pointcut.TRUE"/>
     </constructor-arg>
     <constructor-arg>
-      <bean class="org.pentaho.platform.engine.security.authorization.MethodAccessManager">
+      <bean class="com.crosswalkdata.platform.security.authorization.MethodAccessManager">
         <constructor-arg ref="businessAccessDecisionManager"/>
         <constructor-arg ref="authenticationManager"/>
         <constructor-arg value="org.pentaho.platform.api.engine.security.userroledao.IUserRoleDao"/>

@@ -7,7 +7,7 @@ import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.api.mt.ITenant;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
-import org.pentaho.platform.engine.core.system.SystemSessions;
+import com.crosswalkdata.platform.security.SystemSessions;
 
 import java.util.List;
 import java.util.concurrent.Callable;

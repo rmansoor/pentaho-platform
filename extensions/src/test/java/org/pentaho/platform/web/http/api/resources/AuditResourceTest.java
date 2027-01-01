@@ -10,9 +10,9 @@ import jakarta.ws.rs.core.StreamingOutput;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.Before;
 import org.junit.Test;
-import org.pentaho.platform.api.audit.AuditEvent;
-import org.pentaho.platform.plugin.services.audit.AuditStore;
-import org.pentaho.platform.plugin.services.audit.HelixAuditLog;
+import com.crosswalkdata.platform.api.audit.AuditEvent;
+import com.crosswalkdata.platform.audit.AuditStore;
+import com.crosswalkdata.platform.audit.HelixAuditLog;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;

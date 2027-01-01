@@ -435,7 +435,7 @@ Select a run to open it.
 
 - **Why it failed** or **Error**, with **Copy the error**. "The worker reported no reason. The log may tell more." when there is none. For lost runs: "How this run ended isn't known", with one of: "The worker restarted before it reported how this run ended.", "The worker stopped answering before it reported how this run ended.", "The worker never reported that it started this run."
 - **Type**, **Started**, **Ended**, **Started by** (**Tray**, or "Something other than Tray").
-- **Diagram** and a table of **Steps** (transformation) or **Job entries** (job): Read, Written, Input, Output, Rejected, Errors, Time, Rows/s, Result, Took. Select a step or entry to show its log lines; select a job entry that ran a transformation or job to look inside it.
+- **Diagram** and a table of **Steps** (transformation) or **Job entries** (job): Read, Written, Input, Output, Rejected, Errors, Time, Rows/s, Result, Took. Select a step or entry to show its log lines; select a job entry that ran a transformation or job to look inside it: the sheet then shows that run's diagram and steps, under a path such as "nightly-load › Run child". Select the job's name in the path to go back. When the sheet opens on a failed run, the failed step or entry is chosen and in view.
 - **Log**: see [Logs](#logs).
 
 ### Stopping, pausing and resuming

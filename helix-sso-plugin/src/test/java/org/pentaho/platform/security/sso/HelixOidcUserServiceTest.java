@@ -94,6 +94,62 @@ public class HelixOidcUserServiceTest {
     assertEquals( List.of( "Business Analyst", "Authenticated" ), store.rolesFor( "alice" ) );
   }
 
+  // --- CWBA-1389: require-mapped-group
+
+  @Test
+  public void withoutRequireMappedGroupSomeoneInNoMappedGroupGetsTheDefaultRole() {
+    OidcUser user = service.toPentahoUser( idpUser( Map.of( "preferred_username", "uma", "groups", List.of( "other" ) ) ), "kc" );
+    assertEquals( Set.of( "Authenticated" ), roles( user ) );
+  }
+
+  @Test
+  public void requireMappedGroupRefusesSomeoneWhoseGroupsGiveNoRoleAndRecordsNothing() {
+    Properties on = new Properties();
+    on.setProperty( "sso.registration.kc.require-mapped-group", "true" );
+    HelixOidcUserService strict = service( on );
+    for ( Map<String, Object> claims : List.<Map<String, Object>>of(
+      Map.of( "preferred_username", "uma", "groups", List.of( "other", "/staff" ) ),
+      Map.of( "preferred_username", "uma" ) ) ) {
+      try {
+        strict.toPentahoUser( idpUser( claims ), "kc" );
+        fail( "expected a refusal" );
+      } catch ( HelixOidcUserService.NoMappedGroup e ) {
+        assertEquals( HelixOidcUserService.NO_MAPPED_GROUP, e.getError().getErrorCode() );
+        assertEquals( "uma", e.userName() );
+        assertEquals( "kc", e.registrationId() );
+        assertFalse( "the refusal never carries the groups: " + e.getMessage(), String.valueOf( e.getError().getDescription() )
+          .contains( "other" ) );
+      }
+    }
+    assertFalse( store.knows( "uma" ) );
+
+    OidcUser mapped = strict.toPentahoUser( idpUser( Map.of( "preferred_username", "alice", "groups", List.of( "analysts" ) ) ), "kc" );
+    assertEquals( Set.of( "Business Analyst", "Authenticated" ), roles( mapped ) );
+    // the setting is per provider
+    assertEquals( Set.of( "Authenticated" ), roles( strict.toPentahoUser( idpUser( Map.of( "preferred_username", "uma",
+      "groups", List.of( "other" ) ) ), "entra" ) ) );
+  }
+
+  @Test
+  public void requireMappedGroupIsOffUnlessSaidAndReadPerProvider() {
+    Properties on = new Properties();
+    on.setProperty( "sso.registration.kc.require-mapped-group", "true" );
+    SsoSettings settings = new SsoSettings( withProviders( on ), n -> null );
+    assertTrue( settings.registration( "kc" ).requireMappedGroup );
+    assertFalse( settings.registration( "entra" ).requireMappedGroup );
+  }
+
+  private static Properties withProviders( Properties extra ) {
+    Properties p = new Properties();
+    p.setProperty( "sso.registrations", "kc,entra" );
+    for ( String id : List.of( "kc", "entra" ) ) {
+      p.setProperty( "sso.registration." + id + ".issuer-uri", "https://idp.example/" + id );
+      p.setProperty( "sso.registration." + id + ".client-id", "helix" );
+    }
+    p.putAll( extra );
+    return p;
+  }
+
   @Test
   public void aSingleGroupStringIsAccepted() {
     OidcUser user = service.toPentahoUser( idpUser( Map.of( "preferred_username", "bob", "groups", "analysts" ) ), "kc" );

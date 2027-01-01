@@ -95,7 +95,7 @@ public class SystemPathXmlPluginProvider implements IPluginProvider {
               "SystemPathXmlPluginProvider.ERROR_0001_FAILED_TO_PROCESS_PLUGIN", kid.getAbsolutePath() ); //$NON-NLS-1$
           Logger.error( getClass().toString(), msg, t );
           // with its root cause, so the Plugins page can say why plainly (CWBA-843)
-          PluginMessageLogger.add( org.pentaho.platform.plugin.services.pluginmgr.manager.FailureReason.withCause( msg, t ) );
+          PluginMessageLogger.add( com.crosswalkdata.platform.pluginmgr.manager.FailureReason.withCause( msg, t ) );
         }
       }
     }

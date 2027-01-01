@@ -11,6 +11,9 @@
 #   ci-core-only.sh start-b <work folder>
 #       takes every engine plugin out of pentaho-solutions/system and starts the same server again (its repository and
 #       schedules kept); left running for the tests (npm run e2e:core-only)
+#   ci-core-only.sh start-c <work folder>
+#       puts the engine plugins start B took out back into pentaho-solutions/system and starts the same server again;
+#       left running for the reinstall tests (CORE_ONLY_PHASE=reinstall npm run e2e:core-only): everything comes back
 #   ci-core-only.sh logs <work folder>
 #       the server's logs since start B: no ERROR or SEVERE line, and no class of an engine missing (ClassNotFound or
 #       NoClassDefFound); the first problem goes to the step summary as the blocker
@@ -22,7 +25,7 @@ set -uo pipefail
 PORT=${PENTAHO_SMOKE_PORT:-8080}
 BASE="http://localhost:$PORT/pentaho"
 HERE=$(cd "$(dirname "$0")" && pwd)
-# the plugins that bring an engine's runtime or designer (org.pentaho.platform.engine.core.system.Engines)
+# the plugins that bring an engine's runtime or designer (com.crosswalkdata.platform.util.Engines)
 ENGINE_PLUGINS="reporting pipelines pdi-platform-plugin analytics-studio studio-reporting studio-pipelines"
 ENGINE_CLASSES='org\.pentaho\.di\.|org\.pentaho\.reporting\.(engine|platform)\.|mondrian\.|org\.olap4j\.'
 
@@ -48,14 +51,17 @@ case "${1:-}" in
     [ $# = 2 ] || fail "usage: ci-core-only.sh stop <work>"
     SRV="$2/pentaho-server"
     ( cd "$SRV" && ./stop-pentaho.sh >/dev/null 2>&1 )
+    # wait on the server's own Tomcat process, not on its address: the port stops answering while the webapp (and its
+    # repository) is still shutting down, and a start then would put two Tomcats on one repository
     for (( i = 0; i < 180; i += 3 )); do
-      curl -s -o /dev/null --max-time 2 "$BASE/Login" || break
+      pgrep -f "catalina.base=$SRV/tomcat" >/dev/null || break
       sleep 3
     done
     # stop-pentaho.sh can return without stopping it: end the server's own Tomcat
-    if curl -s -o /dev/null --max-time 2 "$BASE/Login"; then
-      pkill -TERM -f "catalina.base=$SRV/tomcat" ; sleep 15
-      ! curl -s -o /dev/null --max-time 2 "$BASE/Login" || fail "the server did not stop"
+    if pgrep -f "catalina.base=$SRV/tomcat" >/dev/null; then
+      pkill -TERM -f "catalina.base=$SRV/tomcat"
+      for (( i = 0; i < 60; i += 3 )); do pgrep -f "catalina.base=$SRV/tomcat" >/dev/null || break; sleep 3; done
+      ! pgrep -f "catalina.base=$SRV/tomcat" >/dev/null || fail "the server did not stop"
     fi
     echo "Stopped"
     ;;
@@ -63,11 +69,14 @@ case "${1:-}" in
   start-b)
     [ $# = 2 ] || fail "usage: ci-core-only.sh start-b <work>"
     SYSTEM="$2/pentaho-server/pentaho-solutions/system"
+    # kept next to the server (not deleted), so that start C can put them back as an administrator reinstalling would
+    OUT="$2/engines-out"
+    rm -rf "$OUT" && mkdir -p "$OUT" || fail "cannot create $OUT"
     removed=()
     for dir in "$SYSTEM"/*/; do
       id=$(plugin_id "${dir%/}")
       if [ -n "$id" ] && [[ " $ENGINE_PLUGINS " == *" $id "* ]]; then
-        rm -rf "${dir:?}" && removed+=( "$id" )
+        mv "${dir%/}" "$OUT/" && removed+=( "$id" )
       fi
     done
     [ ${#removed[@]} -ge 3 ] || fail "expected to take out the three engines' plugins, took out: ${removed[*]:-none}"
@@ -84,6 +93,30 @@ case "${1:-}" in
     [ "$(tr ' ' '\n' <<< "$engines" | sort | tr '\n' ' ')" = "analysis:False pipelines:False reporting:False " ] \
       || fail "the bootstrap's engines are not all missing: $engines"
     summary "Start B: started with no engine plugin; registered: $ids; engines: $engines."
+    ;;
+
+  start-c)
+    # CWBA-1032/1034/1036: "Installing the plugin brings everything back"
+    [ $# = 2 ] || fail "usage: ci-core-only.sh start-c <work>"
+    SYSTEM="$2/pentaho-server/pentaho-solutions/system"
+    OUT="$2/engines-out"
+    back=()
+    for dir in "$OUT"/*/; do
+      [ -d "$dir" ] || continue
+      id=$(plugin_id "${dir%/}")
+      mv "${dir%/}" "$SYSTEM/" && back+=( "$id" )
+    done
+    [ ${#back[@]} -ge 3 ] || fail "expected to put back the three engines' plugins, put back: ${back[*]:-none}"
+    rmdir "$OUT" 2>/dev/null
+    summary "Start C: put back ${back[*]}."
+    PENTAHO_SMOKE_REUSE=1 PENTAHO_SMOKE_KEEP=1 PENTAHO_SMOKE_CONSOLE=1 bash "$HERE/ci-oak-smoke.sh" - - "$2" \
+      data-access studio-dashboards "${back[@]}" || { bash "$0" logs "$2"; exit 1; }
+    engines=$(curl -sS --fail -u admin:password -H 'Accept: application/json' "$BASE/api/helix/bootstrap" \
+      | python3 -c 'import json,sys; print(" ".join("%s:%s" % (e["id"], e["runtime"]) for e in json.load(sys.stdin)["engines"]))') \
+      || fail "the bootstrap request failed"
+    [ "$(tr ' ' '\n' <<< "$engines" | sort | tr '\n' ' ')" = "analysis:True pipelines:True reporting:True " ] \
+      || fail "the bootstrap's engines are not all back: $engines"
+    summary "Start C: started with the engine plugins back; engines: $engines."
     ;;
 
   logs)
@@ -122,6 +155,6 @@ case "${1:-}" in
     ;;
 
   *)
-    fail "usage: ci-core-only.sh start-a|stop|start-b|logs ..."
+    fail "usage: ci-core-only.sh start-a|stop|start-b|start-c|logs ..."
     ;;
 esac

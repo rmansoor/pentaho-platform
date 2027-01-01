@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.Test;
-import org.pentaho.platform.web.legacysamples.LegacySamples;
-import org.pentaho.platform.web.legacysamples.LegacySamplesTest;
+import com.crosswalkdata.platform.web.legacysamples.LegacySamples;
+import com.crosswalkdata.platform.web.legacysamples.LegacySamplesTest;
 
 /** The Legacy samples dialog's second set, the 1.0 business samples (CWBA-1124), on LegacySamplesTest's server. */
 public class BusinessSamplesTest {

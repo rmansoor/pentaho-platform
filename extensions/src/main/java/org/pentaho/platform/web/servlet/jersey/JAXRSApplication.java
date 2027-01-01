@@ -38,7 +38,8 @@ public class JAXRSApplication extends ResourceConfig {
    * <li>"com.hitachivantara","org.hitachivantara" - Security-web.</li>
    * <li>"com.crosswalkdata.helix" - Helix's own resources (CWBA-1123: the samples packages' sample users).</li>
    * <li>"com.crosswalkdata.platform.security.web" - the CSRF token resource, /api/csrf/token (CWBA-1143 moved it from
-   * org.pentaho.platform.security.web).</li></p><br/>
+   * org.pentaho.platform.security.web).</li>
+   * <li>"com.crosswalkdata.platform.web.legacysamples" - the old samples' clean-up resource (CWBA-1143).</li></p><br/>
    * <p> Following features are registered as part of Platform Jersey application initialization.
    * <li> MultiPartFeature : Provides support for handling multipart requests.</li>
    * <li> JacksonFeature : Provides support for JSON serialization and deserialization along with JAXB support.</li></p>
@@ -46,7 +47,7 @@ public class JAXRSApplication extends ResourceConfig {
 
   public JAXRSApplication() {
     packages( "com.pentaho", "org.pentaho", "com.hitachivantara", "org.hitachivantara", "com.crosswalkdata.helix",
-      "com.crosswalkdata.platform.security.web" );
+      "com.crosswalkdata.platform.security.web", "com.crosswalkdata.platform.web.legacysamples" );
     register( MultiPartFeature.class );
     register( JacksonFeature.class );
 

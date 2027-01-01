@@ -22,6 +22,35 @@ export function settingValue(form: ConnectionForm, p: ConnectorProperty): string
   return p.secret || p.default == null ? '' : String(p.default);
 }
 
+/** The connection fields a new connection's type can start with a value in (CWBA-1420). */
+export type StartField = 'host' | 'port' | 'database' | 'username';
+export type Applied = Partial<Record<StartField, string>>;
+
+/** The value a new form starts a connection field with, before anything is typed or a type is chosen. */
+const START: Record<StartField, string> = { host: 'localhost', port: '', database: '', username: '' };
+
+/**
+ * CWBA-1420: choosing a connector type for a NEW connection starts its connection fields (host, port, ...) with the
+ * descriptor's defaults, so the Google connectors show Google's endpoint instead of the form's `localhost`. Only a field
+ * still holding an untouched value changes: empty, the form's starting value, or what the previous choice put there.
+ * A value the person typed stays. Returns the form's changes and what was put there (to recognise it next time).
+ * A type without a default for a field returns the field to its starting value when it still holds the previous one.
+ */
+export function startValues(form: ConnectionForm, applied: Applied, connector: Connector | undefined): { changes: Partial<ConnectionForm>; applied: Applied } {
+  const changes: Partial<ConnectionForm> = {};
+  const next: Applied = {};
+  for (const field of Object.keys(START) as StartField[]) {
+    const current = String(form[field] ?? '');
+    const untouched = current === '' || current === START[field] || current === applied[field];
+    const wanted = connector?.properties.find((p) => (CONNECTOR_FIELDS as Record<string, string>)[p.name] === field && !p.secret && p.default != null);
+    if (!untouched) continue;
+    const value = wanted ? String(wanted.default) : applied[field] !== undefined && current === applied[field] ? START[field] : current;
+    if (value !== current) changes[field] = value;
+    if (wanted) next[field] = value;
+  }
+  return { changes, applied: next };
+}
+
 /** Whether a setting is shown: always, or when another setting has one of the listed values. */
 export function shown(form: ConnectionForm, p: ConnectorProperty, all: ConnectorProperty[]): boolean {
   if (!p.showWhen) return true;

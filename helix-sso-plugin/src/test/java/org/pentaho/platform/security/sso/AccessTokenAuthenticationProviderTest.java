@@ -3,7 +3,7 @@
 
 package org.pentaho.platform.security.sso;
 
-import org.pentaho.platform.security.tokens.AccessTokenStore;
+import com.crosswalkdata.platform.security.tokens.AccessTokenStore;
 import org.junit.Test;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -88,13 +88,13 @@ public class AccessTokenAuthenticationProviderTest {
     String scoped = store.create( "alice", "Airflow", Duration.ofDays( 1 ), null, List.of( "scheduler:run-now" ) ).secret;
     Map<?, ?> details = (Map<?, ?>) provider.authenticate( basic( "alice", scoped ) ).getDetails();
     assertEquals( List.of( "scheduler:run-now" ), details.get( AccessTokenAuthenticationProvider.DETAIL_SCOPES ) );
-    assertEquals( "scheduler:run-now", details.get( org.pentaho.platform.engine.security.ScopedSignIn.DETAIL_SCOPE ) );
+    assertEquals( "scheduler:run-now", details.get( com.crosswalkdata.platform.security.ScopedSignIn.DETAIL_SCOPE ) );
     assertTrue( details.containsKey( AccessTokenAuthenticationProvider.DETAIL_TOKEN ) );
 
     String full = store.create( "alice", "Spoon", Duration.ofDays( 1 ) ).secret;
     Authentication ordinary = provider.authenticate( basic( "alice", full ) );
     assertEquals( Set.of( AccessTokenAuthenticationProvider.DETAIL_TOKEN ), ( (Map<?, ?>) ordinary.getDetails() ).keySet() );
-    assertNull( org.pentaho.platform.engine.security.ScopedSignIn.scopeOf( ordinary ) );
+    assertNull( com.crosswalkdata.platform.security.ScopedSignIn.scopeOf( ordinary ) );
   }
 
   @Test

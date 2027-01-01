@@ -44,9 +44,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
 import org.springframework.security.web.util.matcher.RequestMatcher;
-import org.pentaho.platform.engine.security.authorization.AnyCheckGrants;
-import org.pentaho.platform.engine.security.authorization.PermissionCheck;
-import org.pentaho.platform.engine.security.authorization.RoleCheck;
+import com.crosswalkdata.platform.security.authorization.AnyCheckGrants;
+import com.crosswalkdata.platform.security.authorization.PermissionCheck;
+import com.crosswalkdata.platform.security.authorization.RoleCheck;
 import org.pentaho.platform.web.http.security.RequestAccessManager;
 import org.pentaho.platform.web.http.security.RequestAccessRule;
 

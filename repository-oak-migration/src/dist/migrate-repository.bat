@@ -28,5 +28,5 @@ if not exist "%~dp0tomcat\webapps\pentaho\WEB-INF\lib" (
 if "%PENTAHO_MIGRATION_XMX%"=="" set "PENTAHO_MIGRATION_XMX=4g"
 
 REM the tool, then the server's own libraries (same Oak and Jackrabbit 2 as the server), then the JDBC drivers
-"%_PENTAHO_JAVA%" -Xmx%PENTAHO_MIGRATION_XMX% -Dfile.encoding=utf8 "-DDI_HOME=%~dp0pentaho-solutions\system\pipelines" "-Dlog4j2.configurationFile=%~dp0migrate-repository\log4j2.xml" -classpath "%~dp0migrate-repository\lib\*;%~dp0tomcat\webapps\pentaho\WEB-INF\lib\*;%~dp0tomcat\lib\*" org.pentaho.platform.repository2.unified.jcr.backend.oak.migration.JackrabbitToOakMigration --install "%~dp0." %*
+"%_PENTAHO_JAVA%" -Xmx%PENTAHO_MIGRATION_XMX% -Dfile.encoding=utf8 "-DDI_HOME=%~dp0pentaho-solutions\system\pipelines" "-Dlog4j2.configurationFile=%~dp0migrate-repository\log4j2.xml" -classpath "%~dp0migrate-repository\lib\*;%~dp0tomcat\webapps\pentaho\WEB-INF\lib\*;%~dp0tomcat\lib\*" com.crosswalkdata.platform.repository.oak.migration.JackrabbitToOakMigration --install "%~dp0." %*
 exit /b %ERRORLEVEL%

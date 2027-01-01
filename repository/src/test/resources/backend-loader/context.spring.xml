@@ -14,7 +14,7 @@
   <bean id="storage" class="java.lang.String">
     <constructor-arg value="jackrabbit2"/>
   </bean>
-  <bean class="org.pentaho.platform.repository2.unified.jcr.backend.RepositoryBackendSpringLoader">
+  <bean class="com.crosswalkdata.platform.repository.backend.RepositoryBackendSpringLoader">
     <property name="backend" value="${repository.backend:jackrabbit2}"/>
     <property name="configurations">
       <map>

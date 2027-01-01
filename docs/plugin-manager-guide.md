@@ -304,6 +304,13 @@ up to a day, and returns to normal after the next answer. A failed check never c
 reached or refuses the token, the license stays as it is and the server says why once. A server without a link installs
 updates by hand, as before.
 
+**When the portal refuses a call (CWBA-1233, CWBA-1434).** **Plugins from the portal** says why in its own words: a
+revoked or wrong link token, a package or license that is gone, a portal that can't answer. When the portal refuses the
+token for this call (HTTP 403), the page adds the portal's own reason, because it is about your account: for example
+"The portal refused this server's link token for this request. The portal says: Your portal account is not linked to an
+organization yet." Ask the person who manages your organization on the portal to fix what it says. The portal's text for
+other refusals goes to the server log only (INFO).
+
 **Withdrawn versions.** When the portal withdraws a version this server runs, **Installed plugins** and
 **Plugins from the portal** show a warning with the portal's reason. Update to the version it names. A withdrawn
 version is never offered or installed.
@@ -338,6 +345,22 @@ The mirror is trusted no more than the network. The catalog must be signed with 
 the portal. Every package must have the catalog's SHA-256 and passes the usual checks. A changed package is refused
 (`BAD_CHECKSUM`), and so is a changed catalog. No token is sent to the mirror. A mirror address must be https, or http
 to this computer only.
+
+Before you rely on a mirror (checked live on 31 December 2026):
+
+- The server needs the catalog's public key in `.plugin-manager/catalog-keys.json`. The server zip doesn't ship that
+  file yet (CWBA-1107). Without it, **Plugins from the portal** says "This server trusts no catalog key
+  (catalog-keys.json), so no catalog is accepted."
+- If the mirror can't be reached, the page says "The catalog mirror *address* can't be reached. Check that it is
+  running and that this server can reach it, or change catalog-mirror in plugin-manager.properties."
+  `helix-plugins available` prints the same in one line.
+- If the mirror's catalog doesn't match its signature (changed by hand, or signed with a key the server doesn't
+  trust), nothing is offered: "The plugin catalog's signature matches none of the trusted catalog keys".
+- An address that isn't allowed (http to another computer) is named with its rule, on the page and on the command line
+  ("The mirror address must be https://host[/path] (http only to this computer)"). Fix `catalog-mirror` in
+  `plugin-manager.properties`.
+- Installing or updating from a mirror works like from the portal: **Update** downloads the package, checks it against
+  the signed catalog and stages it for the next start.
 
 ## What happens when the server starts
 

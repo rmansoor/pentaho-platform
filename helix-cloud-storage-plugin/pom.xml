@@ -12,6 +12,8 @@
     <version>11.1.0.0-SNAPSHOT</version>
   </parent>
 
+  <!-- CWBA-1143: our own module, so it carries the CrossWalk groupId; artifact id, plugin id and folder unchanged -->
+  <groupId>com.crosswalkdata.platform</groupId>
   <artifactId>helix-cloud-storage-plugin</artifactId>
   <version>11.1.0.0-SNAPSHOT</version>
   <name>Helix Cloud Storage Plugin</name>
@@ -100,6 +102,20 @@
       <exclusions>
         <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
       </exclusions>
+    </dependency>
+    <!-- CWBA-1285: our own server services, in WEB-INF/lib -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-services</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <!-- CWBA-1285: the server side of platform-access, for tests (the war ships it) -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-access-bridge</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>jakarta.ws.rs</groupId>

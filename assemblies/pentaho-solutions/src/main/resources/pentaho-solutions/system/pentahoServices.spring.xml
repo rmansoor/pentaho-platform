@@ -196,7 +196,7 @@
   <!-- [helix] Install and renew the license (CWBA-575); 503 until the server has the license library -->
   <bean class="org.pentaho.platform.web.http.api.resources.LicenseInstallResource" scope="request"/>
   <!-- CWBA-525: the old samples' clean-up on updated servers (preview, then removal), for administrators -->
-  <bean class="org.pentaho.platform.web.legacysamples.LegacySamplesResource" scope="request"/>
+  <bean class="com.crosswalkdata.platform.web.legacysamples.LegacySamplesResource" scope="request"/>
   <!-- CWBA-1123: the installed samples packages' sample users (names and roles), for the console's Sample users dialog -->
   <bean class="com.crosswalkdata.helix.samples.SamplePackagesResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.SystemPermissionsResource" scope="request"/>

@@ -37,6 +37,7 @@ import java.util.HashMap;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.*;
@@ -181,6 +182,78 @@ public class PlatformImporterTest {
       assertEquals( PlatformImportException.PUBLISH_JOB_OR_TRANS_WITH_MISSING_PLUGINS, e.getErrorStatus() );
       assertTrue( e.getMessage(), e.getMessage().contains( "MongoDbInput" ) );
       assertTrue( e.getMessage(), e.getMessage().contains( "MongoDB connector" ) );
+      assertTrue( "CWBA-1416: the refusal is meant for the person importing", e.isForUser() );
+    }
+  }
+
+  private static PentahoPlatformImporter importerFailingWith( Exception failure ) throws Exception {
+    PentahoSystem.registerObject( new NameBaseMimeResolver() ); // whatever order the tests run in
+    IPlatformImportHandler handler = mock( IPlatformImportHandler.class );
+    when( handler.getMimeTypes() ).thenReturn(
+      Collections.singletonList( (IMimeType) new MimeType( "application/vnd.pentaho.transformation", "ktr" ) ) );
+    doThrow( failure ).when( handler ).importFile( any() );
+    PentahoPlatformImporter importer = new PentahoPlatformImporter( Collections.singletonList( handler ),
+      new DefaultRepositoryContentConverterHandler( new HashMap<String, Converter>() ) );
+    importer.setRepositoryImportLogger( new Log4JRepositoryImportLogger() );
+    return importer;
+  }
+
+  private static IPlatformImportBundle ktr( String name ) {
+    return new RepositoryFileImportBundle.Builder()
+      .input( new java.io.ByteArrayInputStream( "<transformation/>".getBytes() ) ).charSet( "UTF-8" ).hidden( false )
+      .mime( "application/vnd.pentaho.transformation" ).name( name ).path( "/public" ).build();
+  }
+
+  /**
+   * CWBA-1416: in an upload the refusal goes to the import log, not to the caller. The log marks its sentence as one
+   * for the user, so the console can show it in place of "the file may be damaged".
+   */
+  @Test
+  public void theImportLogMarksTheRemovedStepsRefusalForTheConsole() throws Exception {
+    KettleMissingPluginsException missing = new KettleMissingPluginsException( "missing" );
+    missing.addMissingPluginDetails( StepPluginType.class, "MongoDbInput" );
+    PentahoPlatformImporter importer = importerFailingWith( new ConverterException( "convert", missing ) );
+    java.io.ByteArrayOutputStream log = new java.io.ByteArrayOutputStream();
+    importer.getRepositoryImportLogger().startJob( log, "/public", org.apache.logging.log4j.Level.ERROR );
+    try {
+      importer.importFile( ktr( "orders.ktr" ) );
+    } finally {
+      importer.getRepositoryImportLogger().endJob();
+    }
+    String html = log.toString( "UTF-8" );
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile( "<td title=\"Message\" class=\"import-refusal\">([^<]*)</td>" ).matcher( html );
+    assertTrue( html, m.find() );
+    assertTrue( m.group( 1 ), m.group( 1 ).contains( "MongoDB steps MongoDbInput" ) );
+    assertTrue( m.group( 1 ), m.group( 1 ).contains( "MongoDB connector" ) );
+  }
+
+  /** CWBA-1416: an internal error is logged as before, without the mark: the console keeps its own message. */
+  @Test
+  public void anInternalErrorIsNotMarked() throws Exception {
+    PentahoPlatformImporter importer = importerFailingWith( new IllegalStateException( "boom" ) );
+    java.io.ByteArrayOutputStream log = new java.io.ByteArrayOutputStream();
+    importer.getRepositoryImportLogger().startJob( log, "/public", org.apache.logging.log4j.Level.ERROR );
+    try {
+      importer.importFile( ktr( "broken.ktr" ) );
+    } finally {
+      importer.getRepositoryImportLogger().endJob();
+    }
+    String html = log.toString( "UTF-8" );
+    assertTrue( html, html.contains( "boom" ) );
+    assertFalse( html, html.contains( "import-refusal" ) );
+  }
+
+  /** CWBA-1416: other missing plugins: the usual words, also meant for the user. */
+  @Test
+  public void otherMissingPluginsAreMeantForTheUserToo() throws Exception {
+    KettleMissingPluginsException missing = new KettleMissingPluginsException( "missing" );
+    missing.addMissingPluginDetails( StepPluginType.class, "SomeVendorStep" );
+    try {
+      importerFailingWith( new ConverterException( "convert", missing ) ).importFile( ktr( "vendor.ktr" ) );
+      fail( "a file with missing plugins is not imported" );
+    } catch ( PlatformImportException e ) {
+      assertEquals( PlatformImportException.PUBLISH_JOB_OR_TRANS_WITH_MISSING_PLUGINS, e.getErrorStatus() );
+      assertTrue( e.isForUser() );
     }
   }
 }

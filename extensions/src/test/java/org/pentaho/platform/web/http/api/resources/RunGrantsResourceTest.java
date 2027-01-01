@@ -35,7 +35,7 @@ import org.pentaho.helix.grants.GrantScope;
 import org.pentaho.helix.grants.GrantSignatures;
 import org.pentaho.helix.plugins.connector.runtime.ConnectionResolver;
 import org.pentaho.helix.plugins.connector.runtime.NativeConnectionResolver;
-import org.pentaho.platform.plugin.services.connectors.ServerConnectionResolver;
+import com.crosswalkdata.platform.connectors.ServerConnectionResolver;
 import org.pentaho.platform.plugin.services.grants.GrantScans;
 import org.pentaho.platform.plugin.services.grants.RunGrantsTestAccess;
 import org.pentaho.platform.plugin.services.grants.RunGrants;

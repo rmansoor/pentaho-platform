@@ -3,7 +3,7 @@
 
 package org.pentaho.platform.security.sso;
 
-import org.pentaho.platform.security.tokens.AccessTokenStore;
+import com.crosswalkdata.platform.security.tokens.AccessTokenStore;
 import jakarta.ws.rs.core.Response;
 import org.junit.Test;
 
@@ -70,7 +70,7 @@ public class FederatedUsersResourceTest {
   /** CWBA-836: removing an SSO user tells the account-change listeners, as a change made by the administrator. */
   @Test
   public void removingAUserTellsTheAccountChangeListeners() throws Exception {
-    org.pentaho.platform.engine.security.UserAccountChanges.useCountFile(
+    com.crosswalkdata.platform.security.UserAccountChanges.useCountFile(
       java.nio.file.Files.createTempDirectory( "account-changes" ).resolve( "count" ) );
     java.util.List<org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener.AccountChange> heard =
       new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -94,7 +94,7 @@ public class FederatedUsersResourceTest {
       assertEquals( 1, heard.size() );
     } finally {
       reg.remove();
-      org.pentaho.platform.engine.security.UserAccountChanges.useCountFile( null );
+      com.crosswalkdata.platform.security.UserAccountChanges.useCountFile( null );
       org.pentaho.platform.engine.core.system.PentahoSessionHolder.removeSession();
     }
   }

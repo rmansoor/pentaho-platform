@@ -54,6 +54,9 @@ public class SamplePackagesTest {
   private static final byte[] PIPELINE_BYTES = "<transformation/>".getBytes( StandardCharsets.UTF_8 );
   static final byte[] XMI = "<xmi/>".getBytes( StandardCharsets.UTF_8 );
   static final byte[] SCHEMA = "<Schema/>".getBytes( StandardCharsets.UTF_8 );
+  // CWBA-1431: what an earlier samples.zip shipped
+  static final byte[] SCHEMA_V1 = "<Schema v1/>".getBytes( StandardCharsets.UTF_8 );
+  static final byte[] XMI_V1 = "<xmi v1/>".getBytes( StandardCharsets.UTF_8 );
 
   /** The repository, the records and the importer, in memory. */
   static final class Fake implements SamplePackages.Environment {
@@ -66,6 +69,8 @@ public class SamplePackagesTest {
     /** Connection name to its identifying fields, as {@link SamplePackages#connectionFields}. */
     final Map<String, String> connections = new TreeMap<>();
     final Set<String> folders = new TreeSet<>();
+    /** CWBA-1431: node files nobody saved since their import (the rest count as saved). */
+    final Set<String> savedOnlyByImport = new TreeSet<>();
     final Map<String, String> records = new TreeMap<>();
     final List<String> importedZips = new ArrayList<>();
     final List<Set<String>> importedEntries = new ArrayList<>();
@@ -320,6 +325,11 @@ public class SamplePackagesTest {
     }
 
     @Override
+    public boolean savedOnlyByImport( String path ) {
+      return savedOnlyByImport.contains( path );
+    }
+
+    @Override
     public Optional<String> domainState( String id ) {
       return Optional.ofNullable( domains.get( id ) ).map( b -> "sha256:" + SamplePackages.sha256( b ) );
     }
@@ -482,7 +492,10 @@ public class SamplePackagesTest {
       + "{\"group\":\"reports\",\"kind\":\"file\",\"path\":\"" + REPORT + "\",\"sha256\":\"" + SamplePackages.sha256( report ) + "\"},"
       + ( withOther ? "{\"group\":\"reports\",\"kind\":\"file\",\"path\":\"" + OTHER_REPORT + "\",\"sha256\":\"" + SamplePackages.sha256( OTHER_BYTES ) + "\"}," : "" )
       + "{\"group\":\"pipelines\",\"kind\":\"file\",\"path\":\"" + PIPELINE + "\",\"sha256\":\"" + SamplePackages.sha256( PIPELINE_BYTES ) + "\"}],"
-      + "\"earlierVersions\":{\"" + REPORT + "\":[\"" + SamplePackages.sha256( REPORT_V1 ) + "\"]}}";
+      + "\"earlierVersions\":{\"" + REPORT + "\":[\"" + SamplePackages.sha256( REPORT_V1 ) + "\"],"
+      + "\"" + PIPELINE + "\":[\"" + SamplePackages.sha256( PIPELINE_BYTES ) + "\"],"
+      + "\"catalog:Retail\":[\"" + SamplePackages.sha256( SCHEMA_V1 ) + "\"],"
+      + "\"domain:retail\":[\"" + SamplePackages.sha256( XMI_V1 ) + "\"]}}";
     write( samples, "samples.json", index.getBytes( StandardCharsets.UTF_8 ), sums );
     env.checksums.put( id, sums );
     env.installed.removeIf( i -> i.id().equals( id ) );
@@ -595,6 +608,67 @@ public class SamplePackagesTest {
     SamplePackages.run( env );
     assertEquals( "owned", state( "file:" + REPORT ) );
     assertEquals( "report v1", new String( env.files.get( REPORT ), StandardCharsets.UTF_8 ) );   // not replaced
+  }
+
+  // ------------------------------------------------------------------------------------------------ CWBA-1431
+
+  @Test
+  public void anEarlierCatalogAndModelAreAdopted() throws Exception {
+    env.catalogs.put( "Retail", SCHEMA_V1.clone() );
+    env.domains.put( "retail", XMI_V1.clone() );
+    SamplePackages.run( env );
+    for ( String key : List.of( "catalog:Retail", "domain:retail" ) ) {
+      assertEquals( key, "owned", state( key ) );
+      assertEquals( key, "adopted", record().path( "pieces" ).path( key ).path( "how" ).asText() );
+    }
+    assertEquals( "<Schema v1/>", new String( env.catalogs.get( "Retail" ), StandardCharsets.UTF_8 ) );   // not replaced
+  }
+
+  @Test
+  public void aCatalogNoVersionHadIsKept() throws Exception {
+    env.catalogs.put( "Retail", "<Schema mine/>".getBytes( StandardCharsets.UTF_8 ) );
+    SamplePackages.run( env );
+    assertEquals( "kept", state( "catalog:Retail" ) );
+  }
+
+  @Test
+  public void aFileVersionDoesNotCountForACatalogOfTheSameName() {
+    // keys can't meet: a file's starts with "/"
+    SamplePackages.Piece catalog = new SamplePackages.Piece( "shared", "catalog", "Retail", "x", "Retail" );
+    assertEquals( "catalog:Retail", SamplePackages.earlierKey( catalog ) );
+    assertEquals( null, SamplePackages.earlierKey( new SamplePackages.Piece( "shared", "connection", "Retail", "", "" ) ) );
+    assertFalse( SamplePackages.ours( catalog, "sha256:" + SamplePackages.sha256( SCHEMA_V1 ),
+      Map.of( "Retail", List.of( SamplePackages.sha256( SCHEMA_V1 ) ) ) ) );
+  }
+
+  @Test
+  public void anEarlierPipelineNobodySavedIsAdopted() throws Exception {
+    env.nodeVersions.put( PIPELINE, "1.0" );
+    env.savedOnlyByImport.add( PIPELINE );
+    SamplePackages.run( env );
+    assertEquals( "owned", state( "file:" + PIPELINE ) );
+    assertEquals( "adopted", record().path( "pieces" ).path( "file:" + PIPELINE ).path( "how" ).asText() );
+    assertEquals( "1.0", env.nodeVersions.get( PIPELINE ) );                       // not imported again
+  }
+
+  @Test
+  public void aSavedPipelineIsKept() throws Exception {
+    env.nodeVersions.put( PIPELINE, "1.1" );                                       // not in savedOnlyByImport
+    SamplePackages.run( env );
+    assertEquals( "kept", state( "file:" + PIPELINE ) );
+  }
+
+  @Test
+  public void anUnsavedPipelineAtAPathNoEarlierVersionShippedIsKept() throws Exception {
+    Map<String, List<String>> earlier = Map.of();
+    SamplePackages.Piece pipeline = new SamplePackages.Piece( "pipelines", "file", PIPELINE, "x", "" );
+    env.savedOnlyByImport.add( PIPELINE );
+    assertFalse( SamplePackages.unsavedEarlierNode( env, pipeline, "node:1.0:0", earlier ) );
+    assertTrue( SamplePackages.unsavedEarlierNode( env, pipeline, "node:1.0:0", Map.of( PIPELINE, List.of( "x" ) ) ) );
+    // only node files: a report's bytes are always compared
+    SamplePackages.Piece report = new SamplePackages.Piece( "reports", "file", REPORT, "x", "" );
+    env.savedOnlyByImport.add( REPORT );
+    assertFalse( SamplePackages.unsavedEarlierNode( env, report, "sha256:00", Map.of( REPORT, List.of( "x" ) ) ) );
   }
 
   @Test

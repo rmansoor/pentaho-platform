@@ -10,6 +10,7 @@
 #     taken out: the logs must have no ERROR and no missing engine class, and the browser tests
 #     (helix-console/e2e-suite/core-only) check core (sign-in, console, Files, Datasets, Schedules, Users, Roles,
 #     Installed plugins) and the "needs the plugin" screens, answers and paused schedules of CWBA-1032/1034/1036.
+#     Start C with the engine plugins put back: everything comes back (reinstall.check.ts) and the schedules resume.
 #
 # Which server: a pull request uses the published helix-rebrand-latest zip with the pull request's console, tests and
 # CI scripts, as helix-e2e.yml does (a server build per pull request takes over two hours). Each helix-rebrand push
@@ -179,6 +180,36 @@ jobs:
       - name: Check the logs after the tests
         if: ${{ !cancelled() && steps.start-b.outcome == 'success' }}
         run: bash .github/ci-core-only.sh logs "$WORK/run" engines
+
+      # CWBA-1032/1034/1036: installing the plugins again brings everything back (start C, the plugins start B took out)
+      - name: Stop the server again
+        if: ${{ !cancelled() && steps.start-b.outcome == 'success' }}
+        run: bash .github/ci-core-only.sh stop "$WORK/run"
+
+      - name: Start C, with the engine plugins put back
+        id: start-c
+        if: ${{ !cancelled() && steps.start-b.outcome == 'success' }}
+        run: bash .github/ci-core-only.sh start-c "$WORK/run"
+
+      - name: Run the reinstall tests
+        if: ${{ !cancelled() && steps.start-c.outcome == 'success' }}
+        working-directory: helix-console
+        env:
+          CORE_ONLY_PHASE: reinstall
+          HELIX_URL: http://localhost:8080
+          HELIX_USER: admin
+          HELIX_PASSWORD: password
+        run: npm run e2e:core-only
+
+      - name: Check the logs after start C
+        if: ${{ !cancelled() && steps.start-c.outcome == 'success' }}
+        run: |
+          bash .github/ci-core-only.sh logs "$WORK/run" engines
+          # each schedule start B paused is resumed, with its audit line
+          for name in 'core-only report' 'core-only pipeline'; do
+            grep -q "schedule-resumed ok .*$name" "$WORK/run/pentaho-server/tomcat/logs/pentaho.log" \
+              || { echo "::error title=Core-only server::no schedule-resumed audit line for '$name' after start C"; exit 1; }
+          done
 
       - name: Keep the test report
         if: ${{ !cancelled() }}

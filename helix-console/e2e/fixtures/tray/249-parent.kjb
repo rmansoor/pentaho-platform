@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Live check 2026-12-31 round 3 (CWDI-249): a job whose entry "Run child" runs 249-child.ktr from the same folder. -->
+<job>
+  <name>lc-T3-249-parent</name>
+  <entries>
+    <entry><name>START</name><type>SPECIAL</type><start>Y</start><dummy>N</dummy><repeat>N</repeat><schedulerType>0</schedulerType><intervalSeconds>0</intervalSeconds><intervalMinutes>60</intervalMinutes><hour>12</hour><minutes>0</minutes><weekDay>1</weekDay><DayOfMonth>1</DayOfMonth><parallel>N</parallel><draw>Y</draw><nr>0</nr><xloc>80</xloc><yloc>100</yloc></entry>
+    <entry><name>Run child</name><type>TRANS</type><specification_method>rep_name</specification_method><trans_object_id/><filename/><transname>lc-T3-249-child</transname><directory>${Internal.Entry.Current.Directory}</directory><arg_from_previous>N</arg_from_previous><params_from_previous>N</params_from_previous><exec_per_row>N</exec_per_row><clear_rows>N</clear_rows><clear_files>N</clear_files><set_logfile>N</set_logfile><wait_until_finished>Y</wait_until_finished><create_parent_folder>N</create_parent_folder><parameters><pass_all_parameters>Y</pass_all_parameters></parameters><parallel>N</parallel><draw>Y</draw><nr>0</nr><xloc>260</xloc><yloc>100</yloc></entry>
+    <entry><name>Success</name><type>SUCCESS</type><parallel>N</parallel><draw>Y</draw><nr>0</nr><xloc>440</xloc><yloc>100</yloc></entry>
+  </entries>
+  <hops>
+    <hop><from>START</from><to>Run child</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>Y</unconditional></hop>
+    <hop><from>Run child</from><to>Success</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+  </hops>
+  <notepads/>
+</job>
