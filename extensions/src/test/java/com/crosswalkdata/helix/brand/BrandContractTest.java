@@ -92,6 +92,25 @@ public class BrandContractTest {
     assertEquals( Set.of(), meta.validate( raw ) );
   }
 
+  /** The word marks show the whole name: nothing is drawn in their last columns (lane C saw "Acme Analytic" cut off). */
+  @Test
+  public void theWordMarksAreNotCutOff() throws Exception {
+    for ( String file : List.of( "wordmark-light.png", "wordmark-dark.png", "email.png", "pdf.jpg" ) ) {
+      BufferedImage im = ImageIO.read( SAMPLES.resolve( "acme-analytics/logos/" + file ).toFile() );
+      int background = im.getRGB( im.getWidth() - 1, 0 );
+      for ( int x = im.getWidth() - 8; x < im.getWidth(); x++ ) {
+        for ( int y = 0; y < im.getHeight(); y++ ) {
+          int p = im.getRGB( x, y );
+          boolean same = p == background || Math.abs( ( p & 0xff ) - ( background & 0xff ) ) < 24
+            && Math.abs( ( p >> 8 & 0xff ) - ( background >> 8 & 0xff ) ) < 24
+            && Math.abs( ( p >> 16 & 0xff ) - ( background >> 16 & 0xff ) ) < 24
+            && Math.abs( ( p >>> 24 ) - ( background >>> 24 ) ) < 24;
+          assertTrue( file + " has ink at x=" + x + ", y=" + y, same );
+        }
+      }
+    }
+  }
+
   @Test
   public void bothSamplesFitTheSchema() throws Exception {
     for ( String s : SAMPLE_NAMES ) {
