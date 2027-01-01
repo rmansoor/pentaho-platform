@@ -243,7 +243,7 @@ clean-up found from the job list.
 ## Translations
 
 All text comes from message catalogs in `src/i18n`: English (`en/`, the source), German, Spanish, French and
-Simplified Chinese (`de/`, `es/`, `fr/`, `zh-CN/`); the list is `src/i18n/language-list.ts`.
+Simplified Chinese (`de/`, `es/`, `fr/`, `zh-CN/`); the list is `src/i18n/languages.json` (typed in `language-list.ts`).
 Messages are ICU MessageFormat via `intl-messageformat`, so plurals and selections follow each
 language's rules (`{count, plural, one {# item} other {# items}}`). Call `t('area.key', values)` at
 render time (never at module load, before the language is known). Dates, times, numbers, relative
@@ -253,6 +253,15 @@ The language is the user's Pentaho locale (`GET /api/system/locale`), read once 
 render; without a server (`dev:mock`) the browser's language. **Account menu › Language** saves the
 choice with `POST /api/system/locale` (as PUC's language menu does) and reloads, so content the server
 renders (report prompts, embedded GWT pages) switches too. Unsupported locales fall back to English.
+
+The order (CWBA-1457): the saved language wins on any browser; with nothing saved, the language picked on this
+browser's sign-in page, else the browser's first listed language (`Accept-Language`, then `navigator.languages`:
+"ja, fr" gives French while Japanese isn't listed), else English. The server answers `GET /api/system/locale` in that
+order (`com.crosswalkdata.platform.i18n.HelixLanguages`), so the Studio pages follow too; `startLocale` in
+`src/i18n/languages.ts` does the rest in the browser. The sign-in page (`PUCLogin.jsp`) uses the same list and has a
+language switch; the choice is kept in the `helix_lang` cookie (also set when a language is saved), so the sign-in
+page after sign-out stays in the user's language. `languages.json` is the one list: the extensions jar carries it, and
+`GET /api/system/languages` serves it.
 
 The Datasets and Administration texts load with those areas (`AREAS` in `src/i18n/index.ts`), so only
 code in those areas may use `datasets.*` and `admin.*` keys; anywhere else they show as the bare key until
@@ -270,9 +279,10 @@ and the tab title ("Files · Acme Analytics"), the favicon, the rail's word mark
 the bundle's styles, so they are in place before the first paint. With `npm run dev:mock`, set
 `localStorage['helix.sample.brand']` to `acme-analytics` or `lakeside-health` to see the sample packs.
 
-To add a language (CWBA-1456): add its entry to `src/i18n/language-list.ts` (code, own name, default number and
+To add a language (CWBA-1456): add its entry to `src/i18n/languages.json` (code, own name, default number and
 date locale) and a folder `src/i18n/<code>/` with the same files as `en/`. Text files load by file name, so
-nothing else changes. `languages.test.ts` fails if a folder and the list disagree.
+nothing else changes in the console; the sign-in page also needs the language's
+`extensions/.../web/jsp/messages/messages_<code>.properties` texts. `languages.test.ts` fails if a folder and the list disagree.
 
 A language can start as **preview** (`preview: true`): its files may miss texts (type them with `PartialTexts`),
 each missing text shows in English with English plural rules, and the language dialog marks it

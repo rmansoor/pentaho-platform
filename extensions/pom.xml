@@ -560,6 +560,37 @@
       <version>${jersey.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- CWBA-1479: checks the brand pack samples against brand-pack-v1.schema.json (tests only) -->
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>1.5.6</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <artifactId>*</artifactId>
+          <groupId>*</groupId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>com.ethlo.time</groupId>
+      <artifactId>itu</artifactId>
+      <version>1.10.3</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
+      <version>${fasterxml-jackson.non-osgi.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <artifactId>*</artifactId>
+          <groupId>*</groupId>
+        </exclusion>
+      </exclusions>
+    </dependency>
     <dependency>
       <groupId>org.glassfish.jersey.test-framework.providers</groupId>
       <artifactId>jersey-test-framework-provider-grizzly2</artifactId>
@@ -2392,6 +2423,14 @@
     <resources>
       <resource>
         <directory>src/main/resources</directory>
+      </resource>
+      <!-- CWBA-1457: Helix's language list is defined once, in the console; the server reads the same file -->
+      <resource>
+        <directory>../helix-console/src/i18n</directory>
+        <includes>
+          <include>languages.json</include>
+        </includes>
+        <targetPath>com/crosswalkdata/platform/i18n</targetPath>
       </resource>
       <!-- CWBA-3: the description's starting point, with the version filled in -->
       <resource>
