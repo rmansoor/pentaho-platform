@@ -15,7 +15,7 @@ import { httpAdminSource } from '../../api/admin';
 import { ApiError } from '../../api/http';
 import { admin as de } from '../../i18n/de/admin';
 import { admin as en } from '../../i18n/en/admin';
-import stoppedJob from '../../../../extensions/src/test/resources/PdiJobEntriesResourceTest/stopped-job.json';
+import stoppedJob from '../../../../pipelines-runtime/src/test/resources/PdiJobEntriesResourceTest/stopped-job.json';
 import { formatUptime, parsePdiRun, parsePdiStatus, pdiRunPath, stateOf, type PdiEntry, type PdiRunDetails } from '../../api/pdi-status';
 
 afterEach(() => vi.restoreAllMocks());

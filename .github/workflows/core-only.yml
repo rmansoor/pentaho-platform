@@ -94,7 +94,7 @@ jobs:
           sparse-checkout: |
             .github
             helix-console
-            extensions/src/test/resources/PdiJobEntriesResourceTest
+            pipelines-runtime/src/test/resources/PdiJobEntriesResourceTest
             # CWBA-1125: the samples the suite uses (Retail), installed as the samples packages of the same commit
             assemblies/pentaho-samples
 

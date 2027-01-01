@@ -109,7 +109,7 @@ jobs:
           sparse-checkout: |
             .github
             helix-console
-            extensions/src/test/resources/PdiJobEntriesResourceTest
+            pipelines-runtime/src/test/resources/PdiJobEntriesResourceTest
             assemblies/pentaho-war/src/main/webapp/jsp
             helix-sso-plugin/src/test/keycloak
             # CWBA-1240: the samples the suite uses (Retail's Top Products), installed as the samples packages

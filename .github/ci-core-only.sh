@@ -42,8 +42,12 @@ registered() {
 case "${1:-}" in
   start-a)
     [ $# = 4 ] || fail "usage: ci-core-only.sh start-a <zip> <plugins> <work>"
+    # CWBA-885: the Pipelines runtime plugin (system/pipelines) is expected only in a zip that has it. A pull request
+    # tests the published helix-rebrand-latest zip, which may be older than the pull request.
+    pipelines=""
+    unzip -Z1 "$2" 2>/dev/null | grep -q '^[^/]*/pentaho-solutions/system/pipelines/plugin\.xml$' && pipelines=pipelines
     PENTAHO_SMOKE_KEEP=1 PENTAHO_SMOKE_CONSOLE=1 bash "$HERE/ci-oak-smoke.sh" "$2" "$3" "$4" \
-      data-access analytics-studio studio-dashboards reporting pipelines pdi-platform-plugin || exit 1
+      data-access analytics-studio studio-dashboards reporting $pipelines pdi-platform-plugin || exit 1
     summary "Start A: the server with its engines (reporting, pipelines, pdi-platform-plugin, analytics-studio) started cleanly."
     ;;
 
