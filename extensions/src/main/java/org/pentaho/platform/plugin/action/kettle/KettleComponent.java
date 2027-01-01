@@ -29,7 +29,6 @@ import org.pentaho.di.core.logging.KettleLogStore;
 import org.pentaho.di.core.logging.LogChannel;
 import org.pentaho.di.core.logging.LogLevel;
 import org.pentaho.di.core.logging.LoggingObjectInterface;
-import org.pentaho.di.core.logging.LoggingRegistry;
 import org.pentaho.di.core.parameters.UnknownParamException;
 import org.pentaho.di.core.plugins.PluginRegistry;
 import org.pentaho.di.core.plugins.RepositoryPluginType;
@@ -158,6 +157,8 @@ public class KettleComponent extends ComponentBase implements RowListener {
   private String executionStatus;
 
   private String executionLog;
+  /** Whether {@link #executionLog} was read before the run's lines left the buffer (CWDI-648). */
+  private boolean logKept;
 
   /**
    * The password to login with
@@ -674,28 +675,26 @@ public class KettleComponent extends ComponentBase implements RowListener {
 
   }
 
-  private void cleanLogChannel( LoggingObjectInterface loi ) {
+  /**
+   * Takes a run's lines, and those of its steps and sub-runs, out of Kettle's log buffer, then its registry entries
+   * (CWDI-648). Before, the registry entries went first, so only the run's own lines could be found and removed, and
+   * its children's lines stayed in the buffer with nothing pointing at them.
+   */
+  static void cleanLogChannel( LoggingObjectInterface loi ) {
     try {
-      cleanLogChannelFromMap( loi );
-      KettleLogStore.getAppender().removeChannelFromBuffer( loi.getLogChannelId() );
+      String id = loi.getLogChannelId();
+      if ( id != null ) {
+        KettleLogStore.discardLines( id, false );
+      }
     } catch ( Exception ignored ) {
-      //ignored
+      // nothing more can be done here
     }
-    // Nothing I can do here...
   }
 
-  private void cleanLogChannelFromMap( LoggingObjectInterface loi ) {
-    String logChannelId = loi.getLogChannelId();
-    Map<String, LoggingObjectInterface> logChannelMap = LoggingRegistry.getInstance().getMap();
-    if ( ( logChannelMap != null ) ) {
-      List<String> logKids = LoggingRegistry.getInstance().getLogChannelChildren( logChannelId );
-      if ( logKids != null ) {
-        for ( int i = 0; i < logKids.size(); i++ ) {
-          logChannelMap.remove( logKids.get( i ) );
-        }
-      }
-      logChannelMap.remove( logChannelId );
-    }
+  /** The run's log for the action's output, read before {@link #cleanLogChannel} takes it out of the buffer. */
+  private void keepKettleLog() {
+    executionLog = getKettleLog( false );
+    logKept = true;
   }
 
   private String getActualFileName( final IActionSequenceResource resource ) {
@@ -795,6 +794,7 @@ public class KettleComponent extends ComponentBase implements RowListener {
         debug( Messages.getInstance().getString( "Kettle.DEBUG_TRANSFORMATION_RUNNING" ) ); //$NON-NLS-1$
 
         trans.waitUntilFinished();
+        keepKettleLog();
         cleanLogChannel( trans );
         trans.cleanup();
       } catch ( Exception e ) {
@@ -803,7 +803,7 @@ public class KettleComponent extends ComponentBase implements RowListener {
       }
 
       // Dump the Kettle log...
-      debug( getKettleLog( false ) );
+      debug( executionLog );
 
       // Build written row output
       if ( results != null ) {
@@ -1042,7 +1042,9 @@ public class KettleComponent extends ComponentBase implements RowListener {
   }
 
   private void extractKettleLog() {
-    executionLog = getKettleLog( false );
+    if ( !logKept ) {
+      executionLog = getKettleLog( false );
+    }
   }
 
   private String getUndefinedOutputParameter( Iterator<String> outputNames ) {
@@ -1110,12 +1112,13 @@ public class KettleComponent extends ComponentBase implements RowListener {
             "Kettle.ERROR_0014_ERROR_DURING_EXECUTE" ), e ); //$NON-NLS-1$
       } finally {
         if ( job != null ) {
+          keepKettleLog();
           cleanLogChannel( job );
         }
       }
 
       // Dump the Kettle log...
-      debug( getKettleLog( false ) );
+      debug( executionLog );
     } catch ( KettleComponentException e ) {
       success = false;
       error( Messages.getInstance().getErrorString( "Kettle.ERROR_0008_ERROR_RUNNING", e.toString() ), e ); //$NON-NLS-1$
