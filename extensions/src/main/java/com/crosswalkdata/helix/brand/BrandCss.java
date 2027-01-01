@@ -91,7 +91,7 @@ public final class BrandCss {
     return null;
   }
 
-  private static String family( JsonNode sans ) {
+  static String family( JsonNode sans ) {
     // the schema allows letters, digits, spaces and hyphens only; keep it that way here too
     return sans.path( "family" ).asText().replaceAll( "[^A-Za-z0-9 -]", "" );
   }
