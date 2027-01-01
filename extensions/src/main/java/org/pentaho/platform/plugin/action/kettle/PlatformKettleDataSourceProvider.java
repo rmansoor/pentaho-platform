@@ -102,13 +102,13 @@ public class PlatformKettleDataSourceProvider implements DataSourceProviderInter
     if ( null == service ) {
       return null;
     }
-    DataSource dataSource = null;
     try {
-      dataSource = service.resolveDatabaseConnection( connection );
+      // the transformation's own connection: it shares a saved connection's pool only when it is the same connection
+      // and the caller may read it, and never replaces that pool
+      return TransformationConnectionPools.pool( service, connection );
     } catch ( DBDatasourceServiceException e ) {
       throw new DataSourceNamingException( e );
     }
-    return dataSource;
   }
 
   @Override public DataSource invalidateNamedDataSource( String datasourceName, DatasourceType type )
@@ -127,6 +127,9 @@ public class PlatformKettleDataSourceProvider implements DataSourceProviderInter
         service = getService( IDBDatasourceService.class );
     }
 
+    if ( type == DatasourceType.POOLED ) {
+      TransformationConnectionPools.clear( datasourceName );
+    }
     if ( service != null ) {
       try {
         DataSource dataSource = service.getDataSource( datasourceName );

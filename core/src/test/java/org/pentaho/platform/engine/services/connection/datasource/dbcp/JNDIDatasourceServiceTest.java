@@ -68,6 +68,7 @@ public class JNDIDatasourceServiceTest {
 
     try {
       when( mockMgmtService.getDatasourceByName( dsName ) ).thenReturn( mockConnection );
+      when( mockMgmtService.isReadable( dsName ) ).thenCallRealMethod();
     } catch ( DatasourceMgmtServiceException e ) {
       e.printStackTrace();
     }

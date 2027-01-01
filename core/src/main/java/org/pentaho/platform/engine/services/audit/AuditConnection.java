@@ -20,6 +20,7 @@ import org.pentaho.platform.api.data.IDBDatasourceService;
 import org.pentaho.platform.api.engine.ObjectFactoryException;
 import org.pentaho.platform.engine.core.messages.Messages;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.engine.security.SecurityHelper;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.JndiDatasourceService;
 
 import javax.sql.DataSource;
@@ -88,7 +89,9 @@ public class AuditConnection {
     if ( !initialized ) {
       try {
         IDBDatasourceService datasourceService = getDBDatasourceService();
-        auditDs = datasourceService.getDataSource( AuditConnection.AUDIT_JNDI );
+        // the audit database is one of the server's own: looked up as the platform, not as whoever is on this thread
+        auditDs = SecurityHelper.getInstance().runAsSystem(
+          () -> datasourceService.getDataSource( AuditConnection.AUDIT_JNDI ) );
         if ( auditDs != null ) {
           AuditConnection.logger.debug( Messages.getInstance().getString(
               "AUDCONN.DEBUG_LOOKUP_FOUND_CLASS", auditDs.getClass().getName() ) ); //$NON-NLS-1$

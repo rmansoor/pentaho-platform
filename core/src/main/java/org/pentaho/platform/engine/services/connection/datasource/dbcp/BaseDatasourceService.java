@@ -22,11 +22,23 @@ import org.pentaho.platform.api.repository.datasource.IDatasourceMgmtService;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.api.engine.ISystemSessions;
+import org.pentaho.platform.engine.services.messages.Messages;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
 import javax.sql.DataSource;
+import java.util.List;
+import java.util.Locale;
 
 public abstract class BaseDatasourceService implements IDBDatasourceService {
+  private static final Log log = LogFactory.getLog( BaseDatasourceService.class );
   ICacheManager cacheManager;
 
   public BaseDatasourceService() {
@@ -53,6 +65,10 @@ public abstract class BaseDatasourceService implements IDBDatasourceService {
   }
 
   public DataSource getDataSource( String dsName ) throws DBDatasourceServiceException {
+    if ( isServerDatabase( dsName, serverDatabaseNames() ) && !callerMayUseServerDatabases() ) {
+      throw new DBDatasourceServiceException( Messages.getInstance().getErrorString(
+        "DatasourceService.ERROR_0004_SERVER_DATABASE", dsName ) ); //$NON-NLS-1$
+    }
     DataSource dataSource = null;
     if ( cacheManager != null ) {
       if ( !cacheManager.cacheEnabled( IDBDatasourceService.JDBC_DATASOURCE ) ) {
@@ -60,12 +76,118 @@ public abstract class BaseDatasourceService implements IDBDatasourceService {
       }
       Object foundDs = cacheManager.getFromRegionCache( IDBDatasourceService.JDBC_DATASOURCE, dsName );
       if ( foundDs != null ) {
-        dataSource = (DataSource) foundDs;
+        // The cache is shared by every caller and keyed by name only: it keeps pools, not permissions. A cached data
+        // source is returned only to a caller who can still read the connection; anyone else gets what the name
+        // means without the repository: a container (JNDI) data source of that name, or an error.
+        if ( callerMayUse( dsName ) ) {
+          dataSource = (DataSource) foundDs;
+        } else {
+          dataSource = getJndiDataSource( dsName );
+        }
       } else {
         dataSource = retrieve( dsName );
       }
     }
     return dataSource;
+  }
+
+  /**
+   * Whether the current caller may use the connection called {@code dsName}: true when the repository's data source
+   * service says the caller can read it (its read permission applies there). A name the caller can't read, and any
+   * failure, is false. Without a data source service there are no repository connections, so nothing to check.
+   */
+  protected boolean callerMayUse( String dsName ) {
+    IDatasourceMgmtService mgmt;
+    try {
+      mgmt = getDatasourceMgmtService();
+    } catch ( RuntimeException e ) {
+      log.debug( "No data source service; a cached data source is not returned", e );
+      return false;
+    }
+    if ( mgmt == null ) {
+      return true;
+    }
+    try {
+      return mgmt.isReadable( dsName );
+    } catch ( Exception e ) {
+      log.debug( "The caller's connection could not be read; a cached data source is not returned", e );
+      return false;
+    }
+  }
+
+  /**
+   * The server's own databases (the {@code system-datasources} setting in pentaho.xml), which content can't resolve
+   * by name. The built-in list when the setting isn't read yet.
+   */
+  static List<String> serverDatabaseNames() {
+    List<String> names = PentahoSystem.getSystemDatasourcesList();
+    return names == null || names.isEmpty() ? PentahoSystem.DEFAULT_SYSTEM_DATASOURCES : names;
+  }
+
+  /** Whether {@code dsName} names one of {@code serverDatabases}, in any case and with or without a JNDI prefix. */
+  static boolean isServerDatabase( String dsName, List<String> serverDatabases ) {
+    if ( dsName == null ) {
+      return false;
+    }
+    String name = plainName( dsName );
+    for ( String s : serverDatabases ) {
+      if ( s != null && !s.isBlank() && name.equals( plainName( s ) ) ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** "java:comp/env/jdbc/Hibernate", "jdbc/HIBERNATE " and "hibernate" alike. */
+  private static String plainName( String name ) {
+    String n = name.trim().toLowerCase( Locale.ROOT );
+    String before;
+    do {
+      before = n;
+      for ( String prefix : SERVER_DATABASE_PREFIXES ) {
+        if ( n.startsWith( prefix ) ) {
+          n = n.substring( prefix.length() );
+        }
+      }
+      n = n.replaceAll( "^/+", "" ).replaceAll( "/+$", "" ).trim();
+    } while ( !n.equals( before ) );
+    return n;
+  }
+
+  private static final List<String> SERVER_DATABASE_PREFIXES = List.of( "java:comp/env/", "java:/comp/env/",
+    "java:global/", "java:app/", "java:module/", "java:", "comp/env/", "jdbc/" );
+
+  /**
+   * Whether the caller may resolve the server's own databases: the platform itself (no user on the thread, or one
+   * of its system sessions), or a user with a role in the {@code system-datasources-roles} setting.
+   */
+  protected boolean callerMayUseServerDatabases() {
+    IPentahoSession session = PentahoSessionHolder.getSession();
+    if ( session == null ) {
+      return true;
+    }
+    try {
+      ISystemSessions systemSessions = PentahoSystem.get( ISystemSessions.class, (String) null, null );
+      if ( systemSessions != null && systemSessions.isSystem( session ) ) {
+        return true;
+      }
+    } catch ( RuntimeException e ) {
+      log.debug( "System sessions can't be told apart here", e );
+    }
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    if ( auth == null || auth.getAuthorities() == null ) {
+      return false;
+    }
+    List<String> roles = PentahoSystem.getSystemDatasourcesRolesList();
+    if ( roles == null || roles.isEmpty() ) {
+      roles = PentahoSystem.DEFAULT_SYSTEM_DATASOURCES_ROLES;
+    }
+    for ( GrantedAuthority a : auth.getAuthorities() ) {
+      if ( a != null && roles.contains( a.getAuthority() ) ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**

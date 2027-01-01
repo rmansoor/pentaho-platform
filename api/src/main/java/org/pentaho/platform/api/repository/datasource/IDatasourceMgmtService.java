@@ -69,6 +69,18 @@ public interface IDatasourceMgmtService extends IPentahoInitializer {
   public IDatabaseConnection getDatasourceByName( String name ) throws DatasourceMgmtServiceException;
 
   /**
+   * Whether the current caller can read the JDBC datasource called {@code name}: the same answer as
+   * {@link #getDatasourceByName} returning it, without necessarily reading the datasource itself.
+   *
+   * @param name
+   * @return true when the datasource exists and the caller may read it
+   * @throws DatasourceMgmtServiceException
+   */
+  default boolean isReadable( String name ) throws DatasourceMgmtServiceException {
+    return getDatasourceByName( name ) != null;
+  }
+
+  /**
    * Retrieves a JDBC datasource form the repository by id
    * 
    * @param id

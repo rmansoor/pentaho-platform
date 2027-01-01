@@ -39,4 +39,10 @@ public class JndiDatasourceService extends BaseDatasourceService implements IJnd
     return ds;
   }
 
+  /** Only container (JNDI) data sources, which have no repository permissions to check. */
+  @Override
+  protected boolean callerMayUse( String dsName ) {
+    return true;
+  }
+
 }
