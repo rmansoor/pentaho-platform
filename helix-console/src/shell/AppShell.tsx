@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useRouterState } from '@tanstack/react-router';
 import { cn, Toaster } from '@helix/ui';
 import { t } from '../i18n';
 import { NARROW_QUERY, railIsCollapsed, useLayoutStore } from './layout-store';
@@ -13,7 +14,9 @@ import { useTabsStore } from './tabs-store';
 import { useSession } from '../api/repo-context';
 import { BridgeHost } from '../compat/BridgeHost';
 import { SessionRecovery } from './SessionRecovery';
-import { AreaGuard } from './AreaGuard';
+import { AreaGuard, areaOf } from './AreaGuard';
+import { NAV_ITEMS } from './nav-items';
+import { pageTitle, useBrand } from './brand';
 import { ServerBanner } from './ServerBanner';
 import { ShellDialogs } from './ShellDialogs';
 import { useLoadAppearance } from './appearance';
@@ -58,6 +61,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [userName]);
   // The user's theme and density (ACC-04), from the server.
   useLoadAppearance();
+  // The browser tab's title (CWBA-1487): the area and the product, "Files · Acme Analytics".
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const product = useBrand((b) => b.name);
+  useEffect(() => {
+    const item = NAV_ITEMS.find((n) => n.to === areaOf(pathname));
+    document.title = pageTitle(item ? t(item.label) : null);
+  }, [pathname, product]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {

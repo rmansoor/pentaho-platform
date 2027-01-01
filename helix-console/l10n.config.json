@@ -1,0 +1,7 @@
+{
+  "english": "src/i18n/en/*.ts",
+  "translations": "src/i18n/{lang}/{file}",
+  "exclude": ["*.test.ts", "*.test.tsx", "index.ts"],
+  "languageList": "src/i18n/languages.json",
+  "messageFormat": "icu"
+}

@@ -331,7 +331,7 @@ export const schedules: Catalog['schedules'] = {
   /** Ausgabe in eine VFS-Verbindung (CWBA-377). */
   cloud: {
     saveIn: 'Ausgabe speichern in',
-    repository: 'Helix-Ordner',
+    repository: '{product}-Ordner',
     cloud: 'Cloud-Speicher',
     connection: 'VFS-Verbindung',
     connections: 'VFS-Verbindungen',

@@ -115,7 +115,7 @@ export const datasources: Catalog['datasources'] = {
       database: '无法连接：服务器上没有名为“{database}”的数据库。',
       unreachable: '无法连接：{server} 上没有数据库响应。请检查服务器和端口。',
       timeout: '无法连接：{server} 上的数据库未及时响应。请检查服务器和端口。',
-      driver: '无法连接：Helix 服务器没有此类数据库的驱动程序。',
+      driver: '无法连接：{product} 服务器没有此类数据库的驱动程序。',
       tls: "无法连接：数据库拒绝了此连接的 TLS。请在“高级设置”中更改 TLS，或询问数据库管理员是否接受 TLS。",
       refused: "无法连接：数据库拒绝了此连接。请检查其 TLS 设置和服务器的访问规则。",
       path: "无法连接：数据库文件必须位于此服务器上该连接器的文件夹内。请使用 sales/sales.db 这样的路径。",

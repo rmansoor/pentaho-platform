@@ -20,6 +20,7 @@ type Help =
   | 'executeSchedules'
   | 'administerSecurity'
   | 'managePlugins'
+  | 'manageBranding'
   | 'sharedConnections'
   | 'manageDataSources'
   | 'certifyDatasets'
@@ -43,6 +44,7 @@ const KNOWN: Record<string, [Group, Help]> = {
   'org.pentaho.repository.use-shared-connections': ['data', 'sharedConnections'],
   'org.pentaho.scheduler.execute': ['administration', 'executeSchedules'],
   'org.pentaho.helix.plugins.manage': ['administration', 'managePlugins'],
+  'org.pentaho.helix.branding.manage': ['administration', 'manageBranding'],
   'org.pentaho.security.administerSecurity': ['administration', 'administerSecurity'],
 };
 const GROUPS: Group[] = ['content', 'data', 'administration', 'other'];

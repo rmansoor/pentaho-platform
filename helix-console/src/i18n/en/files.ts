@@ -186,7 +186,7 @@ export const files = {
       ok: 'Replace',
     },
     content: 'Content',
-    outside: "This address can't be shown in the console because it isn't part of this Helix server.",
+    outside: "This address can't be shown in the console because it isn't part of this {product} server.",
     newWindow: 'Open in new window',
     noViewer: 'No viewer for .{ext} files',
     noViewerUnknown: 'No viewer for this file',
