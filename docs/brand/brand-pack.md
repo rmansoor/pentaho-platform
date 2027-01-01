@@ -1,0 +1,102 @@
+# Brand pack v1: format, token map and API contract
+
+Story CWBA-1479 (BR-1), epic CWBA-1477 "Personalization: customer name, logo, look and layout (white label)". Design:
+Confluence page 13631785. This page is the shared contract: lane P builds the server side against it, lanes C (console),
+S (Studio) and X (clients) mock it until the endpoints land.
+
+| File | What |
+|---|---|
+| `extensions/src/main/resources/com/crosswalkdata/helix/brand/brand-pack-v1.schema.json` | JSON Schema (2020-12) of `brand.json` |
+| `extensions/src/main/resources/com/crosswalkdata/helix/brand/token-map-v1.json` | How base colours become the `--hx-*` tokens, light and dark; the exact Helix values; the contrast pairs |
+| `docs/api/brand-v1.openapi.yaml` | The REST API: public and admin calls, status codes, caching, examples |
+| `docs/brand/samples/acme-analytics/` | Full sample pack (every group, both themes, German texts) |
+| `docs/brand/samples/lakeside-health/` | Minimal sample pack (name, mark, favicon, one accent colour; the rest falls back) |
+| `docs/brand/mock/*.brand.json`, `*.brand.css` | Mock responses of `GET /api/helix/brand`, the bootstrap `brand` block, and `brand.css` for the samples |
+| `docs/brand/tools/MakeLogos.java` | Makes the samples' images (`java docs/brand/tools/MakeLogos.java docs/brand/samples`) |
+
+`BrandContractTest` (extensions, `com.crosswalkdata.helix.brand`) checks all of it: the samples fit the schema, bad
+packs don't, the token map covers every semantic token in `helix-console/packages/ui/src/theme.css` in both themes and
+its Helix values equal that file, the samples pass the contrast rules, the mock CSS equals what the rules give, the mock
+JSON equals the OpenAPI examples, and the sample images are real PNG/JPEG within the limits.
+
+## The pack
+
+```text
+brand-pack.zip
+  brand.json          this schema (schema: 1)
+  logos/              mark, wordmark-light, wordmark-dark, favicon (32 px), apple-touch (180 px), email, pdf
+  signin/             panel image (optional)
+  fonts/              up to 4 WOFF2 files (optional; the server accepts them from phase 2)
+  client/             PDI splash 700 x 500 PNG, .ico (optional; phase 4)
+```
+
+To make a zip from a sample: `cd docs/brand/samples/acme-analytics && zip -r ../acme-analytics.zip .`
+
+Rules that are in the schema: `schema` is required and is `1`; every other field is optional and falls back to the
+Helix default; unknown fields are refused (a newer format gets a new schema number; the server reads older schemas and
+refuses newer ones); texts are plain (no `<`, `>` or control characters) and have length limits; URLs are `https://`
+or a path on this server; colours are `#rrggbb`; a theme that sets any colour must set `accent`; files are named by
+pack paths (`logos/x.png`), never outside the pack's folders; fonts from the fixed list, or an uploaded family with
+`licenseConfirmed: true`.
+
+Rules the server adds (BR-3, CWBA-1481): contrast (below), images (magic bytes, decoded, at most 512 KB and
+2048 x 2048, re-encoded to PNG), zip (at most 5 MB and 50 entries, no `..`, absolute paths or backslashes, no nested
+zips, no file the brand.json doesn't name), every named file present.
+
+Texts per language go in `localized.<tag>` (`de`, `pt-BR`); a missing text falls back to the top-level one. The
+product's licence and notices block (About, `LICENSE.TXT`) is not part of the pack and cannot be changed by it.
+
+## Token map
+
+The pack names base colours per theme: `accent`, `rail`, `bg`, `surface`, `fg`, `border`, `highlight`. The server
+works out the console's semantic tokens from them with the rules in `token-map-v1.json`:
+
+- A theme the pack gives no colours for keeps the exact Helix values (`helix` in the map), so a pack with only a logo
+  changes no colour. When light has colours and dark has none, dark is worked out from light (`darkFromLight`).
+- Missing base colours come from `defaults` (Helix's base colours).
+- `derived` has one rule per token and theme, with `mix(a, b, t)`, `ink(a)`, `alpha(a, t)` and `light.x`.
+- `fixed` tokens never come from the pack: status colours (success, danger, warning) keep their meaning; shadows and
+  sizes are product values.
+- `colors.chart[i]` becomes `--hx-chart-<i+1>`.
+- `contrast` lists the pairs BR-3 checks in both themes: text pairs at least 4.5:1 (block Publish, with the nearest
+  passing colour suggested), non-text pairs at least 3:1 (warning).
+
+`brand.css` writes the derived tokens with the same selectors as `theme.css` (`:root`, the `prefers-color-scheme: dark`
+block, `:root[data-theme="dark"]`), so loading it after the bundle overrides the Helix values and the per-user
+light/dark/system choice (CWBA-40) keeps working. See `docs/brand/mock/acme-analytics.brand.css`.
+
+A token added to `theme.css` later must get a rule or go in `fixed`: the test fails until it does.
+
+## API in short
+
+Full contract: `docs/api/brand-v1.openapi.yaml`.
+
+| Call | Who | Caching |
+|---|---|---|
+| `GET /api/helix/brand` | anyone, before sign-in too; public fields only | ETag = pack hash, `max-age=60` |
+| `GET /api/helix/brand.css` | anyone | ETag, `max-age=60` |
+| `GET /api/helix/brand/assets/<sha256-32>.png` | anyone; published pack and kept revisions only | `max-age=31536000, immutable` |
+| `GET /api/helix/brand/status`, `GET /api/helix/brand/revisions` | Manage Branding | `no-store` |
+| `GET/PUT/DELETE /api/helix/brand/draft`, `GET/PUT/DELETE /api/helix/brand/draft/files/{path}`, `GET /api/helix/brand/draft/brand.css` | Manage Branding (+ CSRF for changes) | `no-store` |
+| `POST /api/helix/brand/publish`, `/revert`, `/reset` | Manage Branding, CSRF, audited, `expectedRevision` guard | `no-store` |
+| `GET /api/helix/brand/export`, `POST /api/helix/brand/import?dryRun=` | Manage Branding (+ CSRF, audited for import) | `no-store` |
+
+- The bootstrap (`GET /api/helix/bootstrap`) gains `brand` (the public brand plus `email`, `reports`, `layout`, and
+  `problem` for Manage Branding users) and `permissions.canManageBranding` (CWBA-1482). Mock:
+  `docs/brand/mock/acme-analytics.bootstrap-brand.json`.
+- The Helix default (`docs/brand/mock/default.brand.json`): `isDefault: true`, revision 0, hash `0000000000000000`,
+  name "Helix", logos `null` (the page keeps its built-in images), `colors: null`, and an empty `brand.css`.
+- A pack that can't be read never blocks sign-in: the public calls serve the Helix default and `status.problem` says
+  why (`UNREADABLE`, `NEWER_SCHEMA`, `INVALID`) for the admin banner.
+- Import never publishes: it replaces the draft (or, with `dryRun=true`, only reports what would change).
+- Storage (BR-2, CWBA-1480): `pentaho-solutions/system/helix-brand/` or the folder in `HELIX_BRAND_DIR`, with the
+  published pack, a draft and the last 10 revisions; every call is for tenant `default` until tenant brands exist.
+- Manage Branding is the logical role action `org.pentaho.helix.branding.manage`, granted to Administrator by default.
+
+## For lane C (console) and lane S (Studio)
+
+- Load `brand.css` in the page head after the bundle: `<link rel="stylesheet" href="../api/helix/brand.css">`. The
+  `?v=<hash>` form from `brand.css` in the bootstrap block busts the cache at once.
+- Take the name, short name, logos and favicon from the bootstrap `brand` block; before sign-in (sign-in page) from
+  `GET /api/helix/brand`. A `null` logo means "keep the built-in Helix image".
+- Show texts as text, never as HTML.
