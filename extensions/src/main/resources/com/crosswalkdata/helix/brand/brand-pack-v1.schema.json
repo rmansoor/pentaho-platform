@@ -81,7 +81,7 @@
       "additionalProperties": false,
       "properties": {
         "sans": {
-          "description": "The interface font: a name from the fixed list, or an uploaded WOFF2 family (the server accepts uploaded fonts from phase 2 on; until then it refuses them with a clear message).",
+          "description": "The interface font: a name from the fixed list, or an uploaded WOFF2 family (up to 4 files of at most 400 KB; licenseConfirmed must be true).",
           "oneOf": [
             { "enum": ["Plus Jakarta Sans", "system-ui", "Arial", "Helvetica", "Verdana", "Georgia", "Times New Roman"] },
             {

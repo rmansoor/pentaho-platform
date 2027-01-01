@@ -214,26 +214,39 @@ public class BrandResource {
 
   @PUT
   @Path( "/draft/files/{path: .+}" )
-  @Consumes( { "image/png", "image/jpeg", "image/svg+xml", MediaType.APPLICATION_OCTET_STREAM } )
+  @Consumes( { "image/png", "image/jpeg", "image/svg+xml", "font/woff2", MediaType.APPLICATION_OCTET_STREAM } )
   @Produces( MediaType.APPLICATION_JSON )
-  public Response putDraftFile( @PathParam( "path" ) String path, InputStream body ) throws IOException {
+  public Response putDraftFile( @PathParam( "path" ) String path, @QueryParam( "licenseConfirmed" ) String license,
+                                InputStream body ) throws IOException {
     if ( !allowed( "upload a draft file" ) ) {
       return forbidden();
     }
-    if ( path == null || !BrandPack.PATH.matcher( path ).matches() || path.startsWith( "fonts/" ) ) {
-      return invalid( 422, problem( "files", "IMAGE_TYPE", "Not a pack path for an image: logos/, signin/ or client/, "
-        + "a lower-case name and .png, .jpg or .jpeg (.svg for logos/)" ) );
+    if ( path == null || !BrandPack.PATH.matcher( path ).matches() ) {
+      return invalid( 422, problem( "files", "IMAGE_TYPE", "Not a pack path: logos/, signin/ or client/ with a "
+        + "lower-case name and .png, .jpg or .jpeg (.svg for logos/), or fonts/ with .woff2" ) );
     }
-    byte[] bytes = readAtMost( body, BrandImages.MAX_BYTES );
+    boolean font = path.startsWith( "fonts/" );
+    if ( font && !"true".equals( license ) ) {
+      // CWBA-1495: the administrator confirms the font's licence allows use on the web, for every file
+      return invalid( 422, problem( path, "FONT_LICENSE", "Confirm that the font's licence allows its use on the web "
+        + "(licenseConfirmed=true)" ) );
+    }
+    byte[] bytes = readAtMost( body, font ? BrandFont.MAX_BYTES : BrandImages.MAX_BYTES );
     if ( bytes == null ) {
-      return invalid( 413, problem( path, "IMAGE_SIZE", "The file is larger than 512 KB" ) );
+      return invalid( 413, problem( path, font ? "FONT_SIZE" : "IMAGE_SIZE", "The file is larger than "
+        + ( font ? "400" : "512" ) + " KB" ) );
     }
     try {
       return noStore( Response.ok( json( draftView( service().putDraftFile( path, bytes, caller().user() ) ) ),
         MediaType.APPLICATION_JSON ) );
     } catch ( BrandService.InvalidException e ) {
-      return invalid( sizeRule( e.result, "IMAGE_SIZE" ) ? 413 : 422, e.result );
+      return invalid( sizeRule( e.result, "IMAGE_SIZE" ) || sizeRule( e.result, "FONT_SIZE" ) ? 413 : 422, e.result );
     }
+  }
+
+  /** An image upload (no licence question). */
+  public Response putDraftFile( String path, InputStream body ) throws IOException {
+    return putDraftFile( path, null, body );
   }
 
   @DELETE

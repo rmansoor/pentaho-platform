@@ -246,6 +246,12 @@
       <artifactId>jsvg</artifactId>
       <version>1.6.1</version>
     </dependency>
+    <!-- CWBA-1495: unpacks uploaded WOFF2 fonts to check them. MIT, no dependencies -->
+    <dependency>
+      <groupId>org.brotli</groupId>
+      <artifactId>dec</artifactId>
+      <version>0.1.2</version>
+    </dependency>
     <dependency>
       <groupId>org.apache.xmlgraphics</groupId>
       <artifactId>batik-awt-util</artifactId>
