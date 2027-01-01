@@ -163,15 +163,24 @@ paths:
         path is a pack path such as logos/mark.png, signin/panel.jpg or client/splash.png. The body is the raw file
         (Content-Type image/png or image/jpeg). Checked as on import: magic bytes, decoded on the server, at most
         512 KB and 2048 x 2048 px, re-encoded to PNG (metadata dropped). The draft's brand.json is not changed: save it
-        to point a logo slot at the file.
+        to point a logo slot at the file. Fonts (CWBA-1495): fonts/<name>.woff2, Content-Type font/woff2, at most
+        400 KB, with licenseConfirmed=true; the file is checked as WOFF2 (header, table directory, unpacked size) and
+        kept as uploaded. Name it in fonts.sans.files with licenseConfirmed true in brand.json; brand.css then gets an
+        @font-face rule for it.
       operationId: putDraftFile
       parameters:
         - $ref: "#/components/parameters/PackPath"
+        - name: licenseConfirmed
+          in: query
+          required: false
+          description: Required as true for fonts/ files - the administrator confirms the font's licence allows web use.
+          schema: { type: string, enum: ["true"] }
       requestBody:
         required: true
         content:
           image/png: { schema: { type: string, format: binary } }
           image/jpeg: { schema: { type: string, format: binary } }
+          font/woff2: { schema: { type: string, format: binary } }
       responses:
         "200":
           description: Stored
@@ -179,9 +188,9 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Draft" }
         "403": { description: No Manage Branding permission or no CSRF header }
-        "413": { description: Larger than 512 KB }
+        "413": { description: Larger than 512 KB (images) or 400 KB (fonts) }
         "422":
-          description: Not a valid image, wrong type for the path, or too many pixels
+          description: Not a valid image or WOFF2 font, wrong type for the path, too many pixels, or a font without licenseConfirmed=true (FONT_LICENSE)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Validation" }
@@ -540,7 +549,7 @@ components:
         rule:
           type: string
           enum: [SCHEMA, CONTRAST_TEXT, CONTRAST_NON_TEXT, IMAGE_TYPE, IMAGE_DECODE, IMAGE_SIZE, IMAGE_PIXELS, MISSING_FILE,
-                 ZIP_SIZE, ZIP_ENTRIES, ZIP_PATH, ZIP_NESTED, ZIP_UNKNOWN_FILE, URL, TEXT, FONT_NOT_SUPPORTED]
+                 ZIP_SIZE, ZIP_ENTRIES, ZIP_PATH, ZIP_NESTED, ZIP_UNKNOWN_FILE, URL, TEXT, FONT_TYPE, FONT_SIZE, FONT_INVALID, FONT_LICENSE]
         message: { type: string, description: "In the request's language" }
         tokens: { type: array, items: { type: string }, description: "For contrast: the two tokens", example: ["--hx-fg", "--hx-bg"] }
         ratio: { type: number, example: 3.9 }

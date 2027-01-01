@@ -320,4 +320,63 @@ public class BrandResourceTest {
     }
     assertEquals( contract, served );
   }
+
+  @Test
+  public void aFontNeedsTheLicenceConfirmedAndEndsUpInBrandCss() throws Exception {
+    byte[] font = BrandFontTest.font();
+    Response noLicence = api.putDraftFile( "fonts/acme-sans.woff2", new ByteArrayInputStream( font ) );
+    assertEquals( 422, noLicence.getStatus() );
+    assertEquals( "FONT_LICENSE", body( noLicence ).path( "errors" ).path( 0 ).path( "rule" ).asText() );
+    assertEquals( 422, api.putDraftFile( "fonts/acme-sans.woff2", "yes", new ByteArrayInputStream( font ) ).getStatus() );
+    assertEquals( 413, api.putDraftFile( "fonts/acme-sans.woff2", "true",
+      new ByteArrayInputStream( new byte[ BrandFont.MAX_BYTES + 1 ] ) ).getStatus() );
+    Response ttf = api.putDraftFile( "fonts/acme-sans.woff2", "true", new ByteArrayInputStream(
+      java.util.Arrays.copyOf( new byte[] { 0, 1, 0, 0 }, 64 ) ) );
+    assertEquals( 422, ttf.getStatus() );
+    assertEquals( "FONT_TYPE", body( ttf ).path( "errors" ).path( 0 ).path( "rule" ).asText() );
+    assertEquals( 422, api.putDraftFile( "logos/mark.png", "true", new ByteArrayInputStream( font ) ).getStatus() );
+
+    Response up = api.putDraftFile( "fonts/acme-sans.woff2", "true", new ByteArrayInputStream( font ) );
+    assertEquals( up.getEntity().toString(), 200, up.getStatus() );
+    Response saved = api.saveDraft( in( "{\"schema\":1,\"name\":\"Acme\",\"fonts\":{\"sans\":{\"family\":"
+      + "\"Acme Sans\",\"licenseConfirmed\":true,\"files\":[\"fonts/acme-sans.woff2\"]}}}" ) );
+    assertEquals( saved.getEntity().toString(), 200, saved.getStatus() );
+    Response pub = api.publish( in( "" ) );
+    assertEquals( pub.getEntity().toString(), 200, pub.getStatus() );
+
+    String text = css.getCss( null ).getEntity().toString();
+    assertTrue( text, text.contains( "@font-face {\n  font-family: \"Acme Sans\";" ) );
+    assertTrue( text, text.contains( "--hx-font-sans: \"Acme Sans\", system-ui, sans-serif;" ) );
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+      "url\\(\"brand/assets/([0-9a-f]{32}\\.woff2)\"\\) format\\(\"woff2\"\\)" ).matcher( text );
+    assertTrue( "relative to brand.css, so any context path works: " + text, m.find() );
+    Response asset = api.getAsset( m.group( 1 ) );
+    assertEquals( 200, asset.getStatus() );
+    assertEquals( "font/woff2", asset.getMediaType().toString() );
+    assertEquals( "nosniff", asset.getHeaderString( "X-Content-Type-Options" ) );
+    assertEquals( BrandResource.ASSET_CSP, asset.getHeaderString( "Content-Security-Policy" ) );
+    assertArrayEquals( font, (byte[]) asset.getEntity() );
+    assertEquals( "Acme Sans", body( api.getBrand( null ) ).path( "font" ).asText() );
+  }
+
+  @Test
+  public void aPackWithAFontImportsAndABadFontIsRefused() throws Exception {
+    Map<String, byte[]> e = new java.util.LinkedHashMap<>();
+    e.put( "brand.json", ( "{\"schema\":1,\"name\":\"Acme\",\"fonts\":{\"sans\":{\"family\":\"Acme Sans\","
+      + "\"licenseConfirmed\":true,\"files\":[\"fonts/acme-sans.woff2\"]}}}" ).getBytes( StandardCharsets.UTF_8 ) );
+    e.put( "fonts/acme-sans.woff2", BrandFontTest.font() );
+    Response ok = api.importPack( new ByteArrayInputStream( BrandZipTest.zip( e, false ) ), false );
+    assertEquals( ok.getEntity().toString(), 200, ok.getStatus() );
+    byte[] bad = BrandFontTest.font();
+    bad[ 15 ] = 1;
+    e.put( "fonts/acme-sans.woff2", bad );
+    Response no = api.importPack( new ByteArrayInputStream( BrandZipTest.zip( e, false ) ), false );
+    assertEquals( 422, no.getStatus() );
+    assertTrue( no.getEntity().toString(), no.getEntity().toString().contains( "FONT_INVALID" ) );
+    e.put( "brand.json", ( "{\"schema\":1,\"fonts\":{\"sans\":{\"family\":\"Acme Sans\","
+      + "\"files\":[\"fonts/acme-sans.woff2\"]}}}" ).getBytes( StandardCharsets.UTF_8 ) );
+    e.put( "fonts/acme-sans.woff2", BrandFontTest.font() );
+    assertEquals( "no licence confirmation in brand.json", 422,
+      api.importPack( new ByteArrayInputStream( BrandZipTest.zip( e, false ) ), false ).getStatus() );
+  }
 }

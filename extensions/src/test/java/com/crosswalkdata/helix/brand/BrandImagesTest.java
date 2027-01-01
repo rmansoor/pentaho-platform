@@ -119,8 +119,9 @@ public class BrandImagesTest {
   }
 
   @Test
-  public void fontsAreNotSupportedYetAndIcoIsCheckedByItsBytes() throws Exception {
-    assertEquals( "FONT_NOT_SUPPORTED", rule( "fonts/acme.woff2", "wOF2xxxx".getBytes( StandardCharsets.ISO_8859_1 ) ) );
+  public void fontsAreCheckedAsWoff2AndIcoByItsBytes() throws Exception {
+    assertEquals( "FONT_INVALID", rule( "fonts/acme.woff2", "wOF2xxxx".getBytes( StandardCharsets.ISO_8859_1 ) ) );
+    assertTrue( BrandImages.accept( "fonts/acme.woff2", BrandFontTest.font() ).ok() );
     byte[] ico = { 0, 0, 1, 0, 1, 0, 16, 16 };
     assertTrue( BrandImages.accept( "client/spoon.ico", ico ).ok() );
     assertEquals( "IMAGE_TYPE", rule( "client/spoon.ico", png( 16, 16 ) ) );
@@ -131,6 +132,6 @@ public class BrandImagesTest {
     assertTrue( BrandImages.checkStored( "logos/mark.png", png( 32, 32 ) ).isEmpty() );
     assertEquals( "IMAGE_TYPE", BrandImages.checkStored( "logos/mark.png", "<svg/>".getBytes( StandardCharsets.UTF_8 ) ).get( 0 ).rule() );
     assertEquals( "IMAGE_PIXELS", BrandImages.checkStored( "logos/mark.png", png( 3000, 1 ) ).get( 0 ).rule() );
-    assertEquals( "FONT_NOT_SUPPORTED", BrandImages.checkStored( "fonts/a.woff2", new byte[] { 'w', 'O', 'F', '2' } ).get( 0 ).rule() );
+    assertEquals( "FONT_INVALID", BrandImages.checkStored( "fonts/a.woff2", new byte[] { 'w', 'O', 'F', '2' } ).get( 0 ).rule() );
   }
 }

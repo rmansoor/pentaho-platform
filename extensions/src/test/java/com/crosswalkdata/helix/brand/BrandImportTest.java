@@ -128,12 +128,14 @@ public class BrandImportTest {
   }
 
   @Test
-  public void theValidatorRefusesUploadedFontsAndStoredNonImages() throws Exception {
+  public void theValidatorChecksUploadedFontsAndRefusesStoredNonImages() throws Exception {
     BrandValidator v = new BrandValidator();
     BrandPack font = new BrandPack( JSON.readTree( "{\"schema\":1,\"fonts\":{\"sans\":{\"family\":\"Acme Sans\","
       + "\"licenseConfirmed\":true,\"files\":[\"fonts/acme.woff2\"]}}}" ),
       Map.of( "fonts/acme.woff2", new byte[] { 'w', 'O', 'F', '2' } ) );
-    assertTrue( v.validate( font ).errors().stream().anyMatch( p -> "FONT_NOT_SUPPORTED".equals( p.rule() ) ) );
+    assertTrue( v.validate( font ).errors().stream().anyMatch( p -> "FONT_INVALID".equals( p.rule() ) ) );
+    BrandPack realFont = new BrandPack( font.brand(), Map.of( "fonts/acme.woff2", BrandFontTest.font() ) );
+    assertTrue( v.validate( realFont ).errors().toString(), v.validate( realFont ).errors().isEmpty() );
     BrandPack svg = new BrandPack( JSON.readTree( "{\"schema\":1,\"logos\":{\"mark\":\"logos/mark.png\"}}" ),
       Map.of( "logos/mark.png", "<svg/>".getBytes( StandardCharsets.UTF_8 ) ) );
     assertEquals( "IMAGE_TYPE", v.validate( svg ).errors().get( 0 ).rule() );
