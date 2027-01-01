@@ -139,6 +139,8 @@ PLUGIN_JAR = {
     **{name: f'*/pentaho-solutions/system/reporting/lib/{name}-[0-9]*.jar' for name in (
         'classic-core', 'classic-extensions-olap4j', 'classic-extensions-xpath', 'classic-extensions-kettle',
         'legacy-charts', 'libdocbundle', 'classic-core-platform-plugin')},
+    # CWBA-885: the Kettle engine is the pipelines plugin's, in system/pipelines/lib; kettle-core stays in WEB-INF/lib
+    'kettle-engine': '*/pentaho-solutions/system/pipelines/lib/kettle-engine-[0-9]*.jar',
 }
 REQUIRED = [PLUGIN_JAR.get(name, f'*/tomcat/webapps/pentaho/WEB-INF/lib/{name}-[0-9]*.jar') for name in FIXES]
 
