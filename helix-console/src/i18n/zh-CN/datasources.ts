@@ -106,6 +106,7 @@ export const datasources: Catalog['datasources'] = {
     jndiName: 'JNDI 名称',
     jndiHint: '在应用服务器中定义的数据源名称。',
     connected: '已连接到“{database}”。',
+    connectedNoName: '已连接。',
     failed: {
       signIn: '无法连接：数据库拒绝了用户名或密码。',
       database: '无法连接：服务器上没有名为“{database}”的数据库。',

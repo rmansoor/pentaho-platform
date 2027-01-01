@@ -8,7 +8,7 @@ import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
-import { connectionBody, type Connector } from '../../api/datasources';
+import { connectionBody, describeTest, type Connector } from '../../api/datasources';
 
 const open = (ds = createFixtureDataSourceSource()) =>
   renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), ds).then((r) => ({ ...r, ds }));
@@ -325,5 +325,33 @@ describe('a new connection starts with the connector\'s host and port (CWBA-1420
     const sheet = await screen.findByRole('dialog', { name: 'Edit "Memory"' });
     expect(await within(sheet).findByLabelText(/^Endpoint host/)).toHaveValue('bq.internal.example');
     expect(within(sheet).getByLabelText(/^Endpoint port/)).toHaveValue('8443');
+  });
+});
+
+// CWBA-1452: the form's own test of a file database names the file, not ""
+describe('a file database says which file it connected to (CWBA-1452)', () => {
+  it('names the file as typed', async () => {
+    const ds = createFixtureDataSourceSource();
+    const types = ds.databaseTypes.bind(ds);
+    const connectors = ds.connectors!.bind(ds);
+    ds.databaseTypes = async (...a: Parameters<typeof types>) => [...(await types(...a)), { name: 'SQLite', shortName: 'CONNECTOR_SQLITE', accessTypes: ['NATIVE'] }];
+    ds.connectors = async (...a: Parameters<typeof connectors>) => [
+      ...(await connectors(...a)),
+      {
+        id: 'sqlite', name: 'SQLite', description: '', category: 'database', kind: 'jdbc', type: 'CONNECTOR_SQLITE', icon: null, capabilities: ['read', 'test'],
+        properties: [{ name: 'file', label: 'Database file', type: 'string' as const, required: true, secret: false, default: null, values: null, group: 'basic', showWhen: null, help: null }],
+      } satisfies Connector,
+    ];
+    ds.testConnection = async (body) => describeTest(JSON.parse(body) as Record<string, unknown>, 200, { connected: true });
+    const user = userEvent.setup();
+    await open(ds);
+    await user.click(await screen.findByRole('button', { name: 'New database connection' }));
+    const sheet = await screen.findByRole('dialog', { name: 'New database connection' });
+    await within(sheet).findByLabelText('Database type');
+    await user.selectOptions(within(sheet).getByLabelText('Database type'), 'CONNECTOR_SQLITE');
+    await user.type(within(sheet).getByLabelText('Connection name'), 'Local');
+    await user.type(await within(sheet).findByLabelText(/^Database file/), 'sales/s.db');
+    await user.click(within(sheet).getByRole('button', { name: 'Test connection' }));
+    expect(await within(sheet).findByText('Connected to "sales/s.db".')).toBeInTheDocument();
   });
 });

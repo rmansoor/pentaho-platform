@@ -103,6 +103,7 @@ export const datasources = {
     jndiName: 'JNDI name',
     jndiHint: 'The name of a data source defined in the application server.',
     connected: 'Connected to "{database}".',
+    connectedNoName: 'Connected.',
     failed: {
       signIn: "Couldn't connect: the database refused the user name or password.",
       database: 'Couldn\'t connect: the server has no database named "{database}".',
