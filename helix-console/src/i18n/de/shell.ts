@@ -44,6 +44,7 @@ export const shell: Catalog['shell'] = {
     language: 'Sprache',
     languageHint: 'Die Konsole wird in der gewählten Sprache neu geladen. Berichte und andere Inhalte verwenden sie ebenfalls.',
     switchLanguage: 'Sprache wechseln',
+    previewLanguage: '(Vorschau: manche Texte auf Englisch)',
     changePassword: 'Passwort ändern',
     accessTokens: 'Zugriffstoken',
     documentation: 'Dokumentation',

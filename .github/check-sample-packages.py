@@ -26,6 +26,31 @@ import zipfile
 from pathlib import Path
 
 SAMPLES = Path(__file__).resolve().parent.parent / "assemblies/pentaho-samples/src/main/resources/samples"
+
+# CWBA-1343: the pipelines Helix 1.0 put on servers (samples.zip), by SHA-256. On an upgraded server such a pipeline is
+# kept ("kept user version": the server can't compare a pipeline it stores as nodes), and nothing refreshes a kept piece.
+# So a package's pipeline must stay one of these until CWBA-1343's option 2 ("refresh kept pipelines" in Restore samples)
+# is built. Frozen: don't add a new version here to make the check pass.
+PIPELINES_1_0 = {
+    "/public/Flowboard SaaS/Pipelines/MRR Movements by Month.ktr":
+        {"708d9aa2cd8b362ad393360e99bddd8706d0e66e05eb732856312cd352d6bec7"},
+    "/public/Meridian Health/Pipelines/Readmissions by Facility.ktr":
+        {"f4fdb89b131c08b6aad3629db0b321daa2443a12e370e93d7e5c589acb7b9ebd"},
+    "/public/Retail/Pipelines/Monthly Sales by Channel.ktr":
+        {"02ad716b2325a4976d643762a0bc4d7605e1d5722f295e172fe86d89642226bb"},
+}
+
+
+def pipeline_problems(pid, pieces):
+    """CWBA-1343: a 1.0 pipeline whose package version changed, which upgraded servers would never get."""
+    out = []
+    for piece in pieces:
+        path = piece.get("path", "")
+        if piece.get("kind") == "file" and path in PIPELINES_1_0 and piece.get("sha256") not in PIPELINES_1_0[path]:
+            out.append(f"{pid}: the pipeline {path} changed since Helix 1.0. Servers upgraded from 1.0 keep their 1.0 copy "
+                       "(a pipeline can't be compared, so it is 'kept user version') and nothing refreshes it. Build "
+                       "CWBA-1343 option 2 ('refresh kept pipelines' in Restore samples) first, or keep the 1.0 version")
+    return out
 problems = []
 
 
@@ -193,6 +218,8 @@ def check_package(pid, read, names, manifest_json, samples):
         known |= {seed, "database"}
     # CWBA-1123: the data roles (roles.json, one role piece each, format 2), the sample users (names and roles only),
     # and every role a model grants to is the package's or the server's own
+    for problem in pipeline_problems(pid, idx["pieces"]):
+        fail(problem)
     roles = check_roles(pid, idx, read, names)
     if roles is not None:
         known.add("roles.json")

@@ -3,6 +3,7 @@
 
 import { IntlMessageFormat } from 'intl-messageformat';
 import { en } from './en';
+import { languageInfo, languageOf, type Language } from './languages';
 import type { admin } from './en/admin';
 import type { datasets } from './en/datasets';
 import type { applyChildren } from './en/apply-children';
@@ -43,85 +44,42 @@ export type MessageKey = Paths<English>;
 
 export type Values = Record<string, string | number | Date | boolean | null | undefined>;
 
-export const LANGUAGES = [
-  { code: 'en', name: 'English' },
-  { code: 'de', name: 'Deutsch' },
-  { code: 'es', name: 'Español' },
-  { code: 'fr', name: 'Français' },
-  { code: 'zh-CN', name: '简体中文' },
-] as const;
-export type Language = (typeof LANGUAGES)[number]['code'];
+export { LANGUAGES, languageOf, type Language, type LanguageInfo } from './languages';
 
-const loaders: Record<Exclude<Language, 'en'>, () => Promise<FirstTexts>> = {
-  de: () => import('./de').then((m) => m.de),
-  es: () => import('./es').then((m) => m.es),
-  fr: () => import('./fr').then((m) => m.fr),
-  'zh-CN': () => import('./zh-CN').then((m) => m.zhCN),
-};
+/** Texts that may still be missing in a preview language (CWBA-1456): any part of the shape. */
+export type PartialTexts<T> = { [K in keyof T]?: T[K] extends string ? string : PartialTexts<T[K]> };
 
-/** The texts that load with their area, in every language. */
+/*
+ * Text files load by name (CWBA-1456), so a language is its folder plus its entry in ./languages: ./<code>/index.ts
+ * exports the first download as the camel-cased code ("zhCN"), and each area file exports its area's texts.
+ */
+const FIRST = import.meta.glob<Record<string, unknown>>(['./*/index.ts', '!./en/index.ts']);
+const AREA_FILES = import.meta.glob<Record<string, unknown>>([
+  './*/admin.ts',
+  './*/datasets.ts',
+  './*/apply-children.ts',
+  './*/files-more.ts',
+  './*/datasources.ts',
+  './*/runs.ts',
+  './*/schedules.ts',
+  './*/file-dialogs.ts',
+]);
+
+/** The texts that load with their area: the file in each language folder and the name it exports. */
 const AREAS = {
-  admin: {
-    en: () => import('./en/admin').then((m) => m.admin),
-    de: () => import('./de/admin').then((m) => m.admin),
-    es: () => import('./es/admin').then((m) => m.admin),
-    fr: () => import('./fr/admin').then((m) => m.admin),
-    'zh-CN': () => import('./zh-CN/admin').then((m) => m.admin),
-  } satisfies Record<Language, () => Promise<Shape<typeof admin>>>,
-  datasets: {
-    en: () => import('./en/datasets').then((m) => m.datasets),
-    de: () => import('./de/datasets').then((m) => m.datasets),
-    es: () => import('./es/datasets').then((m) => m.datasets),
-    fr: () => import('./fr/datasets').then((m) => m.datasets),
-    'zh-CN': () => import('./zh-CN/datasets').then((m) => m.datasets),
-  } satisfies Record<Language, () => Promise<Shape<typeof datasets>>>,
-  applyChildren: {
-    en: () => import('./en/apply-children').then((m) => m.applyChildren),
-    de: () => import('./de/apply-children').then((m) => m.applyChildren),
-    es: () => import('./es/apply-children').then((m) => m.applyChildren),
-    fr: () => import('./fr/apply-children').then((m) => m.applyChildren),
-    'zh-CN': () => import('./zh-CN/apply-children').then((m) => m.applyChildren),
-  } satisfies Record<Language, () => Promise<Shape<typeof applyChildren>>>,
+  admin: { file: 'admin', name: 'admin' },
+  datasets: { file: 'datasets', name: 'datasets' },
+  applyChildren: { file: 'apply-children', name: 'applyChildren' },
   /** The rest of the files texts (CWBA-1058): the report viewer, the upload dialog and Trash; they join `files`. */
-  files: {
-    en: () => import('./en/files-more').then((m) => m.filesMore),
-    de: () => import('./de/files-more').then((m) => m.filesMore),
-    es: () => import('./es/files-more').then((m) => m.filesMore),
-    fr: () => import('./fr/files-more').then((m) => m.filesMore),
-    'zh-CN': () => import('./zh-CN/files-more').then((m) => m.filesMore),
-  } satisfies Record<Language, () => Promise<Shape<typeof filesMore>>>,
+  files: { file: 'files-more', name: 'filesMore' },
   /** Data sources' texts (CWBA-1058): the Data sources page, the connection sheet and Administration's data settings. */
-  datasources: {
-    en: () => import('./en/datasources').then((m) => m.datasources),
-    de: () => import('./de/datasources').then((m) => m.datasources),
-    es: () => import('./es/datasources').then((m) => m.datasources),
-    fr: () => import('./fr/datasources').then((m) => m.datasources),
-    'zh-CN': () => import('./zh-CN/datasources').then((m) => m.datasources),
-  } satisfies Record<Language, () => Promise<Shape<typeof datasources>>>,
+  datasources: { file: 'datasources', name: 'datasources' },
   /** The run panel's texts: a transformation or job that runs on a worker. */
-  runs: {
-    en: () => import('./en/runs').then((m) => m.runs),
-    de: () => import('./de/runs').then((m) => m.runs),
-    es: () => import('./es/runs').then((m) => m.runs),
-    fr: () => import('./fr/runs').then((m) => m.runs),
-    'zh-CN': () => import('./zh-CN/runs').then((m) => m.runs),
-  } satisfies Record<Language, () => Promise<Shape<typeof runs>>>,
+  runs: { file: 'runs', name: 'runs' },
   /** The Schedules area's texts, also the schedule sheets' and the jobs list's (useJobs loads them first). */
-  schedules: {
-    en: () => import('./en/schedules').then((m) => m.schedules),
-    de: () => import('./de/schedules').then((m) => m.schedules),
-    es: () => import('./es/schedules').then((m) => m.schedules),
-    fr: () => import('./fr/schedules').then((m) => m.schedules),
-    'zh-CN': () => import('./zh-CN/schedules').then((m) => m.schedules),
-  } satisfies Record<Language, () => Promise<Shape<typeof schedules>>>,
-  fileDialogs: {
-    en: () => import('./en/file-dialogs').then((m) => m.fileDialogs),
-    de: () => import('./de/file-dialogs').then((m) => m.fileDialogs),
-    es: () => import('./es/file-dialogs').then((m) => m.fileDialogs),
-    fr: () => import('./fr/file-dialogs').then((m) => m.fileDialogs),
-    'zh-CN': () => import('./zh-CN/file-dialogs').then((m) => m.fileDialogs),
-  } satisfies Record<Language, () => Promise<Shape<typeof fileDialogs>>>,
-};
+  schedules: { file: 'schedules', name: 'schedules' },
+  fileDialogs: { file: 'file-dialogs', name: 'fileDialogs' },
+} as const;
 export type TextArea = keyof typeof AREAS;
 const loaded = new Set<TextArea>();
 
@@ -146,9 +104,11 @@ function lookup(catalog: FirstTexts, key: string): Message | undefined {
 export function t(key: MessageKey, values?: Values): string {
   let format = compiled.get(key);
   if (!format) {
-    const text = lookup(messages, key) ?? lookup(en, key) ?? key;
+    const own = lookup(messages, key);
+    const text = own ?? lookup(en, key) ?? key;
     if (PRECOMPILED && typeof text === 'string') return pseudoMode ? pseudo(text) : text;
-    format = new IntlMessageFormat(text, intlLocale);
+    // An English text standing in for a missing translation keeps English plural rules ("1 minute", not "1 minutes").
+    format = new IntlMessageFormat(text, own === undefined || inEnglish.has(key) ? 'en' : intlLocale);
     compiled.set(key, format);
   }
   const out = String(format.format(values as Record<string, string | number | Date | boolean>));
@@ -157,7 +117,7 @@ export function t(key: MessageKey, values?: Values): string {
 
 /** Loads areas' texts in the current language; until then t() answers their keys. */
 export async function loadTexts(...areas: TextArea[]): Promise<void> {
-  const texts = await Promise.all(areas.map((area) => AREAS[area][language]()));
+  const texts = await Promise.all(areas.map((area) => areaTexts(area, language)));
   areas.forEach((area, i) => {
     messages = { ...messages, [area]: { ...(messages[area] as object | undefined), ...texts[i] } };
     loaded.add(area);
@@ -170,13 +130,78 @@ export const currentLanguage = (): Language => language;
 /** The BCP 47 locale for Intl formatters ("en-US", "de-DE"). */
 export const currentLocale = (): string => intlLocale;
 
-/** "de_DE" / "de-DE" / "de" -> a supported language, or null. */
-export function languageOf(locale: string | null | undefined): Language | null {
-  const parts = (locale ?? '').trim().toLowerCase().split(/[-_]/);
-  const code = parts[0] ?? '';
-  // Simplified Chinese for zh, zh-CN, zh-SG, zh-Hans; Traditional Chinese has no texts yet (CWBA-54)
-  if (code === 'zh') return parts.some((p) => p === 'tw' || p === 'hk' || p === 'mo' || p === 'hant') ? null : 'zh-CN';
-  return LANGUAGES.some((l) => l.code === code) ? (code as Language) : null;
+/** A text as written, or precompiled (an array, see Message): one message, not a group of them. */
+const isText = (v: unknown): boolean => typeof v === 'string' || Array.isArray(v);
+
+/**
+ * A preview language's texts over English (CWBA-1456): each text it has, English for each it lacks, at any depth.
+ * Keys English no longer has are dropped, so a stale translation never shows.
+ */
+export function withEnglish<T extends object>(english: T, translated: object, fallbacks?: Set<string>, prefix = ''): T {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(english)) {
+    const other = (translated as Record<string, unknown>)[key];
+    if (isText(value)) {
+      out[key] = isText(other) ? other : value;
+      if (!isText(other)) fallbacks?.add(`${prefix}${key}`);
+    } else {
+      const nested = other && typeof other === 'object' && !Array.isArray(other) ? other : {};
+      out[key] = withEnglish(value as object, nested, fallbacks, `${prefix}${key}.`);
+    }
+  }
+  return out as T;
+}
+
+/** The keys whose text is English in a preview language (withEnglish filled them in). */
+const inEnglish = new Set<string>();
+
+/** English words in a message, without ICU syntax: "{count, plural, one {# row} other {# rows}}" has 2 (row, rows). */
+function wordsIn(text: string): number {
+  const plain = text
+    .replace(/\{\s*\w+\s*\}/g, ' ') // {name}
+    .replace(/\{\s*\w+\s*,\s*(plural|select|selectordinal)\s*,/g, ',') // {count, plural,
+    .replace(/([,}])\s*(=\d+|\w+)\s*\{/g, '$1 '); // one {  other {  =0 {
+  return plain.match(/\p{L}[\p{L}'’-]*/gu)?.length ?? 0;
+}
+
+/** How much of `english` a language still misses: texts, English words to translate, and their keys. */
+export function coverage(english: object, translated: object): { total: number; missing: number; missingWords: number; missingKeys: string[] } {
+  const missingKeys: string[] = [];
+  let total = 0;
+  let missingWords = 0;
+  const walk = (en: object, other: unknown, prefix: string) => {
+    for (const [key, value] of Object.entries(en)) {
+      const theirs = other && typeof other === 'object' ? (other as Record<string, unknown>)[key] : undefined;
+      if (isText(value)) {
+        total++;
+        if (!isText(theirs)) {
+          missingKeys.push(`${prefix}${key}`);
+          if (typeof value === 'string') missingWords += wordsIn(value);
+        }
+      } else walk(value as object, theirs, `${prefix}${key}.`);
+    }
+  };
+  walk(english, translated, '');
+  return { total, missing: missingKeys.length, missingWords, missingKeys };
+}
+
+/** The first download in `lang`, English where a preview language has no text yet. */
+async function firstTexts(lang: Language): Promise<FirstTexts> {
+  if (lang === 'en') return en;
+  const load = FIRST[`./${lang}/index.ts`];
+  const name = lang.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+  const texts = load ? ((await load())[name] as object | undefined) : undefined;
+  return withEnglish(en, texts ?? {}, inEnglish);
+}
+
+/** An area's texts in `lang`; a preview language gets English under them. */
+async function areaTexts(area: TextArea, lang: Language): Promise<object> {
+  const { file, name } = AREAS[area];
+  const load = AREA_FILES[`./${lang}/${file}.ts`];
+  const texts = load ? ((await load())[name] as object | undefined) : undefined;
+  if (lang === 'en' || (texts && !languageInfo(lang).preview)) return texts ?? {};
+  const english = (await AREA_FILES[`./en/${file}.ts`]!())[name] as object;
+  return withEnglish(english, texts ?? {}, inEnglish, `${area}.`);
 }
 
 /** The pseudo-locale for layout checks (CWBA-54): English made longer and accented. Never in the language menu. */
@@ -204,18 +229,15 @@ export function pseudo(text: string): string {
 export async function applyLanguage(locale: string): Promise<Language> {
   pseudoMode = (locale ?? '').trim().toLowerCase().split(/[-_]/)[0] === PSEUDO;
   const next = languageOf(locale) ?? 'en';
-  messages = next === 'en' ? en : await loaders[next]();
+  inEnglish.clear();
+  messages = await firstTexts(next);
   language = next;
   // Keep the region when it belongs to the language ("en_GB" -> "en-GB"); otherwise a sensible default.
   const normalized = locale.trim().replace(/_/g, '-');
   intlLocale =
     !pseudoMode && normalized.includes('-') && (languageOf(normalized) === next || /^zh-/i.test(normalized))
       ? normalized
-      : next === 'en'
-        ? 'en-US'
-        : next.includes('-')
-          ? next
-          : `${next}-${next.toUpperCase()}`;
+      : languageInfo(next).locale;
   compiled.clear();
   await loadTexts(...loaded);
   if (typeof document !== 'undefined') document.documentElement.lang = intlLocale;
