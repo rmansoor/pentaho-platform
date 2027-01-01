@@ -58,6 +58,7 @@ export const shell: Catalog['shell'] = {
     title: 'Acerca de {product}',
     version: 'Versión',
     unknown: 'Desconocida',
+    builtOn: 'Basado en Helix',
     licence: 'Pentaho Developer Edition, con licencia Business Source License 1.1. Los componentes de terceros tienen la licencia de sus titulares de derechos de autor; la licencia y los avisos están en LICENSE.TXT, en la carpeta de instalación del servidor.',
   },
   tokens: {

@@ -58,6 +58,7 @@ export const shell: Catalog['shell'] = {
     title: '关于 {product}',
     version: '版本',
     unknown: '未知',
+    builtOn: '基于 Helix 构建',
     licence: 'Pentaho Developer Edition，根据 Business Source License 1.1 授权。第三方组件由其版权所有者授权；许可证和声明位于服务器安装文件夹中的 LICENSE.TXT。',
   },
   tokens: {
