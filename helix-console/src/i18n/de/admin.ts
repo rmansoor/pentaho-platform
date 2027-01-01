@@ -374,6 +374,21 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       why: { edited: 'bearbeitet', userVersion: 'eine eigene Fassung: behalten', scheduled: 'ein Zeitplan führt es aus', readOnlyRoles: 'die Rollen dieses Servers sind schreibgeschützt' },
       kinds: { role: 'Rolle', connection: 'Verbindung', domain: 'Modell', catalog: 'Analysekatalog', dataset: 'Dataset', file: 'Datei' },
       kindsPlural: { role: '{count, plural, one {Rolle} other {Rollen}}', connection: '{count, plural, one {Verbindung} other {Verbindungen}}', domain: '{count, plural, one {Modell} other {Modelle}}', catalog: '{count, plural, one {Analysekatalog} other {Analysekataloge}}', dataset: '{count, plural, one {Dataset} other {Datasets}}', file: '{count, plural, one {Datei} other {Dateien}}' },
+      /** CWBA-1193: Clear record. */
+      clearRecord: 'Protokoll löschen…',
+      unreadable: 'Das Protokoll dieses Pakets kann nicht gelesen werden, daher funktioniert „Beispiele wiederherstellen“ nicht. Ein Administrator kann das Protokoll löschen.',
+      unreadableAdmin: 'Das Protokoll dieses Pakets kann nicht gelesen werden, daher funktioniert „Beispiele wiederherstellen“ nicht. Löschen Sie das Protokoll, um das Paket von vorn zu beginnen.',
+      clear: {
+        title: 'Protokoll von {name} löschen?',
+        intro: 'Das Protokoll hält fest, was der Server von diesem Paket importiert hat. Versuchen Sie zuerst „Beispiele wiederherstellen“: Löschen ist für ein Protokoll, das nicht gelesen werden kann, oder für einen Neubeginn. Beim nächsten Start wird das Paket von vorn versucht:',
+        deleted: 'Ein von Ihnen gelöschtes Beispiel kommt zurück.',
+        changed: 'Ein von Ihnen geändertes Beispiel bleibt Ihres; nichts wird überschrieben.',
+        kept: 'Die Datasets und Pipelines des Pakets bleiben die des Pakets, sodass Upgrade und Entfernen sie weiter behandeln.',
+        lost: 'Dieses Protokoll kann nicht gelesen werden, daher lässt sich nichts davon behalten: Ein vorhandenes Dataset oder eine vorhandene Pipeline gehört dann Ihnen, und ein späteres Upgrade oder Entfernen des Pakets lässt sie unberührt.',
+        when: 'Das Protokoll wird jetzt gelöscht; der Import erfolgt beim nächsten Start des Servers.',
+        confirm: 'Protokoll löschen',
+        done: 'Das Protokoll von {name} ist gelöscht. Die Beispiele werden beim nächsten Start erneut importiert.',
+      },
       confirm: {
         title: 'Beispiele von {name} wiederherstellen?',
         intro: 'Beim nächsten Start des Servers kommen diese so zurück, wie das Paket sie hat:',

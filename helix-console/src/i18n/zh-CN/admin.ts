@@ -375,6 +375,21 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       why: { edited: '已编辑', userVersion: '用户自己的版本：保留', scheduled: '有计划任务在运行它', readOnlyRoles: '此服务器的角色为只读' },
       kinds: { role: '角色', connection: '连接', domain: '模型', catalog: '分析目录', dataset: '数据集', file: '文件' },
       kindsPlural: { role: '{count, plural, other {角色}}', connection: '{count, plural, other {连接}}', domain: '{count, plural, other {模型}}', catalog: '{count, plural, other {分析目录}}', dataset: '{count, plural, other {数据集}}', file: '{count, plural, other {文件}}' },
+      /** CWBA-1193: Clear record. */
+      clearRecord: '清除记录…',
+      unreadable: '此包的记录无法读取，因此“恢复示例”无法使用。管理员可以清除该记录。',
+      unreadableAdmin: '此包的记录无法读取，因此“恢复示例”无法使用。清除记录可让该包从头开始。',
+      clear: {
+        title: '清除 {name} 的记录？',
+        intro: '记录说明服务器从此包导入了什么。请先使用“恢复示例”：清除用于无法读取的记录，或重新开始。下次启动时，该包将从头重新尝试：',
+        deleted: '您删除的示例会恢复。',
+        changed: '您修改过的示例保留为您的版本，不会被覆盖。',
+        kept: '该包的数据集和管道仍属于该包，因此升级或移除仍会处理它们。',
+        lost: '此记录无法读取，因此无法保留其中任何内容：现有的数据集或管道此后归您所有，该包之后的升级或移除不会改动它们。',
+        when: '记录现在就会清除；导入在服务器下次启动时进行。',
+        confirm: '清除记录',
+        done: '已清除 {name} 的记录。其示例将在下次启动时重新导入。',
+      },
       confirm: {
         title: '恢复 {name} 的示例？',
         intro: '服务器下次启动时，以下内容将按包中的版本恢复：',

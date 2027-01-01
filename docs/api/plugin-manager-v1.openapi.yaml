@@ -124,7 +124,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, pattern: "^[a-z][a-z0-9-]{1,63}$" } }
       responses:
-        "200": { description: "{id, version, lastStart, lastChange: {at, imported, adopted, kept, replaced, removed}, stopped, failedStarts, lastFailure, groups: [{id, state: imported|waiting|pending, waitingFor}], datasets: {waitingFor}, kept: [{piece, kind, group, why}], missing: [{piece, kind, group, restorable, notNow}], restore: {requestedAt, by}}" }
+        "200": { description: "{id, version, lastStart, lastChange: {at, imported, adopted, kept, replaced, removed}, stopped, failedStarts, lastFailure, groups: [{id, state: imported|waiting|pending, waitingFor}], datasets: {waitingFor}, kept: [{piece, kind, group, why}], missing: [{piece, kind, group, restorable, notNow}], restore: {requestedAt, by}, canClear, recordState: ok|unreadable|none}" }
         "403": { description: Not allowed to manage plugins (refused before anything is looked up) }
         "404": { description: Not an installed, enabled samples package }
   /plugins/{id}/samples/restore:
@@ -145,6 +145,17 @@ paths:
         "200": { description: "The state, with restore: null" }
         "403": { description: Not allowed to manage plugins }
         "404": { description: Not an installed, enabled samples package }
+  /plugins/{id}/samples/record:
+    delete:
+      summary: "Clear a samples package's record; the next start imports the package from nothing (CWBA-1193)"
+      description: "For a record Restore samples can't work on (it can't be read) and the rare start over. Needs Administer Security as well as Manage Plugins. A readable record keeps the entries of the package's datasets and pipelines; an unreadable one is deleted. A pending Restore request and a stop after failed starts go with it. Audited (helix.audit.samples action=clear-record, with the user)."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: "^[a-z][a-z0-9-]{1,63}$" } }
+      responses:
+        "200": { description: "The state, with recordState none (or ok when entries were kept)" }
+        "403": { description: Not an administrator, or not allowed to manage plugins (refused before anything is looked up) }
+        "404": { description: Not an installed, enabled samples package }
+        "409": { description: "No record, or the package is being removed (reason NOTHING_TO_CLEAR)", content: { application/json: { schema: { $ref: "#/components/schemas/Refused" } } } }
   /sign-in-check:
     post:
       summary: Show that a local administrator signs in without SSO (CWBA-562)

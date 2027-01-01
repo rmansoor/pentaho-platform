@@ -375,6 +375,21 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       why: { edited: 'modifié', userVersion: 'une version modifiée : conservée', scheduled: 'une planification l’exécute', readOnlyRoles: 'les rôles de ce serveur sont en lecture seule' },
       kinds: { role: 'Rôle', connection: 'Connexion', domain: 'Modèle', catalog: 'Catalogue d’analyse', dataset: 'Jeu de données', file: 'Fichier' },
       kindsPlural: { role: '{count, plural, one {Rôle} other {Rôles}}', connection: '{count, plural, one {Connexion} other {Connexions}}', domain: '{count, plural, one {Modèle} other {Modèles}}', catalog: '{count, plural, one {Catalogue d’analyse} other {Catalogues d’analyse}}', dataset: '{count, plural, one {Jeu de données} other {Jeux de données}}', file: '{count, plural, one {Fichier} other {Fichiers}}' },
+      /** CWBA-1193: Clear record. */
+      clearRecord: 'Effacer le registre…',
+      unreadable: 'Le registre de ce paquet est illisible, donc Restaurer les exemples ne peut pas fonctionner. Un administrateur peut effacer le registre.',
+      unreadableAdmin: 'Le registre de ce paquet est illisible, donc Restaurer les exemples ne peut pas fonctionner. Effacez le registre pour repartir du début avec le paquet.',
+      clear: {
+        title: 'Effacer le registre de {name} ?',
+        intro: 'Le registre dit ce que le serveur a importé de ce paquet. Essayez d’abord Restaurer les exemples : effacer sert pour un registre illisible, ou pour repartir de zéro. Au prochain démarrage, le paquet est de nouveau essayé depuis le début :',
+        deleted: 'Un exemple que vous avez supprimé revient.',
+        changed: 'Un exemple que vous avez modifié reste le vôtre ; rien n’est écrasé.',
+        kept: 'Les jeux de données et les pipelines du paquet restent ceux du paquet : une mise à niveau ou une suppression les traite encore.',
+        lost: 'Ce registre est illisible, donc rien ne peut en être conservé : un jeu de données ou un pipeline présent devient le vôtre, et une mise à niveau ou une suppression ultérieure du paquet n’y touche pas.',
+        when: 'Le registre est effacé maintenant ; l’import a lieu au prochain démarrage du serveur.',
+        confirm: 'Effacer le registre',
+        done: 'Le registre de {name} est effacé. Ses exemples sont importés de nouveau au prochain démarrage.',
+      },
       confirm: {
         title: 'Restaurer les exemples de {name} ?',
         intro: 'Au prochain démarrage du serveur, ceux-ci reviennent tels que le paquet les a :',

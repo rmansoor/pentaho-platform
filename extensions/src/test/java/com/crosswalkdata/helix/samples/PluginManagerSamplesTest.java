@@ -47,6 +47,7 @@ public class PluginManagerSamplesTest {
   private SamplePackagesTest.Fake env;
   private Path root;
   private int lookups;
+  private int lookupsOfRights;
   private final List<String> audit = new ArrayList<>();
   private AbstractAppender appender;
   private LoggerConfig auditConfig;
@@ -55,11 +56,24 @@ public class PluginManagerSamplesTest {
   /** The resource, with Manage Plugins or not, the fake server, and no system switch (the fake has no security). */
   final class Resource extends PluginManagerV1Resource {
     final boolean allowed;
+    final boolean administrator;
     final String user;
 
     Resource( boolean allowed, String user ) {
+      this( allowed, allowed, user );
+    }
+
+    /** Manage Plugins or not, and Administer Security or not. */
+    Resource( boolean allowed, boolean administrator, String user ) {
       this.allowed = allowed;
+      this.administrator = administrator;
       this.user = user;
+    }
+
+    @Override
+    protected boolean administrator() {
+      lookupsOfRights++;
+      return administrator;
     }
 
     @Override
@@ -199,5 +213,54 @@ public class PluginManagerSamplesTest {
     assertTrue( r.isSamplesPackage( ID ) );
     assertFalse( r.isSamplesPackage( "connector-duckdb" ) );
     assertFalse( r.isSamplesPackage( "../system" ) );
+  }
+
+  // ------------------------------------------------------------------------------------------------ clear the record
+
+  @Test
+  public void clearingNeedsAdministerSecurityAndManagePluginsAndLooksNothingUpBefore() throws Exception {
+    SamplePackages.run( env );
+    String before = env.records.get( ID );
+    Resource manager = new Resource( true, false, "suzy" );                  // Manage Plugins only
+    Resource nobody = new Resource( false, false, "bob" );
+    Resource administratorOnly = new Resource( false, true, "adm" );         // not allowed to manage plugins
+    for ( Resource r : List.of( manager, nobody, administratorOnly ) ) {
+      assertEquals( 403, r.clearSamplesRecord( ID ).getStatus() );
+      assertEquals( 403, r.clearSamplesRecord( "samples-unknown" ).getStatus() );     // no name is revealed
+    }
+    assertEquals( 0, lookups );
+    assertEquals( before, env.records.get( ID ) );
+    assertEquals( List.of(), audit );
+  }
+
+  @Test
+  public void anAdministratorClearsTheRecordAndItIsAuditedWithTheUser() throws Exception {
+    SamplePackages.run( env );
+    Response r = new Resource( true, true, "adm" ).clearSamplesRecord( ID );
+    assertEquals( 200, r.getStatus() );
+    assertEquals( "ok", body( r ).path( "recordState" ).asText() );
+    assertFalse( JSON.readTree( env.records.get( ID ) ).has( "lastStart" ) );
+    assertEquals( List.of( "action=clear-samples-record plugin=" + ID + " version=1.0.0 user=adm from the next start" ), audit );
+  }
+
+  @Test
+  public void clearingAnUnknownPackageIs404AndWithoutARecord409() throws Exception {
+    Resource admin = new Resource( true, true, "adm" );
+    assertEquals( 404, admin.clearSamplesRecord( "samples-unknown" ).getStatus() );
+    assertEquals( 404, admin.clearSamplesRecord( "../etc" ).getStatus() );
+    Response none = admin.clearSamplesRecord( ID );                        // installed, nothing imported yet
+    assertEquals( 409, none.getStatus() );
+    assertEquals( "NOTHING_TO_CLEAR", body( none ).path( "refusals" ).path( 0 ).path( "reason" ).asText() );
+    assertEquals( List.of(), audit );
+  }
+
+  @Test
+  public void theStateSaysWhoMayClear() throws Exception {
+    SamplePackages.run( env );
+    assertTrue( body( new Resource( true, true, "adm" ).samples( ID ) ).path( "canClear" ).asBoolean() );
+    assertFalse( body( new Resource( true, false, "suzy" ).samples( ID ) ).path( "canClear" ).asBoolean() );
+    // the same answer in what Restore and its cancel return
+    assertFalse( body( new Resource( true, false, "suzy" ).restoreSamples( ID ) ).path( "canClear" ).asBoolean() );
+    assertTrue( body( new Resource( true, true, "adm" ).cancelRestoreSamples( ID ) ).path( "canClear" ).asBoolean() );
   }
 }

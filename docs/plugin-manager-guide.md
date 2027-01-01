@@ -682,6 +682,21 @@ At the next start the missing samples come back as the package has them now:
 Until that start, the dialog says who asked for it, and **Cancel restore** takes it back. The request and the start
 that uses it are both in the audit log.
 
+### Clear a package's record
+
+Use **Restore samples…** first. **Clear record…** is for a record that can't be read (the dialog says so, and Restore
+samples then can't work), or to start a package over. Only an administrator (Administer Security, as well as Manage
+Plugins) sees it.
+
+- The record is cleared at once. At the next start the server imports the package from nothing: a sample you deleted
+  comes back, a sample you changed is kept as yours, and nothing is overwritten.
+- A record that can be read keeps the entries of the package's datasets and pipelines, so an upgrade or removal of the
+  package still handles them. A record that can't be read has nothing to keep: a dataset or pipeline that is there
+  then becomes yours, and a later upgrade or removal of the package leaves it alone.
+- A pending Restore samples request, and the stop after three failed starts, go with the record.
+- The audit log has `action=clear-record package=<id> version=<v> user=<name>`. The call is
+  `DELETE /api/plugin-manager/v1/plugins/<id>/samples/record`.
+
 ### Remove a samples package
 
 Remove it like any plugin (see [Remove a plugin](#remove-a-plugin)), then restart. At that start the server removes
@@ -855,7 +870,8 @@ gives the same reason, and changes nothing.
 **A samples package's samples didn't come.** Open **Samples…** on its row: a group that waits names the content type
 it needs; install the plugin that opens it and restart. When the dialog says the package stopped after three failed
 starts, the reason is there and in the server log. Fix the cause, then use **Restore samples…**, or install another
-version of the package. Either tries it again.
+version of the package. Either tries it again. When the dialog says the package's record can't be read, an administrator
+can clear it with **Clear record…**.
 
 **The server stopped while applying a change.** Start it again. The change is finished from the step where it stopped.
 `./helix-plugins.sh status` shows a change that was cut off.

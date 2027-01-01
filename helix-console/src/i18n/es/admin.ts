@@ -375,6 +375,21 @@ export const admin: Omit<Catalog['admin'], 'refresh'> = {
       why: { edited: 'editado', userVersion: 'una versión propia: conservada', scheduled: 'una programación lo ejecuta', readOnlyRoles: 'los roles de este servidor son de solo lectura' },
       kinds: { role: 'Rol', connection: 'Conexión', domain: 'Modelo', catalog: 'Catálogo de análisis', dataset: 'Conjunto de datos', file: 'Archivo' },
       kindsPlural: { role: '{count, plural, one {Rol} other {Roles}}', connection: '{count, plural, one {Conexión} other {Conexiones}}', domain: '{count, plural, one {Modelo} other {Modelos}}', catalog: '{count, plural, one {Catálogo de análisis} other {Catálogos de análisis}}', dataset: '{count, plural, one {Conjunto de datos} other {Conjuntos de datos}}', file: '{count, plural, one {Archivo} other {Archivos}}' },
+      /** CWBA-1193: Clear record. */
+      clearRecord: 'Borrar el registro…',
+      unreadable: 'No se puede leer el registro de este paquete, así que Restaurar ejemplos no puede funcionar. Un administrador puede borrar el registro.',
+      unreadableAdmin: 'No se puede leer el registro de este paquete, así que Restaurar ejemplos no puede funcionar. Borre el registro para empezar el paquete desde cero.',
+      clear: {
+        title: '¿Borrar el registro de {name}?',
+        intro: 'El registro dice qué importó el servidor de este paquete. Pruebe primero Restaurar ejemplos: borrar es para un registro que no se puede leer, o para empezar de nuevo. En el próximo inicio el paquete se intenta de nuevo desde cero:',
+        deleted: 'Un ejemplo que borró vuelve.',
+        changed: 'Un ejemplo que cambió se queda como suyo; no se sobrescribe nada.',
+        kept: 'Los conjuntos de datos y las canalizaciones del paquete siguen siendo del paquete, así que una actualización o una eliminación aún los trata.',
+        lost: 'No se puede leer este registro, así que no se puede conservar nada: un conjunto de datos o una canalización que esté ahora pasa a ser suyo, y una actualización o eliminación posterior del paquete lo deja como está.',
+        when: 'El registro se borra ahora; la importación ocurre en el próximo inicio del servidor.',
+        confirm: 'Borrar el registro',
+        done: 'El registro de {name} se borró. Sus ejemplos se importan de nuevo en el próximo inicio.',
+      },
       confirm: {
         title: '¿Restaurar los ejemplos de {name}?',
         intro: 'En el próximo inicio del servidor vuelven tal como los tiene el paquete:',
