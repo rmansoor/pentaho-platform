@@ -21,7 +21,8 @@
   import="org.pentaho.platform.util.messages.LocaleHelper,
           org.pentaho.platform.engine.core.system.PentahoSystem,
           org.pentaho.platform.web.jsp.messages.Messages,
-          java.util.List" 
+          java.util.List,
+          org.owasp.encoder.Encode"
 %><%
 /*
  * Copyright 2006 - 2017 Hitachi Vantara.  All rights reserved. 
@@ -44,14 +45,19 @@
     response.setHeader("Cache-Control", "no-store, no-cache, private, must-revalidate, max-stale=0" );
     response.setHeader("Expires", "0");
   	List initializationErrorMessages = PentahoSystem.getInitializationFailureMessages();
+    // [helix] CWBA-1485: no product name (white label), and nothing that needs the brand service: the server failed
+    String initTitle = Messages.getInstance().getString("InitFailure.TITLE");
+    if (initTitle == null || initTitle.startsWith("!")) {
+      initTitle = "The server could not start";
+    }
 %>
 <html>
 <head>
-  <title>Error Initializing Pentaho</title>
+  <title><%= initTitle %></title>
 </head>
 <body bgcolor="white" dir="<%= LocaleHelper.getTextDirection() %>">
 
-  <h2>Pentaho Initialization Exception</h2>
+  <h2><%= initTitle %></h2>
   <br />
   <div style='border:2px solid #cccccc'>
     <table width='100%' border='0'>
@@ -59,7 +65,7 @@
 <%
   for (int i=0; i<initializationErrorMessages.size(); i++) {
 %>
-    <tr><td><%=initializationErrorMessages.get(i)%></td></tr>
+    <tr><td><%=Encode.forHtml(String.valueOf(initializationErrorMessages.get(i)))%></td></tr>
 <%
   } // end for loop
 %>
