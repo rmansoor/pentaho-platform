@@ -119,8 +119,8 @@ Back up the repository before the upgrade, as for any upgrade: the samples are i
   (`HELIX_SAMPLES_INSTALL`) is retired: it does nothing in 1.1. Datasets that data-access installed under 1.0 are
   adopted when you install their business's package. One you deleted doesn't come back.
 - **Sample databases** come with the packages. A package starts its database. Removing the package renames the
-  database's files to `*.removed` (nothing is deleted) at the next restart, unless a connection of the package stays
-  (a report or model you kept uses it): then the database stays too.
+  database's files to `*.removed` (nothing is deleted), unless a connection of the package stays (a report or model
+  you kept uses it): then the database stays too.
 - **A deleted sample stays deleted.** Edits always win: an upgrade or a removal of a package never touches a sample
   someone changed. To bring deleted samples back, use **Restore samples…** in the package's **Samples…** dialog on
   the Plugins page. It applies at the next start.

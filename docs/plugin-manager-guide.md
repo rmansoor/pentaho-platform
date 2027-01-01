@@ -699,9 +699,10 @@ The audit log names each removed and kept sample, and why.
   where it is and is served as before, so those reports keep their data. The audit log says `action=database-kept`.
 - **No connection of the package is left:** the database's files (`tomcat/bin/data/hsqldb/<name>db.*`) are renamed to
   `*.removed`, and the server no longer serves it (`action=database-renamed`).
-- **When:** the server decides what to keep only after it has started, and it can't rename files of a database it has
-  open. So the database stays served for the start that removes the package, and its files are renamed **at the next
-  restart**.
+- **When:** at the start that removes the package. The server decides what to keep only after it has started, so the
+  database is served for the first seconds of that start; when the decision is made, a database with no connection left
+  is stopped and renamed at once. If the removal can't finish at that start (for example, the schedules can't be
+  checked), the database stays served and is decided at the start that finishes it.
 
 To bring a renamed database back, rename the files back and restart, or install the package again. The sample users
 are never removed with a package: remove them with **Sample users…**.
