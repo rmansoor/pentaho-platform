@@ -93,6 +93,13 @@ Full contract: `docs/api/brand-v1.openapi.yaml`.
   published pack, a draft and the last 10 revisions; every call is for tenant `default` until tenant brands exist.
 - Manage Branding is the logical role action `org.pentaho.helix.branding.manage`, granted to Administrator by default.
 
+## Upgrades and backups (CWBA-1504)
+
+The brand is kept by upgrades: it is data in `system/helix-brand/` (or `HELIX_BRAND_DIR`), which the server zip never
+contains. A copy of the folder is a full backup (pack, draft, revisions) and works wherever it is put. See
+[The brand is kept](../helix-1.1-upgrade.md#the-brand-is-kept); the end-to-end check is `.github/ci-brand-upgrade.sh`
+(CI job "Brand kept by upgrades").
+
 ## For lane C (console) and lane S (Studio)
 
 - Load `brand.css` in the page head after the bundle: `<link rel="stylesheet" href="../api/helix/brand.css">`. The
