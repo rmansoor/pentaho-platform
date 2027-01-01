@@ -329,7 +329,7 @@ export const schedules = {
   /** Output to a VFS connection (CWBA-377). */
   cloud: {
     saveIn: 'Save output to',
-    repository: 'Helix folder',
+    repository: '{product} folder',
     cloud: 'Cloud storage',
     connection: 'VFS connection',
     connections: 'VFS connections',

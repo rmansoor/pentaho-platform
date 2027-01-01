@@ -77,7 +77,7 @@ export const filesMore: Pick<Catalog['files'], 'report' | 'upload' | 'trashPage'
     failed: 'No se pudo cargar el informe: {message}',
   },
   upload: {
-    cantStore: 'No se puede guardar en Archivos: Helix no guarda este tipo aquí.',
+    cantStore: 'No se puede guardar en Archivos: {product} no guarda este tipo aquí.',
     makeDataset: 'Crear un conjunto de datos',
     removeRefused: 'Quite los archivos que Archivos no puede guardar',
     typesSummary: '¿Qué archivos se pueden subir?',
@@ -101,7 +101,7 @@ export const filesMore: Pick<Catalog['files'], 'report' | 'upload' | 'trashPage'
     progress: 'Progreso de la subida',
     sending: 'Enviando… {percent}%',
     importing: 'Enviado. El servidor está importando los archivos…',
-    archiveOptions: 'Al subir un .zip descargado de Helix',
+    archiveOptions: 'Al subir un .zip descargado de {product}',
     archivePermissions: 'Usar los permisos guardados en el .zip',
     archivePermissionsHint: 'Si no, los archivos nuevos toman los permisos de esta carpeta y los reemplazados conservan los suyos.',
     archiveOwner: 'Usar los propietarios guardados en el .zip',

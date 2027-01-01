@@ -189,7 +189,7 @@ export const files: Omit<Catalog['files'], 'report' | 'upload' | 'trashPage'> = 
       ok: '替换',
     },
     content: '内容',
-    outside: '此地址不属于此 Helix 服务器，因此无法在控制台中显示。',
+    outside: '此地址不属于此 {product} 服务器，因此无法在控制台中显示。',
     newWindow: '在新窗口中打开',
     noViewer: '没有可用于 .{ext} 文件的查看器',
     noViewerUnknown: '没有可用于此文件的查看器',

@@ -74,7 +74,7 @@ export const filesMore = {
     failed: "Couldn't load the report: {message}",
   },
   upload: {
-    cantStore: 'Can\'t be stored in Files: its type isn\'t one Helix keeps here.',
+    cantStore: 'Can\'t be stored in Files: its type isn\'t one {product} keeps here.',
     makeDataset: 'Make a dataset',
     removeRefused: 'Remove the files Files can\'t store',
     typesSummary: 'Which files can be uploaded?',
@@ -98,7 +98,7 @@ export const filesMore = {
     progress: 'Upload progress',
     sending: 'Sending… {percent}%',
     importing: 'Sent. The server is importing the files…',
-    archiveOptions: 'When uploading a .zip downloaded from Helix',
+    archiveOptions: 'When uploading a .zip downloaded from {product}',
     archivePermissions: 'Use the permissions saved in the .zip',
     archivePermissionsHint: 'Otherwise new files get this folder’s permissions and replaced files keep theirs.',
     archiveOwner: 'Use the owners saved in the .zip',

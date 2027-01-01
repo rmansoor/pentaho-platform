@@ -5,7 +5,7 @@
 /** The run panel's texts (CWDI-326): a transformation or job that runs on a worker. Loaded with the panel. */
 export const runs = {
   // The viewer's "Import as Helix dashboard" for an .xdash (CWBA-1018): loaded with the viewer, like the run panel
-  importXdash: { button: 'Importar como panel de Helix', hint: 'Crea a partir de él un panel de Helix en una carpeta nueva. El original no cambia.' },
+  importXdash: { button: 'Importar como panel de {product}', hint: 'Crea a partir de él un panel de {product} en una carpeta nueva. El original no cambia.' },
   title: { transformation: 'Ejecutar esta transformación', job: 'Ejecutar este trabajo' },
   intro: 'Se ejecuta en un worker, no en este servidor. Puede salir de esta página; la ejecución continúa.',
   file: 'Archivo',
