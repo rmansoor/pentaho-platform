@@ -20,6 +20,7 @@
     "gate:scroll": "npm run build:sample && playwright test -c playwright.gates.config.ts scroll",
     "lint:strings": "node quality/ui-strings.mjs --list",
     "i18n:coverage": "I18N_COVERAGE=1 vitest run src/i18n/coverage-report.test.ts",
+    "l10n:check": "node quality/l10n/l10n.mjs check",
     "gate:text-size": "node quality/text-size.mjs src packages",
     "gate:bundle": "vite build && node quality/bundle-budget.mjs",
     "e2e": "playwright test",

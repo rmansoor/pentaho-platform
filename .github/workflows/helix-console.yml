@@ -57,6 +57,10 @@ jobs:
       - name: Text size
         run: npm run gate:text-size
 
+      # CWBA-1458: a complete language missing a text, an extra text or other placeholders fail the build
+      - name: Translations
+        run: npm run l10n:check
+
       - name: Typecheck
         run: npm run typecheck
 
