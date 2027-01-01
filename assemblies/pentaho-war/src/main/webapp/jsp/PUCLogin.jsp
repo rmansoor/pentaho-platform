@@ -20,6 +20,7 @@
     page language="java"
     import="org.springframework.security.web.savedrequest.SavedRequest,
             com.crosswalkdata.platform.i18n.HelixLanguages,
+            com.crosswalkdata.helix.brand.SignInBrand,
             org.pentaho.platform.web.http.security.PreventBruteForceException,
             java.time.Instant,
             java.time.ZoneId,
@@ -131,6 +132,9 @@
   if (HelixLanguages.languageOf(pickedLang) != null) {
     HelixLanguages.remember(request, response, pageLang);
   }
+  // [helix] CWBA-1484: the published brand (public fields only), in the page's language; Helix's own when there is none
+  // or it can't be read. Every value comes out escaped (SignInBrand).
+  SignInBrand brand = SignInBrand.current(path, pageLang);
 %>
 <%!
   public boolean isUserBlocked(HttpSession session) {
@@ -142,7 +146,7 @@
 <html lang="<%=Encode.forHtmlAttribute(pageLang)%>">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-  <title><%=Messages.getInstance().getString("UI.PUC.TITLE")%></title>
+  <title><%=brand.product(Messages.getInstance().getString("UI.PUC.TITLE"))%></title>
 
   <%
     String ua = request.getHeader( "User-Agent" );
@@ -245,14 +249,15 @@
     errorText = msg.getString("UI.PUC.LOGIN.SSO.COMPANY_ACCOUNT");
   } else if ("no_role".equals(ssoError)) {
     // CWBA-1389: never the user's groups, only that none gives access
-    errorText = msg.getString("UI.PUC.LOGIN.SSO.NO_ROLE");
+    errorText = brand.product(msg.getString("UI.PUC.LOGIN.SSO.NO_ROLE"));
   } else if ("refused".equals(ssoError)) {
     errorText = msg.getString("UI.PUC.LOGIN.SSO.REFUSED");
   }
 %>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/pentaho-style/favicon.ico"/>
+<link rel="icon" href="<%=brand.faviconUrl()%>"/>
+<% if (brand.appleTouchUrl() != null) { %><link rel="apple-touch-icon" href="<%=brand.appleTouchUrl()%>"/><% } %>
 <style>
   /* Helix sign-in (CWBA-335): the console's Atlas tokens, light and dark. Inline: the page is
      shown before sign-in, when static files outside it are not served. */
@@ -300,16 +305,21 @@
   .lang button{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 10px;font-family:inherit;font-size:13px;cursor:pointer}
   .lang select:focus-visible,.lang button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
   @media (max-width:820px){.page{grid-template-columns:minmax(0,1fr)}.panel{display:none}.signin .brand{display:flex}main{place-items:start center;padding-top:48px}}
+  .notice{color:var(--muted);font-size:13px;margin-top:12px}
+  <%-- CWBA-1484: the brand's colours (worked out by the token rules, never free text), font and panel image --%>
+  <%= brand.style() %>
 </style>
 </head>
 <body>
 <div class="page">
   <section class="panel" aria-hidden="true">
     <div class="brand">
+      <% if (brand.markUrl() != null) { %><img src="<%=brand.markUrl()%>" alt=""><% } else if (brand.isDefault()) { %>
       <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 2c0 5 10 5 10 10s-10 5-10 10"/><path d="M17 2c0 5-10 5-10 10s10 5 10 10" stroke="#8ea2ff"/><path d="M9.5 5h5M9.5 19h5"/></svg>
-      Helix
+      <% } %>
+      <%=brand.name()%>
     </div>
-    <p class="claim"><%=msg.getString("UI.PUC.LOGIN.HELIX.CLAIM")%><small><%=msg.getString("UI.PUC.LOGIN.HELIX.CLAIM_SUB")%></small></p>
+    <p class="claim"><%=brand.claim(msg.getString("UI.PUC.LOGIN.HELIX.CLAIM"))%><small><%=brand.subClaim(msg.getString("UI.PUC.LOGIN.HELIX.CLAIM_SUB"))%></small></p>
     <svg class="art" viewBox="0 0 420 420">
       <rect x="60" y="40" width="300" height="22" rx="11" fill="#2e3466"/><rect x="140" y="80" width="220" height="22" rx="11" fill="#3451d1" opacity=".85"/>
       <rect x="100" y="120" width="260" height="22" rx="11" fill="#2e3466"/><rect x="180" y="160" width="180" height="22" rx="11" fill="#2e3466" opacity=".8"/>
@@ -323,11 +333,13 @@
   <main>
     <div class="signin">
       <div class="brand">
+        <% if (brand.markUrl() != null) { %><img src="<%=brand.markUrl()%>" alt=""><% } else if (brand.isDefault()) { %>
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 2c0 5 10 5 10 10s-10 5-10 10"/><path d="M17 2c0 5-10 5-10 10s10 5 10 10" stroke="#8ea2ff"/><path d="M9.5 5h5M9.5 19h5"/></svg>
-        Helix
+        <% } %>
+        <%=brand.name()%>
       </div>
       <% if (localForm && ssoOn) { %><span class="local">?local=1</span><% } %>
-      <h1><%= localForm && ssoOn ? msg.getString("UI.PUC.LOGIN.HELIX.LOCAL_TITLE") : msg.getString("UI.PUC.LOGIN.HELIX.TITLE") %></h1>
+      <h1><%= localForm && ssoOn ? msg.getString("UI.PUC.LOGIN.HELIX.LOCAL_TITLE") : brand.product(msg.getString("UI.PUC.LOGIN.HELIX.TITLE")) %></h1>
       <p class="sub"><%= localForm && ssoOn ? msg.getString("UI.PUC.LOGIN.HELIX.LOCAL_SUB") : msg.getString("UI.PUC.LOGIN.HELIX.SUB") %></p>
 
       <%-- After Sign out (CWBA-785, A4): the console leaves a mark in this tab's session storage; the script shows this. --%>
@@ -379,6 +391,7 @@
       <% } %>
 
       <footer><%=msg.getString("UI.PUC.LOGIN.HELIX.FOOTER")%></footer>
+      <% if (brand.notice() != null) { %><p class="notice"><%=brand.notice()%></p><% } %>
 
       <%-- CWBA-1457: the language switch; the page reloads in the language picked and keeps it for this browser. --%>
       <form class="lang" id="language" method="get" action="<%=Encode.forHtmlAttribute(path + "/Login")%>">

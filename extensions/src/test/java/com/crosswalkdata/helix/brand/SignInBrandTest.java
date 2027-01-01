@@ -1,0 +1,247 @@
+/* SPDX-FileCopyrightText: 2027 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
+package com.crosswalkdata.helix.brand;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.ByteArrayInputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+/** The brand on the sign-in page (CWBA-1484): Helix's page unchanged by default, the brand escaped and checked. */
+public class SignInBrandTest {
+
+  @Rule
+  public TemporaryFolder tmp = new TemporaryFolder();
+
+  static final ObjectMapper JSON = new ObjectMapper();
+  static final Path JSP = BrandContractTest.REPO.resolve( "assemblies/pentaho-war/src/main/webapp/jsp/PUCLogin.jsp" );
+  static final Path BUNDLES = BrandContractTest.REPO.resolve(
+    "extensions/src/main/resources/org/pentaho/platform/web/jsp/messages" );
+  BrandService service;
+
+  @Before
+  public void setUp() throws Exception {
+    BrandContractTest.load();
+    service = new BrandService( tmp.getRoot().toPath().resolve( "helix-brand" ), BrandStore.DEFAULT_TENANT,
+      new BrandServiceTest.TestClock(), new BrandValidator() );
+  }
+
+  SignInBrand publish( String sample ) throws Exception {
+    service.importZip( new ByteArrayInputStream( BrandZipTest.zip( BrandZipTest.sampleEntries( sample ), false ) ),
+      "admin", false );
+    service.publish( "admin", null );
+    return SignInBrand.of( service.published(), service.tokenMap(), "/pentaho", null );
+  }
+
+  SignInBrand publishBrand( String brandJson ) throws Exception {
+    service.saveDraft( JSON.readTree( brandJson ), "admin" );
+    service.publish( "admin", null );
+    return SignInBrand.of( service.published(), service.tokenMap(), "/pentaho", null );
+  }
+
+  /** The page's :root variables, light or dark, as PUCLogin.jsp writes them for Helix. */
+  static Map<String, String> pageVars( boolean dark ) throws Exception {
+    String jsp = Files.readString( JSP );
+    Matcher m = Pattern.compile( dark ? "@media \\(prefers-color-scheme:dark\\)\\{:root\\{([^}]*)\\}" : "  :root\\{([^}]*)\\}" )
+      .matcher( jsp );
+    assertTrue( m.find() );
+    Map<String, String> out = new LinkedHashMap<>();
+    for ( String decl : m.group( 1 ).split( ";" ) ) {
+      String[] kv = decl.split( ":", 2 );
+      if ( kv.length == 2 && kv[ 0 ].startsWith( "--" ) ) {
+        out.put( kv[ 0 ].trim(), kv[ 1 ].trim() );
+      }
+    }
+    return out;
+  }
+
+  @Test
+  public void withHelixTokensThePageVariablesAreThePagesOwn() throws Exception {
+    JsonNode helix = service.tokenMap().path( "helix" );
+    for ( boolean dark : new boolean[] { false, true } ) {
+      Map<String, String> page = pageVars( dark );
+      Map<String, String> vars = dark ? SignInBrand.DARK : SignInBrand.LIGHT;
+      JsonNode tokens = helix.path( dark ? "dark" : "light" );
+      for ( Map.Entry<String, String> e : vars.entrySet() ) {
+        if ( page.containsKey( e.getKey() ) ) {
+          assertEquals( ( dark ? "dark " : "light " ) + e.getKey(), page.get( e.getKey() ),
+            tokens.path( e.getValue() ).asText() );
+        }
+      }
+      if ( !dark ) {
+        for ( String v : page.keySet() ) {
+          assertTrue( "the page's " + v + " comes from the brand or is a status colour",
+            vars.containsKey( v ) || v.startsWith( "--danger" ) || v.startsWith( "--warn" ) );
+        }
+      }
+    }
+  }
+
+  @Test
+  public void theDefaultBrandLeavesThePageAsItWas() throws Exception {
+    for ( SignInBrand b : List.of( SignInBrand.helix(),
+      SignInBrand.of( service.published(), service.tokenMap(), "/pentaho", "de" ) ) ) {
+      assertTrue( b.isDefault() );
+      assertEquals( "Helix", b.name() );
+      assertEquals( "", b.style() );
+      assertNull( b.markUrl() );
+      assertNull( b.appleTouchUrl() );
+      assertNull( b.notice() );
+      assertEquals( SignInBrand.DEFAULT_FAVICON, b.faviconUrl() );
+      assertEquals( "Sign in to Helix", b.product( "Sign in to {product}" ) );
+      assertEquals( "Your <b>data</b>", b.claim( "Your <b>data</b>" ) );
+    }
+  }
+
+  @Test
+  public void aPublishedPackGivesNameLogosTextsAndColours() throws Exception {
+    JsonNode sample = BrandContractTest.sample( "acme-analytics" );
+    SignInBrand b = publish( "acme-analytics" );
+    assertFalse( b.isDefault() );
+    assertEquals( sample.path( "name" ).asText(), b.name() );
+    assertTrue( b.markUrl(), b.markUrl().matches( "/pentaho/api/helix/brand/assets/[0-9a-f]{32}\\.png" ) );
+    assertTrue( b.faviconUrl().startsWith( "/pentaho/api/helix/brand/assets/" ) );
+    assertEquals( sample.path( "signin" ).path( "claim" ).asText(), b.claim( "x" ) );
+    assertEquals( sample.path( "signin" ).path( "notice" ).asText(), b.notice() );
+    String css = b.style();
+    String accent = sample.path( "colors" ).path( "light" ).path( "accent" ).asText().toLowerCase();
+    assertTrue( css, css.startsWith( ":root{--bg:" ) );
+    assertTrue( css, css.contains( "--accent:" + accent + ";" ) );
+    assertTrue( css, css.contains( "@media (prefers-color-scheme:dark){:root{" ) );
+    assertTrue( css, css.contains( ".panel svg.art{display:none}" ) );
+    assertTrue( css, css.contains( ".panel{background:var(--panel) url(\"/pentaho/api/helix/brand/assets/" ) );
+    assertEquals( "Sign in to " + sample.path( "name" ).asText(), b.product( "Sign in to {product}" ) );
+  }
+
+  @Test
+  public void textsAreInThePagesLanguage() throws Exception {
+    publish( "acme-analytics" );
+    JsonNode localized = BrandContractTest.sample( "acme-analytics" ).path( "localized" );
+    String lang = localized.fieldNames().next();
+    SignInBrand b = SignInBrand.of( service.published(), service.tokenMap(), "/pentaho", lang );
+    if ( localized.path( lang ).has( "claim" ) ) {
+      assertEquals( localized.path( lang ).path( "claim" ).asText(), b.claim( "x" ) );
+    }
+    if ( localized.path( lang ).has( "name" ) ) {
+      assertEquals( localized.path( lang ).path( "name" ).asText(), b.name() );
+    }
+  }
+
+  @Test
+  public void aBrandWithoutLogoOrColoursKeepsHelixColoursAndShowsNoHelixMark() throws Exception {
+    SignInBrand b = publishBrand( "{\"schema\":1,\"name\":\"Plain Co\"}" );
+    assertFalse( b.isDefault() );
+    assertNull( b.markUrl() );
+    assertEquals( SignInBrand.DEFAULT_FAVICON, b.faviconUrl() );
+    assertEquals( ".panel svg.art{display:none}", b.style() );
+    assertEquals( "x", b.claim( "x" ) );
+  }
+
+  @Test
+  public void everythingFromTheBrandIsEscaped() throws Exception {
+    // the schema refuses < > in texts; & and quotes are allowed and must come out escaped
+    SignInBrand b = publishBrand( "{\"schema\":1,\"name\":\"Smith & \\\"Sons\\\" 'Ltd'\","
+      + "\"signin\":{\"claim\":\"Tom & Jerry's\",\"subClaim\":\"A \\\"quote\\\"\",\"notice\":\"R&D only\"}}" );
+    assertEquals( "Smith &amp; &#34;Sons&#34; &#39;Ltd&#39;", b.name() );
+    assertEquals( "Tom &amp; Jerry&#39;s", b.claim( "x" ) );
+    assertEquals( "A &#34;quote&#34;", b.subClaim( "x" ) );
+    assertEquals( "R&amp;D only", b.notice() );
+    assertEquals( "Sign in to Smith &amp; &#34;Sons&#34; &#39;Ltd&#39;", b.product( "Sign in to {product}" ) );
+  }
+
+  @Test
+  public void aStoredPackWithUnsafeValuesNeverReachesThePage() throws Exception {
+    // a pack changed on disk behind the server's back: the service refuses it (INVALID) and Helix's page is shown
+    publish( "lakeside-health" );
+    Path brand = tmp.getRoot().toPath().resolve( "helix-brand/default/revisions/1/brand.json" );
+    ObjectNode n = (ObjectNode) JSON.readTree( brand.toFile() );
+    n.put( "name", "</title><script>alert(1)</script>" );
+    ( (ObjectNode) n.with( "colors" ).with( "light" ) ).put( "accent", "red;}body{display:none" );
+    Files.writeString( brand, n.toString() );
+    service.refresh();
+    SignInBrand b = SignInBrand.of( service.published(), service.tokenMap(), "/pentaho", null );
+    assertTrue( b.isDefault() );
+    assertEquals( "", b.style() );
+    // and the page's own escaping still holds for whatever the view gives
+    assertFalse( SignInBrand.helix().product( "{product}" ).contains( "<" ) );
+  }
+
+  @Test
+  public void onlyTheServersOwnBrandFilesAreLinked() throws Exception {
+    publish( "acme-analytics" );
+    SignInBrand odd = SignInBrand.of( service.published(), service.tokenMap(), "/pen\"aho", null );
+    assertNull( "a context path that isn't plain gives no links", odd.markUrl() );
+    assertEquals( SignInBrand.DEFAULT_FAVICON, odd.faviconUrl() );
+    assertFalse( odd.style().contains( "url(" ) );
+  }
+
+  @Test
+  public void aServerAtTheRootLinksItsFilesToo() throws Exception {
+    publish( "acme-analytics" );
+    SignInBrand root = SignInBrand.of( service.published(), service.tokenMap(), "", null );
+    assertTrue( root.markUrl(), root.markUrl().matches( "/api/helix/brand/assets/[0-9a-f]{32}\\.png" ) );
+    SignInBrand deep = SignInBrand.of( service.published(), service.tokenMap(), "/apps/helix-1", null );
+    assertTrue( deep.markUrl(), deep.markUrl().startsWith( "/apps/helix-1/api/helix/brand/assets/" ) );
+    SignInBrand dots = SignInBrand.of( service.published(), service.tokenMap(), "/../x", null );
+    assertTrue( dots.markUrl(), dots.markUrl() == null || !dots.markUrl().contains( "\"" ) );
+  }
+
+  @Test
+  public void aBrokenServiceGivesHelixsPage() {
+    SignInBrand b = SignInBrand.of( null, null, "/pentaho", null );
+    assertTrue( b.isDefault() );
+  }
+
+  /** {product} replaces "Helix" in the sign-in texts of every language; no sign-in text names Helix any more. */
+  @Test
+  public void theSignInBundlesUseTheProductPlaceholder() throws Exception {
+    for ( String lang : List.of( "", "_de", "_es", "_fr", "_zh_CN" ) ) {
+      java.util.Properties p = new java.util.Properties();
+      try ( var in = Files.newInputStream( BUNDLES.resolve( "messages" + lang + ".properties" ) ) ) {
+        p.load( in );
+      }
+      for ( String key : p.stringPropertyNames() ) {
+        if ( key.equals( "UI.PUC.TITLE" ) || key.startsWith( "UI.PUC.LOGIN.HELIX." ) || key.startsWith( "UI.PUC.LOGIN.SSO." ) ) {
+          assertFalse( "messages" + lang + " " + key + " names Helix", p.getProperty( key ).contains( "Helix" ) );
+        }
+      }
+      for ( String key : List.of( "UI.PUC.TITLE", "UI.PUC.LOGIN.HELIX.TITLE" ) ) {
+        if ( p.containsKey( key ) ) {
+          assertTrue( "messages" + lang + " " + key, p.getProperty( key ).contains( SignInBrand.PRODUCT ) );
+        }
+      }
+    }
+  }
+
+  /** The page uses the brand for every place that named Helix, and never prints the brand unescaped. */
+  @Test
+  public void thePageUsesTheBrand() throws Exception {
+    String jsp = Files.readString( JSP );
+    assertTrue( jsp.contains( "SignInBrand.current(" ) );
+    assertFalse( "the word Helix is not written into the page any more", Pattern.compile( "^\\s*Helix\\s*$",
+      Pattern.MULTILINE ).matcher( jsp ).find() );
+    assertTrue( jsp.contains( "brand.faviconUrl()" ) );
+    assertTrue( jsp.contains( "brand.style()" ) );
+    assertTrue( jsp.contains( "brand.notice()" ) );
+    assertTrue( jsp.contains( "brand.product(msg.getString(\"UI.PUC.LOGIN.HELIX.TITLE\"))" ) );
+    assertTrue( jsp.contains( "brand.product(Messages.getInstance().getString(\"UI.PUC.TITLE\"))" ) );
+    assertTrue( jsp.contains( "brand.product(msg.getString(\"UI.PUC.LOGIN.SSO.NO_ROLE\"))" ) );
+  }
+}
