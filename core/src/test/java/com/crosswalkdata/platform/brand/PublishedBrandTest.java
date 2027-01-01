@@ -122,4 +122,22 @@ public class PublishedBrandTest {
       // fine
     }
   }
+
+  @Test
+  public void reportsGetThePdfCreatorAndTheCompanyLogo() {
+    // CWBA-1493: reports.pdfCreator, else the name; reports.companyLogo, else the light word mark, else none
+    PublishedBrand.Logo pdf = PublishedBrand.Logo.of( JPEG );
+    PublishedBrand.Logo word = PublishedBrand.Logo.of( PNG );
+    PublishedBrand b = PublishedBrand.of( "Acme Analytics", "Acme", null, null, null, word, null, " Acme\nPDF ", pdf );
+    assertEquals( "Acme PDF", b.pdfCreator() );
+    assertEquals( "image/jpeg", b.companyLogo().mediaType() );
+    PublishedBrand fallback = PublishedBrand.of( "Acme Analytics", null, null, null, null, word, null, "  ", null );
+    assertEquals( "Acme Analytics", fallback.pdfCreator() );
+    assertEquals( "image/png", fallback.companyLogo().mediaType() );
+    PublishedBrand bare = PublishedBrand.of( "Acme", null, null, null, null, null, null );
+    assertEquals( "Acme", bare.pdfCreator() );
+    assertNull( bare.companyLogo() );
+    assertEquals( "Helix", PublishedBrand.helix().pdfCreator() );
+    assertNull( PublishedBrand.helix().companyLogo() );
+  }
 }
