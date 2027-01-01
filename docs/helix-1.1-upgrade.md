@@ -1,7 +1,8 @@
 # Upgrading to Helix 1.1
 
 This page lists what changes when a server moves from Helix 1.0 to 1.1, and what to do before or after the upgrade:
-the database drivers, and the samples (see [Samples are now packages](#samples-are-now-packages)).
+the database drivers, the samples (see [Samples are now packages](#samples-are-now-packages)), and the brand (see
+[The brand is kept](#the-brand-is-kept)).
 
 ## Database drivers
 
@@ -127,3 +128,22 @@ Back up the repository before the upgrade, as for any upgrade: the samples are i
 - **Logs:** each import, adoption, kept sample, replacement and removal writes a line to the audit log
   `helix.audit.samples`.
 
+## The brand is kept
+
+From 1.1 an administrator can give the server a customer's name, logos and colours (Administration > Branding, epic
+CWBA-1477). The brand is data, not part of the build: it lives in one folder, `pentaho-solutions/system/helix-brand/`,
+or in the folder named by the environment variable `HELIX_BRAND_DIR` (for a container, a mounted volume). The folder
+holds the published pack, the draft and the 10 revisions before the published one.
+
+- **An upgrade in place keeps it.** The server zip has no `helix-brand` folder, so unzipping a newer build over the
+  server leaves the brand as it was. CI checks this on every build (`brand-upgrade` job, `.github/ci-brand-upgrade.sh`):
+  a pack published on the server is served unchanged after the build is unzipped over it.
+- **A new server next to the old one:** copy `pentaho-solutions/system/helix-brand/` to the new server (as you copy
+  `helix-sso/sso.properties`), or set `HELIX_BRAND_DIR` to it. The folder names no path of its own, so a copy works
+  wherever it is put.
+- **Back it up** with the repository: a copy of the folder (or the volume) is a full backup. Restoring it (or pointing
+  `HELIX_BRAND_DIR` at the copy) brings back the same brand, revisions and draft. **Export** on the Branding page
+  (brand-pack.zip) saves one pack, without the revisions.
+- **A pack written by a newer Helix** (a later schema) is never changed or replaced by an older one: the older server
+  shows Helix's own look and tells administrators why, and the newer server finds the pack as it left it.
+- Without a brand, or when the brand can't be read, the server shows Helix's own look; sign-in always works.
