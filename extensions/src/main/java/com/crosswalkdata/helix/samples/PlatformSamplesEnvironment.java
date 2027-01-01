@@ -583,4 +583,29 @@ public final class PlatformSamplesEnvironment implements SamplePackages.Environm
       throw new IllegalStateException( e );
     }
   }
+
+  // ------------------------------------------------------------------------------------------------ CWBA-1468
+
+  @Override
+  public Map<String, String> retiringDatabases() {
+    return SampleDatabases.retiringIn( SampleDatabases.dataFolder() );
+  }
+
+  @Override
+  public void decideDatabase( String name, boolean keep ) throws IOException {
+    SampleDatabases.decide( SampleDatabases.dataFolder(), name, keep, Clock.systemUTC(), this::stopDatabase );
+  }
+
+  /** Stops the bundled HSQLDB server serving the database, so no file is written after it is renamed. */
+  private void stopDatabase( String database ) {
+    String url = String.format( "jdbc:hsqldb:hsql://localhost:%d/%s", org.pentaho.platform.web.hsqldb.BundledHsqldb.port(),
+      database );
+    try ( java.sql.Connection c = java.sql.DriverManager.getConnection( url, "sa", "" );
+          java.sql.Statement st = c.createStatement() ) {
+      st.execute( "SHUTDOWN" );
+    } catch ( java.sql.SQLException e ) {
+      org.slf4j.LoggerFactory.getLogger( PlatformSamplesEnvironment.class )
+        .info( "Samples packages: the sample database {} was not running ({})", database, e.getMessage() );
+    }
+  }
 }

@@ -135,8 +135,16 @@ final class SampleRemovals {
     SamplePackages.Counts counts = new SamplePackages.Counts();
     List<String> keys = new ArrayList<>();
     pieces.fieldNames().forEachRemaining( keys::add );
+    Set<String> connections = new LinkedHashSet<>();
+    keys.forEach( k -> {
+      if ( k.startsWith( "connection:" ) ) {
+        connections.add( k.substring( "connection:".length() ) );
+      }
+    } );
     boolean done = remove( env, id, version, folder, keys, pieces, counts, true );
     if ( done && pieces.isEmpty() ) {
+      // CWBA-1468: before the record goes, so that a failure here is tried again at the next start
+      decideDatabases( env, id, version, connections );
       env.deleteRecord( id );
       SamplesAudit.line( "remove-package", id, version, counts.toString() );
       log.info( "Samples package {} {}: removed from the server ({})", id, version, counts );
@@ -147,6 +155,34 @@ final class SampleRemovals {
     SamplePackages.writeRecord( env, id, record );
     log.info( "Samples package {} {}: being removed ({}); the rest at the next start", id, version, counts );
     return id + " " + version + ": being removed (" + counts + ")";
+  }
+
+  /**
+   * CWBA-1468: the package's sample database goes (its files renamed, never deleted) only when none of the package's
+   * connections is left on the server. A connection that stays (a report or model that stays uses it, or someone made it
+   * their own) still uses the database.
+   */
+  static void decideDatabases( SamplePackages.Environment env, String id, String version, Set<String> connections )
+    throws IOException {
+    Map<String, String> waiting = env.retiringDatabases();
+    if ( waiting.values().stream().noneMatch( id::equals ) ) {
+      return;
+    }
+    String staying = null;
+    for ( String c : connections ) {
+      if ( env.connectionState( c ).isPresent() ) {
+        staying = c;
+        break;
+      }
+    }
+    for ( Map.Entry<String, String> db : waiting.entrySet() ) {
+      if ( !db.getValue().equals( id ) ) {
+        continue;
+      }
+      env.decideDatabase( db.getKey(), staying != null );
+      SamplesAudit.line( staying != null ? "database-kept" : "database-renamed", id, version, "database:" + db.getKey()
+        + ( staying != null ? " (kept: the connection " + staying + " stays)" : " (its files are renamed, not deleted)" ) );
+    }
   }
 
   /**
