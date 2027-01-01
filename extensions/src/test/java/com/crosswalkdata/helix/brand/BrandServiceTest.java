@@ -215,7 +215,7 @@ public class BrandServiceTest {
   @Test
   public void draftFilesOnlyTakePackPaths() throws Exception {
     for ( String bad : List.of( "../x.png", "logos/../../x.png", "/etc/x.png", "logos/X.png", "other/x.png",
-      "logos/x.svg", "logos/x.png/..", "logos\\x.png" ) ) {
+      "signin/x.svg", "client/x.svg", "logos/x.svgz", "logos/x.png/..", "logos\\x.png" ) ) {
       try {
         service.putDraftFile( bad, new byte[] { 1 }, "admin" );
         fail( bad );

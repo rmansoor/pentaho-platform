@@ -58,10 +58,33 @@ public class BrandService {
    */
   public record Snapshot( String tenant, int revision, String hash, boolean isDefault, BrandPack pack,
                           Map<String, String> assets, String css, String problem, String problemMessage,
-                          JsonNode meta ) {
+                          JsonNode meta, Map<String, String> pngAssets, Map<String, byte[]> renditions ) {
     /** The served name of a pack file ({@code <sha256-32>.png}), or null. */
     public String asset( String path ) {
       return assets.get( path );
+    }
+
+    /**
+     * The served name of a pack file as PNG or JPEG, for places that can't show SVG (e-mail, PDF, Keycloak, favicons):
+     * the file itself, or for an SVG logo its PNG drawing (CWBA-1494). Null when there is none.
+     */
+    public String rasterAsset( String path ) {
+      String svgPng = pngAssets.get( path );
+      if ( svgPng != null ) {
+        return svgPng;
+      }
+      String a = assets.get( path );
+      return a == null || a.endsWith( ".svg" ) ? null : a;
+    }
+
+    /** The bytes of {@link #rasterAsset}: PNG or JPEG, never SVG; null when there is none. */
+    public byte[] raster( String path ) {
+      String svgPng = pngAssets.get( path );
+      if ( svgPng != null ) {
+        return renditions.get( svgPng ).clone();
+      }
+      byte[] b = pack.file( path );
+      return b == null || "svg".equals( BrandPack.type( b ) ) ? null : b;
     }
   }
 
@@ -246,28 +269,47 @@ public class BrandService {
   Snapshot helixDefault( String problem, String message ) {
     BrandPack pack = BrandPack.helixDefault();
     return new Snapshot( tenant, 0, DEFAULT_HASH, true, pack, Map.of(), "/* Helix brand: default */\n", problem,
-      message, JSON.createObjectNode() );
+      message, JSON.createObjectNode(), Map.of(), Map.of() );
   }
 
   Snapshot snapshot( int revision, BrandPack pack, JsonNode meta, String problem, String message ) {
     String hash = pack.hash( revision );
     Map<String, String> assets = new LinkedHashMap<>();
     pack.files().forEach( ( path, bytes ) -> assets.put( path, BrandPack.assetName( bytes ) ) );
+    // CWBA-1494: SVG logos are also drawn as PNG once, for e-mail, PDF, Keycloak and favicons
+    Map<String, String> pngAssets = new LinkedHashMap<>();
+    Map<String, byte[]> renditions = new HashMap<>();
+    pack.files().forEach( ( path, bytes ) -> {
+      if ( "svg".equals( BrandPack.type( bytes ) ) ) {
+        try {
+          byte[] png = BrandSvg.toPng( bytes, BrandSvg.PNG_SIDE );
+          String name = BrandPack.assetName( png );
+          pngAssets.put( path, name );
+          renditions.put( name, png );
+        } catch ( IOException | RuntimeException e ) {
+          log.warn( "Brand: {} can't be drawn as PNG; places that need PNG show the Helix image", path, e );
+        }
+      }
+    } );
     boolean isDefault = pack.isDefault();
     String id = pack.brand().path( "id" ).asText( "" );
     String css = isDefault ? "/* Helix brand: default */\n"
       : BrandCss.render( pack.brand(), tokenMap, "Helix brand " + ( id.isEmpty() ? "" : id + " " ) + "revision "
         + revision + " (" + hash + ")", path -> "brand/assets/" + assets.get( path ) );
     return new Snapshot( tenant, revision, hash, isDefault, pack, Collections.unmodifiableMap( assets ), css, problem,
-      message, meta );
+      message, meta, Collections.unmodifiableMap( pngAssets ), Collections.unmodifiableMap( renditions ) );
   }
 
   /** A served file by name: the published pack's, or one of a kept revision's (old pages may still ask for it). */
   public Optional<Asset> asset( String name ) {
-    if ( name == null || !name.matches( "[0-9a-f]{32}\\.(png|jpg|woff2|ico)" ) ) {
+    if ( name == null || !name.matches( "[0-9a-f]{32}\\.(png|jpg|svg|woff2|ico)" ) ) {
       return Optional.empty();
     }
     Snapshot s = published();
+    byte[] drawn = s.renditions().get( name );
+    if ( drawn != null ) {
+      return Optional.of( new Asset( drawn.clone(), "png" ) );
+    }
     for ( Map.Entry<String, String> e : s.assets().entrySet() ) {
       if ( e.getValue().equals( name ) ) {
         byte[] b = s.pack().file( e.getKey() );
