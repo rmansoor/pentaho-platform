@@ -146,7 +146,7 @@ public class BrandContractTest {
     cases.put( "13 chart colours", "/colors/chart=" + JSON.writeValueAsString( java.util.Collections.nCopies( 13, "#112233" ) ) );
     cases.put( "logo outside logos/", "/logos/mark=\"../mark.png\"" );
     cases.put( "logo in another folder", "/logos/mark=\"signin/panel.jpg\"" );
-    cases.put( "svg logo (phase 2)", "/logos/mark=\"logos/mark.svg\"" );
+    cases.put( "svg sign-in panel (SVG is for logos only)", "/signin/panel=\"signin/panel.svg\"" );
     cases.put( "absolute logo path", "/logos/favicon=\"/etc/passwd\"" );
     cases.put( "font not on the list", "/fonts/sans=\"Comic Sans MS\"" );
     cases.put( "uploaded font without licence", "/fonts/sans={\"family\":\"Acme Sans\",\"files\":[\"fonts/acme.woff2\"]}" );

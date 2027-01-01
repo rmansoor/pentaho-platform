@@ -214,7 +214,7 @@ public class BrandResource {
 
   @PUT
   @Path( "/draft/files/{path: .+}" )
-  @Consumes( { "image/png", "image/jpeg", MediaType.APPLICATION_OCTET_STREAM } )
+  @Consumes( { "image/png", "image/jpeg", "image/svg+xml", MediaType.APPLICATION_OCTET_STREAM } )
   @Produces( MediaType.APPLICATION_JSON )
   public Response putDraftFile( @PathParam( "path" ) String path, InputStream body ) throws IOException {
     if ( !allowed( "upload a draft file" ) ) {
@@ -222,7 +222,7 @@ public class BrandResource {
     }
     if ( path == null || !BrandPack.PATH.matcher( path ).matches() || path.startsWith( "fonts/" ) ) {
       return invalid( 422, problem( "files", "IMAGE_TYPE", "Not a pack path for an image: logos/, signin/ or client/, "
-        + "a lower-case name and .png, .jpg or .jpeg" ) );
+        + "a lower-case name and .png, .jpg or .jpeg (.svg for logos/)" ) );
     }
     byte[] bytes = readAtMost( body, BrandImages.MAX_BYTES );
     if ( bytes == null ) {
@@ -485,6 +485,8 @@ public class BrandResource {
         return "font/woff2";
       case "ico":
         return "image/x-icon";
+      case "svg":
+        return "image/svg+xml";
       default:
         return MediaType.APPLICATION_OCTET_STREAM;
     }

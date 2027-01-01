@@ -79,13 +79,14 @@ paths:
       description: >-
         The name is the first 32 hex characters of the SHA-256 of the served bytes, so a URL never changes meaning.
         Only files of the published pack and of the last 10 revisions are served; anything else is 404. Images are the
-        server's PNG re-encoding; fonts are WOFF2 as uploaded (phase 2).
+        server's PNG re-encoding, or an SVG logo as the server rewrote it (CWBA-1494; served with the sandbox CSP and nosniff),
+        or that SVG drawn as PNG; fonts are WOFF2 as uploaded (phase 2).
       operationId: getBrandAsset
       parameters:
         - name: file
           in: path
           required: true
-          schema: { type: string, pattern: "^[0-9a-f]{32}\\.(png|woff2)$" }
+          schema: { type: string, pattern: "^[0-9a-f]{32}\\.(png|jpg|svg|woff2|ico)$" }
       responses:
         "200":
           description: The file
@@ -95,6 +96,7 @@ paths:
             Content-Security-Policy: { schema: { type: string, example: "default-src 'none'; style-src 'unsafe-inline'; sandbox" } }
           content:
             image/png: { schema: { type: string, format: binary } }
+            image/svg+xml: { schema: { type: string, format: binary } }
             font/woff2: { schema: { type: string, format: binary } }
         "404": { description: No such file }
   /brand/status:
@@ -161,8 +163,10 @@ paths:
       summary: Upload or replace one file of the draft (Manage Branding, CSRF)
       description: >-
         path is a pack path such as logos/mark.png, signin/panel.jpg or client/splash.png. The body is the raw file
-        (Content-Type image/png or image/jpeg). Checked as on import: magic bytes, decoded on the server, at most
-        512 KB and 2048 x 2048 px, re-encoded to PNG (metadata dropped). The draft's brand.json is not changed: save it
+        (Content-Type image/png, image/jpeg, or image/svg+xml for logos/*.svg). Checked as on import: magic bytes,
+        decoded on the server, at most 512 KB and 2048 x 2048 px, re-encoded to PNG (metadata dropped). An SVG logo is
+        parsed without DTD or entities and written again from an allow-list; script, foreignObject, image, use, links
+        outside the image, style, animation, filters and event handlers refuse the file (SVG_UNSAFE). The draft's brand.json is not changed: save it
         to point a logo slot at the file.
       operationId: putDraftFile
       parameters:
@@ -172,6 +176,7 @@ paths:
         content:
           image/png: { schema: { type: string, format: binary } }
           image/jpeg: { schema: { type: string, format: binary } }
+          image/svg+xml: { schema: { type: string, format: binary } }
       responses:
         "200":
           description: Stored
@@ -379,7 +384,7 @@ components:
       description: >-
         A pack path as it is, with its slash (logos/mark.png). Don't encode the slash as %2F: Tomcat refuses encoded
         slashes in paths.
-      schema: { type: string, pattern: "^(logos|signin|client)/[a-z0-9][a-z0-9-]{0,63}\\.(png|jpg|jpeg)$" }
+      schema: { type: string, pattern: "^(logos|signin|client)/[a-z0-9][a-z0-9-]{0,63}\\.(png|jpg|jpeg|svg)$" }
   headers:
     ETag:
       description: The quoted pack hash; changes on every Publish, Revert, Reset
@@ -398,7 +403,8 @@ components:
       description: >-
         URLs (absolute paths on this server) of the published logos. null: the pack has none for that slot, so the
         page keeps its built-in Helix image (the console's SVG mark and favicon.svg). The server does not fill one slot
-        from another (no dark word mark: null, and the page picks what to show).
+        from another (no dark word mark: null, and the page picks what to show). mark and the word marks may be SVG;
+        favicon and appleTouch are always PNG (an SVG logo drawn by the server).
       type: object
       properties:
         mark: { type: string, nullable: true }

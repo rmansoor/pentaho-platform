@@ -49,7 +49,9 @@ public final class BrandView {
     m.put( "language", loc.isMissingNode() || language == null ? "en" : languageKey( b, language ) );
     Map<String, Object> logos = new LinkedHashMap<>();
     for ( String slot : LOGO_SLOTS ) {
-      logos.put( slot, url( s, api, b.path( "logos" ).path( slot ) ) );
+      // browsers show SVG marks and word marks; favicons and the apple-touch icon get the PNG drawing (CWBA-1494)
+      logos.put( slot, RASTER_SLOTS.contains( slot ) ? rasterUrl( s, api, b.path( "logos" ).path( slot ) )
+        : url( s, api, b.path( "logos" ).path( slot ) ) );
     }
     m.put( "logos", logos );
     m.put( "css", contextPath + "/api/helix/brand.css?v=" + s.hash() );
@@ -88,7 +90,7 @@ public final class BrandView {
     Map<String, Object> reports = new LinkedHashMap<>();
     reports.put( "pdfCreator", text( b.path( "reports" ), "pdfCreator" ) );
     String slot = b.path( "reports" ).path( "companyLogo" ).asText( "pdf" );
-    reports.put( "companyLogo", url( s, api, b.path( "logos" ).path( slot ) ) );
+    reports.put( "companyLogo", rasterUrl( s, api, b.path( "logos" ).path( slot ) ) );
     m.put( "reports", reports );
     Map<String, Object> layout = new LinkedHashMap<>();
     layout.put( "railCollapsed", b.path( "layout" ).path( "railCollapsed" ).asBoolean( false ) );
@@ -131,6 +133,17 @@ public final class BrandView {
       return sans.path( "family" ).asText( HELIX_FONT );
     }
     return HELIX_FONT;
+  }
+
+  /** Slots shown where SVG can't go: they get PNG (an SVG logo's drawing). */
+  static final List<String> RASTER_SLOTS = List.of( "favicon", "appleTouch", "email", "pdf" );
+
+  private static String rasterUrl( BrandService.Snapshot s, String api, JsonNode path ) {
+    if ( !path.isTextual() ) {
+      return null;
+    }
+    String asset = s.rasterAsset( path.asText() );
+    return asset == null ? null : api + "/assets/" + asset;
   }
 
   private static String url( BrandService.Snapshot s, String api, JsonNode path ) {
