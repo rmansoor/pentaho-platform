@@ -8,6 +8,8 @@ import { renderApp } from '../../test/render-app';
 import { createFixtureRepoSource } from '../../api/mock/repo-fixture';
 import { createFixtureSchedulerSource } from '../../api/mock/scheduler-fixture';
 import { createFixtureDataSourceSource } from '../../api/mock/datasource-fixture';
+import { createFixtureAdminSource } from '../../api/mock/admin-fixture';
+import { SAMPLE_PORTAL } from '../../api/mock/plugin-fixture';
 import { connectionBody, describeTest, type Connector } from '../../api/datasources';
 
 const open = (ds = createFixtureDataSourceSource()) =>
@@ -353,5 +355,75 @@ describe('a file database says which file it connected to (CWBA-1452)', () => {
     await user.type(await within(sheet).findByLabelText(/^Database file/), 'sales/s.db');
     await user.click(within(sheet).getByRole('button', { name: 'Test connection' }));
     expect(await within(sheet).findByText('Connected to "sales/s.db".')).toBeInTheDocument();
+  });
+});
+
+// CWBA-946: one list. Native connectors are in New database connection too; connectors the portal offers but that
+// aren't installed are listed, disabled, for those who may manage plugins.
+describe('one connection list (CWBA-946)', () => {
+  const openNew = async (ds = createFixtureDataSourceSource(), admin = createFixtureAdminSource()) => {
+    const user = userEvent.setup();
+    await renderApp('/datasources', createFixtureRepoSource(), createFixtureSchedulerSource(), ds, admin);
+    await user.click(await screen.findByRole('button', { name: 'New database connection' }));
+    const sheet = await screen.findByRole('dialog', { name: 'New database connection' });
+    const type = await within(sheet).findByLabelText('Database type');
+    await waitFor(() => expect(within(type).queryByRole('option', { name: 'Shop API (test connector)' })).not.toBeNull());
+    return { user, sheet, type, ds };
+  };
+
+  it('lists a native connector with the others and opens its own editor; saving makes a connector connection', async () => {
+    const { user, sheet, type, ds } = await openNew();
+    const group = within(type).getByRole('group', { name: 'Connector plugins' });
+    expect(within(group).getByRole('option', { name: 'Shop API (test connector)' })).toBeEnabled();
+    await user.selectOptions(within(sheet).getByLabelText('Database type'), within(group).getByRole('option', { name: 'Shop API (test connector)' }));
+    const editor = await screen.findByRole('dialog', { name: 'New connector connection' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New database connection' })).toBeNull());
+    expect(within(editor).getByLabelText('Connector')).toHaveValue('shop');
+    await user.type(within(editor).getByLabelText('Name'), 'Orders shop');
+    await user.type(within(editor).getByLabelText(/^Host/), 'shop.example.com');
+    await user.type(within(editor).getByLabelText(/^API token/), 'tok');
+    await user.click(within(editor).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved connector connection "Orders shop"')).toBeInTheDocument();
+    expect((ds.connectorConnections as unknown as { sent: { name: string; connector: string }[] }).sent.at(-1)).toMatchObject({ name: 'Orders shop', connector: 'shop' });
+    expect(ds.saved).toHaveLength(0);
+  });
+
+  it('keeps a JDBC type on the usual form', async () => {
+    const { user, sheet } = await openNew();
+    await user.selectOptions(within(sheet).getByLabelText('Database type'), 'POSTGRESQL');
+    expect(within(sheet).getByLabelText('Port')).toHaveValue('5432');
+    expect(screen.queryByRole('dialog', { name: 'New connector connection' })).toBeNull();
+  });
+
+  const offering = () =>
+    createFixtureAdminSource({
+      portal: {
+        ...SAMPLE_PORTAL,
+        offers: {
+          ...SAMPLE_PORTAL.offers,
+          available: [
+            ...SAMPLE_PORTAL.offers.available,
+            { id: 'connector-duckdb', name: 'DuckDB connector', installed: null, version: '0.2.1', channel: 'stable', size: 1, license: null, newerVersion: null, newerNotHere: [] },
+            { id: 'connector-shop', name: 'Shop API (test connector)', installed: null, version: '1.0.0', channel: 'stable', size: 1, license: null, newerVersion: null, newerNotHere: [] },
+          ],
+        },
+      },
+    });
+
+  it('lists connectors the portal offers but that are not installed, disabled, with a link to the catalog', async () => {
+    const { type, sheet } = await openNew(createFixtureDataSourceSource(), offering());
+    const notInstalled = await within(type).findByRole('group', { name: 'Not installed' });
+    expect(within(notInstalled).getByRole('option', { name: 'DuckDB connector' })).toBeDisabled();
+    // an installed connector is never listed as not installed; plugins that aren't connectors neither
+    expect(within(notInstalled).queryByRole('option', { name: 'Shop API (test connector)' })).toBeNull();
+    expect(within(notInstalled).queryByRole('option', { name: 'CDC Input' })).toBeNull();
+    const link = within(sheet).getByRole('link', { name: 'Administration > Plugins from the portal' });
+    expect(link.getAttribute('href')).toContain('/admin');
+  });
+
+  it('shows nothing extra when the server is not linked to the portal', async () => {
+    const { type, sheet } = await openNew();
+    expect(within(type).queryByRole('group', { name: 'Not installed' })).toBeNull();
+    expect(within(sheet).queryByRole('link', { name: 'Administration > Plugins from the portal' })).toBeNull();
   });
 });

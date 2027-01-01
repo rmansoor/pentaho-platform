@@ -19,6 +19,8 @@ import { QueryError } from '../files/QueryError';
 import { t } from '../../i18n';
 import { missingSetting, startValues, useConnectors, useDriverNeeded, type Applied } from './connectors';
 import { hasBuiltInNamed, twinOf, typeOptions } from './typeChoices';
+import { NewNativeConnection } from './ConnectorConnectionsCard';
+import { NotInstalledConnectors, useNotInstalledConnectors } from './NotInstalledConnectors';
 
 /** A connector plugin's settings (CWBA-622), loaded only when a connector type is chosen. */
 const ConnectorFields = lazy(() => import('./ConnectorFields'));
@@ -43,7 +45,10 @@ const empty = (): ConnectionForm => ({
 
 /** New or edit a database (JDBC) connection, with a server-side connection test. */
 export function ConnectionSheet({ target, onClose }: { target: ConnectionTarget | null; onClose: () => void }) {
+  // CWBA-946: a native connector chosen in the type list opens its own editor instead of this form
+  const [native, setNative] = useState<string | null>(null);
   return (
+    <>
     <Dialog
       variant="sheet"
       open={target !== null}
@@ -52,17 +57,33 @@ export function ConnectionSheet({ target, onClose }: { target: ConnectionTarget 
       description={t('datasources.connection.description')}
       actions={null}
     >
-      {target && <ConnectionBody key={target.kind === 'edit' ? target.name : 'new'} target={target} onClose={onClose} />}
+      {target && (
+        <ConnectionBody
+          key={target.kind === 'edit' ? target.name : 'new'}
+          target={target}
+          onClose={onClose}
+          onNative={(id) => {
+            setNative(id);
+            onClose();
+          }}
+        />
+      )}
     </Dialog>
+    {native && <NewNativeConnection connectorId={native} onClose={() => setNative(null)} />}
+    </>
   );
 }
 
-function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose: () => void }) {
+/** CWBA-946: the type list's value for a native connector, which opens the connector's own editor. */
+const NATIVE_PREFIX = 'native:';
+
+function ConnectionBody({ target, onClose, onNative }: { target: ConnectionTarget; onClose: () => void; onNative: (connectorId: string) => void }) {
   const source = useDataSourceSource();
   const queryClient = useQueryClient();
   const types = useDatabaseTypes();
   const connectors = useConnectors();
   const driverNeeded = useDriverNeeded();
+  const notInstalledOffers = useNotInstalledConnectors(target.kind === 'new');
   const existing = useQuery({
     queryKey: ['datasources', 'connection', target.kind === 'edit' ? target.name : ''],
     queryFn: ({ signal }) => source.getConnection((target as { name: string }).name, signal),
@@ -118,7 +139,17 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
   // CWBA-1037: one entry per database; a connector and a built-in type of the same name share it
   const options = typeOptions(types.data, form.typeShortName, (name) => t('datasources.connection.builtInDriverOption', { name }));
   const twin = twinOf(types.data, form.typeShortName);
+  // CWBA-946: native connectors (no database driver) in the same list, for a new connection by someone who may make them
+  const mayMakeNative = target.kind === 'new' && !!source.connectorConnections;
+  const nativeOptions = mayMakeNative
+    ? (connectors.data ?? []).filter((c) => c.kind === 'native').map((c) => ({ value: `${NATIVE_PREFIX}${c.id}`, label: c.name }))
+    : [];
+  const connectorOptions = [...options.connectors, ...nativeOptions].sort((a, b) => a.label.localeCompare(b.label));
   const chooseType = (shortName: string) => {
+    if (shortName.startsWith(NATIVE_PREFIX)) {
+      onNative(shortName.slice(NATIVE_PREFIX.length));
+      return;
+    }
     const next = types.data.find((ty) => ty.shortName === shortName);
     // CWBA-1420: a NEW connection's connector starts its host, port ... with the descriptor's defaults; never on edit
     const start = target.kind === 'new' ? startValues(form, applied.current, connectors.data?.find((c) => c.type === shortName)) : null;
@@ -222,9 +253,9 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
                   {o.label}
                 </option>
               ))}
-              {(options.connectors.length > 0 || needingDriver.length > 0) && (
+              {(connectorOptions.length > 0 || needingDriver.length > 0) && (
                 <optgroup label={t('datasources.connector.group')}>
-                  {options.connectors.map((o) => (
+                  {connectorOptions.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
                     </option>
@@ -238,11 +269,21 @@ function ConnectionBody({ target, onClose }: { target: ConnectionTarget; onClose
                   ))}
                 </optgroup>
               )}
+              {notInstalledOffers.length > 0 && (
+                <optgroup label={t('datasources.connector.notInstalledGroup')}>
+                  {notInstalledOffers.map((o) => (
+                    <option key={o.id} value={`offer:${o.id}`} disabled>
+                      {o.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
               {notInstalled && !type && <option value={form.typeShortName}>{form.typeShortName}</option>}
             </select>
           )}
         </Field>
 
+        {notInstalledOffers.length > 0 && <NotInstalledConnectors />}
         {twin && (
           <label className="-mt-3 flex items-start gap-2 text-[13px]">
             <input
