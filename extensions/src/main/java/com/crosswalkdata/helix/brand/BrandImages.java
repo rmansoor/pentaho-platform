@@ -46,9 +46,9 @@ public final class BrandImages {
   public static Result accept( String path, byte[] bytes ) {
     List<BrandProblem> problems = new ArrayList<>();
     if ( path.startsWith( "fonts/" ) ) {
-      problems.add( BrandProblem.of( path, "FONT_NOT_SUPPORTED", "Uploaded fonts are not supported yet; choose a font "
-        + "from the list" ) );
-      return new Result( null, problems );
+      // CWBA-1495: WOFF2, checked and kept as uploaded
+      problems.addAll( BrandFont.check( path, bytes ) );
+      return new Result( problems.isEmpty() ? bytes.clone() : null, problems );
     }
     if ( path.endsWith( ".ico" ) ) {
       if ( bytes.length > MAX_ICO_BYTES ) {
@@ -116,8 +116,7 @@ public final class BrandImages {
   public static List<BrandProblem> checkStored( String path, byte[] bytes ) {
     List<BrandProblem> problems = new ArrayList<>();
     if ( path.startsWith( "fonts/" ) ) {
-      problems.add( BrandProblem.of( path, "FONT_NOT_SUPPORTED", "Uploaded fonts are not supported yet; choose a font "
-        + "from the list" ) );
+      problems.addAll( BrandFont.check( path, bytes ) );
       return problems;
     }
     if ( path.endsWith( ".ico" ) ) {

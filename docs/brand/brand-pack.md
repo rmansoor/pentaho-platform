@@ -27,7 +27,7 @@ brand-pack.zip
   logos/              mark, wordmark-light, wordmark-dark, favicon (32 px), apple-touch (180 px), email, pdf
                       (PNG, JPEG or SVG)
   signin/             panel image (optional)
-  fonts/              up to 4 WOFF2 files (optional; the server accepts them from phase 2)
+  fonts/              up to 4 WOFF2 files, at most 400 KB each (optional)
   client/             PDI splash 700 x 500 PNG, .ico (optional; phase 4)
 ```
 
@@ -158,6 +158,19 @@ each `#rrggbb`), `chart()`, `font()` (from the fixed list, else null for the pro
 (PNG or JPEG bytes and media type, an SVG logo as its PNG drawing, else null); for reports `pdfCreator()` (`reports.pdfCreator`, else the name) and `companyLogo()` (the logo `reports.companyLogo` names, `pdf` by default, else the light word mark, else null). It never throws: without a brand, or when it can't be read, it is
 Helix's own (`isDefault()` true). Extensions provides it (`com.crosswalkdata.helix.brand.BrandPublished`,
 `META-INF/services`). Texts are plain: escape them for HTML.
+
+## Uploaded fonts (CWBA-1495)
+
+`fonts.sans` may name an uploaded family instead of a font from the list:
+`{"family": "Acme Sans", "licenseConfirmed": true, "files": ["fonts/acme-sans.woff2"]}`. WOFF2 only (TTF, OTF and
+WOFF 1 are refused with `FONT_TYPE`), at most 4 files of 400 KB (`FONT_SIZE`). The server reads each file as a browser
+starts to: header, table directory, and the Brotli data unpacked to exactly the size the directory gives (never more
+than 8 MB); collections, SVG glyph tables, a missing basic table or data that doesn't match are `FONT_INVALID`. The
+file is kept as uploaded. Uploading one needs `PUT /draft/files/fonts/<name>.woff2?licenseConfirmed=true`
+(`FONT_LICENSE` otherwise), and brand.json needs `licenseConfirmed: true`: the administrator confirms the licence allows
+use on the web. brand.css then has one `@font-face` per file (`font-display: swap`, URL relative to brand.css, so any
+context path works) and `--hx-font-sans` / `--font-sans` with the family first. Files are served as `font/woff2` with
+`nosniff` and the brand-file CSP. The sign-in page and `PublishedBrand.font()` keep to the fixed list for now.
 
 ## For lane C (console) and lane S (Studio)
 
