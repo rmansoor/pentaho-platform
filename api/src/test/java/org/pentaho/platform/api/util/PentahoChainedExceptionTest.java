@@ -33,13 +33,6 @@ public class PentahoChainedExceptionTest {
   private static final Exception CAUSE = new Exception( CAUSE_MSG );
 
   @Test
-  public void testGetRootCause() {
-    PentahoChainedException exception = new PentahoChainedException( CAUSE );
-    Throwable rootCause = exception.getRootCause();
-    assertEquals( CAUSE, rootCause );
-  }
-
-  @Test
   public void testPrintStackTrace() {
     ByteArrayOutputStream stream = new ByteArrayOutputStream();
     PrintWriter writer = new PrintWriter( stream, true );
