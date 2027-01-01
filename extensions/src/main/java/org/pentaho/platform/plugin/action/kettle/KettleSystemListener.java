@@ -43,6 +43,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
@@ -76,6 +77,8 @@ public class KettleSystemListener implements IPentahoSystemListener {
 
     try {
       KettleSystemListener.environmentInit( session );
+      logger.info( "Kettle logging limits of this server (CWDI-648): " + String.join( ", ",
+        applyLogLimits( System.getProperties() ) ) );
     } catch ( Throwable t ) {
       t.printStackTrace();
       Logger.error( KettleSystemListener.class.getName(), Messages.getInstance().getErrorString(
@@ -165,6 +168,43 @@ public class KettleSystemListener implements IPentahoSystemListener {
     props.put( "pentaho.solutionpath", "solution:" ); //$NON-NLS-1$ //$NON-NLS-2$
     return props;
 
+  }
+
+  /**
+   * The server's Kettle logging limits (CWDI-648), each set only where the administrator hasn't set it (in
+   * {@code kettle.properties} or as a {@code -D} option, which both end up as system properties). Without a limit, a
+   * job's {@code Result} keeps a copy of all its log text, and a job that loops runs the server out of memory.
+   */
+  static final Map<String, String> LOG_LIMITS = java.util.Collections.singletonMap(
+    org.pentaho.di.core.Const.KETTLE_MAX_LOG_BUFFER_SIZE_MB, "4" );
+
+  /** What is reported alongside the limits: the values in force, set by the administrator or Kettle's defaults. */
+  static final List<String> REPORTED = java.util.Arrays.asList( org.pentaho.di.core.Const.KETTLE_MAX_LOG_SIZE_IN_LINES,
+    org.pentaho.di.core.Const.KETTLE_MAX_LOG_TIMEOUT_IN_MINUTES, org.pentaho.di.core.Const.KETTLE_MAX_JOB_TRACKER_SIZE,
+    org.pentaho.di.core.Const.KETTLE_MAX_JOB_ENTRIES_LOGGED );
+
+  /**
+   * Sets each limit that has no value yet.
+   *
+   * @return {@code NAME=value (set here)}, {@code (yours)} or {@code (Kettle's default)} for each limit and reported value
+   */
+  static List<String> applyLogLimits( java.util.Properties system ) {
+    List<String> report = new java.util.ArrayList<>();
+    for ( Map.Entry<String, String> e : LOG_LIMITS.entrySet() ) {
+      String current = system.getProperty( e.getKey() );
+      if ( current == null || current.trim().isEmpty() ) {
+        system.setProperty( e.getKey(), e.getValue() );
+        report.add( e.getKey() + "=" + e.getValue() + " (set here)" );
+      } else {
+        report.add( e.getKey() + "=" + current.trim() + " (yours)" );
+      }
+    }
+    for ( String name : REPORTED ) {
+      String current = system.getProperty( name );
+      report.add( current == null || current.trim().isEmpty() ? name + " (Kettle's default)"
+        : name + "=" + current.trim() + " (yours)" );
+    }
+    return report;
   }
 
   public static void environmentInit( final IPentahoSession session ) throws KettleException {
