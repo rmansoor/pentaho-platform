@@ -439,6 +439,12 @@
         <sec:intercept-url pattern="\A/api/repos/.*\Z" access="Anonymous,Authenticated" method="HEAD" />
         <!-- [helix] the sign-in screens ask which sign-in methods exist before anyone is signed in -->
         <sec:intercept-url pattern="\A/api/auth/methods(\?.*)?\Z" access="Anonymous,Authenticated" />
+        <!-- [helix] CWBA-1483: the published brand (name, logos, colours), its style sheet and its files, for the sign-in
+             page before anyone is signed in. They hold only what the brand shows to everyone. Only GET, case as
+             written; a file only by its content hash. Everything else under /api/helix/brand/ (the draft, publishing,
+             import, export) still needs a sign-in here, and BrandResource answers 403 without Manage Branding. -->
+        <sec:intercept-url pattern="(?-i)\A/api/helix/brand(\.css)?(\?[^#\s]*)?\Z" access="Anonymous,Authenticated" method="GET" />
+        <sec:intercept-url pattern="(?-i)\A/api/helix/brand/assets/[0-9a-f]{32}\.(png|jpg|woff2|ico)\Z" access="Anonymous,Authenticated" method="GET" />
         <sec:intercept-url pattern="\A/api/.*\Z" access="Authenticated" />
         <sec:intercept-url pattern="\A/plugin/.*\Z" access="Authenticated" />
       </sec:filter-security-metadata-source>
