@@ -196,6 +196,16 @@ public class PentahoSystem {
   private static final List UnmodifiableDownloadRolesList = UnmodifiableList
     .decorate( PentahoSystem.DownloadRolesList );
 
+  /**
+   * The server's own databases when pentaho.xml has no {@code system-datasources}: the platform's, the scheduler's,
+   * the repository's, and the audit and operations-mart databases. Content can't resolve them by name.
+   */
+  public static final List<String> DEFAULT_SYSTEM_DATASOURCES = List.of( "Hibernate", "Quartz", "jackrabbit", "Audit",
+    "pentaho_operations_mart", "PDI_Operations_Mart", "live_logging_info" );
+
+  /** The roles that may resolve them when pentaho.xml has no {@code system-datasources-roles}. */
+  public static final List<String> DEFAULT_SYSTEM_DATASOURCES_ROLES = List.of( "Administrator" );
+
   private static final List<String> SystemDatasourcesList = new ArrayList();
 
   private static final List<String> UnmodifiableSystemDatasourcesList = UnmodifiableList
@@ -330,7 +340,8 @@ public class PentahoSystem {
       if ( debug ) {
         Logger.debug( PentahoSystem.class, "Reading System DataSources Roles from pentaho.xml" );
       }
-      st = new StringTokenizer( PentahoSystem.getSystemSetting( "system-datasources-roles", "Administrator" ), "," );
+      st = new StringTokenizer( PentahoSystem.getSystemSetting( "system-datasources-roles",
+        String.join( ",", DEFAULT_SYSTEM_DATASOURCES_ROLES ) ), "," );
       while ( st.hasMoreElements() ) {
         PentahoSystem.SystemDatasourcesRolesList.add( st.nextToken().trim() );
       }
@@ -338,7 +349,8 @@ public class PentahoSystem {
       if ( debug ) {
         Logger.debug( PentahoSystem.class, "Reading System DataSources from pentaho.xml" );
       }
-      st = new StringTokenizer( PentahoSystem.getSystemSetting( "system-datasources", "Hibernate,Quartz,jackrabbit" ), "," );
+      st = new StringTokenizer( PentahoSystem.getSystemSetting( "system-datasources",
+        String.join( ",", DEFAULT_SYSTEM_DATASOURCES ) ), "," );
       while ( st.hasMoreElements() ) {
         PentahoSystem.SystemDatasourcesList.add( st.nextToken().trim() );
       }
