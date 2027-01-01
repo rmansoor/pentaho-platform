@@ -242,7 +242,8 @@ clean-up found from the job list.
 
 ## Translations
 
-All text comes from message catalogs in `src/i18n`: English (`en/`, the source) and German (`de/`).
+All text comes from message catalogs in `src/i18n`: English (`en/`, the source), German, Spanish, French and
+Simplified Chinese (`de/`, `es/`, `fr/`, `zh-CN/`); the list is `src/i18n/language-list.ts`.
 Messages are ICU MessageFormat via `intl-messageformat`, so plurals and selections follow each
 language's rules (`{count, plural, one {# item} other {# items}}`). Call `t('area.key', values)` at
 render time (never at module load, before the language is known). Dates, times, numbers, relative
@@ -257,9 +258,19 @@ The Datasets and Administration texts load with those areas (`AREAS` in `src/i18
 code in those areas may use `datasets.*` and `admin.*` keys; anywhere else they show as the bare key until
 the area has been opened. The exception is `admin.refresh.*` (`cache-refresh.ts`), which the command palette uses.
 
-To add a language: copy `src/i18n/de` to the new code, translate it, and add the code to `LANGUAGES`,
-the loaders and `AREAS` in `src/i18n/index.ts`. The `Catalog` type fails the build on a missing or extra key,
-and `i18n.test.ts` fails if a message doesn't parse or uses different placeholders than English.
+To add a language (CWBA-1456): add its entry to `src/i18n/language-list.ts` (code, own name, default number and
+date locale) and a folder `src/i18n/<code>/` with the same files as `en/`. Text files load by file name, so
+nothing else changes. `languages.test.ts` fails if a folder and the list disagree.
+
+A language can start as **preview** (`preview: true`): its files may miss texts (type them with `PartialTexts`),
+each missing text shows in English with English plural rules, and the language dialog marks it
+"(preview: some texts in English)". A complete language (`preview: false`) must have every text: the `Catalog`
+type fails the build on a missing or extra key, and `i18n.test.ts` fails if a message doesn't parse or uses
+different placeholders than English. `npm run i18n:coverage` prints, per language, how many texts and English
+words are still to translate.
+
+Chinese goes by script: zh-TW, zh-HK, zh-MO and zh-Hant go to `zh-TW` once it is listed (until then English with
+Chinese number formats), everything else Chinese to `zh-CN`.
 Each language is its own chunk, loaded only when used.
 
 What stays in the server's language: report and parameter names, permission names (the server

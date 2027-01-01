@@ -42,6 +42,7 @@ export const shell = {
     language: 'Language',
     languageHint: 'The console reloads in the language you choose. Reports and other content use it too.',
     switchLanguage: 'Switch language',
+    previewLanguage: '(preview: some texts in English)',
     changePassword: 'Change password',
     accessTokens: 'Access tokens',
     documentation: 'Documentation',
