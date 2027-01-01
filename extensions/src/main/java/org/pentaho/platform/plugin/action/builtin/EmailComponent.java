@@ -14,8 +14,8 @@
 
 package org.pentaho.platform.plugin.action.builtin;
 
+import com.crosswalkdata.platform.email.EmailBrand;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.actionsequence.dom.ActionInputConstant;
@@ -167,6 +167,8 @@ public class EmailComponent extends ComponentBase {
     EmailAction emailAction = (EmailAction) getActionDefinition();
 
     String messagePlain = emailAction.getMessagePlain().getStringValue();
+    // CWBA-1486: a plain-text message gets the brand's footer line (HTML layout later)
+    messagePlain = EmailBrand.withFooter( messagePlain );
     String messageHtml = emailAction.getMessageHtml().getStringValue();
     String subject = emailAction.getSubject().getStringValue();
     String to = emailAction.getTo().getStringValue();
@@ -244,10 +246,9 @@ public class EmailComponent extends ComponentBase {
       props.put( "mail.smtp.ssl", ObjectUtils.toString( service.getEmailConfig().isUseSsl() ) );
       props.put( "mail.smtp.quitwait", ObjectUtils.toString( service.getEmailConfig().isSmtpQuitWait() ) );
       props.put( "mail.from.default", service.getEmailConfig().getDefaultFrom() );
-      String fromName = service.getEmailConfig().getFromName();
-      if ( StringUtils.isEmpty( fromName ) ) {
-        fromName = Messages.getInstance().getString( "schedulerEmailFromName" );
-      }
+      // CWBA-1486: without a sender name in Administration › Mail, the brand's (else "Helix")
+      String fromName = EmailBrand.senderName( service.getEmailConfig().getFromName(),
+        Messages.getInstance().getString( "schedulerEmailFromName" ) );
       props.put( "mail.from.name", fromName );
       props.put( "mail.debug", ObjectUtils.toString( service.getEmailConfig().isDebug() ) );
 
