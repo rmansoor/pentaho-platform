@@ -1035,7 +1035,7 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
     assertTrue( allowedActions.contains( AdministerSecurityAction.NAME ) );
 
     allowedActions = authorizationPolicy.getAllowedActions( NAMESPACE_PENTAHO );
-    assertEquals( 7, allowedActions.size() );
+    assertEquals( 8, allowedActions.size() );
   }
 
   @Test
@@ -1058,7 +1058,7 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
       login( USERNAME_ADMIN, tenantAcme, new String[] { tenantAdminRoleName, tenantAuthenticatedRoleName } );
       userRoleDao.createUser( tenantAcme, USERNAME_SUZY, PASSWORD, "", null );
       userRoleDao.createUser( tenantDuff, USERNAME_PAT, PASSWORD, "", null );
-      assertEquals( 9, authorizationPolicy.getAllowedActions( null ).size() );
+      assertEquals( 10, authorizationPolicy.getAllowedActions( null ).size() );
 
       login( USERNAME_SUZY, tenantAcme, new String[] { tenantAuthenticatedRoleName } );
       assertEquals( 5, authorizationPolicy.getAllowedActions( null ).size() );
@@ -1068,7 +1068,7 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
       roleBindingDao
           .setRoleBindings( tenantAuthenticatedRoleName, Arrays.asList( RepositoryReadAction.NAME,
               RepositoryCreateAction.NAME, SchedulerAction.NAME, AdministerSecurityAction.NAME ) );
-      assertEquals( 7, authorizationPolicy.getAllowedActions( null ).size() );
+      assertEquals( 8, authorizationPolicy.getAllowedActions( null ).size() );
 
       // login with pat (in tenant duff)
       login( USERNAME_PAT, tenantDuff, new String[] { tenantAuthenticatedRoleName } );
@@ -1171,10 +1171,11 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
     assertEquals( 3, struct.bindingMap.size() );
     List<String> expectedAdminActions = Arrays.asList( RepositoryReadAction.NAME, RepositoryCreateAction.NAME,
       SchedulerExecuteAction.NAME, SchedulerAction.NAME, AdministerSecurityAction.NAME, PublishAction.NAME,
-      "org.pentaho.helix.plugins.manage" ); // ManagePluginsAction (CWBA-561)
-    assertEquals( 7, struct.bindingMap.get( superAdminRoleName ).size() );
+      "org.pentaho.helix.plugins.manage", // ManagePluginsAction (CWBA-561)
+      "org.pentaho.helix.branding.manage" ); // ManageBrandingAction (CWBA-1482)
+    assertEquals( 8, struct.bindingMap.get( superAdminRoleName ).size() );
     assertTrue( struct.bindingMap.get( superAdminRoleName ).containsAll( expectedAdminActions ) );
-    assertEquals( 7, struct.bindingMap.get( tenantAdminRoleName ).size() );
+    assertEquals( 8, struct.bindingMap.get( tenantAdminRoleName ).size() );
     assertTrue( struct.bindingMap.get( tenantAdminRoleName ).containsAll( expectedAdminActions ) );
     List<String> expectedAuthenticatedActions = Arrays.asList( RepositoryReadAction.NAME,
       RepositoryCreateAction.NAME, SchedulerAction.NAME, DISPLAY_HOME_IN_MODERN_USER_CONSOLE,
@@ -1188,7 +1189,7 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
     assertEquals( Arrays.asList( new String[] { "org.pentaho.p1.reader" } ), struct.bindingMap.get( "whatever" ) );
 
     assertNotNull( struct.logicalRoleNameMap );
-    assertEquals( 7, struct.logicalRoleNameMap.size() );
+    assertEquals( 8, struct.logicalRoleNameMap.size() );
     assertEquals( "Create Content", struct.logicalRoleNameMap.get( RepositoryCreateAction.NAME ) );
 
     assertNotNull( struct.immutableRoles );
