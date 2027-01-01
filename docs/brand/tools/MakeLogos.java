@@ -41,9 +41,14 @@ public class MakeLogos {
     FontMetrics m = g.getFontMetrics();
     g.drawString( letter, y0 + ( s - m.stringWidth( letter ) ) / 2, y0 + ( s - m.getHeight() ) / 2 + m.getAscent() );
     g.setColor( ink );
-    g.setFont( new Font( Font.SANS_SERIF, Font.BOLD, (int) ( h * 0.42 ) ) );
-    m = g.getFontMetrics();
-    g.drawString( text, y0 * 2 + s, ( h - m.getHeight() ) / 2 + m.getAscent() );
+    // the largest size up to 42 % of the height at which the whole name fits, with a margin on the right
+    int x = y0 * 2 + s, room = w - x - y0;
+    int size = (int) ( h * 0.42 );
+    do {
+      g.setFont( new Font( Font.SANS_SERIF, Font.BOLD, size ) );
+      m = g.getFontMetrics();
+    } while ( m.stringWidth( text ) > room && --size > 8 );
+    g.drawString( text, x, ( h - m.getHeight() ) / 2 + m.getAscent() );
     g.dispose();
     ImageIO.write( im, fmt, f );
   }

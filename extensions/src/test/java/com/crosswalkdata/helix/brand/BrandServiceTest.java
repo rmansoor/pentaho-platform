@@ -400,10 +400,10 @@ public class BrandServiceTest {
     publishSample( "acme-analytics" );
     BrandService.Snapshot first = service.published();
     String mark = first.asset( "logos/mark.png" );
-    byte[] bytes = Files.readAllBytes( BrandContractTest.SAMPLES.resolve( "acme-analytics/logos/mark.png" ) );
-    assertArrayEquals( bytes, service.asset( mark ).get().bytes() );
+    assertArrayEquals( first.pack().file( "logos/mark.png" ), service.asset( mark ).get().bytes() );
     assertEquals( "png", service.asset( mark ).get().type() );
-    assertEquals( "jpg", service.asset( first.asset( "logos/pdf.jpg" ) ).get().type() );
+    // uploads are stored re-encoded as PNG (CWBA-1481), whatever their name says
+    assertEquals( "png", service.asset( first.asset( "logos/pdf.jpg" ) ).get().type() );
 
     publishSample( "lakeside-health" );
     assertFalse( service.published().assets().containsValue( mark ) );
