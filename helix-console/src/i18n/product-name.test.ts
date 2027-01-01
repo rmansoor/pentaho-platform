@@ -20,7 +20,8 @@ import { applyLanguage, DEFAULT_PRODUCT, productName, setProductName, t } from '
 /** Messages that keep the word on purpose, as "<export>.<key>": the About box's fixed "Built on Helix" line (design §9). */
 const HELIX_ALLOWED = new Set<string>(['shell.about.builtOn']);
 
-const FILES = import.meta.glob<Record<string, unknown>>(['./*/*.ts', '!./*/*.test.ts', '!./*/*.test.tsx'], { eager: true });
+/** Every language's text files; index.ts only puts a language's first download together from them. */
+const FILES = import.meta.glob<Record<string, unknown>>(['./*/*.ts', '!./*/index.ts', '!./*/*.test.ts', '!./*/*.test.tsx'], { eager: true });
 
 /** Every message under `node` as [key, text]. */
 function messagesOf(node: unknown, prefix = ''): [string, string][] {
