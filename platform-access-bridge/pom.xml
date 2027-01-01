@@ -9,12 +9,12 @@
   <parent>
     <groupId>pentaho</groupId>
     <artifactId>pentaho-platform-ce-parent</artifactId>
-    <version>10.1.0.0-SNAPSHOT</version>
+    <version>0.1.0-SNAPSHOT</version>
   </parent>
 
   <groupId>com.crosswalkdata.platform</groupId>
   <artifactId>platform-access-bridge</artifactId>
-  <version>10.1.0.0-SNAPSHOT</version>
+  <version>0.1.0-SNAPSHOT</version>
   <name>Platform access bridge</name>
   <description>CWBA-1286: the server side of platform-access. Passes each call to the platform unchanged. Ships in
     WEB-INF/lib; nothing compiles against it.</description>
@@ -35,7 +35,7 @@
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-platform-core</artifactId>
-      <version>${project.version}</version>
+      <version>${helix-platform-server.version}</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
