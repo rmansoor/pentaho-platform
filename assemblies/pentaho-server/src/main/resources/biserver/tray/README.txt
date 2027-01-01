@@ -24,6 +24,10 @@ secure random generator, and only this account can read data/ and the settings t
 token that exists is never replaced. The worker's keys are made at the same time, and Tray approves exactly those keys,
 once, for runs of this server. Keys that change later need an administrator's approval on the Tray page.
 
+Run logs: Tray keeps the log of every ended run for 14 days, encrypted with data/run-log-key, which is made at the first
+start and never replaced (tray.keep.logs=false turns this off). Back the key up with data/: without it, the logs kept so
+far can't be read.
+
 By default the worker runs under the same account as the server. A pipeline can then read every file that this account
 can read, including the server's settings and these tokens. For production, run the worker under an account of its
 own: service/install-worker-service.sh (Linux, systemd) or service\install-worker-service.ps1 (Windows) sets that up

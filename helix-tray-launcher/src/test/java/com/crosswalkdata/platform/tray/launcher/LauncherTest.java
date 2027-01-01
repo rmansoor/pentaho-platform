@@ -340,6 +340,38 @@ public class LauncherTest {
    * Pipelines' token, besides the admin token, may name the person a run or scan is for. Tray's own tests show that
    * any other token naming someone still counts as itself.
    */
+  /**
+   * CWDI-649: a new installation keeps run logs. The key is made once, owner-only, 32 bytes in Base64, and is the same
+   * at every later start; Tray gets its file. Turned off, Tray starts without it and the key stays.
+   */
+  @Test
+  public void trayKeepsRunLogsWithAKeyMadeOnce() throws Exception {
+    java.util.Map<String, String> env = new java.util.HashMap<>();
+    BundledSettings on = BundledSettings.from( new Properties() );
+    assertTrue( on.keepLogs() );
+    assertEquals( null, Supervisor.keptLogs( env, l, on ) );
+    assertEquals( l.runLogKey().toAbsolutePath().toString(), env.get( "TRAY_RUNS_LOGS_KEYFILE" ) );
+    assertTrue( OwnerOnly.isClosed( l.runLogKey() ) );
+    byte[] key = RunLogKey.read( l.runLogKey() );
+    assertEquals( 32, key.length );
+
+    java.util.Map<String, String> again = new java.util.HashMap<>();
+    Supervisor.keptLogs( again, l, on );
+    assertTrue( "the key is never replaced", java.util.Arrays.equals( key, RunLogKey.read( l.runLogKey() ) ) );
+
+    Properties p = new Properties();
+    p.setProperty( "tray.keep.logs", "false" );
+    BundledSettings off = BundledSettings.from( p );
+    assertTrue( off.problems().toString(), off.problems().isEmpty() );
+    java.util.Map<String, String> offEnv = new java.util.HashMap<>( again );
+    assertEquals( null, Supervisor.keptLogs( offEnv, l, off ) );
+    assertFalse( offEnv.containsKey( "TRAY_RUNS_LOGS_KEYFILE" ) );
+    assertTrue( "the key stays for the logs kept so far", Files.isRegularFile( l.runLogKey() ) );
+
+    p.setProperty( "tray.keep.logs", "sometimes" );
+    assertEquals( java.util.List.of( "tray.keep.logs must be true or false" ), BundledSettings.from( p ).problems() );
+  }
+
   /** CWDI-462: the bundled Tray runs in evaluation mode, on this machine only. */
   @Test
   public void trayRunsInEvaluationModeOnLoopback() throws Exception {

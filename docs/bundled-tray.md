@@ -27,7 +27,7 @@ Helix runs transformations and jobs (pipelines) on **workers**, not inside the s
 | `worker/plugins` | The Tray plugin for the worker |
 | `worker/lib` | The web server the worker needs |
 | `worker/drivers` | Put extra database drivers for the worker here (you create this folder) |
-| `data/` | Made at the first start: tokens, Tray's database, the worker's home folder and keys. Only the server's account can read it |
+| `data/` | Made at the first start: tokens, the run log key, Tray's database, the worker's home folder and keys. Only the server's account can read it |
 | `logs/` | `launcher.log`, `tray.log`, `worker.log` |
 | `status.properties` | What the launcher is doing now. See [The status file](#the-status-file) |
 
@@ -66,9 +66,10 @@ If it is plain http to another host name, Tray and the worker don't start, and t
 ## What happens at the first start
 
 1. **Tokens are made.** The tokens that Tray, the worker and the server share are made with a secure random generator. They are written to `tray/data/secrets.properties`, which only the server's account can read. They are never logged, and a token that exists is never replaced.
-2. **The worker's keys are made.** The worker gets a pair of keys for runs of the server. Their fingerprint is written to `logs/launcher.log`. Tray approves exactly these keys, once, for runs of this server. If the approval ends later, an administrator approves the keys on the Tray page, as for any other worker.
-3. **Empty settings are filled in.** If the Tray page (`pentaho-solutions/system/helix-tray/tray.properties`) and Studio Pipelines (`pentaho-solutions/system/studio-pipelines/settings.xml`) have no Tray yet, they get this one. Settings an administrator already made are never changed.
-4. **Tray starts, then the worker.** The worker registers with Tray under the id `helix-bundled-worker`, takes up to `worker.slots` runs at once, and takes only runs of this server.
+2. **The run log key is made.** Tray keeps the logs of ended runs encrypted with this key, in `tray/data/run-log-key`, which only the server's account can read. It is never logged, and it is never replaced: the logs kept so far can only be read with it.
+3. **The worker's keys are made.** The worker gets a pair of keys for runs of the server. Their fingerprint is written to `logs/launcher.log`. Tray approves exactly these keys, once, for runs of this server. If the approval ends later, an administrator approves the keys on the Tray page, as for any other worker.
+4. **Empty settings are filled in.** If the Tray page (`pentaho-solutions/system/helix-tray/tray.properties`) and Studio Pipelines (`pentaho-solutions/system/studio-pipelines/settings.xml`) have no Tray yet, they get this one. Settings an administrator already made are never changed.
+5. **Tray starts, then the worker.** The worker registers with Tray under the id `helix-bundled-worker`, takes up to `worker.slots` runs at once, and takes only runs of this server.
 
 You don't need to restart anything after the first start. Open **Administration > Tray** in the console to check that the worker is **Online**.
 
@@ -87,6 +88,7 @@ Changes take effect at the next start of the server. A value that isn't valid st
 | `worker.stop-wait-seconds` | `60` | 0–3600 | When the server stops, how long the worker's running pipelines may take to finish |
 | `worker.connector-rescan-seconds` | `30` | 0–3600 | How often the worker looks for connector plugins that were installed, turned off or removed on the server. `0`: only when it starts |
 | `tray.start-wait-seconds` | `30` | 5–600 | How long `start-pentaho` waits for Tray before it starts the server anyway |
+| `tray.keep.logs` | `true` | `true`, `false` | Tray keeps the log of every ended run for 14 days, encrypted with `tray/data/run-log-key`. See [Run logs](#run-logs). `false`: Tray keeps none, and a run's log is gone once the worker drops the run; the key stays |
 | `tray.database.url` | empty | A JDBC address | Tray's own database. Empty: a file in `tray/data` (H2). See [Tray's database](#trays-database) |
 | `tray.database.username` | empty | | The user name for that database |
 | `tray.scans.max-rows` | `1000000` | 1–10,000,000 | The most rows one Helix Data Services scan may read. A query that needs more fails with a message naming this setting. Report previews keep Tray's own limit (100,000) |
@@ -158,10 +160,18 @@ In `tray/bundled.properties`:
 
 You can also keep `mode=bundled` and add more workers on other machines to the same Tray. Because the bundled Tray only listens on 127.0.0.1, workers on other machines can't reach it. For more than one machine, run Tray on its own (see the Tray administrator guide) and switch to `mode=external`.
 
+## Run logs
+
+The Tray page shows each run's log. Where it comes from:
+
+- **While a run runs, and for an hour after it ended,** from the worker. The worker keeps an ended run's log in a file in its home folder (`tray/data/worker-home/.kettle/tray-run-logs`, or under `state/` when the worker runs under its own account; only that account can read it), not in memory.
+- **After that,** from Tray's kept logs (`tray.keep.logs`, on by default), for 14 days. With `tray.keep.logs=false`, the log is gone once the worker drops the run.
+- **The worker's own status page** (`/kettle/status`) lists the runs the worker still has, but shows an empty log for a run whose log has moved to its file. Use the Tray page.
+
 ## Upgrading
 
 - **A server that already uses another Tray keeps it.** At the first start after the upgrade, if the Tray page or Studio Pipelines already points to another Tray, `mode` becomes `external` by itself, and nothing new starts.
-- **Keep `tray/data` and `tray/bundled.properties`.** They hold the tokens, Tray's database, and the worker's keys. If you copy a new server package over the old one, copy these two back. Without them:
+- **Keep `tray/data` and `tray/bundled.properties`.** They hold the tokens, the run log key, Tray's database, and the worker's keys. Without the run log key, the logs Tray kept so far can't be read; new ones are kept with a new key. If you copy a new server package over the old one, copy these two back. Without them:
   - new tokens are made, but the Tray page and Studio Pipelines keep the old ones (settings that exist are never changed). The Tray page then says "Tray refused this server". Clear `tray.adminToken` in `tray.properties` and `tray-url` and `tray-submit-token` in Studio Pipelines' `settings.xml`, and restart, so they are filled in again;
   - the worker gets new keys. Check the worker on the Tray page under **Runs of the Pentaho Server**.
 - **Pipelines inside the server.** After an upgrade, pipelines may stop running inside the server. See "Upgrading" in [Transformations and jobs on workers](scheduled-pipelines-on-workers.md).
@@ -170,7 +180,7 @@ You can also keep `mode=bundled` and add more workers on other machines to the s
 
 - Tray and the worker listen on 127.0.0.1 only, and the tokens are in files only the server's account can read.
 - By default the worker runs under the same operating-system account as the server. A pipeline can then read every file that account can read, including the server's settings and Tray's tokens. For production, run the worker under an account of its own (next section), or use workers on other machines (`mode=external`).
-- Back up `tray/data` with the server. Treat it like a password file.
+- Back up `tray/data` with the server. Treat it like a password file. Back up `tray/data/run-log-key` apart from Tray's database too: the kept logs can't be read without it.
 - Fair sharing counts runs and scans per person. Only Studio Pipelines' token (and Tray's admin token) may tell Tray which person a run or scan is for (`tray.fairness.submit-on-behalf`). Any other token that names a person is ignored, and the run counts as that token's own.
 
 ## Run the worker under its own account

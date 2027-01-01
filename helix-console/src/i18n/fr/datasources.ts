@@ -67,6 +67,9 @@ export const datasources: Catalog['datasources'] = {
     loading: 'Chargement du connecteur…',
     notInstalled: 'Le connecteur de cette connexion n’est pas installé sur le serveur. Installez son plugin pour la tester, la modifier ou l’utiliser.',
     driverNeededOption: '{name} (pilote requis)',
+    notInstalledGroup: "Non installés",
+    notInstalledHint: "D’autres connecteurs peuvent être installés depuis",
+    notInstalledLink: "Administration > Plugins du portail",
     driverNeededTwinOption: 'Connecteur {name} (pilote requis)',
     driverNeededHint: 'Nécessite d’abord un pilote installé par un administrateur : {names}.',
     driverNeededLink: 'Obtenir {driver}',
@@ -106,6 +109,7 @@ export const datasources: Catalog['datasources'] = {
     jndiName: 'Nom JNDI',
     jndiHint: 'Le nom d’une source de données définie dans le serveur d’applications.',
     connected: 'Connecté à « {database} ».',
+    connectedNoName: 'Connecté.',
     failed: {
       signIn: 'Connexion impossible : la base de données a refusé le nom d’utilisateur ou le mot de passe.',
       database: 'Connexion impossible : le serveur n’a pas de base de données nommée « {database} ».',
