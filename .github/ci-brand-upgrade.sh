@@ -12,6 +12,8 @@
 #      (fresh unzip, nothing kept) started with HELIX_BRAND_DIR naming that copy serves the same brand; so does the
 #      container case, a volume named by HELIX_BRAND_DIR
 #   5. nothing of the brand is in the server zip itself (an upgrade can't bring a folder that replaces it)
+#   CWBA-1484: at 1, 2 and 3 the sign-in page (/pentaho/Login, its HTML as served, no JavaScript) shows Helix's name, mark
+#   and favicon, then the brand's name, logo, favicon, colours and notice; its language switch still works
 #
 #   ci-brand-upgrade.sh <this build's zip> <work folder>
 #
@@ -101,6 +103,46 @@ d=json.load(sys.stdin)
 print(d["revision"], d["hash"], d["isDefault"], d["name"], d["logos"]["mark"], d["logos"]["favicon"])' <<< "$brand"
 }
 
+# the sign-in page's HTML as served (no JavaScript), signed out and without a session
+signin_page() { curl -sS --fail -H 'Accept-Language: en' "$BASE/Login?local=1$1" -o "$WORK/login.html" || fail "GET /pentaho/Login failed"; }
+# screenshots of the sign-in page (no JavaScript needed to draw it, but the browser runs it), light and dark
+shot() {  # <name>
+  [ -n "${BRAND_SHOTS:-}" ] || return 0
+  mkdir -p "$BRAND_SHOTS"
+  for scheme in light dark; do
+    npx --yes playwright@1.65.1 screenshot --viewport-size=1280,800 --color-scheme=$scheme \
+      "$BASE/Login?local=1" "$BRAND_SHOTS/signin-$1-$scheme.png" >/dev/null 2>&1 \
+      || echo "::warning::no $scheme screenshot of the sign-in page ($1)"
+  done
+  return 0
+}
+check_signin_default() {
+  shot helix
+  signin_page ""
+  grep -q '<title>Helix ' "$WORK/login.html" || fail "the default sign-in page's title doesn't name Helix"
+  grep -q 'href="/pentaho-style/favicon.ico"' "$WORK/login.html" || fail "the default sign-in page lost its favicon"
+  grep -q 'M7 2c0 5 10 5 10 10' "$WORK/login.html" || fail "the default sign-in page lost the Helix mark"
+  grep -q 'svg.art{display:none}' "$WORK/login.html" && fail "the default sign-in page has brand styles"
+  grep -q '{product}' "$WORK/login.html" && fail "the sign-in page shows {product}"
+  return 0
+}
+check_signin_brand() {  # <name> [screenshot name]
+  [ -n "${2:-}" ] && shot "$2"
+  signin_page ""
+  grep -qF "<title>$1 " "$WORK/login.html" || fail "the sign-in page's title doesn't name $1"
+  grep -qF "Sign in to $1" "$WORK/login.html" || fail "the sign-in page's heading doesn't name $1"
+  grep -qE '<link rel="icon" href="/pentaho/api/helix/brand/assets/[0-9a-f]{32}\.png"' "$WORK/login.html" || fail "no brand favicon"
+  grep -qE '<img src="/pentaho/api/helix/brand/assets/[0-9a-f]{32}\.png" alt="">' "$WORK/login.html" || fail "no brand mark"
+  grep -q -- '--accent:#7a1fa2;' "$WORK/login.html" || fail "the sign-in page doesn't have the brand's accent"
+  grep -q 'M7 2c0 5 10 5 10 10' "$WORK/login.html" && fail "the branded sign-in page still shows the Helix mark"
+  grep -q '{product}' "$WORK/login.html" && fail "the sign-in page shows {product}"
+  # CWBA-1457: the language switch still works, with the brand's name
+  signin_page "&lang=de"
+  grep -q '<html lang="de">' "$WORK/login.html" || fail "the sign-in page's language switch broke"
+  grep -qF "Bei $1 anmelden" "$WORK/login.html" || fail "the German sign-in page doesn't name $1"
+  return 0
+}
+
 check_served() {  # the brand's files and style sheet, signed out
   local brand css mark
   brand=$(public brand) || fail "GET /api/helix/brand failed"
@@ -123,6 +165,7 @@ start
 before=$(fingerprint)
 echo "default: $before"
 [ "$(cut -d' ' -f1-3 <<< "$before")" = "0 0000000000000000 True" ] || fail "a new server doesn't serve the Helix default: $before"
+check_signin_default
 
 # --- 2. publish a pack ----------------------------------------------------------------------------------------------
 step "2. import and publish lakeside-health"
@@ -140,6 +183,8 @@ published=$(fingerprint)
 echo "published: $published"
 [ "$(cut -d' ' -f1,3 <<< "$published")" = "1 False" ] || fail "revision 1 is not served: $published"
 check_served
+NAME=$(public brand | field '["name"]')
+check_signin_brand "$NAME" lakeside-health
 revisions=$(admin_get brand/revisions | field '[0]["revision"]')
 [ "$revisions" = 1 ] || fail "the revisions don't start at 1: $revisions"
 grep -rq 'brand publish by' "$SRV/tomcat/logs/" 2>/dev/null || echo "::warning::no helix.audit.brand line in the logs"
@@ -154,6 +199,7 @@ after=$(fingerprint)
 echo "after the upgrade: $after"
 [ "$after" = "$published" ] || fail "the upgrade changed the brand: was $published, now $after"
 check_served
+check_signin_brand "$NAME"
 [ "$(admin_get brand/revisions | field '[0]["revision"]')" = 1 ] || fail "the revisions changed"
 [ "$(admin_get brand/status | field '["problem"]')" = None ] || fail "the status reports a problem after the upgrade"
 
