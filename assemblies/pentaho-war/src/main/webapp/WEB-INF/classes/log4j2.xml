@@ -122,6 +122,8 @@
         <Logger name="org.apache.jackrabbit.core.security.authentication.AbstractLoginModule" level="ERROR"/>
         <Logger name="org.pentaho.platform.osgi" level="INFO"/>
         <Logger name="org.pentaho.platform.web.http.context" level="WARN"/>
+        <!-- CWBA-1375: the temporary allow-all plugin access says at start-up that plugin permissions are not enforced (removed by CWBA-1425) -->
+        <Logger name="com.crosswalkdata.platform.pluginmgr.access.AllowAllPluginAccess" level="WARN"/>
         <Logger name="org.pentaho.di.osgi" level="ERROR"/>
         <Logger name="org.pentaho.di.monitor" level="ERROR"/>
         <Logger name="org.pentaho.platform.engine.core.system.status" level="INFO"/>
