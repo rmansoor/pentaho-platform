@@ -93,7 +93,7 @@ public abstract class BaseDatasourceService implements IDBDatasourceService {
 
   /**
    * Whether the current caller may use the connection called {@code dsName}: true when the repository's data source
-   * service returns it for the caller (its read permission applies there). A name the caller can't read, and any
+   * service says the caller can read it (its read permission applies there). A name the caller can't read, and any
    * failure, is false. Without a data source service there are no repository connections, so nothing to check.
    */
   protected boolean callerMayUse( String dsName ) {
@@ -108,7 +108,7 @@ public abstract class BaseDatasourceService implements IDBDatasourceService {
       return true;
     }
     try {
-      return mgmt.getDatasourceByName( dsName ) != null;
+      return mgmt.isReadable( dsName );
     } catch ( Exception e ) {
       log.debug( "The caller's connection could not be read; a cached data source is not returned", e );
       return false;

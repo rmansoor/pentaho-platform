@@ -105,6 +105,8 @@ public class TransformationPooledConnectionTest {
     cache = new SimpleMapCacheManager();
     saved = connection( HEALTHCARE, "saved-settings" );
     mgmt = mock( IDatasourceMgmtService.class );
+    // the read check: whether the caller gets the connection
+    when( mgmt.isReadable( anyString() ) ).thenCallRealMethod();
     // as the repository does: a connection the caller can't read is not found
     when( mgmt.getDatasourceByName( anyString() ) ).thenAnswer(
       inv -> HEALTHCARE.equals( inv.getArgument( 0 ) ) && Set.of( "alice" ).contains( currentUser ) ? saved : null );

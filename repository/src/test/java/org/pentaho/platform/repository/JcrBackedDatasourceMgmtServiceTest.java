@@ -170,6 +170,19 @@ public class JcrBackedDatasourceMgmtServiceTest {
     verify( repo ).getChildren( eq( "123" ), anyString() );
   }
 
+  /** Whether a connection is readable asks the repository for its file (which checks read access), not its data. */
+  @Test
+  public void isReadableLooksAtTheFileOnly() throws Exception {
+    IUnifiedRepository repo = mock( IUnifiedRepository.class );
+    doReturn( reservedChars ).when( repo ).getReservedChars();
+    doReturn( new RepositoryFile.Builder( "f1", "Sales.kdb" ).build() ).when( repo ).getFile( "/etc/pdi/databases/Sales.kdb" );
+    doReturn( null ).when( repo ).getFile( "/etc/pdi/databases/Hidden.kdb" );
+    JcrBackedDatasourceMgmtService service = new JcrBackedDatasourceMgmtService( repo, new DatabaseDialectService() );
+    assertTrue( service.isReadable( "Sales" ) );
+    assertFalse( service.isReadable( "Hidden" ) );
+    verify( repo, never() ).getDataForRead( any(), any() );
+  }
+
   /** CWBA-759: creating a connection without the folder is refused in words, not with a NullPointerException. */
   @Test
   public void creatingAConnectionWithoutTheFolderIsRefusedInWords() throws Exception {

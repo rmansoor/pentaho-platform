@@ -67,6 +67,8 @@ public class ServerDatabaseNamesTest {
     jndi.put( "jdbc/Quartz", quartz );
     jndi.put( "Sales", sales );
     mgmt = mock( IDatasourceMgmtService.class );
+    // the read check: whether the caller gets the connection
+    when( mgmt.isReadable( anyString() ) ).thenCallRealMethod();
     when( mgmt.getDatasourceByName( anyString() ) ).thenReturn( null );
   }
 

@@ -183,6 +183,17 @@ public class JcrBackedDatasourceMgmtService implements IDatasourceMgmtService {
     return null;
   }
 
+  /** Whether the caller can read the datasource's file (the repository checks); its data isn't read. */
+  @Override
+  public boolean isReadable( String name ) throws DatasourceMgmtServiceException {
+    try {
+      return repository.getFile( getPath( name ) ) != null;
+    } catch ( UnifiedRepositoryException ure ) {
+      throw new DatasourceMgmtServiceException( Messages.getInstance().getErrorString(
+        "DatasourceMgmtService.ERROR_0004_UNABLE_TO_RETRIEVE_DATASOURCE", name, ure.getLocalizedMessage() ), ure ); //$NON-NLS-1$
+    }
+  }
+
   public IDatabaseConnection getDatasourceById( String id ) throws DatasourceMgmtServiceException {
     RepositoryFile file = null;
     try {

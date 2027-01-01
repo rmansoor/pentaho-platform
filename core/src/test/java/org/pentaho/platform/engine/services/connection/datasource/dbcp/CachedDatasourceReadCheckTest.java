@@ -62,6 +62,8 @@ public class CachedDatasourceReadCheckTest {
     when( healthcare.getName() ).thenReturn( HEALTHCARE );
     when( healthcare.getAccessType() ).thenReturn( DatabaseAccessType.NATIVE );
     mgmt = mock( IDatasourceMgmtService.class );
+    // the read check: whether the caller gets the connection
+    when( mgmt.isReadable( anyString() ) ).thenCallRealMethod();
     when( mgmt.getDatasourceByName( anyString() ) ).thenAnswer( inv -> {
       String name = inv.getArgument( 0 );
       Set<String> r = readers.get( name );
@@ -196,5 +198,6 @@ public class CachedDatasourceReadCheckTest {
     assertSame( container, s.getDataSource( CONTAINER_ONLY ) );
     assertSame( container, s.getDataSource( CONTAINER_ONLY ) );
     verify( unused, never() ).getDatasourceByName( anyString() );
+    verify( unused, never() ).isReadable( anyString() );
   }
 }
