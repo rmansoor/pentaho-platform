@@ -336,9 +336,19 @@ public class BrandService {
     return draft();
   }
 
-  /** Stores a file in the draft as given; the caller checked and re-encoded it (BR-3). */
-  public DraftView putDraftFile( String path, byte[] bytes, String user ) throws IOException {
-    store.draftFile( path, bytes, publishedPack(), published().revision(), user, clock.instant() );
+  /**
+   * Checks one uploaded file ({@link BrandImages}: type by its bytes, size, pixels), re-encodes it as PNG and stores it
+   * in the draft. Refused files are not stored.
+   */
+  public DraftView putDraftFile( String path, byte[] bytes, String user ) throws IOException, InvalidException {
+    if ( !BrandPack.PATH.matcher( path ).matches() ) {
+      throw new IllegalArgumentException( "Not a pack path: " + path );
+    }
+    BrandImages.Result r = BrandImages.accept( path, bytes );
+    if ( !r.ok() ) {
+      throw new InvalidException( new BrandValidator.Result( r.problems(), List.of() ) );
+    }
+    store.draftFile( path, r.bytes(), publishedPack(), published().revision(), user, clock.instant() );
     return draft();
   }
 
@@ -351,6 +361,40 @@ public class BrandService {
   public DraftView replaceDraft( BrandPack pack, String user ) throws IOException {
     store.replaceDraft( pack, published().revision(), user, clock.instant() );
     return draft();
+  }
+
+  /** What an import did or would do: the pack's validation and what differs from the draft (or published pack). */
+  public record ImportResult( boolean applied, BrandValidator.Result validation, List<Map<String, Object>> changes ) {
+  }
+
+  /**
+   * Reads a brand-pack.zip ({@link BrandZip}: limits, paths, images re-encoded). Refused when it breaks a zip, schema or
+   * image rule. Otherwise, unless {@code dryRun}, it becomes the draft; it is never published here. Contrast problems
+   * don't refuse an import (they block Publish).
+   */
+  public ImportResult importZip( java.io.InputStream zip, String user, boolean dryRun )
+    throws IOException, InvalidException {
+    BrandZip.Result r = BrandZip.read( zip );
+    if ( !r.ok() ) {
+      throw new InvalidException( new BrandValidator.Result( r.problems(), List.of() ) );
+    }
+    BrandValidator.Result v = validator.validate( r.pack() );
+    List<Map<String, Object>> changes = BrandDiff.changes( draft().pack(), r.pack() );
+    if ( !dryRun ) {
+      replaceDraft( r.pack(), user );
+    }
+    return new ImportResult( !dryRun, v, changes );
+  }
+
+  /** brand-pack.zip of the published pack, the draft, or a kept revision. Empty when there is no such pack. */
+  public Optional<BrandPack> exportPack( String which, Integer revision ) throws IOException {
+    if ( revision != null ) {
+      return store.revision( revision ).map( BrandStore.Revision::pack );
+    }
+    if ( "draft".equals( which ) ) {
+      return store.draft().map( BrandStore.Draft::pack );
+    }
+    return Optional.of( published().pack() );
   }
 
   public void discardDraft() throws IOException {

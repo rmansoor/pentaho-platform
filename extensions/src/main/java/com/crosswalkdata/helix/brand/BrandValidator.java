@@ -8,10 +8,22 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What a pack must pass to be published (CWBA-1480): brand.json fits the schema and every file it names is in the
- * pack. BR-3 (CWBA-1481) adds contrast, images, URLs and the zip rules.
+ * What a pack must pass to be published (CWBA-1480, CWBA-1481): brand.json fits the schema and every file it names is
+ * in the pack; links are https (or this server) without user names; stored images are PNG or JPEG within the limits;
+ * no uploaded fonts yet; text contrast 4.5:1 (errors) and non-text contrast 3:1 (warnings) in every theme the pack
+ * changes. Only errors block Publish.
  */
 public class BrandValidator {
+
+  private final com.fasterxml.jackson.databind.JsonNode tokenMap;
+
+  public BrandValidator() {
+    this( BrandService.loadTokenMap() );
+  }
+
+  public BrandValidator( com.fasterxml.jackson.databind.JsonNode tokenMap ) {
+    this.tokenMap = tokenMap;
+  }
 
   /** Errors block Publish; warnings don't. */
   public record Result( List<BrandProblem> errors, List<BrandProblem> warnings ) {
@@ -29,6 +41,21 @@ public class BrandValidator {
     List<BrandProblem> errors = new ArrayList<>();
     List<BrandProblem> warnings = new ArrayList<>();
     errors.addAll( structure( pack ) );
+    if ( !errors.isEmpty() ) {
+      // the rest needs a brand.json that fits the schema
+      return new Result( errors, warnings );
+    }
+    BrandUrls.check( pack.brand(), errors );
+    for ( Map.Entry<String, byte[]> f : pack.files().entrySet() ) {
+      if ( pack.namedFiles().contains( f.getKey() ) ) {
+        errors.addAll( BrandImages.checkStored( f.getKey(), f.getValue() ) );
+      }
+    }
+    if ( pack.brand().path( "fonts" ).path( "sans" ).isObject() ) {
+      errors.add( BrandProblem.of( "fonts.sans", "FONT_NOT_SUPPORTED", "Uploaded fonts are not supported yet; choose "
+        + "a font from the list" ) );
+    }
+    BrandContrast.check( pack.brand(), tokenMap, errors, warnings );
     return new Result( errors, warnings );
   }
 
