@@ -214,10 +214,35 @@ final class Supervisor {
     ProcessBuilder pb = new ProcessBuilder( trayCommand() ).directory( l.data().toFile() );
     // Tokens go through the environment, so the process list doesn't show them.
     pb.environment().put( "SPRING_APPLICATION_JSON", trayJson() );
+    String keyProblem = keptLogs( pb.environment(), l, s );
+    if ( keyProblem != null ) {
+      Log.line( keyProblem );
+    }
     if ( !start( tray, pb ) ) {
       return "Tray can't start; see " + log( TRAY );
     }
     return awaitTray();
+  }
+
+  /**
+   * CWDI-649: with tray.keep.logs (the default), Tray keeps the logs of ended runs, encrypted with the key in
+   * {@link Layout#runLogKey()}, which is made at the first start and never replaced: logs kept so far need it. Turned
+   * off, Tray starts without a key and keeps none; the key file stays, for when they are turned on again.
+   *
+   * @return why logs aren't kept although they should be, or null
+   */
+  static String keptLogs( java.util.Map<String, String> env, Layout l, BundledSettings s ) {
+    env.remove( "TRAY_RUNS_LOGS_KEYFILE" );
+    if ( !s.keepLogs() ) {
+      return null;
+    }
+    try {
+      env.put( "TRAY_RUNS_LOGS_KEYFILE", RunLogKey.ensure( l.runLogKey() ).toAbsolutePath().toString() );
+      return null;
+    } catch ( IOException | RuntimeException e ) {
+      return "the run log key " + l.runLogKey() + " can't be made or read (" + e.getMessage()
+        + "); Tray keeps no run logs until it can";
+    }
   }
 
   /** The name of Studio Pipelines' submit token in Tray, the only one that may act for others. */

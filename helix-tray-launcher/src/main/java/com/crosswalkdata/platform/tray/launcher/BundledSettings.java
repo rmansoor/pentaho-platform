@@ -22,12 +22,13 @@ import java.util.Properties;
  * @param scanMaxSeconds the most time one scan may take (tray.scans.max-seconds)
  * @param separateWorker worker.account=separate (CWDI-392): the worker runs as its own service under its own account,
  *                       set up by tray/service/install-worker-service; the launcher only writes its kit
+ * @param keepLogs tray.keep.logs (CWDI-649): Tray keeps the logs of ended runs, encrypted with a key the launcher makes
  */
 record BundledSettings( Mode mode, int trayPort, int workerPort, String trayHeap, String workerHeap, int workerSlots,
                         int workerStopWaitSeconds, int trayStartWaitSeconds, int workerConnectorRescanSeconds,
                         String databaseUrl,
                         String databaseUser, long scanMaxRows, long scanMaxBytes, int scanMaxSeconds,
-                        boolean separateWorker, List<String> problems ) {
+                        boolean separateWorker, boolean keepLogs, List<String> problems ) {
 
   /** Helix Data Services' own defaults (scan.maxRows, scan.maxBytes, scan.maxSeconds), and Tray's bounds. */
   static final long SCAN_MAX_ROWS = 1_000_000L;
@@ -78,7 +79,7 @@ record BundledSettings( Mode mode, int trayPort, int workerPort, String trayHeap
       longNumber( p, "tray.scans.max-rows", SCAN_MAX_ROWS, 1, 10_000_000L, problems ),
       longNumber( p, "tray.scans.max-bytes", SCAN_MAX_BYTES, 1, 2L << 30, problems ),
       number( p, "tray.scans.max-seconds", SCAN_MAX_SECONDS, 1, 3600, problems ),
-      account( p, problems ), List.copyOf( problems ) );
+      account( p, problems ), yesNo( p, "tray.keep.logs", true, problems ), List.copyOf( problems ) );
   }
 
   /** worker.account: server (the worker is the launcher's child, as before) or separate (CWDI-392). */
@@ -91,6 +92,22 @@ record BundledSettings( Mode mode, int trayPort, int workerPort, String trayHeap
       problems.add( "worker.account must be server or separate, not '" + a + "'" );
     }
     return false;
+  }
+
+  private static boolean yesNo( Properties p, String key, boolean fallback, List<String> problems ) {
+    String v = p.getProperty( key );
+    if ( v == null || v.isBlank() ) {
+      return fallback;
+    }
+    switch ( v.trim().toLowerCase( Locale.ROOT ) ) {
+      case "true":
+        return true;
+      case "false":
+        return false;
+      default:
+        problems.add( key + " must be true or false" );
+        return fallback;
+    }
   }
 
   private static int number( Properties p, String key, int fallback, int min, int max, List<String> problems ) {
