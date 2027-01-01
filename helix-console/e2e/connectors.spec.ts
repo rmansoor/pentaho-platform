@@ -100,7 +100,7 @@ test.describe('Testing a saved connection (CWBA-971)', () => {
   test.skip(!PG, 'set LC_PG, LC_PG_USER and LC_PG_PASSWORD');
   const name = 'lc-D-971 saved postgres';
 
-  test('Test uses the stored password; the old PUT …/connection/test answers 409 and adds nothing', { tag: ['@CON-03', '@CWBA-971'] }, async ({ page, server, request }) => {
+  test('Test uses the stored password; PUT …/connection/test with another connection saves nothing (400); a saved connection tests by name', { tag: ['@CON-03', '@CWBA-971', '@CWBA-1441'] }, async ({ page, server, request }) => {
     await server.deleteConnection(name);
     try {
       await createConnectorConnection(page, name, 'PostgreSQL', PG!);
@@ -113,17 +113,27 @@ test.describe('Testing a saved connection (CWBA-971)', () => {
       await evidence(page, 'CWBA-971', 'saved-connection-test-uses-stored-password');
       await page.keyboard.press('Escape');
 
-      // The report's address: PUT …/jdbc/connection/test is "add or change the connection whose id is test". With a
-      // saved connection's settings it used to fail as an HTML 500; now it is a plain 409 and nothing is added.
+      // The report's address: PUT …/jdbc/connection/test saves the connection named test; it is not a test. A body of
+      // another connection (the saved one, or a new name) is refused with 400 and nothing is saved (CWBA-1441).
       const saved = await request.get(`${CONNECTIONS}/${encodeURIComponent(name)}`, { headers: { Accept: 'application/json' } });
       expect(saved.ok()).toBe(true);
       const target = `${CONNECTIONS}/test`;
-      const answer = await request.put(target, { data: await saved.json(), headers: { ...(await csrfHeaders(request, target)), Accept: 'application/json' } });
-      expect(answer.status()).toBe(409);
-      expect(answer.headers()['content-type'] ?? '').not.toContain('text/html');
-      expect(await answer.text()).toContain('already exists');
+      const probe = 'lc-1441 probe not saved';
+      for (const body of [await saved.json(), { ...(await saved.json()), name: probe, password: 'x' }]) {
+        const answer = await request.put(target, { data: body, headers: { ...(await csrfHeaders(request, target)), Accept: 'application/json' } });
+        expect(answer.status()).toBe(400);
+        expect(answer.headers()['content-type'] ?? '').not.toContain('text/html');
+        expect(await answer.text()).toContain('/plugin/data-access/api/v2/connections/test');
+      }
       const list = await (await request.get(CONNECTIONS, { headers: { Accept: 'application/json' } })).text();
       expect(list).not.toContain('"test"');
+      expect(list).not.toContain(probe);
+
+      // CWBA-1441: a saved connection tests by name, with its stored password, and nothing changes
+      const byName = `${DA}/v2/connections/${encodeURIComponent(name)}/test`;
+      const tested = await request.post(byName, { headers: { ...(await csrfHeaders(request, byName)), Accept: 'application/json' } });
+      expect(tested.status()).toBe(200);
+      expect(await tested.json()).toEqual({ connected: true });
     } finally {
       await server.deleteConnection(name);
     }
