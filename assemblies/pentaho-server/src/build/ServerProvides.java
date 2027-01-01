@@ -22,7 +22,7 @@ import java.util.zip.ZipInputStream;
 
 /**
  * CWBA-554: writes {@code pentaho-solutions/system/.plugin-manager/provides.json}, the server's statement of what it
- * provides: its Helix and platform versions, the Kettle version it embeds, every copy of the libraries we patch,
+ * provides: its Helix and platform versions, the Kettle version it embeds (kettle-core's), every copy of the libraries we patch,
  * with version and SHA-256, and the plugins that come with it (each {@code pentaho-solutions/system/<id>/plugin.xml}
  * in the solutions zip; the Plugins page lists them as coming with Helix), and the JDBC drivers in {@code tomcat/lib}
  * that the platform needs for its own databases (CWBA-631, decision D7: {@code platformDrivers}, with their driver classes;
@@ -84,7 +84,8 @@ public class ServerProvides {
     List<Library> libraries = new ArrayList<>();
     String[] kettle = { null };
     scan( archives.get( 0 ), WEBAPP, names, libraries, ( name, version ) -> {
-      if ( name.equals( "kettle-engine" ) ) {
+      // CWBA-885: kettle-engine moved to system/pipelines/lib; kettle-core stays in WEB-INF/lib with the same version
+      if ( name.equals( "kettle-core" ) ) {
         kettle[ 0 ] = version;
       }
     } );
@@ -107,7 +108,7 @@ public class ServerProvides {
       System.exit( 1 );
     }
     if ( kettle[ 0 ] == null ) {
-      System.err.println( "ServerProvides: no kettle-engine jar in " + WEBAPP + "WEB-INF/lib" );
+      System.err.println( "ServerProvides: no kettle-core jar in " + WEBAPP + "WEB-INF/lib" );
       System.exit( 1 );
     }
 
