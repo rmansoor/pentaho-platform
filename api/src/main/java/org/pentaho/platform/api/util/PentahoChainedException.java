@@ -78,18 +78,6 @@ public class PentahoChainedException extends RuntimeException {
     super( reas );
   }
 
-  /**
-   * Gets the root cause of the exception.
-   */
-  public Throwable getRootCause() {
-    Throwable aReason = this;
-    Throwable lastReason = null;
-    while ( ( aReason != null ) ) {
-      lastReason = aReason;
-      aReason = aReason.getCause();
-    }
-    return lastReason;
-  }
 
   /**
    * Prints the exception trace to the specified print writer

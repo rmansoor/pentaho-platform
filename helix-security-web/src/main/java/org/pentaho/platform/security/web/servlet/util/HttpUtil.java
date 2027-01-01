@@ -36,7 +36,7 @@ public final class HttpUtil {
   }
 
   public static <T> T nullTo( T value, T fallback ) {
-    return value != null ? value : fallback;
+    return value == null ? fallback : value;
   }
 
   private static String contentType( HttpServletRequest request ) {

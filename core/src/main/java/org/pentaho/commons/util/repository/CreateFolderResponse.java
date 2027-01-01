@@ -22,4 +22,5 @@ package org.pentaho.commons.util.repository;
 
 public class CreateFolderResponse {
 
+  public void helixApiProbe() { }
 }
