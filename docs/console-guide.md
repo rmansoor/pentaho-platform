@@ -831,8 +831,12 @@ On **Connections**, administrators also find:
   version could be put back. The card lists what it holds (names and types, never a secret) and when it last changed;
   **Remove the former file…** asks first and deletes it permanently.
 
-**New database connection** lists each database once. Where a connector plugin and a built-in driver both serve a
-database (PostgreSQL, Snowflake), the connector is used; tick **Use the server's built-in driver** for a JNDI data
+**New database connection** lists each database once, and every installed connector plugin (CWBA-946). A connector
+that reaches its source without a database driver (MongoDB, Elasticsearch, REST, Files ...) opens its own editor, the
+one **Connector connections** below uses, and is saved there. For an administrator who may manage plugins, on a server
+linked to the license portal, the list ends with the connectors the portal offers that aren't installed yet (shown, not
+selectable), and a link to **Administration > Plugins from the portal**. Where a connector plugin and a built-in driver
+both serve a database (PostgreSQL, Snowflake), the connector is used; tick **Use the server's built-in driver** for a JNDI data
 source or a driver in the server's library folder. Connections made with the built-in driver open with that box
 ticked. On a saved connection, **Test connection** uses the saved password, as long as the address is unchanged.
 When the test fails it says why in plain words, never with the database's own text: the user name or password, a

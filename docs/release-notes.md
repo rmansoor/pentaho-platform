@@ -38,6 +38,14 @@
   folder for the connector. The message names no server path. Needs the SQLite and DuckDB connectors from their next
   release; with older ones the old message stays.
 
+### One connection list (CWBA-946)
+
+- **New database connection lists every installed connector**, also those that need no database driver (MongoDB,
+  Elasticsearch, REST, Files ...). Choosing one opens that connector's own editor. **Connector connections** still lists
+  and edits them, and keeps its own **New** button for now.
+- **Connectors the license portal offers but that aren't installed** show at the end of the list, not selectable, with a
+  link to Administration > Plugins from the portal. Only for administrators who may manage plugins, on a linked server.
+
 ### Repository on PostgreSQL (CWBA-1398)
 
 - **The repository database on PostgreSQL must use collation `C`.** With `oak.store=document` on a PostgreSQL database
