@@ -15,6 +15,8 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.pentaho.di.core.database.DataSourceProviderFactory;
+import org.pentaho.database.service.DatabaseDialectService;
+import org.pentaho.database.service.IDatabaseDialectService;
 import org.pentaho.platform.api.engine.IApplicationContext;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.plugin.action.kettle.PlatformKettleDataSourceProvider;
@@ -72,6 +74,8 @@ public class KettleBaseSystemListenerTest {
     when( context.getSolutionPath( nullable( String.class ) ) ).thenReturn( "/solutions/system/pipelines" );
     try ( MockedStatic<PentahoSystem> system = Mockito.mockStatic( PentahoSystem.class ) ) {
       system.when( PentahoSystem::getApplicationContext ).thenReturn( context );
+      // the provider's constructor asks for the database dialect service
+      system.when( () -> PentahoSystem.get( IDatabaseDialectService.class ) ).thenReturn( mock( DatabaseDialectService.class ) );
       KettleBaseSystemListener listener = new KettleBaseSystemListener();
       listener.setUsePlatformLogFile( false );
       assertTrue( listener.startup( null ) );
