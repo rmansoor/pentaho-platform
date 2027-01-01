@@ -206,6 +206,30 @@ function ConnectionsList() {
   );
 }
 
+/**
+ * CWBA-946: a new connector connection for one native connector, opened from New database connection's type list.
+ * The same editor the card's New button opens, already set to that connector; saving refreshes the card's list.
+ */
+export function NewNativeConnection({ connectorId, onClose }: { connectorId: string; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const connectors = useConnectors();
+  const native = (connectors.data ?? []).filter((c) => c.kind === 'native');
+  const chosen = native.find((c) => c.id === connectorId);
+  if (!chosen) return null;
+  return (
+    <ConnectionEditor
+      draft={draftOf(undefined, [chosen])}
+      connectors={native}
+      onClose={onClose}
+      onSaved={(c) => {
+        toast(t('datasets.connectors.saved', { name: c.name }));
+        void queryClient.invalidateQueries({ queryKey: connectorConnectionKeys.all });
+        onClose();
+      }}
+    />
+  );
+}
+
 function ConnectionEditor({ draft, connectors, onClose, onSaved }: { draft: Draft; connectors: Connector[]; onClose: () => void; onSaved: (c: ConnectorConnection) => void }) {
   const api = useDataSourceSource().connectorConnections!;
   const [d, setD] = useState<Draft>(draft);

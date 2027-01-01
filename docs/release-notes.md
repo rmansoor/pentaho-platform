@@ -32,9 +32,19 @@
 - **Test connection says when the database refuses TLS**, instead of "no database answers at …": change **TLS** under
   Advanced settings. Another refusal says "The database refused the connection. Check its TLS setting and the server's
   access rules."
+- **A successful test of a SQLite or DuckDB connection names its file** (CWBA-1452), for example `Connected to
+  "sales/sales.db".`, instead of `Connected to "".`; with nothing to name it says `Connected.`
 - **A SQLite or DuckDB database file outside the connector's folder** now says the file must be inside this server's
   folder for the connector. The message names no server path. Needs the SQLite and DuckDB connectors from their next
   release; with older ones the old message stays.
+
+### One connection list (CWBA-946)
+
+- **New database connection lists every installed connector**, also those that need no database driver (MongoDB,
+  Elasticsearch, REST, Files ...). Choosing one opens that connector's own editor. **Connector connections** still lists
+  and edits them, and keeps its own **New** button for now.
+- **Connectors the license portal offers but that aren't installed** show at the end of the list, not selectable, with a
+  link to Administration > Plugins from the portal. Only for administrators who may manage plugins, on a linked server.
 
 ### Repository on PostgreSQL (CWBA-1398)
 

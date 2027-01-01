@@ -66,6 +66,9 @@ export const datasources: Catalog['datasources'] = {
     loading: 'Konnektor wird geladen…',
     notInstalled: 'Der Konnektor dieser Verbindung ist auf dem Server nicht installiert. Installieren Sie sein Plug-in, um sie zu testen, zu ändern oder zu verwenden.',
     driverNeededOption: '{name} (Treiber erforderlich)',
+    notInstalledGroup: "Nicht installiert",
+    notInstalledHint: "Weitere Connectors lassen sich installieren unter",
+    notInstalledLink: "Verwaltung > Plugins aus dem Portal",
     driverNeededTwinOption: '{name}-Konnektor (Treiber erforderlich)',
     driverNeededHint: 'Benötigt zuerst einen Treiber, den ein Administrator installiert: {names}.',
     driverNeededLink: '{driver} herunterladen',
@@ -105,6 +108,7 @@ export const datasources: Catalog['datasources'] = {
     jndiName: 'JNDI-Name',
     jndiHint: 'Der Name einer im Anwendungsserver definierten Datenquelle.',
     connected: 'Mit „{database}“ verbunden.',
+    connectedNoName: 'Verbunden.',
     failed: {
       signIn: 'Keine Verbindung: Die Datenbank hat den Benutzernamen oder das Passwort abgelehnt.',
       database: 'Keine Verbindung: Auf dem Server gibt es keine Datenbank „{database}“.',

@@ -67,6 +67,9 @@ export const datasources: Catalog['datasources'] = {
     loading: '正在加载连接器…',
     notInstalled: '服务器上未安装此连接所用的连接器。请安装其插件后再测试、更改或使用此连接。',
     driverNeededOption: '{name}（需要驱动程序）',
+    notInstalledGroup: "未安装",
+    notInstalledHint: "更多连接器可在此安装：",
+    notInstalledLink: "管理 > 来自门户的插件",
     driverNeededTwinOption: '{name} 连接器（需要驱动程序）',
     driverNeededHint: '需要管理员先安装驱动程序：{names}。',
     driverNeededLink: '获取 {driver}',
@@ -106,6 +109,7 @@ export const datasources: Catalog['datasources'] = {
     jndiName: 'JNDI 名称',
     jndiHint: '在应用服务器中定义的数据源名称。',
     connected: '已连接到“{database}”。',
+    connectedNoName: '已连接。',
     failed: {
       signIn: '无法连接：数据库拒绝了用户名或密码。',
       database: '无法连接：服务器上没有名为“{database}”的数据库。',

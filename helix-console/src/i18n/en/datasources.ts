@@ -64,6 +64,9 @@ export const datasources = {
     loading: 'Loading the connector…',
     notInstalled: "This connection's connector isn't installed on the server. Install its plugin to test, change or use it.",
     driverNeededOption: '{name} (driver needed)',
+    notInstalledGroup: "Not installed",
+    notInstalledHint: "More connectors can be installed from",
+    notInstalledLink: "Administration > Plugins from the portal",
     driverNeededTwinOption: '{name} connector (driver needed)',
     driverNeededHint: 'Needs a driver that an administrator installs first: {names}.',
     driverNeededLink: 'Get {driver}',
@@ -103,6 +106,7 @@ export const datasources = {
     jndiName: 'JNDI name',
     jndiHint: 'The name of a data source defined in the application server.',
     connected: 'Connected to "{database}".',
+    connectedNoName: 'Connected.',
     failed: {
       signIn: "Couldn't connect: the database refused the user name or password.",
       database: 'Couldn\'t connect: the server has no database named "{database}".',
