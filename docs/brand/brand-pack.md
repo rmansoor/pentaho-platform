@@ -147,7 +147,7 @@ screenshots of both, light and dark (artifact `brand-signin-screenshots`).
 `com.crosswalkdata.platform.brand.PublishedBrand.current()` (platform core) gives the published brand, read-only, with no
 reflection: `isDefault()`, `name()`, `shortName()`, `colors()` (light theme: `accent bg surface fg fgMuted border`,
 each `#rrggbb`), `chart()`, `font()` (from the fixed list, else null for the product's font), `wordmark()` and `mark()`
-(PNG or JPEG bytes and media type, else null). It never throws: without a brand, or when it can't be read, it is
+(PNG or JPEG bytes and media type, an SVG logo as its PNG drawing, else null); for reports `pdfCreator()` (`reports.pdfCreator`, else the name) and `companyLogo()` (the logo `reports.companyLogo` names, `pdf` by default, else the light word mark, else null). It never throws: without a brand, or when it can't be read, it is
 Helix's own (`isDefault()` true). Extensions provides it (`com.crosswalkdata.helix.brand.BrandPublished`,
 `META-INF/services`). Texts are plain: escape them for HTML.
 

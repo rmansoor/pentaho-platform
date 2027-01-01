@@ -47,12 +47,15 @@ public final class BrandPublished implements PublishedBrand.Provider {
     b.path( "colors" ).path( "chart" ).forEach( n -> chart.add( n.asText() ) );
     JsonNode sans = b.path( "fonts" ).path( "sans" );
     return PublishedBrand.of( text( b.path( "name" ) ), text( b.path( "shortName" ) ), colors, chart,
-      sans.isTextual() ? sans.asText() : null, logo( snap, b, "wordmarkLight" ), logo( snap, b, "mark" ) );
+      sans.isTextual() ? sans.asText() : null, logo( snap, b, "wordmarkLight" ), logo( snap, b, "mark" ),
+      text( b.path( "reports" ).path( "pdfCreator" ) ),
+      logo( snap, b, b.path( "reports" ).path( "companyLogo" ).asText( "pdf" ) ) );
   }
 
+  /** A logo slot's file as PNG or JPEG (an SVG logo gives its PNG drawing); null when the slot is empty. */
   private static PublishedBrand.Logo logo( BrandService.Snapshot snap, JsonNode b, String slot ) {
     JsonNode path = b.path( "logos" ).path( slot );
-    return path.isTextual() ? PublishedBrand.Logo.of( snap.pack().file( path.asText() ) ) : null;
+    return path.isTextual() ? PublishedBrand.Logo.of( snap.raster( path.asText() ) ) : null;
   }
 
   private static String text( JsonNode n ) {
