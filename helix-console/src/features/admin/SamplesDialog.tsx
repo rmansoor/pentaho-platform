@@ -9,6 +9,12 @@ import { QueryError } from '../files/QueryError';
 import { formatDateTime } from '../files/format';
 import { t } from '../../i18n';
 
+/**
+ * The business in a samples package's name: the packages are named "Samples: Retail", and the texts already say
+ * "samples" ("Samples of Retail", not "Samples of Samples: Retail", CWBA-1469).
+ */
+export const businessName = (name: string) => name.replace(/^\s*samples\s*:\s*/i, '').trim() || name;
+
 const when = (iso?: string | null) => (iso ? formatDateTime(new Date(iso)) ?? iso : '');
 
 /** What the record's reasons for a kept piece say, plainly; anything else as the server said it. */
@@ -59,14 +65,14 @@ export function SamplesDialog({
   const restorable = s?.missing.filter((m) => m.restorable) ?? [];
   const later = (s?.missing.length ?? 0) - restorable.length;
   const canRestore = !!s && !s.restore && !!s.lastStart && (restorable.length > 0 || s.stopped);
-  const restore = () => void change(() => actions.restoreSamples(plugin.id), t('admin.plugins.samples.restoreStaged', { name: plugin.name }));
+  const restore = () => void change(() => actions.restoreSamples(plugin.id), t('admin.plugins.samples.restoreStaged', { name: businessName(plugin.name) }));
 
   return (
     <Dialog
       open
       wide
       onClose={onClose}
-      title={t(confirming ? 'admin.plugins.samples.confirm.title' : 'admin.plugins.samples.title', { name: plugin.name })}
+      title={t(confirming ? 'admin.plugins.samples.confirm.title' : 'admin.plugins.samples.title', { name: businessName(plugin.name) })}
       actions={
         confirming ? (
           <>
@@ -102,7 +108,7 @@ export function SamplesDialog({
           <State
             state={s}
             busy={busy}
-            onCancelRestore={() => void change(() => actions.cancelRestoreSamples(plugin.id), t('admin.plugins.samples.restoreCancelled', { name: plugin.name }))}
+            onCancelRestore={() => void change(() => actions.cancelRestoreSamples(plugin.id), t('admin.plugins.samples.restoreCancelled', { name: businessName(plugin.name) }))}
           />
         )
       )}
