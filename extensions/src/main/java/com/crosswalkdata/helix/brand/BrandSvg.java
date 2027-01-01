@@ -320,7 +320,8 @@ public final class BrandSvg {
   }
 
   static DocumentBuilder newBuilder() throws Exception {
-    DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+    // the JDK's own parser, whatever XML library is on the class path: every feature below is known to it
+    DocumentBuilderFactory f = DocumentBuilderFactory.newDefaultInstance();
     f.setNamespaceAware( true );
     f.setFeature( XMLConstants.FEATURE_SECURE_PROCESSING, true );
     f.setFeature( "http://apache.org/xml/features/disallow-doctype-decl", true );
@@ -345,7 +346,7 @@ public final class BrandSvg {
   }
 
   private static byte[] write( Document doc ) throws Exception {
-    TransformerFactory tf = TransformerFactory.newInstance();
+    TransformerFactory tf = TransformerFactory.newDefaultInstance();
     tf.setAttribute( XMLConstants.ACCESS_EXTERNAL_DTD, "" );
     tf.setAttribute( XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "" );
     Transformer t = tf.newTransformer();
