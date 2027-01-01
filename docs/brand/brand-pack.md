@@ -100,6 +100,22 @@ contains. A copy of the folder is a full backup (pack, draft, revisions) and wor
 [The brand is kept](../helix-1.1-upgrade.md#the-brand-is-kept); the end-to-end check is `.github/ci-brand-upgrade.sh`
 (CI job "Brand kept by upgrades").
 
+## The sign-in page (CWBA-1484)
+
+The server draws the sign-in page (`PUCLogin.jsp`) with the published brand, without JavaScript, through
+`com.crosswalkdata.helix.brand.SignInBrand`:
+
+- the name (also for `{product}` in the sign-in bundles: title, heading, the single sign-on "no group" message), the
+  mark as an `<img>`, the favicon and apple-touch icon, the claim, sub-claim and notice in the page's language;
+- the page's colour variables from the brand's light and dark tokens (the same rules as `brand.css`), a font from the
+  fixed list, and the sign-in panel image in place of the Helix artwork;
+- public fields only, every text HTML escaped, links only to this server's `/api/helix/brand/assets/` files; nothing
+  from the request is written into the brand parts (CWBA-335);
+- with the Helix default, or a pack that can't be read, the page is exactly Helix's own.
+
+The CI job "Brand kept by upgrades" checks the page's HTML for the default and for `lakeside-health`, and keeps
+screenshots of both, light and dark (artifact `brand-signin-screenshots`).
+
 ## For lane C (console) and lane S (Studio)
 
 - Load `brand.css` in the page head after the bundle: `<link rel="stylesheet" href="../api/helix/brand.css">`. The
