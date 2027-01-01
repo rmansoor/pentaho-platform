@@ -24,6 +24,8 @@ const permissionsSchema = z.object({
   hasDataAccess: z.boolean(),
   /** CWBA-1231: Manage Plugins; missing from older servers (then nothing is locked for it). */
   canManagePlugins: z.optional(z.boolean()),
+  /** CWBA-1482: Manage Branding; missing from older servers (then nothing is locked for it). */
+  canManageBranding: z.optional(z.boolean()),
 });
 
 export type Permissions = z.infer<typeof permissionsSchema>;

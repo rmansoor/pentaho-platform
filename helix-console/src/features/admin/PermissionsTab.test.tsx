@@ -44,12 +44,12 @@ describe('Permissions', () => {
       ['Role', null],
       ['Content', '5'],
       ['Data', '4'],
-      ['Administration', '3'],
+      ['Administration', '4'],
     ]);
     expect(within(columnRow!).getAllByRole('columnheader').map((h) => within(h).getByRole('button').textContent)).toEqual([
       'Read Content', 'Create Content', 'Execute', 'Schedule Content', 'Publish Content',
       'Manage Data Sources', 'Certify Datasets', 'Write Report Queries', 'Use Shared Connections',
-      'Administer Security', 'Execute Schedules', 'Manage Plugins',
+      'Administer Security', 'Execute Schedules', 'Manage Plugins', 'Manage Branding',
     ]);
 
     // each column name explains itself on hover and on focus
@@ -95,7 +95,7 @@ describe('Permissions', () => {
     expect(groups).toEqual([
       ['People & access', ['Users', 'Roles', 'Permissions', 'Tokens for scripts', 'Audit']],
       ['Data & pipelines', ['Pipeline runs', 'Connections', 'Data storage', 'AI providers']],
-      ['Server', ['Mail server', 'License', 'Maintenance']],
+      ['Server', ['Mail server', 'License', 'Branding', 'Maintenance']],
       ['Plugins', ['Installed plugins', 'Plugins from the portal']],
     ]);
   });

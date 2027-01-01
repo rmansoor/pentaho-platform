@@ -261,6 +261,7 @@ export function createFixtureAdminSource(
     ['org.pentaho.studio.reporting.writeQueries', 'Write Report Queries'],
     ['org.pentaho.repository.use-shared-connections', 'Use Shared Connections'],
     ['org.pentaho.helix.plugins.manage', 'Manage Plugins'],
+    ['org.pentaho.helix.branding.manage', 'Manage Branding'],
   ];
   const LOCKED = new Set(['Administrator', 'SysAdmin']);
   const grants = new Map<string, string[]>([

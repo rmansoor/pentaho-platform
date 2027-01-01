@@ -12,6 +12,7 @@ import type { fileDialogs } from './en/file-dialogs';
 import type { schedules } from './en/schedules';
 import type { datasources } from './en/datasources';
 import type { filesMore } from './en/files-more';
+import type { branding } from './en/branding';
 
 /*
  * Translations.
@@ -36,7 +37,7 @@ import type { filesMore } from './en/files-more';
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 /** The texts in the first download. */
 export type FirstTexts = Shape<typeof en>;
-type English = Omit<typeof en, 'admin' | 'files'> & { admin: (typeof en)['admin'] & typeof admin; files: (typeof en)['files'] & typeof filesMore; datasets: typeof datasets; applyChildren: typeof applyChildren; runs: typeof runs; fileDialogs: typeof fileDialogs; schedules: typeof schedules; datasources: typeof datasources };
+type English = Omit<typeof en, 'admin' | 'files'> & { admin: (typeof en)['admin'] & typeof admin; files: (typeof en)['files'] & typeof filesMore; datasets: typeof datasets; applyChildren: typeof applyChildren; runs: typeof runs; fileDialogs: typeof fileDialogs; schedules: typeof schedules; datasources: typeof datasources; branding: typeof branding };
 export type Catalog = Shape<English>;
 
 type Paths<T, P extends string = ''> = {
@@ -65,6 +66,7 @@ const AREA_FILES = import.meta.glob<Record<string, unknown>>([
   './*/runs.ts',
   './*/schedules.ts',
   './*/file-dialogs.ts',
+  './*/branding.ts',
 ]);
 
 /** The texts that load with their area: the file in each language folder and the name it exports. */
@@ -81,6 +83,8 @@ const AREAS = {
   /** The Schedules area's texts, also the schedule sheets' and the jobs list's (useJobs loads them first). */
   schedules: { file: 'schedules', name: 'schedules' },
   fileDialogs: { file: 'file-dialogs', name: 'fileDialogs' },
+  /** Administration › Branding (CWBA-1489). */
+  branding: { file: 'branding', name: 'branding' },
 } as const;
 export type TextArea = keyof typeof AREAS;
 const loaded = new Set<TextArea>();

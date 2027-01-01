@@ -50,6 +50,7 @@ const brandSource = mock
   ? (await import('./api/mock/brand-fixture')).createFixtureBrandSource(localStorage.getItem('helix.sample.brand'))
   : httpBrandSource;
 const brandLoading = loadBrand(brandSource);
+if (mock) (await import('./api/mock/brand-admin-fixture')).installFixtureBrandAdmin();
 
 // The user's Pentaho locale picks the language; without a server (mock mode), the browser's.
 await applyLanguage((mock ? null : await fetchServerLocale()) ?? navigator.language);
