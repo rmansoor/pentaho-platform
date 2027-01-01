@@ -43,6 +43,7 @@ import javax.jcr.security.Privilege;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import com.crosswalkdata.platform.security.actions.ManageBrandingAction;
 import org.pentaho.platform.api.engine.security.userroledao.IPentahoUser;
 import org.pentaho.platform.api.mt.ITenant;
 import org.pentaho.platform.api.repository2.unified.IRepositoryVersionManager;
@@ -1030,7 +1031,7 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
     assertTrue( allowedActions.contains( AdministerSecurityAction.NAME ) );
 
     allowedActions = authorizationPolicy.getAllowedActions( NAMESPACE_PENTAHO );
-    assertEquals( 7, allowedActions.size() ); // + scheduler.execute (#484), Manage Plugins (CWBA-561)
+    assertEquals( 8, allowedActions.size() ); // + scheduler.execute (#484), Manage Plugins (CWBA-561), Manage Branding (CWBA-1482)
   }
 
   @Test
@@ -1053,8 +1054,8 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
       login( USERNAME_ADMIN, tenantAcme, new String[] { tenantAdminRoleName, tenantAuthenticatedRoleName } );
       userRoleDao.createUser( tenantAcme, USERNAME_SUZY, PASSWORD, "", null );
       userRoleDao.createUser( tenantDuff, USERNAME_PAT, PASSWORD, "", null );
-      // 10.1's five, plus scheduler.execute (#484) and Manage Plugins (CWBA-561)
-      assertEquals( 7, authorizationPolicy.getAllowedActions( null ).size() );
+      // 10.1's five, plus scheduler.execute (#484) Manage Plugins (CWBA-561) and Manage Branding (CWBA-1482)
+      assertEquals( 8, authorizationPolicy.getAllowedActions( null ).size() );
 
       login( USERNAME_SUZY, tenantAcme, new String[] { tenantAuthenticatedRoleName } );
       assertEquals( 3, authorizationPolicy.getAllowedActions( null ).size() );
@@ -1064,7 +1065,7 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
       roleBindingDao
           .setRoleBindings( tenantAuthenticatedRoleName, Arrays.asList( RepositoryReadAction.NAME,
               RepositoryCreateAction.NAME, SchedulerAction.NAME, AdministerSecurityAction.NAME ) );
-      assertEquals( 7, authorizationPolicy.getAllowedActions( null ).size() );
+      assertEquals( 8, authorizationPolicy.getAllowedActions( null ).size() );
 
       // login with pat (in tenant duff)
       login( USERNAME_PAT, tenantDuff, new String[] { tenantAuthenticatedRoleName } );
@@ -1167,11 +1168,11 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
     assertEquals( 3, struct.bindingMap.size() );
     assertEquals( Arrays.asList( new String[] { RepositoryReadAction.NAME, RepositoryCreateAction.NAME,
       SchedulerExecuteAction.NAME, SchedulerAction.NAME, AdministerSecurityAction.NAME, PublishAction.NAME,
-      ManagePluginsAction.NAME } ), struct.bindingMap
+      ManagePluginsAction.NAME, ManageBrandingAction.NAME } ), struct.bindingMap
         .get( superAdminRoleName ) );
     assertEquals( Arrays.asList( new String[] { RepositoryReadAction.NAME, RepositoryCreateAction.NAME,
       SchedulerExecuteAction.NAME, SchedulerAction.NAME, AdministerSecurityAction.NAME, PublishAction.NAME,
-      ManagePluginsAction.NAME } ), struct.bindingMap
+      ManagePluginsAction.NAME, ManageBrandingAction.NAME } ), struct.bindingMap
         .get( tenantAdminRoleName ) );
     assertEquals( Arrays.asList( new String[] { RepositoryReadAction.NAME, RepositoryCreateAction.NAME,
       SchedulerAction.NAME } ), struct.bindingMap.get( tenantAuthenticatedRoleName ) );
@@ -1182,7 +1183,7 @@ public class DefaultUnifiedRepositoryAuthorizationIT extends DefaultUnifiedRepos
     assertEquals( Arrays.asList( new String[] { "org.pentaho.p1.reader" } ), struct.bindingMap.get( "whatever" ) );
 
     assertNotNull( struct.logicalRoleNameMap );
-    assertEquals( 7, struct.logicalRoleNameMap.size() ); // + scheduler.execute (#484), Manage Plugins (CWBA-561)
+    assertEquals( 8, struct.logicalRoleNameMap.size() ); // + scheduler.execute (#484), Manage Plugins (CWBA-561), Manage Branding (CWBA-1482)
     assertEquals( "Create Content", struct.logicalRoleNameMap.get( RepositoryCreateAction.NAME ) );
 
     assertNotNull( struct.immutableRoles );
