@@ -161,4 +161,35 @@ public class SystemCsrfConfigurationTest {
     req.addHeader( token.getHeaderName(), token.getToken() );
     assertEquals( 200, status( req ) );
   }
+
+  /** CWBA-1483: every change to the brand needs the token; reading it doesn't. */
+  @Test
+  public void brandChangesWithoutATokenAreRefused() throws Exception {
+    assertEquals( 403, status( apiRequest( "PUT", "/helix/brand/draft" ) ) );
+    assertEquals( 403, status( apiRequest( "DELETE", "/helix/brand/draft" ) ) );
+    assertEquals( 403, status( apiRequest( "PUT", "/helix/brand/draft/files/logos/mark.png" ) ) );
+    assertEquals( 403, status( apiRequest( "DELETE", "/helix/brand/draft/files/logos/mark.png" ) ) );
+    assertEquals( 403, status( apiRequest( "POST", "/helix/brand/publish" ) ) );
+    assertEquals( 403, status( apiRequest( "POST", "/helix/brand/revert" ) ) );
+    assertEquals( 403, status( apiRequest( "POST", "/helix/brand/reset" ) ) );
+    assertEquals( 403, status( apiRequest( "POST", "/helix/brand/import" ) ) );
+  }
+
+  @Test
+  public void theBrandCanBeReadWithoutAToken() throws Exception {
+    assertEquals( 200, status( apiRequest( "GET", "/helix/brand" ) ) );
+    assertEquals( 200, status( apiRequest( "GET", "/helix/brand/draft" ) ) );
+    assertEquals( 200, status( apiRequest( "GET", "/helix/brand/export" ) ) );
+  }
+
+  @Test
+  public void brandChangesWithTheTokenPass() throws Exception {
+    MockHttpServletRequest tokenReq = apiRequest( "GET", "/helix/brand/status" );
+    CsrfToken token = repo.generateToken( tokenReq );
+    repo.saveToken( token, tokenReq, new MockHttpServletResponse() );
+    MockHttpServletRequest req = apiRequest( "POST", "/helix/brand/publish" );
+    req.setSession( tokenReq.getSession() );
+    req.addHeader( token.getHeaderName(), token.getToken() );
+    assertEquals( 200, status( req ) );
+  }
 }

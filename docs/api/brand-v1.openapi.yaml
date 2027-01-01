@@ -144,6 +144,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Draft" }
         "403": { description: No Manage Branding permission or no CSRF header }
+        "413": { description: Larger than 64 KB }
         "422":
           description: Not a brand.json
           content:
@@ -375,7 +376,9 @@ components:
       name: path
       in: path
       required: true
-      description: A pack path, URL-encoded (logos%2Fmark.png)
+      description: >-
+        A pack path as it is, with its slash (logos/mark.png). Don't encode the slash as %2F: Tomcat refuses encoded
+        slashes in paths.
       schema: { type: string, pattern: "^(logos|signin|client)/[a-z0-9][a-z0-9-]{0,63}\\.(png|jpg|jpeg)$" }
   headers:
     ETag:

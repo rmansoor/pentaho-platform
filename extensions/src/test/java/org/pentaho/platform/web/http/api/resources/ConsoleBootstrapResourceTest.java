@@ -31,6 +31,15 @@ public class ConsoleBootstrapResourceTest {
 
   /** A user with fixed answers; tests override what they need. */
   private static class Stub implements ConsoleBootstrapResource.Sources {
+    java.util.function.BiFunction<String, Boolean, java.util.Map<String, Object>> brand = ( language, manage ) -> null;
+    String brandContextPath;
+
+    @Override
+    public java.util.Map<String, Object> brand( String contextPath, String language, boolean canManageBranding ) {
+      brandContextPath = contextPath;
+      return brand.apply( language, canManageBranding );
+    }
+
     String name = "suzy";
     Set<String> allowed = Set.of( ConsoleBootstrapResource.READ, ConsoleBootstrapResource.CREATE );
     String provider = "jackrabbit";
@@ -105,7 +114,7 @@ public class ConsoleBootstrapResourceTest {
       fields.add( it.next() );
     }
     assertEquals( List.of( "contract", "user", "permissions", "authentication", "locale", "productVersion",
-      "executableTypes", "perspectives", "engines", "hidden", "overlays", "userSettings", "system" ), fields );
+      "executableTypes", "perspectives", "engines", "hidden", "overlays", "userSettings", "system", "brand" ), fields );
     assertEquals( ConsoleBootstrapResource.CONTRACT_VERSION, body.get( "contract" ).asInt() );
     List<String> flags = new ArrayList<>();
     body.get( "permissions" ).fieldNames().forEachRemaining( flags::add );
@@ -177,6 +186,36 @@ public class ConsoleBootstrapResourceTest {
     assertFalse( brander.at( "/permissions/canAdminister" ).asBoolean() );
     assertFalse( brander.at( "/permissions/canManagePlugins" ).asBoolean() );
     assertEquals( "org.pentaho.helix.branding.manage", ConsoleBootstrapResource.MANAGE_BRANDING );
+  }
+
+  /** CWBA-1483: the brand block, in the session's language; the problem flag only for Manage Branding. */
+  @Test
+  public void theBrandBlockComesFromTheBrandService() throws Exception {
+    Stub stub = new Stub();
+    stub.brand = ( language, manage ) -> {
+      java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+      m.put( "name", "Acme" );
+      m.put( "language", language );
+      m.put( "problem", manage ? "INVALID" : null );
+      return m;
+    };
+    JsonNode user = body( stub );
+    assertEquals( "Acme", user.at( "/brand/name" ).asText() );
+    assertTrue( user.at( "/brand/problem" ).isNull() );
+    assertEquals( "/pentaho", stub.brandContextPath );
+    stub.allowed = Set.of( ConsoleBootstrapResource.MANAGE_BRANDING );
+    assertEquals( "INVALID", body( stub ).at( "/brand/problem" ).asText() );
+  }
+
+  /** A brand that can't be read doesn't break the bootstrap: null, and the console keeps Helix's own look. */
+  @Test
+  public void aBrokenBrandServiceGivesNull() throws Exception {
+    Stub stub = new Stub();
+    stub.brand = ( language, manage ) -> {
+      throw new IllegalStateException( "no brand folder" );
+    };
+    assertTrue( body( stub ).get( "brand" ).isNull() );
+    assertTrue( body( new Stub() ).get( "brand" ).isNull() );
   }
 
   @Test
