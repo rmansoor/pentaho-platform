@@ -27,12 +27,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -50,7 +46,8 @@ import java.util.function.Supplier;
  *   change at the identity provider, or an administrator removing the user, applies to tokens too.</li>
  *   <li>Failed attempts are logged (user and address, never the token) and limited: after
  *   {@link #MAX_FAILURES} failures for one user from one address within {@link #WINDOW}, further
- *   token sign-ins from there are refused until the window has passed.</li>
+ *   token sign-ins from there are refused until the window has passed. What is kept for this is
+ *   bounded ({@link SignInFailures}).</li>
  *   <li>The result is marked ({@link #DETAIL_TOKEN} in its details), so a token cannot make tokens.</li>
  *   <li>A token made for one scope (CWBA-614) also carries {@link #DETAIL_SCOPES} and the platform's
  *   {@link ScopedSignIn#DETAIL_SCOPE}, so the server refuses it outside that scope's calls.</li>
@@ -78,8 +75,7 @@ public class AccessTokenAuthenticationProvider implements AuthenticationProvider
   private final Function<String, UserDetails> users;
   private final Function<String, String> bindings;
   private final Supplier<ApiRequest> request;
-  private final Clock clock;
-  private final Map<String, Deque<Instant>> failures = new ConcurrentHashMap<>();
+  private final SignInFailures failures;
 
   public AccessTokenAuthenticationProvider( AccessTokenStore tokens, FederatedUserStore federated ) {
     this( tokens, AccessTokenAuthenticationProvider::platformUser,
@@ -93,7 +89,7 @@ public class AccessTokenAuthenticationProvider implements AuthenticationProvider
     this.users = users;
     this.bindings = bindings;
     this.request = request;
-    this.clock = clock;
+    this.failures = new SignInFailures( MAX_FAILURES, WINDOW, SignInFailures.MAX_KEYS, clock );
   }
 
   @Override
@@ -107,8 +103,8 @@ public class AccessTokenAuthenticationProvider implements AuthenticationProvider
       return null; // the browser form, or no request at all: tokens are for API clients
     }
     String user = authentication.getName();
-    String key = user + "|" + api.address();
-    if ( blocked( key ) ) {
+    String key = SignInFailures.key( user, api.address() );
+    if ( failures.blocked( key ) ) {
       throw new LockedException( "Too many failed access token sign-ins; try again later" );
     }
     AccessToken token = tokens.authenticate( user, presented );
@@ -130,7 +126,7 @@ public class AccessTokenAuthenticationProvider implements AuthenticationProvider
     if ( !details.isEnabled() ) {
       throw new DisabledException( "The access token's user is disabled" );
     }
-    failures.remove( key );
+    failures.succeeded( key );
     // A fresh principal without the stored (unusable) password.
     User principal = new User( details.getUsername(), "", details.getAuthorities() );
     UsernamePasswordAuthenticationToken result =
@@ -150,35 +146,11 @@ public class AccessTokenAuthenticationProvider implements AuthenticationProvider
     return Map.copyOf( details );
   }
 
-  private boolean blocked( String key ) {
-    Deque<Instant> recent = failures.get( key );
-    if ( recent == null ) {
-      return false;
-    }
-    synchronized ( recent ) {
-      prune( recent );
-      return recent.size() >= MAX_FAILURES;
-    }
-  }
-
   private BadCredentialsException fail( String key, String user, ApiRequest api, String why ) {
-    Deque<Instant> recent = failures.computeIfAbsent( key, k -> new ArrayDeque<>() );
-    int count;
-    synchronized ( recent ) {
-      prune( recent );
-      recent.addLast( clock.instant() );
-      count = recent.size();
-    }
+    int count = failures.failed( key );
     logger.warn( "Access token sign-in refused for '" + user + "' from " + api.address() + ": " + why
       + ( count >= MAX_FAILURES ? " (further attempts blocked for " + WINDOW.toMinutes() + " minutes)" : "" ) );
     return new BadCredentialsException( "Bad credentials" );
-  }
-
-  private void prune( Deque<Instant> recent ) {
-    Instant cutoff = clock.instant().minus( WINDOW );
-    while ( !recent.isEmpty() && recent.peekFirst().isBefore( cutoff ) ) {
-      recent.removeFirst();
-    }
   }
 
   @Override

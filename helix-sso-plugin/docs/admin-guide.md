@@ -709,6 +709,8 @@ the console and use them as the password with their user name.
   Basic authentication, never in the sign-in form.
 - It uses the owner's current roles, so changing someone's groups, or removing the user, applies at
   once.
+- Removing a user, local or SSO, revokes their tokens. A new user given the same name starts without
+  any.
 - After 10 failed token sign-ins for one user from one address within 15 minutes, token sign-ins
   from that address are refused until the 15 minutes have passed.
 - A token can't be used to make more tokens.
