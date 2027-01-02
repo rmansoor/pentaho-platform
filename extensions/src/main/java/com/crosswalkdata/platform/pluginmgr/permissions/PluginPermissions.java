@@ -10,6 +10,7 @@ import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.w3c.dom.Element;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,6 +26,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
 
 /**
  * The permissions plugins declare (CWBA-1114), from two places:
@@ -158,13 +161,33 @@ public final class PluginPermissions {
       && PluginInventory.SKIP_MARKERS.stream().noneMatch( marker -> Files.exists( dir.resolve( marker ) ) );
   }
 
+  /**
+   * The id the platform loads the plugin in {@code dir} under: plugin.xml's name, else its title, else the folder name.
+   */
+  private static String platformId( Path dir ) {
+    try ( InputStream in = Files.newInputStream( dir.resolve( "plugin.xml" ) ) ) {
+      DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+      factory.setFeature( XMLConstants.FEATURE_SECURE_PROCESSING, true );
+      factory.setFeature( "http://apache.org/xml/features/disallow-doctype-decl", true );
+      Element plugin = factory.newDocumentBuilder().parse( in ).getDocumentElement();
+      for ( String attribute : new String[] { "name", "title" } ) {
+        if ( plugin.hasAttribute( attribute ) ) {
+          return plugin.getAttribute( attribute );
+        }
+      }
+    } catch ( Exception e ) {
+      // an unreadable plugin.xml: the folder name, as for one without either attribute
+    }
+    return dir.getFileName().toString();
+  }
+
   /** The manifests of the plugins that loaded, sorted by plugin id. */
   public static List<Manifest> loaded( Path system, Collection<String> loaded ) {
     Set<String> running = new HashSet<>( loaded );
     List<Manifest> out = new ArrayList<>();
     for ( Manifest m : manifests( system ).values() ) {
       Path dir = system.resolve( m.id() );
-      if ( Files.isRegularFile( dir.resolve( "plugin.xml" ) ) && running.contains( PluginInventory.platformId( dir ) ) ) {
+      if ( Files.isRegularFile( dir.resolve( "plugin.xml" ) ) && running.contains( platformId( dir ) ) ) {
         out.add( m );
       }
     }
