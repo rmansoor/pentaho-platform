@@ -224,6 +224,12 @@ export const branding = {
     body: '附件是您订阅的报表。',
     creator: '由 {creator} 创建',
   },
+  home: {
+    announcement: '公告',
+    links: '链接',
+    nothingHere: '这里没有内容。请在菜单中打开“文件”查找您的文件。',
+    newTab: '在新标签页中打开',
+  },
 };
 
 export const reviewed = false;

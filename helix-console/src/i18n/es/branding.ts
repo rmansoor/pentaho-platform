@@ -224,6 +224,12 @@ export const branding = {
     body: 'Se adjunta el informe al que está suscrito.',
     creator: 'Creado con {creator}',
   },
+  home: {
+    announcement: 'Anuncio',
+    links: 'Enlaces',
+    nothingHere: 'No hay nada aquí. Abra Archivos en el menú para encontrar sus archivos.',
+    newTab: 'se abre en una pestaña nueva',
+  },
 };
 
 export const reviewed = false;

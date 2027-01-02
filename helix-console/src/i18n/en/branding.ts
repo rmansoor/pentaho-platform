@@ -129,6 +129,13 @@ export const branding = {
     companyLogo: 'Company logo in reports',
     companyLogoNone: 'Not set',
   },
+  /** CWBA-1497: the brand's parts of Home (they load with it, in this area: not in the first download). */
+  home: {
+    announcement: 'Announcement',
+    links: 'Links',
+    nothingHere: 'Nothing here. Open Files in the menu to find your files.',
+    newTab: 'opens in a new tab',
+  },
   layout: {
     railCollapsed: 'Menu collapsed at first',
     railCollapsedHint: 'Each person can still open it.',

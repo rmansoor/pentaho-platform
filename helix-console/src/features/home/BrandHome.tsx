@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { Fragment, useMemo, type ReactNode } from 'react';
-import { ExternalLink, Link2, Megaphone } from 'lucide-react';
+import { ExternalLink, Megaphone } from 'lucide-react';
 import { Card } from '@helix/ui';
 import { t } from '../../i18n';
 import { homeLayout, type HomeLayout, type HomeLink, type SafeLink } from './homeLayout';
@@ -21,7 +21,7 @@ const CARD_SECTIONS = new Set<HomeSection>(['favorites', 'recent', 'output', 'li
 /** The banner and Home's sections as the brand arranges them (HomePage loads this with React.lazy). */
 export default function BrandHome({ layout, nodes }: { layout: BrandLayout; nodes: Record<Exclude<HomeSection, 'links'>, ReactNode> }) {
   const l = useMemo(() => homeLayout(layout), [layout]);
-  const links = l.links.length > 0 && <LinksCard title={l.linksTitle ?? t('home.links')} links={l.links} />;
+  const links = l.links.length > 0 && <LinksCard title={l.linksTitle ?? t('branding.home.links')} links={l.links} />;
   return (
     <>
       {l.banner && <Banner banner={l.banner} />}
@@ -51,13 +51,13 @@ export function Sections({ sections, nodes }: { sections: HomeSection[]; nodes: 
     }
   }
   flush();
-  return blocks.length ? <>{blocks}</> : <p className="m-0 text-fg-muted">{t('home.nothingHere')}</p>;
+  return blocks.length ? <>{blocks}</> : <p className="m-0 text-fg-muted">{t('branding.home.nothingHere')}</p>;
 }
 
 /** The brand's banner under the title, with its optional link. */
 export function Banner({ banner }: { banner: NonNullable<HomeLayout['banner']> }) {
   return (
-    <aside aria-label={t('home.announcement')} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card bg-accent-soft px-4 py-3 text-fg">
+    <aside aria-label={t('branding.home.announcement')} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card bg-accent-soft px-4 py-3 text-fg">
       <Megaphone size={17} aria-hidden="true" className="shrink-0 text-accent" />
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{banner.text}</span>
       {banner.link && (
@@ -74,7 +74,7 @@ function BrandLink({ link, className, children }: { link: SafeLink; className?: 
   return link.external ? (
     <a href={link.url} target="_blank" rel="noopener noreferrer" className={className}>
       {children}
-      <span className="sr-only"> ({t('home.newTab')})</span>
+      <span className="sr-only"> ({t('branding.home.newTab')})</span>
     </a>
   ) : (
     <a href={link.url} className={className}>
@@ -89,7 +89,7 @@ export function LinksCard({ title, links }: { title: string; links: HomeLink[] }
     <Card className="flex flex-col overflow-hidden">
       <h2 id="home-links" className="m-0 flex items-center gap-2 border-b border-divider px-[18px] py-3.5 text-[15px] font-bold">
         <span className="text-fg-muted">
-          <Link2 size={16} aria-hidden="true" />
+          <ExternalLink size={16} aria-hidden="true" />
         </span>
         {title}
       </h2>

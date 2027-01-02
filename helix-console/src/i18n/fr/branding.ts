@@ -224,6 +224,12 @@ export const branding = {
     body: 'Le rapport auquel vous êtes abonné est joint.',
     creator: 'Créé avec {creator}',
   },
+  home: {
+    announcement: 'Annonce',
+    links: 'Liens',
+    nothingHere: 'Rien ici. Ouvrez Fichiers dans le menu pour trouver vos fichiers.',
+    newTab: 's’ouvre dans un nouvel onglet',
+  },
 };
 
 export const reviewed = false;

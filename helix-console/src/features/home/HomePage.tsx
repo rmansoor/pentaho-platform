@@ -34,7 +34,7 @@ import { formatDateTime } from '../files/format';
 import { displayFolder } from '../files/columns';
 import { FileKindIcon } from '../files/FileKindIcon';
 import { QueryError } from '../files/QueryError';
-import { currentLocale, t, type MessageKey } from '../../i18n';
+import { currentLocale, loadTexts, t, type MessageKey } from '../../i18n';
 import { useSession } from '../../api/repo-context';
 import type { Permission } from '../../api/bootstrap';
 import type { HomeSection } from './homeSections';
@@ -392,8 +392,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
   );
 }
 
-/** The brand's parts of Home (BrandHome.tsx), downloaded only for a user whose brand has a layout. */
-const BrandHome = lazy(() => import('./BrandHome'));
+/** The brand's parts of Home (BrandHome.tsx) and their texts (the branding area), only for a user whose brand has a layout. */
+const BrandHome = lazy(() => loadTexts('branding').then(() => import('./BrandHome')));
 
 function PickListCard({
   id,

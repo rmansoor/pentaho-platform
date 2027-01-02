@@ -224,6 +224,12 @@ export const branding = {
     body: 'Der abonnierte Bericht ist angehängt.',
     creator: 'Erstellt mit {creator}',
   },
+  home: {
+    announcement: 'Ankündigung',
+    links: 'Links',
+    nothingHere: 'Hier ist nichts. Öffnen Sie „Dateien“ im Menü, um Ihre Dateien zu finden.',
+    newTab: 'öffnet in einem neuen Tab',
+  },
 };
 
 export const reviewed = false;

@@ -31,9 +31,5 @@ export const home: Catalog['home'] = {
   output: 'Últimos resultados programados',
   outputEmpty: 'Aquí aparecen los archivos que generan sus programaciones.',
   goToSchedules: 'Ir a Programaciones',
-  announcement: 'Anuncio',
-  links: 'Enlaces',
-  nothingHere: 'No hay nada aquí. Abra Archivos en el menú para encontrar sus archivos.',
-  newTab: 'se abre en una pestaña nueva',
 };
 export const reviewed = false;
