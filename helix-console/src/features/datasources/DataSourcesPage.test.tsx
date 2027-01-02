@@ -116,7 +116,8 @@ describe('Model designer (CWBA-314, CWBA-360)', () => {
     ] as const) {
       await user.click(await screen.findByRole('link', { name: link }));
       expect(await screen.findByRole('tab', { name: title, selected: true })).toBeInTheDocument();
-      expect(document.querySelector(`iframe[title="${title}"]`)).toHaveAttribute('src', page);
+      // the content page is downloaded when first opened (CWBA-1520)
+      await waitFor(() => expect(document.querySelector(`iframe[title="${title}"]`)).toHaveAttribute('src', page));
       await user.click(screen.getByRole('link', { name: 'Connections and models' }));
       await screen.findByRole('list', { name: 'Databases and models' });
     }

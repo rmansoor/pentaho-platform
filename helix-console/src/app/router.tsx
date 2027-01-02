@@ -15,9 +15,8 @@ import { AppShell } from '../shell/AppShell';
 import { SystemState } from '../shell/SystemState';
 import { SafeLinks } from '../shell/AreaGuard';
 import { MapPinOff } from 'lucide-react';
-import { FilesPage } from '../features/files/FilesPage';
 import { HomePage } from '../features/home/HomePage';
-import { ContentPage } from '../features/viewer/ContentPage';
+import { ContentPage, FilesPage } from './lazy-pages';
 import { DEFAULT_FOLDER, normalizePath } from '../features/files/paths';
 import { loadTexts, t, type TextArea } from '../i18n';
 import { PluginAreaPage } from '../features/plugins/PluginAreaPage';
@@ -26,8 +25,9 @@ import { tabId, useTabsStore } from '../shell/tabs-store';
 /** An area's page, with the texts that aren't in the first download. */
 const withTexts = <T,>(page: Promise<T>, ...areas: TextArea[]) => Promise.all([page, loadTexts(...areas)]).then(([module]) => module);
 
-// Home and Files are in the first download; the other areas load the first time they are opened
-// (and are fetched ahead when a link to them is hovered: defaultPreload 'intent').
+// Home is in the first download; the other areas load the first time they are opened (and are fetched ahead when a
+// link to them is hovered: defaultPreload 'intent'). Files and the content page are in lazy-pages.ts, and Files is
+// also fetched once the browser is idle (CWBA-1520).
 const SchedulesPage = lazyRouteComponent(() => withTexts(import('../features/schedules/SchedulesPage'), 'schedules'), 'SchedulesPage');
 // Its connector connections (CWBA-717) use the datasets' texts.
 const DataSourcesPage = lazyRouteComponent(() => withTexts(import('../features/datasources/DataSourcesPage'), 'datasets', 'datasources'), 'DataSourcesPage');
