@@ -18,3 +18,18 @@ into the poms of the unit and checks that they agree (CI job `version check`). N
 - A new module must be listed in `unit_poms()` of `scripts/version.sh`; `check` fails for a pom that no unit lists.
 - Change a version with `scripts/version.sh set <unit> X.Y.Z-SNAPSHOT`. The release workflow, tags (`<unit>/vX.Y.Z`) and
   the BOM come in later stories.
+
+## The Helix BOM (CWBA-1309)
+
+`assemblies` and `helix-console` import `com.crosswalkdata.helix:helix-bom` (repository `crosswalk-helix/helix-bom`) at the
+root pom's `helix-bom.version`. The versions of the platform units' artifacts and of the registry artifacts in the server come
+from it; the assemblies' poms name none of them. The BOM is not published yet, so install it before a build (Maven reads every
+module's pom, so every build needs it, also one that builds only `api`):
+
+    scripts/helix-bom.sh install                      # from GitHub, branch main
+    scripts/helix-bom.sh install --from ../helix-bom  # from a local checkout
+    scripts/helix-bom.sh install -- -Dmaven.repo.local=/path/to/m2
+
+`install` first checks that the BOM is the declared version and that its platform unit versions are this checkout's
+`versions/<unit>/VERSION`; when a unit's version changes here, `platform-units.txt` in the BOM changes with it
+(`scripts/bom.py update-from-platform`). CI installs it with `.github/actions/helix-bom`.

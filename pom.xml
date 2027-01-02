@@ -25,6 +25,10 @@
     <helix-platform-api.version>0.1.0-SNAPSHOT</helix-platform-api.version>
     <helix-platform-server.version>0.1.0-SNAPSHOT</helix-platform-server.version>
     <helix-security-web.version>0.1.0-SNAPSHOT</helix-security-web.version>
+    <!-- CWBA-1309: the Helix bill of materials (crosswalk-helix/helix-bom) that assemblies and helix-console import for the
+         versions of the platform units and of the registry artifacts. Not a unit's version; scripts/helix-bom.sh checks that
+         the BOM a build installs is this version. -->
+    <helix-bom.version>0.1.0-SNAPSHOT</helix-bom.version>
     <!-- The assemblies name some upstream artifacts (Pentaho reporting, Kettle plugins, mongodb) at the version the parent had
          before the units; not a unit's version and not changed by scripts/version.sh. -->
     <helix.upstream.version>10.1.0.0-SNAPSHOT</helix.upstream.version>

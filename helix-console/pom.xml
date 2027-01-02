@@ -28,6 +28,20 @@
     <npmDownloadRoot>https://registry.npmjs.org/npm/-/</npmDownloadRoot>
   </properties>
 
+  <!-- CWBA-1309: versions of the platform units and of the registry artifacts come from the Helix BOM; no module here names
+       one. Install the BOM before building: scripts/helix-bom.sh install. -->
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.crosswalkdata.helix</groupId>
+        <artifactId>helix-bom</artifactId>
+        <version>${helix-bom.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
   <build>
     <plugins>
       <plugin>

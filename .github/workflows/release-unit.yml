@@ -188,6 +188,8 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      # Maven reads the assemblies' and helix-console's poms, which import the Helix BOM (CWBA-1309)
+      - uses: ./.github/actions/helix-bom
       - name: Build the unit at the release version (tests skipped)
         run: |
           scripts/version.sh set "$UNIT" "$VERSION" >/dev/null
@@ -244,6 +246,8 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      # Maven reads the assemblies' and helix-console's poms, which import the Helix BOM (CWBA-1309)
+      - uses: ./.github/actions/helix-bom
       - name: Build and test the pinned tree
         run: |
           scripts/version.sh set "$UNIT" "$VERSION"
@@ -284,6 +288,8 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      # Maven reads the assemblies' and helix-console's poms, which import the Helix BOM (CWBA-1309)
+      - uses: ./.github/actions/helix-bom
       - name: Release commit and tag
         run: |
           git config user.name 'github-actions[bot]'

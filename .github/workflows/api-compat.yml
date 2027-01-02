@@ -59,6 +59,10 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      # The assemblies and helix-console poms import the Helix BOM (CWBA-1309); one install serves both checkouts.
+      - uses: ./new/.github/actions/helix-bom
+        with:
+          working-directory: new
       - name: Build the base branch (the baseline)
         working-directory: base
         run: mvn -B -ntp -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true -Dhelix.console.skip -DskipTests -pl "$MODULES" -am package

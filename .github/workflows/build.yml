@@ -92,6 +92,8 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.jdk }}
           cache: maven
+      # Every Maven run reads the assemblies' and helix-console's poms, which import the Helix BOM (CWBA-1309).
+      - uses: ./.github/actions/helix-bom
       - name: Registry authentication
         # One fixed-version artifact from the registry, fetched from outside the project (no pom of ours is read), so a
         # wrong or expired token fails here in seconds, and a failure of Maven Central or the network is not mistaken
@@ -185,6 +187,7 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.jdk }}
           cache: maven
+      - uses: ./.github/actions/helix-bom
       - name: Build what the ITs need
         run: >
           mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true -DskipTests
