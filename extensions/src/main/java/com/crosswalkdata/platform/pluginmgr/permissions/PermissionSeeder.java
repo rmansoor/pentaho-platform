@@ -29,6 +29,10 @@ import java.util.Set;
  *   <li><b>Upgrade</b> (the plugin was here before its permission existed, or this is the first start that keeps
  *   {@link PermissionRecord}): every role holding Read Content or Schedule Content, so nobody loses what they could
  *   do. Audited with the reason {@code upgrade-seed}.</li>
+ *   <li><b>Administrators only</b> (CWBA-1192): a permission whose {@code defaultRoles} is empty goes to no role, on a
+ *   first install and on an upgrade alike, so a plugin can add a permission for administrators later without every
+ *   role that could use content getting it. Recorded with the reason {@code admins-only}; an administrator gives it to
+ *   roles by hand.</li>
  *   <li>An id already recorded is never seeded again: a reinstall, or turning the plugin off and on, adds nothing,
  *   and a binding an administrator took away stays away. The immutable roles (Administrator) hold every permission
  *   already.</li>
@@ -133,11 +137,18 @@ public final class PermissionSeeder {
       // server that had it before the record knew it, a first-install seed would take it away from everyone but the
       // default roles, which often don't exist
       boolean upgrade = knownBefore.contains( a.getPluginId() ) || PluginPermissions.builtIn( system, a.getPluginId() );
+      // CWBA-1192: no default role means administrators only, also on an upgrade
+      List<String> defaults = a.getPermission().defaultRoles();
+      boolean adminsOnly = defaults == null || defaults.isEmpty();
       List<String> to = new ArrayList<>();
       List<String> missing = new ArrayList<>();
       Map<String, List<String>> bound = bindings.bound();
       List<String> targets;
-      if ( upgrade ) {
+      if ( adminsOnly ) {
+        targets = List.of();
+        UserRoleDaoService.auditSecurity( "plugin " + a.getPluginId(), "permission " + id
+          + " kept for administrators: it names no default role" );
+      } else if ( upgrade ) {
         targets = new ArrayList<>();
         bound.forEach( ( role, ps ) -> {
           if ( ps != null && ps.stream().anyMatch( CONTENT_USE::contains ) ) {
@@ -169,8 +180,8 @@ public final class PermissionSeeder {
         to.add( role );
         given.add( id + " -> " + role );
       }
-      record.put( new PermissionRecord.Entry( id, a.getPluginId(), now,
-        upgrade ? PermissionRecord.UPGRADE_SEED : PermissionRecord.FIRST_INSTALL, List.copyOf( to ),
+      record.put( new PermissionRecord.Entry( id, a.getPluginId(), now, adminsOnly ? PermissionRecord.ADMINS_ONLY
+        : upgrade ? PermissionRecord.UPGRADE_SEED : PermissionRecord.FIRST_INSTALL, List.copyOf( to ),
         List.copyOf( missing ), false ) );
     }
 
