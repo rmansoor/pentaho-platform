@@ -944,9 +944,25 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
    */
   public static class PentahoSessionThread extends Thread {
 
+    private final IPentahoSession pentahoSession;
+
     public PentahoSessionThread( Runnable target, IPentahoSession pentahoSession ) {
       super( target );
+      this.pentahoSession = pentahoSession;
+    }
+
+    /**
+     * CWBA-1430: the session is set in the new thread itself. It used to be set in the constructor, which runs in the
+     * thread that creates this one, so this thread inherited that thread's session (the caller's, maybe destroyed).
+     */
+    @Override
+    public void run() {
       PentahoSessionHolder.setSession( pentahoSession );
+      try {
+        super.run();
+      } finally {
+        PentahoSessionHolder.removeSession();
+      }
     }
 
   }
