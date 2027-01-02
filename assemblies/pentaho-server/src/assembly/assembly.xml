@@ -83,6 +83,8 @@
       <directory>${project.basedir}/../..</directory>
       <includes>
         <include>LICENSE.TXT</include>
+        <!-- notices of libraries Helix added (CWBA-1494, CWBA-1495); .github/check-licences.py checks it -->
+        <include>THIRD-PARTY-NOTICES.txt</include>
       </includes>
       <outputDirectory>.</outputDirectory>
     </fileSet>

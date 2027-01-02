@@ -60,6 +60,16 @@ malicious set (`extensions/src/test/resources/com/crosswalkdata/helix/brand/svg-
 Texts per language go in `localized.<tag>` (`de`, `pt-BR`); a missing text falls back to the top-level one. The
 product's licence and notices block (About, `LICENSE.TXT`) is not part of the pack and cannot be changed by it.
 
+### Changes to schema 1
+
+Schema 1 only ever gains what it allows, so a pack written for an older server still reads the same; a change that
+would refuse or change the meaning of an older pack gets schema 2.
+
+| Story | Change |
+| --- | --- |
+| CWBA-1494 | `logos.*` may be `logos/<name>.svg` (sanitised, drawn as PNG where SVG can't go) |
+| CWBA-1495 | `fonts.sans` as an uploaded WOFF2 family is accepted (it was in the schema, the server refused it before) |
+
 ## Token map
 
 The pack names base colours per theme: `accent`, `rail`, `bg`, `surface`, `fg`, `border`, `highlight`. The server
@@ -123,10 +133,15 @@ The server draws the sign-in page (`PUCLogin.jsp`) with the published brand, wit
 - the name (also for `{product}` in the sign-in bundles: title, heading, the single sign-on "no group" message), the
   mark as an `<img>`, the favicon and apple-touch icon, the claim, sub-claim and notice in the page's language;
 - the page's colour variables from the brand's light and dark tokens (the same rules as `brand.css`), a font from the
-  fixed list, and the sign-in panel image in place of the Helix artwork;
+  fixed list or uploaded, and the sign-in panel image in place of the Helix artwork;
 - public fields only, every text HTML escaped, links only to this server's `/api/helix/brand/assets/` files; nothing
   from the request is written into the brand parts (CWBA-335);
 - with the Helix default, or a pack that can't be read, the page is exactly Helix's own.
+- in dark the panel has its own colour (CWBA-1508): the accent mixed into the page background, as strongly (45% down
+  to 15%) as keeps the claim and sub-claim at 4.5:1 with white or the theme's text colour; the brand's dark rail is
+  kept when no mix passes;
+- an uploaded WOFF2 family is used on the page too (`@font-face` to this server's asset URLs); the mark may be the
+  served SVG (CWBA-1510).
 
 The CI job "Brand kept by upgrades" checks the page's HTML for the default and for `lakeside-health`, and keeps
 screenshots of both, light and dark (artifact `brand-signin-screenshots`).

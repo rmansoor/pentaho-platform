@@ -45,7 +45,7 @@ export function SamplesDialog({
   const queryClient = useQueryClient();
   const key = ['admin', 'plugin-samples', plugin.id];
   const state = useQuery({ queryKey: key, queryFn: () => actions.samplesState(plugin.id) });
-  const [confirming, setConfirming] = useState(false);
+  const [mode, setMode] = useState<'restore' | 'clear' | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function change(run: () => Promise<SamplesState>, done: string) {
@@ -53,7 +53,7 @@ export function SamplesDialog({
     try {
       queryClient.setQueryData(key, await run());
       toast(done);
-      setConfirming(false);
+      setMode(null);
     } catch (e) {
       toast(describeError(e), { tone: 'danger' });
     } finally {
@@ -66,21 +66,22 @@ export function SamplesDialog({
   const later = (s?.missing.length ?? 0) - restorable.length;
   const canRestore = !!s && !s.restore && !!s.lastStart && (restorable.length > 0 || s.stopped);
   const restore = () => void change(() => actions.restoreSamples(plugin.id), t('admin.plugins.samples.restoreStaged', { name: businessName(plugin.name) }));
+  const clear = () => void change(() => actions.clearSamplesRecord(plugin.id), t('admin.plugins.samples.clear.done', { name: businessName(plugin.name) }));
 
   return (
     <Dialog
       open
       wide
       onClose={onClose}
-      title={t(confirming ? 'admin.plugins.samples.confirm.title' : 'admin.plugins.samples.title', { name: businessName(plugin.name) })}
+      title={t(mode === 'clear' ? 'admin.plugins.samples.clear.title' : mode === 'restore' ? 'admin.plugins.samples.confirm.title' : 'admin.plugins.samples.title', { name: businessName(plugin.name) })}
       actions={
-        confirming ? (
+        mode ? (
           <>
-            <Button size="sm" onClick={() => setConfirming(false)}>
+            <Button size="sm" onClick={() => setMode(null)}>
               {t('admin.plugins.samples.confirm.back')}
             </Button>
-            <Button size="sm" variant="primary" aria-disabled={busy} onClick={() => !busy && restore()}>
-              {t('admin.plugins.samples.confirm.restore')}
+            <Button size="sm" variant={mode === 'clear' ? 'danger' : 'primary'} aria-disabled={busy} onClick={() => !busy && (mode === 'clear' ? clear() : restore())}>
+              {t(mode === 'clear' ? 'admin.plugins.samples.clear.confirm' : 'admin.plugins.samples.confirm.restore')}
             </Button>
           </>
         ) : (
@@ -88,8 +89,13 @@ export function SamplesDialog({
             <Button size="sm" onClick={onClose}>
               {t('common.close')}
             </Button>
+            {s?.canClear && s.recordState !== 'none' && (
+              <Button size="sm" aria-disabled={busy} onClick={() => !busy && setMode('clear')}>
+                {t('admin.plugins.samples.clearRecord')}
+              </Button>
+            )}
             {s && (
-              <Button size="sm" variant="primary" aria-disabled={!canRestore || busy} onClick={() => canRestore && !busy && setConfirming(true)}>
+              <Button size="sm" variant="primary" aria-disabled={!canRestore || busy} onClick={() => canRestore && !busy && setMode('restore')}>
                 {t('admin.plugins.samples.restore')}
               </Button>
             )}
@@ -101,8 +107,10 @@ export function SamplesDialog({
         <p className="m-0 text-fg-muted">{t('admin.plugins.samples.loading')}</p>
       ) : state.isError ? (
         <QueryError error={state.error} onRetry={() => void state.refetch()} />
-      ) : confirming && s ? (
+      ) : mode === 'restore' && s ? (
         <Confirm state={s} later={later} />
+      ) : mode === 'clear' && s ? (
+        <ConfirmClear state={s} />
       ) : (
         s && (
           <State
@@ -134,6 +142,11 @@ function State({ state: s, busy, onCancelRestore }: { state: SamplesState; busy:
             ? t('admin.plugins.samples.noChange', { date: when(s.lastStart) })
             : t('admin.plugins.samples.notYet')}
       </p>
+      {s.recordState === 'unreadable' && (
+        <p role="alert" className="m-0 rounded-control bg-warning-bg px-3 py-2 text-warning-fg">
+          {t(s.canClear ? 'admin.plugins.samples.unreadableAdmin' : 'admin.plugins.samples.unreadable')}
+        </p>
+      )}
       {s.stopped && (
         <p role="alert" className="m-0 rounded-control bg-warning-bg px-3 py-2 text-warning-fg">
           {t('admin.plugins.samples.stopped', { count: s.failedStarts, why: s.lastFailure ?? '' })}
@@ -226,6 +239,21 @@ function Confirm({ state: s, later }: { state: SamplesState; later: number }) {
       {s.stopped && <p className="m-0 text-fg-muted">{t('admin.plugins.samples.confirm.stopped')}</p>}
       {later > 0 && <p className="m-0 text-fg-muted">{t('admin.plugins.samples.confirm.later', { count: later })}</p>}
       <p className="m-0 text-fg-muted">{t('admin.plugins.samples.confirm.when')}</p>
+    </div>
+  );
+}
+
+/** Clear record asks first (CWBA-1193): what the next start does, and what of the record can't be kept. */
+function ConfirmClear({ state: s }: { state: SamplesState }) {
+  return (
+    <div className="flex flex-col gap-3 text-[13.5px]">
+      <p className="m-0">{t('admin.plugins.samples.clear.intro')}</p>
+      <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
+        <li>{t('admin.plugins.samples.clear.deleted')}</li>
+        <li>{t('admin.plugins.samples.clear.changed')}</li>
+        <li>{t(s.recordState === 'unreadable' ? 'admin.plugins.samples.clear.lost' : 'admin.plugins.samples.clear.kept')}</li>
+      </ul>
+      <p className="m-0 text-fg-muted">{t('admin.plugins.samples.clear.when')}</p>
     </div>
   );
 }

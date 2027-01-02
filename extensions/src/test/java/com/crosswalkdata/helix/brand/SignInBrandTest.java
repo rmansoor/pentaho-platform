@@ -239,6 +239,68 @@ public class SignInBrandTest {
     assertNull( SignInBrand.markAsset( "data:image/svg+xml,<svg onload=alert(1)>" ) );
   }
 
+  /** The last value of each variable in the brand's dark block. */
+  static Map<String, String> darkVars( String css ) {
+    Matcher m = Pattern.compile( "@media \\(prefers-color-scheme:dark\\)\\{:root\\{([^}]*)\\}\\}" ).matcher( css );
+    assertTrue( css, m.find() );
+    Map<String, String> out = new LinkedHashMap<>();
+    for ( String decl : m.group( 1 ).split( ";" ) ) {
+      String[] kv = decl.split( ":", 2 );
+      if ( kv.length == 2 ) {
+        out.put( kv[ 0 ].trim(), kv[ 1 ].trim() );
+      }
+    }
+    return out;
+  }
+
+  static double contrast( String a, String b ) {
+    return BrandTokens.contrast( BrandTokens.rgb( a ), BrandTokens.rgb( b ) );
+  }
+
+  @Test
+  public void inDarkThePanelHasItsOwnColourAndTheClaimStaysReadable() throws Exception {
+    // CWBA-1508: the brand's dark rail is nearly the page background; the panel takes a colour from the accent
+    int checked = 0;
+    for ( String accent : List.of( "#7c93ff", "#4cc38a", "#ffcc00", "#ff8a65", "#c792ea", "#f5f5f5", "#2f6fb5" ) ) {
+      String css;
+      try {
+        css = publishBrand( "{\"schema\":1,\"name\":\"Acme\",\"colors\":{\"light\":{\"accent\":\"#3451d1\"},"
+          + "\"dark\":{\"accent\":\"" + accent + "\"}}}" ).style();
+      } catch ( BrandService.InvalidException e ) {
+        continue; // the pack's own contrast rules refuse this accent in dark
+      }
+      checked++;
+      Map<String, String> dark = darkVars( css );
+      String panel = dark.get( "--panel" );
+      assertTrue( accent + ": " + css, panel.matches( "#[0-9a-f]{6}" ) );
+      assertTrue( accent + " claim " + panel + " / " + dark.get( "--panel-ink" ),
+        contrast( dark.get( "--panel-ink" ), panel ) >= 4.5 );
+      assertTrue( accent + " sub-claim " + panel + " / " + dark.get( "--panel-soft" ),
+        contrast( dark.get( "--panel-soft" ), panel ) >= 4.5 );
+      assertTrue( accent + " panel line", dark.get( "--panel-line" ).matches( "#[0-9a-f]{6}" ) );
+    }
+    assertTrue( "accents checked: " + checked, checked >= 4 );
+    // a usual accent: the panel is clearly not the page background
+    Map<String, String> dark = darkVars( publishBrand( "{\"schema\":1,\"colors\":{\"light\":{\"accent\":\"#3451d1\"},"
+      + "\"dark\":{\"accent\":\"#7c93ff\"}}}" ).style() );
+    assertTrue( dark.toString(), contrast( dark.get( "--panel" ), dark.get( "--bg" ) ) >= 1.5 );
+    assertTrue( "light is unchanged", publishBrand( "{\"schema\":1,\"colors\":{\"light\":{\"accent\":\"#3451d1\"},"
+      + "\"dark\":{\"accent\":\"#7c93ff\"}}}" ).style().startsWith( ":root{" ) );
+  }
+
+  @Test
+  public void anUploadedFontIsUsedOnThePage() throws Exception {
+    service.putDraftFile( "fonts/acme-sans.woff2", BrandFontTest.font(), "admin" );
+    SignInBrand b = publishBrand( "{\"schema\":1,\"name\":\"Acme\",\"fonts\":{\"sans\":{\"family\":\"Acme Sans\","
+      + "\"licenseConfirmed\":true,\"files\":[\"fonts/acme-sans.woff2\"]}}}" );
+    String css = b.style();
+    assertTrue( css, css.matches( "(?s).*@font-face\\{font-family:\"Acme Sans\";src:url\\(\"/pentaho/api/helix/brand/assets/"
+      + "[0-9a-f]{32}\\.woff2\"\\) format\\(\"woff2\"\\);font-display:swap\\}.*" ) );
+    assertTrue( css, css.contains( "body{font-family:\"Acme Sans\", system-ui, sans-serif}" ) );
+    SignInBrand odd = SignInBrand.of( service.published(), service.tokenMap(), "/pen\"aho", null );
+    assertFalse( "no font link with an odd context path", odd.style().contains( "@font-face" ) );
+  }
+
   @Test
   public void aBrokenServiceGivesHelixsPage() {
     SignInBrand b = SignInBrand.of( null, null, "/pentaho", null );

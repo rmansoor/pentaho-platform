@@ -44,6 +44,8 @@ const RETAIL: SamplesState = {
     { piece: 'file:/public/Retail/Pipelines/Monthly.ktr', kind: 'file', group: 'pipelines', restorable: false, notNow: 'ktr' },
   ],
   restore: null,
+  canClear: true,
+  recordState: 'ok',
 };
 
 /** The fixture's plugins with a samples package, and another plugin that isn't one. */
@@ -167,10 +169,88 @@ describe('httpPluginActions samples', () => {
     expect(get.mock.calls[0]![0]).toBe('/plugin-manager/v1/plugins/samples-retail/samples');
     await httpPluginActions.restoreSamples('samples-retail');
     await httpPluginActions.cancelRestoreSamples('samples-retail');
+    await httpPluginActions.clearSamplesRecord('samples-retail');
     expect(send.mock.calls.map((c) => `${c[0]} ${c[1]}`)).toEqual([
       'POST /plugin-manager/v1/plugins/samples-retail/samples/restore',
       'DELETE /plugin-manager/v1/plugins/samples-retail/samples/restore',
+      'DELETE /plugin-manager/v1/plugins/samples-retail/samples/record',
     ]);
+  });
+});
+
+describe('Clear record (CWBA-1193)', () => {
+  it('is offered to administrators only, and only when there is a record', async () => {
+    const { user } = await open(createFixtureAdminSource({ plugins: withSamples(), samplesStates: { 'samples-retail': { ...RETAIL, canClear: false } } }));
+    const dialog = await openSamples(user);
+    await within(dialog).findByText(/Last change/);
+    expect(within(dialog).queryByRole('button', { name: 'Clear record…' })).not.toBeInTheDocument();
+  });
+
+  it('is not offered when nothing was imported yet', async () => {
+    const { user } = await open(createFixtureAdminSource({ plugins: withSamples(), samplesStates: { 'samples-retail': { ...RETAIL, recordState: 'none', lastStart: null, lastChange: null, missing: [], kept: [] } } }));
+    const dialog = await openSamples(user);
+    await within(dialog).findByText(/No samples imported yet/);
+    expect(within(dialog).queryByRole('button', { name: 'Clear record…' })).not.toBeInTheDocument();
+  });
+
+  it('asks first, says what the next start does and that datasets and pipelines stay the package’s, then clears', async () => {
+    const { user, admin } = await open();
+    const dialog = await openSamples(user);
+    await user.click(await within(dialog).findByRole('button', { name: 'Clear record…' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Clear the record of Retail?' });
+    expect(confirm).toHaveTextContent('Use Restore samples first');
+    expect(confirm).toHaveTextContent('A sample you deleted comes back.');
+    expect(confirm).toHaveTextContent('A sample you changed is kept as yours; nothing is overwritten.');
+    expect(confirm).toHaveTextContent("The package's datasets and pipelines stay the package's");
+    expect(confirm).not.toHaveTextContent("can't be read, so none of it can be kept");
+    expect(admin.pluginActions.calls).toEqual(['samples samples-retail']);
+    await user.click(within(confirm).getByRole('button', { name: 'Back' }));
+    expect(admin.pluginActions.calls).toEqual(['samples samples-retail']);
+    await user.click(within(await screen.findByRole('dialog', { name: 'Samples of Retail' })).getByRole('button', { name: 'Clear record…' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Clear the record of Retail?' })).getByRole('button', { name: 'Clear the record' }));
+    expect(await screen.findByText('The record of Retail is cleared. Its samples are imported again at the next start.')).toBeInTheDocument();
+    expect(admin.pluginActions.calls).toEqual(['samples samples-retail', 'clear-samples-record samples-retail']);
+    const after = await screen.findByRole('dialog', { name: 'Samples of Retail' });
+    await within(after).findByText(/No samples imported yet/);
+    expect(within(after).queryByRole('button', { name: 'Clear record…' })).not.toBeInTheDocument();
+  });
+
+  it('for a record that can’t be read says so, says nothing of it can be kept, and Restore samples is off', async () => {
+    const { user } = await open(
+      createFixtureAdminSource({
+        plugins: withSamples(),
+        samplesStates: { 'samples-retail': { ...RETAIL, recordState: 'unreadable', lastStart: null, lastChange: null, missing: [], kept: [] } },
+      }),
+    );
+    const dialog = await openSamples(user);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("This package's record can't be read, so Restore samples can't work. Clear the record to start the package again from nothing.");
+    expect(within(dialog).getByRole('button', { name: 'Restore samples…' })).toHaveAttribute('aria-disabled', 'true');
+    await user.click(within(dialog).getByRole('button', { name: 'Clear record…' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Clear the record of Retail?' });
+    expect(confirm).toHaveTextContent("can't be read, so none of it can be kept");
+    expect(confirm).not.toHaveTextContent("The package's datasets and pipelines stay the package's");
+  });
+
+  it('tells a user who can’t clear that an administrator can', async () => {
+    const { user } = await open(
+      createFixtureAdminSource({
+        plugins: withSamples(),
+        samplesStates: { 'samples-retail': { ...RETAIL, recordState: 'unreadable', canClear: false, lastStart: null, lastChange: null, missing: [], kept: [] } },
+      }),
+    );
+    const dialog = await openSamples(user);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('An administrator can clear the record.');
+    expect(within(dialog).queryByRole('button', { name: 'Clear record…' })).not.toBeInTheDocument();
+  });
+
+  it('reads German', async () => {
+    await applyLanguage('de_DE');
+    const { user } = await open(undefined, 'Installierte Plugins', 'Verwaltungsseiten');
+    await user.click(await screen.findByRole('button', { name: 'Weitere Aktionen für Samples: Retail' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Beispiele…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Beispiele von Retail' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Protokoll löschen…' }));
+    expect(await screen.findByRole('dialog', { name: 'Protokoll von Retail löschen?' })).toBeInTheDocument();
   });
 });
 

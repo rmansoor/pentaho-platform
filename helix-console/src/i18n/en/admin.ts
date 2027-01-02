@@ -372,6 +372,21 @@ export const admin = {
       why: { edited: 'edited', userVersion: 'someone\'s own version: kept', scheduled: 'a schedule runs it', readOnlyRoles: 'this server\'s roles are read-only' },
       kinds: { role: 'Role', connection: 'Connection', domain: 'Model', catalog: 'Analysis catalog', dataset: 'Dataset', file: 'File' },
       kindsPlural: { role: '{count, plural, one {Role} other {Roles}}', connection: '{count, plural, one {Connection} other {Connections}}', domain: '{count, plural, one {Model} other {Models}}', catalog: '{count, plural, one {Analysis catalog} other {Analysis catalogs}}', dataset: '{count, plural, one {Dataset} other {Datasets}}', file: '{count, plural, one {File} other {Files}}' },
+      /** CWBA-1193: Clear record. */
+      clearRecord: 'Clear record…',
+      unreadable: 'This package\'s record can\'t be read, so Restore samples can\'t work. An administrator can clear the record.',
+      unreadableAdmin: 'This package\'s record can\'t be read, so Restore samples can\'t work. Clear the record to start the package again from nothing.',
+      clear: {
+        title: 'Clear the record of {name}?',
+        intro: 'The record says what the server imported of this package. Use Restore samples first: clearing is for a record that can\'t be read, or to start over. At the next start the package is tried again from nothing:',
+        deleted: 'A sample you deleted comes back.',
+        changed: 'A sample you changed is kept as yours; nothing is overwritten.',
+        kept: 'The package\'s datasets and pipelines stay the package\'s, so an upgrade or removal still handles them.',
+        lost: 'This record can\'t be read, so none of it can be kept: a dataset or pipeline that is there now is yours from then on, and a later upgrade or removal of the package leaves it alone.',
+        when: 'The record is cleared now; the import happens at the next start of the server.',
+        confirm: 'Clear the record',
+        done: 'The record of {name} is cleared. Its samples are imported again at the next start.',
+      },
       confirm: {
         title: 'Restore the samples of {name}?',
         intro: 'At the next start of the server these come back as the package has them:',
