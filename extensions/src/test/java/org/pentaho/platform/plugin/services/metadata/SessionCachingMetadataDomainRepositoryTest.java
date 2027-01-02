@@ -66,6 +66,39 @@ import static org.pentaho.platform.plugin.services.metadata.SessionCachingMetada
 
 public class SessionCachingMetadataDomainRepositoryTest {
 
+  // CWBA-1430: the cache's threads get their own session, so the caller can destroy its own
+
+  @Test
+  public void theWarmUpSessionIsACopyNobodyDestroys() {
+    StandaloneSession caller = new StandaloneSession( "admin", "importer-1" );
+    caller.setAuthenticated( "admin" );
+    caller.setAttribute( "kept", "value" );
+    caller.setAttribute( "container", Mockito.mock( org.pentaho.platform.api.engine.ISessionContainer.class ) );
+    IPentahoSession own = SessionCachingMetadataDomainRepository.warmUpSession( caller );
+    assertNotSame( caller, own );
+    assertEquals( "importer-1", own.getId() );                 // the cache's key stays the caller's
+    assertEquals( "admin", own.getName() );
+    assertEquals( true, own.isAuthenticated() );
+    assertEquals( "value", own.getAttribute( "kept" ) );
+    assertEquals( null, own.getAttribute( "container" ) );    // holds its session: not copied
+    caller.destroy();
+    own.setAttribute( "after", "still usable" );              // what failed before (ERROR_0001)
+    assertEquals( "still usable", own.getAttribute( "after" ) );
+  }
+
+  @Test
+  public void noWarmUpForAGoneSession() {
+    StandaloneSession caller = new StandaloneSession( "admin", "importer-2" );
+    caller.destroy();
+    assertEquals( null, SessionCachingMetadataDomainRepository.warmUpSession( caller ) );
+    assertEquals( null, SessionCachingMetadataDomainRepository.warmUpSession( null ) );
+    IMetadataDomainRepository delegate = Mockito.mock( IMetadataDomainRepository.class );
+    SessionCachingMetadataDomainRepository repo = new SessionCachingMetadataDomainRepository( delegate,
+      Mockito.mock( ICacheManager.class ), true, 1 );
+    assertEquals( null, repo.asyncPopulateCacheDomain( List.of( "a.xmi" ), caller ) );
+    Mockito.verify( delegate, Mockito.never() ).getDomain( Mockito.anyString() );
+  }
+
   @Test
   public void testStoreAnnotationsXml() throws Exception {
     MockSessionAwareMetadataDomainRepository mock = spy( new MockSessionAwareMetadataDomainRepository() );
