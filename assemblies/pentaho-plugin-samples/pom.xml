@@ -13,28 +13,6 @@
   <properties>
     <pentaho-server.samples.directory>${pentaho-server.solutions.directory}/plugin-samples</pentaho-server.samples.directory>
   </properties>
-  <build>
-    <plugins>
-      <plugin>
-        <artifactId>maven-dependency-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>unpack-plugin-samples</id>
-            <phase>prepare-package</phase>
-            <goals>
-              <goal>unpack</goal>
-            </goals>
-            <configuration>
-              <!-- CWBA-933: the samples of CDF, CDA and CDE are left out with those plugins (see pentaho-solutions) -->
-              <artifactItems>
-              </artifactItems>
-              <overWriteReleases>false</overWriteReleases>
-              <overWriteSnapshots>true</overWriteSnapshots>
-            </configuration>
-          </execution>
-        </executions>
-        <inherited>false</inherited>
-      </plugin>
-    </plugins>
-  </build>
+  <!-- CWBA-933: this module unpacked the samples of CDF, CDA and CDE, which the server leaves out with those plugins (see
+       pentaho-solutions). Its own files (src) are still packaged. -->
 </project>
