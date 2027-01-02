@@ -252,15 +252,13 @@
       <version>${icu4j.version}</version>
       <scope>compile</scope>
     </dependency>
-    <dependency>
-      <groupId>pentaho</groupId>
-      <artifactId>pentaho-mongodb-plugin</artifactId>
-      <version>${helix.upstream.version}</version>
-    </dependency>
+    <!-- CWBA-933: pentaho-mongodb-plugin (the MongoDB Pipelines step) and pentaho-kettle-repository-locator-api (the
+         Pipelines engine's repository locator) are left out: no platform code or configuration uses them, and the server
+         has no Pipelines engine on helix-10.1. pentaho-mongo-utils is the helix-10.1-deps release. -->
     <dependency>
       <groupId>pentaho</groupId>
       <artifactId>pentaho-mongo-utils</artifactId>
-      <version>${helix.upstream.version}</version>
+      <version>${helix.mongo-utils.version}</version>
     </dependency>
     <dependency>
       <groupId>org.mongodb</groupId>
@@ -479,11 +477,6 @@
     <dependency>
       <groupId>org.pentaho.di.plugins</groupId>
       <artifactId>pentaho-metastore-locator-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.pentaho.di.plugins</groupId>
-      <artifactId>pentaho-kettle-repository-locator-api</artifactId>
-      <version>${helix.upstream.version}</version>
     </dependency>
 
     <!-- OSGi Dependencies -->

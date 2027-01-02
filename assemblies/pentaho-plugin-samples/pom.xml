@@ -25,28 +25,8 @@
               <goal>unpack</goal>
             </goals>
             <configuration>
+              <!-- CWBA-933: the samples of CDF, CDA and CDE are left out with those plugins (see pentaho-solutions) -->
               <artifactItems>
-                <artifactItem>
-                  <groupId>pentaho</groupId>
-                  <artifactId>pentaho-cdf-samples</artifactId>
-                  <version>${project.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${pentaho-server.samples.directory}</outputDirectory>
-                </artifactItem>
-                <artifactItem>
-                  <groupId>pentaho</groupId>
-                  <artifactId>cda-samples</artifactId>
-                  <version>${project.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${pentaho-server.samples.directory}</outputDirectory>
-                </artifactItem>
-                <artifactItem>
-                  <groupId>org.pentaho.ctools</groupId>
-                  <artifactId>pentaho-cdf-dd-samples</artifactId>
-                  <version>${project.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${pentaho-server.samples.directory}</outputDirectory>
-                </artifactItem>
               </artifactItems>
               <overWriteReleases>false</overWriteReleases>
               <overWriteSnapshots>true</overWriteSnapshots>
