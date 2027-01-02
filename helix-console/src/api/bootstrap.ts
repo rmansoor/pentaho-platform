@@ -33,21 +33,23 @@ export type Permissions = z.infer<typeof permissionsSchema>;
 /**
  * CWBA-1497: the brand's layout for this user (the bootstrap's brand.layout, docs/brand/brand-pack.md), resolved by the
  * server: `homeBanner`, `home` (the home page's sections and links card), `nav` (CWBA-1498), `navPosition` and
- * `railCollapsed` (CWBA-1499). Loosely typed:
- * each part is checked where it is used (features/home/homeLayout.ts), and a part that isn't usable is ignored there.
- * A brand block or layout that isn't an object is dropped without failing the bootstrap.
+ * `railCollapsed` (CWBA-1499). Loosely typed: each part is checked where it is used (features/home/homeLayout.ts), and
+ * a part that isn't usable is ignored there. A brand block or layout that isn't an object is no layout; it never fails
+ * the bootstrap. (Plain checks rather than a schema: this is in the first download.)
  */
-const brandLayoutSchema = z.object({
-  homeBanner: z.optional(z.unknown()),
-  home: z.optional(z.unknown()),
-  nav: z.optional(z.unknown()),
-  navPosition: z.optional(z.unknown()),
-  railCollapsed: z.optional(z.unknown()),
-});
+export interface BrandLayout {
+  homeBanner?: unknown;
+  home?: unknown;
+  nav?: unknown;
+  navPosition?: unknown;
+  railCollapsed?: unknown;
+}
 
-export type BrandLayout = z.infer<typeof brandLayoutSchema>;
-
-const brandSchema = z.object({ layout: z.optional(z.catch(z.nullable(brandLayoutSchema), null)) });
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+function brandLayout(brand: unknown): BrandLayout | undefined {
+  const layout = isObject(brand) ? brand.layout : undefined;
+  return isObject(layout) ? layout : undefined;
+}
 export type Permission = keyof Permissions;
 
 export const bootstrapSchema = z.object({
@@ -83,8 +85,8 @@ export const bootstrapSchema = z.object({
   userSettings: z.record(z.string(), z.nullish(z.string())),
   /** A few system settings (pentaho.xml): documentation-url, startup-perspective, show-only-perspective. */
   system: z.nullish(z.record(z.string(), z.nullish(z.string()))),
-  /** CWBA-1497: the brand block; only its layout is read here (missing from older servers and without a brand). */
-  brand: z.optional(z.catch(z.nullable(brandSchema), null)),
+  /** CWBA-1497: the brand block; only its layout is read (brandLayout). Missing from older servers. */
+  brand: z.optional(z.unknown()),
 });
 
 export type Bootstrap = z.infer<typeof bootstrapSchema>;
@@ -153,7 +155,7 @@ export function sessionFromBootstrap(json: unknown): Session {
     documentationUrl: b.system?.['documentation-url'] ?? '',
     csrfEnforced: b.system?.['csrf-enforce'] === 'true',
     ...(b.hidden ? { hidden: b.hidden } : {}),
-    ...(b.brand?.layout ? { brandLayout: b.brand.layout } : {}),
+    ...(brandLayout(b.brand) ? { brandLayout: brandLayout(b.brand) } : {}),
     ...(b.engines ? { engines: b.engines.map((e) => ({ ...e, designer: e.runtime && e.designer, fileTypes: e.fileTypes.map((x) => x.toLowerCase()) })) } : {}),
     perspectives: b.perspectives
       .filter((p) => !!p.contentUrl?.trim())
