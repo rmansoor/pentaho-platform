@@ -435,6 +435,19 @@ const VFS_TYPES: VfsType[] = [
       { name: 'endpoint', secret: false, required: false },
     ],
   },
+  {
+    // CWBA-1046: as the server lists vfs-smb (the container is the share, \\server\share)
+    key: 'smb',
+    label: 'SMB (Windows and Samba shares)',
+    auth: ['password'],
+    fields: [
+      { name: 'port', secret: false, required: false },
+      { name: 'username', secret: false, required: true },
+      { name: 'domain', secret: false, required: false },
+      { name: 'encryption', secret: false, required: false, choices: ['when available', 'required'] },
+      { name: 'password', secret: true, auth: ['password'], required: true },
+    ],
+  },
 ];
 
 /** The server's roles and users, for "Shared with" (CWBA-376). */
@@ -467,6 +480,10 @@ function applyVfs(c: StoredVfs, change: VfsConnectionChange, serverFolders: stri
     // CWBA-1080: a chosen server folder, or a folder inside one, as the server checks it
     if (!serverFolders.some((f) => container === f || container.startsWith(`${f}/`)))
       throw new DatasetError(422, 'validation-failed', "The VFS connection's container must be one of the chosen server folders, or inside one", 'container');
+  } else if (type === 'smb') {
+    // CWBA-1046: the share's address, as vfs-smb checks it
+    if (!/^(\\\\|\/\/)[A-Za-z0-9._:[\]-]+[\\/][^\\/:*?"<>|]{1,80}[\\/]?$/.test(container))
+      throw new DatasetError(422, 'validation-failed', "The VFS connection isn't valid: The container must be a share, such as \\\\server\\share or //server/share; folders in it go in the prefix.", 'container');
   } else if (!container || container.includes('/')) throw new DatasetError(422, 'validation-failed', "The VFS connection's container is required", 'container');
   // As the server reads it: left out or null keeps the saved folder, '' removes it.
   const prefix = change.prefix == null ? c.prefix : change.prefix.trim() || undefined;

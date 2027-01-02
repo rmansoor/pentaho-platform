@@ -24,6 +24,8 @@ import java.util.regex.Pattern;
  *       standard regions, China, ...) counts.</li>
  *   <li>{@code azure}: the endpoint, the storage account, and the tenant a service principal signs in to.</li>
  *   <li>{@code gcs}: the endpoint. The sign-in address is part of the key file, which is itself the secret.</li>
+ *   <li>{@code smb} (CWBA-1046): the server named in the container ({@code \\server\share}) and the port, where the
+ *       password is sent. The share's name doesn't count: another share on the same server takes the same account.</li>
  *   <li>any other type: every setting but the authentication method, the preset and the region, until it is listed here.</li>
  * </ul>
  * A preset is only a label: it fills in the endpoint, which is what is compared.
@@ -95,11 +97,27 @@ final class VfsAddress {
           + " tenant=" + text( settings.get( "tenantId" ) );
       case "gcs":
         return canonical( hasEndpoint ? endpoint : "https://storage.googleapis.com" );
+      case "smb":
+        String port = text( settings.get( "port" ) );
+        return "smb " + smbServer( container ) + ":" + ( port.isEmpty() ? "445" : port.replaceFirst( "^0+(?=\\d)", "" ) );
       default:
         Map<String, String> all = new TreeMap<>( settings );
         all.keySet().removeAll( java.util.Set.of( "auth", "preset", "region", org.pentaho.platform.api.vfs.IVfsConnectionService.USABLE_BY_WORKERS ) );
         return type + " " + all;
     }
+  }
+
+  /**
+   * The server of an SMB share, {@code \\server\share} or {@code //server/share}, in lower case; the whole container
+   * when it isn't one (the provider refuses it then), so a change is still seen.
+   */
+  static String smbServer( String container ) {
+    String c = text( container ).replace( '/', '\\' );
+    if ( !c.startsWith( "\\\\" ) ) {
+      return c;
+    }
+    int end = c.indexOf( '\\', 2 );
+    return ( end < 0 ? c.substring( 2 ) : c.substring( 2, end ) ).toLowerCase( Locale.ROOT );
   }
 
   /** Scheme, host, port and path, with the default port filled in and upper case and a trailing slash evened out. */

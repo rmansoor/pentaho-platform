@@ -389,13 +389,13 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
                   <option value="">{t('datasets.vfs.default')}</option>
                   {f.choices.map((c) => (
                     <option key={c} value={c}>
-                      {c}
+                      {choiceLabel(f.name, c)}
                     </option>
                   ))}
                 </select>
               </label>
             ) : (
-              <div key={f.name}>{text(fieldLabel(f.name), d.settings[f.name] ?? '', (v) => update({ settings: { ...d.settings, [f.name]: v } }), { mono: true, path: `settings.${f.name}` })}</div>
+              <div key={f.name}>{text(fieldLabel(f.name), d.settings[f.name] ?? '', (v) => update({ settings: { ...d.settings, [f.name]: v } }), { mono: true, path: `settings.${f.name}`, hint: fieldHint(f.name) })}</div>
             ),
           )}
         </div>
@@ -419,11 +419,21 @@ function ConnectionEditor({ draft, types, onClose, onSaved }: { draft: Draft; ty
               </select>
               <span className="text-[12px] text-fg-muted">{t('datasets.vfs.serverFolderHint')}</span>
             </label>
+          ) : d.type === 'smb' ? (
+            // CWBA-1046: an SMB connection's container is the share's address
+            text(t('datasets.vfs.share'), d.container, (container) => update({ container }), { mono: true, placeholder: '\\\\files.example.com\\reports', hint: t('datasets.vfs.shareHint'), path: 'container' })
           ) : (
             text(d.type === 'azure' ? t('datasets.vfs.container') : t('datasets.vfs.bucket'), d.container, (container) => update({ container }), { mono: true, placeholder: 'sales-data', path: 'container' })
           )}
-          {text(d.type === 'local' ? t('datasets.vfs.prefixLocal') : t('datasets.vfs.prefix'), d.prefix, (prefix) => update({ prefix }), { mono: true, placeholder: 'exports/daily', hint: t('datasets.vfs.prefixHint'), path: 'prefix' })}
+          {text(d.type === 'local' ? t('datasets.vfs.prefixLocal') : d.type === 'smb' ? t('datasets.vfs.prefixShare') : t('datasets.vfs.prefix'), d.prefix, (prefix) => update({ prefix }), { mono: true, placeholder: 'exports/daily', hint: t('datasets.vfs.prefixHint'), path: 'prefix' })}
         </div>
+        {/* CWBA-1046: Samba follows links on the server and hides them from clients; only the share's settings keep a
+            connection inside its folder (vfs-smb README, "Links: Samba follows them itself") */}
+        {d.type === 'smb' && (
+          <p role="note" className="m-0 rounded-card border border-border bg-surface-muted p-3 text-[12.5px] text-fg-soft">
+            {t('datasets.vfs.smbHelp')}
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <PrincipalPicker
             kind="roles"
@@ -697,6 +707,11 @@ const FIELD_KEYS: Record<string, string> = {
   clientId: 'datasets.vfs.field.clientId',
   clientSecret: 'datasets.vfs.field.clientSecret',
   serviceAccountKey: 'datasets.vfs.field.serviceAccountKey',
+  port: 'datasets.vfs.field.port',
+  username: 'datasets.vfs.field.username',
+  domain: 'datasets.vfs.field.domain',
+  encryption: 'datasets.vfs.field.encryption',
+  password: 'datasets.vfs.field.password',
 };
 
 const AUTH_KEYS: Record<string, string> = {
@@ -718,5 +733,18 @@ const PRESET_HINT_KEYS: Record<string, string> = {
 };
 
 const presetHint = (key: string, fromServer?: string) => (PRESET_HINT_KEYS[key] ? t(PRESET_HINT_KEYS[key] as Parameters<typeof t>[0]) : (fromServer ?? ''));
+const FIELD_HINT_KEYS: Record<string, string> = {
+  port: 'datasets.vfs.fieldHint.port',
+  username: 'datasets.vfs.fieldHint.username',
+  domain: 'datasets.vfs.fieldHint.domain',
+};
+
+/** Choices whose value is a word of the server's (SMB's encryption), shown in the console's language. */
+const CHOICE_KEYS: Record<string, Record<string, string>> = {
+  encryption: { 'when available': 'datasets.vfs.choice.encryption.whenAvailable', required: 'datasets.vfs.choice.encryption.required' },
+};
+
+const fieldHint = (name: string) => (FIELD_HINT_KEYS[name] ? t(FIELD_HINT_KEYS[name] as Parameters<typeof t>[0]) : undefined);
+const choiceLabel = (field: string, value: string) => (CHOICE_KEYS[field]?.[value] ? t(CHOICE_KEYS[field][value] as Parameters<typeof t>[0]) : value);
 const fieldLabel = (name: string) => (FIELD_KEYS[name] ? t(FIELD_KEYS[name] as Parameters<typeof t>[0]) : name);
 const authLabel = (name: string) => (AUTH_KEYS[name] ? t(AUTH_KEYS[name] as Parameters<typeof t>[0]) : name);

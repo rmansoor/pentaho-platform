@@ -312,6 +312,105 @@ public class VfsAddressChangeTest {
     admin.update( id, change( of( "region", "eu-west-1" ), Map.of() ) );
   }
 
+  // ------------------------------------------------------------------------------------------------ SMB (CWBA-1046)
+
+  private static final Map<String, String> SMB_PASSWORD = Map.of( "password", "example-smb-password" );
+  private final List<java.net.ServerSocket> sockets = new ArrayList<>();
+  private final List<String> dialed = new CopyOnWriteArrayList<>();
+
+  /** A port on this machine that only notes that someone connected, as {@code name}. */
+  private int smbServer( String name ) throws Exception {
+    java.net.ServerSocket s = new java.net.ServerSocket( 0, 5, java.net.InetAddress.getLoopbackAddress() );
+    sockets.add( s );
+    Thread t = new Thread( () -> {
+      while ( !s.isClosed() ) {
+        try ( java.net.Socket c = s.accept() ) {
+          dialed.add( name );
+        } catch ( java.io.IOException closed ) {
+          return;
+        }
+      }
+    } );
+    t.setDaemon( true );
+    t.start();
+    return s.getLocalPort();
+  }
+
+  @After
+  public void closeSockets() throws Exception {
+    for ( java.net.ServerSocket s : sockets ) {
+      s.close();
+    }
+  }
+
+  private VfsConnectionAdmin.Request smb( String container, String port ) {
+    VfsConnectionAdmin.Request r = change( of( "username", "svc-reports", "domain", "SALES", "port", port ), SMB_PASSWORD );
+    r.name = "share " + store.get().size();
+    r.type = "smb";
+    r.container = container;
+    return r;
+  }
+
+  private VfsConnectionAdmin.Request smbChange( String container, Map<String, String> settings, Map<String, String> secrets ) {
+    VfsConnectionAdmin.Request r = change( settings, secrets );
+    r.container = container;
+    return r;
+  }
+
+  /** Where a refusal points, for the provider's own problems, whose messages name the container themselves. */
+  private static String problemAt( Runnable r ) {
+    try {
+      r.run();
+    } catch ( ApiException e ) {
+      assertEquals( 422, e.getCode().getStatus() );
+      return e.getPath();
+    }
+    return "accepted";
+  }
+
+  @Test
+  public void anSmbShareIsItsServerAndShare() {
+    VfsConnectionAdmin.TypeView type = admin.types().stream().filter( x -> "smb".equals( x.key ) ).findFirst().orElseThrow();
+    assertEquals( List.of( "when available", "required" ),
+      type.fields.stream().filter( f -> "encryption".equals( f.name ) ).findFirst().orElseThrow().choices );
+    assertEquals( "the password is the secret", List.of( "password" ),
+      type.fields.stream().filter( f -> f.secret ).map( f -> f.name ).toList() );
+    assertEquals( "accepted", problemAt( () -> admin.create( smb( "\\\\files.example.com\\reports", "445" ) ) ) );
+    assertEquals( "accepted", problemAt( () -> admin.create( smb( "//files.example.com/reports", "445" ) ) ) );
+    assertEquals( "container", problemAt( () -> admin.create( smb( "reports", "445" ) ) ) );
+    assertEquals( "container", problemAt( () -> admin.create( smb( "\\\\files.example.com\\reports\\2026", "445" ) ) ) );
+    assertEquals( "container", problemAt( () -> admin.create( smb( "\\\\files example\\reports", "445" ) ) ) );
+    VfsConnectionAdmin.Request withDomainInName = smb( "\\\\files.example.com\\reports", "445" );
+    withDomainInName.settings.put( "username", "SALES\\svc-reports" );
+    assertEquals( "settings", problemAt( () -> admin.create( withDomainInName ) ) );
+    VfsConnectionAdmin.Request noPassword = smb( "\\\\files.example.com\\reports", "445" );
+    noPassword.secrets = new HashMap<>();
+    assertEquals( "secrets.password", problemAt( () -> admin.create( noPassword ) ) );
+  }
+
+  @Test
+  public void anotherSmbServerOrPortAsksForThePasswordAgain() throws Exception {
+    String id = admin.create( smb( "\\\\127.0.0.1\\reports", "1445" ) ).id;
+    asksOnSave( "another server", "password", id, smbChange( "\\\\localhost\\reports", null, Map.of() ) );
+    asksOnSave( "another port", "password", id, smbChange( null, of( "port", "2445" ), Map.of() ) );
+    asksOnSave( "the default port is another one", "password", id, smbChange( null, of( "port", null ), Map.of() ) );
+    // the same server: another share, the name written in other case or with slashes, the user and the domain
+    admin.update( id, smbChange( "//127.0.0.1/Other Share", of( "port", "01445", "username", "svc-other", "domain", "EAST" ), Map.of() ) );
+    assertEquals( "//127.0.0.1/Other Share", admin.get( id ).container );
+    assertTrue( "the password is kept", admin.get( id ).secrets.get( "password" ) );
+  }
+
+  @Test
+  public void anSmbTestGoesToTheNewServerOnlyWithThePassword() throws Exception {
+    int here = smbServer( "here" );
+    int there = smbServer( "there" );
+    String id = admin.create( smb( "\\\\127.0.0.1\\reports", Integer.toString( here ) ) ).id;
+    assertEquals( "secrets.password", refusedAt( () -> admin.test( id, smbChange( null, of( "port", Integer.toString( there ) ), Map.of() ) ) ) );
+    assertEquals( "nothing is called", List.of(), dialed );
+    admin.test( id, smbChange( null, of( "port", Integer.toString( there ) ), SMB_PASSWORD ) );
+    assertEquals( "with the password entered again the new server is tried", List.of( "there" ), dialed );
+  }
+
   // ------------------------------------------------------------------------------------------------ the server's own identity
 
   private static final String[] AMAZON = { "https://s3.amazonaws.com", "https://s3.eu-west-1.amazonaws.com/", "HTTPS://S3.EU-WEST-1.AMAZONAWS.COM:443",

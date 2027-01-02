@@ -59,6 +59,18 @@ public class VfsConnectionAdmin {
   static final String ACCESS_OUTPUT = "SCHEDULED_OUTPUT";
   static final String NAME_RULE = "[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}";
   static final int MAX_SHARES = 200;
+  /** Windows and Samba shares (CWBA-1046), whose container is the share's address rather than a name. */
+  static final String SMB = "smb";
+  /**
+   * Choices of a provider's setting that the provider checks itself but doesn't list (vfs 0.2.0), so the form offers a
+   * list instead of a text box: SMB's encryption (CWBA-1046).
+   */
+  private static final Map<String, List<String>> LISTED_HERE = Map.of( SMB + ".encryption", List.of( "when available", "required" ) );
+
+  /** The setting's choices, or null for any text. */
+  static List<String> choicesOf( VfsProvider p, VfsField f ) {
+    return !f.choices().isEmpty() ? f.choices() : LISTED_HERE.get( p.type() + "." + f.name() );
+  }
   /** What each S3 preset asks the administrator to fill in (the console's hint). */
   private static final Map<String, String> PRESET_HINTS = Map.of(
     "minio", "The MinIO server's address",
@@ -429,7 +441,7 @@ public class VfsConnectionAdmin {
       }
       for ( VfsField v : p.fields() ) {
         f.add( new FieldView( v.name(), v.label(), v.secret(), v.authMethods().isEmpty() ? null : new ArrayList<>( new TreeSet<>( v.authMethods() ) ),
-          v.required(), v.choices().isEmpty() ? null : v.choices(), v.type().name(), v.help() ) );
+          v.required(), choicesOf( p, v ), v.type().name(), v.help() ) );
       }
       fields = f;
       presets = p.presets().isEmpty() ? null : p.presets().stream().map( PresetView::new ).collect( Collectors.toList() );
@@ -756,7 +768,7 @@ public class VfsConnectionAdmin {
           if ( f == null || f.secret() ) {
             throw invalid( t, "settings." + key, "isn't a setting of a " + t.label() + " connection" );
           }
-          choices = f.choices().isEmpty() ? null : f.choices();
+          choices = choicesOf( t, f );
         }
         if ( v == null || v.isEmpty() ) {
           settings.remove( key );
@@ -834,7 +846,9 @@ public class VfsConnectionAdmin {
     String container = r.container == null ? c.getContainer() : r.container.trim();
     String containerProblem = ServerFolders.TYPE.equals( t.type() )
       ? ( serverFolders == null ? "isn't available: no server folders on this server" : serverFolders.containerProblem( container ) )
-      : container == null || container.isEmpty() ? "is required" : VfsPath.nameProblem( container );
+      : container == null || container.isEmpty() ? "is required"
+      // an SMB share is an address, \\server\share (CWBA-1046): the provider's own checks below say what is wrong with it
+      : SMB.equals( t.type() ) ? null : VfsPath.nameProblem( container );
     if ( containerProblem != null ) {
       throw invalid( "container", containerProblem );
     }
@@ -869,8 +883,9 @@ public class VfsConnectionAdmin {
       List<String> problems = t.problems( VfsConnectionServiceImpl.toVfs( candidate ), clear );
       if ( !problems.isEmpty() ) {
         Scrubber scrub = Scrubber.of( clear );
-        throw new ApiException( Code.VALIDATION_FAILED, "settings", "The VFS connection isn't valid: " + scrub.scrub( problems.get( 0 ) ),
-          problems.stream().map( p -> new ApiException.Problem( "settings", scrub.scrub( p ) ) ).collect( Collectors.toList() ), null );
+        String first = problems.get( 0 );
+        throw new ApiException( Code.VALIDATION_FAILED, problemPath( first ), "The VFS connection isn't valid: " + scrub.scrub( first ),
+          problems.stream().map( p -> new ApiException.Problem( problemPath( p ), scrub.scrub( p ) ) ).collect( Collectors.toList() ), null );
       }
     } catch ( VfsConnectionException e ) {
       throw invalid( "secrets", VfsConnectionServiceImpl.keyLocked( e ) ? "can't be read: " + VfsConnectionServiceImpl.KEY_LOCKED
@@ -886,6 +901,11 @@ public class VfsConnectionAdmin {
     c.setContainer( container );
     c.setPrefix( prefix );
     c.setShares( shares );
+  }
+
+  /** Where the form shows a provider's problem: at the container when it is about the container (an SMB share's address), else with the settings. */
+  static String problemPath( String problem ) {
+    return problem != null && problem.startsWith( "The container" ) ? "container" : "settings";
   }
 
   /** The connection's address changes: each secret it would keep must be in this request. */
