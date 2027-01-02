@@ -51,7 +51,7 @@ public final class PluginPermissionAction implements IAuthorizationAction {
     return permission.label( locale( locale ) );
   }
 
-  @Override
+  /** The description in {@code locale}; IAuthorizationAction has no description on helix-10.1. */
   public String getLocalizedDescription( String locale ) {
     String d = permission.description( locale( locale ) );
     return d == null ? "" : d;
