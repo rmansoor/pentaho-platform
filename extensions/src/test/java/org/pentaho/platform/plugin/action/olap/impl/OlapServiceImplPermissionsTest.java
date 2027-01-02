@@ -9,6 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import org.mockito.MockedConstruction;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.repository2.unified.IAclNodeHelper;
@@ -39,6 +40,7 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -154,8 +156,24 @@ public class OlapServiceImplPermissionsTest {
     verify( helper, never() ).addOlap4jServer( any(), any(), any(), any(), any(), any() );
 
     sales.add( WRITE );
-    service.addHostedCatalog( "sales", DATA_SOURCE_INFO, schema(), true, user );
-    verify( helper ).addHostedCatalog( any(), eq( "sales" ), eq( DATA_SOURCE_INFO ) );
+    assertEquals( "sales", publishedAs( () -> service.addHostedCatalog( "sales", DATA_SOURCE_INFO, schema(), true,
+      user ) ) );
+  }
+
+  /**
+   * 10.1 stores a catalog through a helper of its own instead of the one set for the service.
+   *
+   * @return the name the catalog was stored under
+   */
+  private String publishedAs( Runnable action ) throws Exception {
+    try ( MockedConstruction<MondrianCatalogRepositoryHelper> made =
+            mockConstruction( MondrianCatalogRepositoryHelper.class ) ) {
+      action.run();
+      assertEquals( 1, made.constructed().size() );
+      final org.mockito.ArgumentCaptor<String> name = org.mockito.ArgumentCaptor.forClass( String.class );
+      verify( made.constructed().get( 0 ) ).addHostedCatalog( any(), name.capture(), eq( DATA_SOURCE_INFO ) );
+      return name.getValue();
+    }
   }
 
   @Test
@@ -181,8 +199,8 @@ public class OlapServiceImplPermissionsTest {
 
   @Test
   public void aNewCatalogNeedsOnlyTheFoldersPermission() throws Exception {
-    service.addHostedCatalog( "new", DATA_SOURCE_INFO, schema(), false, user );
-    verify( helper ).addHostedCatalog( any(), eq( "new" ), eq( DATA_SOURCE_INFO ) );
+    assertEquals( "new", publishedAs( () -> service.addHostedCatalog( "new", DATA_SOURCE_INFO, schema(), false,
+      user ) ) );
   }
 
   @Test

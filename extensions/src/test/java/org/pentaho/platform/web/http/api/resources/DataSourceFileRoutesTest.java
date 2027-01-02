@@ -3,6 +3,7 @@
 
 package org.pentaho.platform.web.http.api.resources;
 
+import com.crosswalkdata.platform.api.permissions.IPluginAccess;
 import jakarta.ws.rs.core.Response;
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.junit.After;
@@ -107,6 +108,8 @@ public class DataSourceFileRoutesTest {
     PentahoSystem.registerObject( repository );
     PentahoSystem.registerObject( policy );
     PentahoSystem.registerObject( mock( IMondrianCatalogService.class ) );
+    // 10.1 checks plugin file types on every change; none are guarded here
+    PentahoSystem.registerObject( mock( IPluginAccess.class ), IPluginAccess.class );
 
     NameBaseMimeResolver types = new NameBaseMimeResolver();
     MimeType xml = new MimeType( "text/xml", "xml" );
@@ -154,10 +157,6 @@ public class DataSourceFileRoutesTest {
 
   private static Response importFile( String folder, String name ) throws Exception {
     return new RepositoryImportResource() {
-      @Override
-      protected void clearBowlCache() {
-      }
-
       @Override
       protected void validateImportAccess( String dir ) {
       }
@@ -239,12 +238,14 @@ public class DataSourceFileRoutesTest {
       clearInvocations( repository );
       try {
         Response answer = (Response) route.getValue().call();
-        assertEquals( route.getKey(), 403, answer.getStatus() );
+        // 10.1 answers a refused import with 500 and the refusal; its 403 comes with the import changes (CWBA-1551)
+        final boolean imported = route.getKey().startsWith( "import" );
+        assertEquals( route.getKey(), imported ? 500 : 403, answer.getStatus() );
         if ( route.getKey().endsWith( "(any /etc path)" ) ) {
           continue;
         }
         assertTrue( route.getKey() + ": " + answer.getEntity(), String.valueOf( answer.getEntity() ).matches(
-          "(Files of data sources|You may (change|read)|Only an administrator) .*" ) );
+          ( imported ? ".*: " : "" ) + "(Files of data sources|You may (change|read)|Only an administrator) .*" ) );
       } catch ( DataSourceFileRefusedException e ) {
         assertTrue( route.getKey(), route.getKey().startsWith( "service" ) );
       }

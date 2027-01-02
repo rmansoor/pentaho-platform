@@ -20,6 +20,7 @@
 
 package org.pentaho.platform.plugin.services.importexport.legacy;
 
+import static org.junit.Assert.assertEquals;
 import org.junit.Before;
 import org.junit.Test;
 import org.pentaho.platform.api.repository.RepositoryException;
