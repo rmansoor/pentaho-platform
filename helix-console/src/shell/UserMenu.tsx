@@ -29,7 +29,7 @@ const initials = (name: string) =>
     .join('') || '?';
 
 /** Signed-in user at the foot of the rail: language, password, tokens, documentation, about, sign out. */
-export function UserMenu({ collapsed }: { collapsed: boolean }) {
+export function UserMenu({ collapsed, align = 'start' }: { collapsed: boolean; align?: 'start' | 'end' }) {
   const session = useSession();
   const [changing, setChanging] = useState(false);
   const [tokensOpen, setTokensOpen] = useState(false);
@@ -45,7 +45,7 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
   return (
     <>
       <Menu
-        align="start"
+        align={align}
         items={[
           ...pick(help, ['help:language']).map(toMenuItem),
           { label: t('shell.appearance.menu'), icon: <Palette size={15} aria-hidden="true" />, onSelect: () => setShellDialog('appearance') },

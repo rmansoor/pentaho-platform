@@ -133,6 +133,10 @@ export const branding = {
   layout: {
     railCollapsed: 'Menú contraído al principio',
     railCollapsedHint: 'Cada persona puede seguir abriéndolo.',
+    navPosition: 'Navegación',
+    navSide: 'Barra lateral (predeterminado)',
+    navTop: 'Barra superior',
+    navPositionHint: 'Dónde están las áreas. Las pantallas de menos de 768 px siempre usan el botón de menú.',
     banner: 'Banner de la página de inicio',
     bannerLink: 'Texto del enlace',
     bannerUrl: 'Dirección del enlace',

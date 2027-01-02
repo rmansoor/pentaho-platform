@@ -77,7 +77,8 @@ describe('AppShell navigation rail', () => {
     await user.click(within(dockedRail()).getByRole('button', { name: 'Collapse menu' }));
 
     const saved = JSON.parse(localStorage.getItem(LAYOUT_STORAGE_KEY) ?? '{}');
-    expect(saved.state).toEqual({ railCollapsed: true });
+    // the person's own choice, so a later change of the brand's default leaves it alone (CWBA-1499)
+    expect(saved.state).toEqual({ railCollapsed: true, railChosen: true });
   });
 
   it('toggles with Ctrl+B but not while typing', async () => {

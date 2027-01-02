@@ -133,6 +133,10 @@ export const branding = {
   layout: {
     railCollapsed: 'Menü anfangs eingeklappt',
     railCollapsedHint: 'Jede Person kann es trotzdem aufklappen.',
+    navPosition: 'Navigation',
+    navSide: 'Seitenleiste (Standard)',
+    navTop: 'Obere Leiste',
+    navPositionHint: 'Wo die Bereiche stehen. Bildschirme unter 768 px zeigen immer die Menütaste.',
     banner: 'Banner auf der Startseite',
     bannerLink: 'Linktext',
     bannerUrl: 'Linkadresse',

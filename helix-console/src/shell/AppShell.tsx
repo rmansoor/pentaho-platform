@@ -49,6 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     query.addEventListener?.('change', apply);
     return () => query.removeEventListener?.('change', apply);
   }, []);
+  const top = useBrand((b) => b.layout.navPosition) === 'top';
   const toggleRail = useLayoutStore((s) => s.toggleRail);
   const drawerOpen = useLayoutStore((s) => s.drawerOpen);
   const setDrawerOpen = useLayoutStore((s) => s.setDrawerOpen);
@@ -77,7 +78,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         e.preventDefault();
         setPaletteOpen(true);
       } else if (e.key.toLowerCase() === 'b' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
-        if (isTypingTarget(e.target)) return;
+        // the top bar has no rail to collapse (CWBA-1499)
+        if (top || isTypingTarget(e.target)) return;
         e.preventDefault();
         toggleRail();
       } else if ((e.key === '/' || e.key === '?') && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -99,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [toggleRail, setDrawerOpen, setPaletteOpen]);
+  }, [toggleRail, setDrawerOpen, setPaletteOpen, top]);
 
   return (
     <div className="flex h-dvh overflow-hidden bg-bg text-fg" style={{ '--hx-tabs-h': hasTabs ? TABS_HEIGHT : '0px' } as CSSProperties}>
@@ -110,9 +112,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         {t('common.skipToContent')}
       </a>
 
-      <Blockable className="hidden shrink-0 md:block">
-        <NavRail collapsed={railCollapsed} onToggleCollapsed={toggleRail} />
-      </Blockable>
+      {!top && (
+        <Blockable className="hidden shrink-0 md:block">
+          <NavRail collapsed={railCollapsed} onToggleCollapsed={toggleRail} />
+        </Blockable>
+      )}
 
       {drawerOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
@@ -136,7 +140,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* CWBA-829: a plugin's open dialog dims and blocks the console's chrome, not the plugin's frame */}
         <Blockable>
-          <TopBar drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} />
+          <TopBar drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} position={top ? 'top' : 'side'} />
           <ServerBanner />
           <DocumentTabs />
         </Blockable>

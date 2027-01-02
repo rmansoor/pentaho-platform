@@ -15,6 +15,7 @@ export const shell = {
   collapseMenu: 'Collapse menu',
   toggleMenuHint: '{action} (Ctrl+B)',
   openMenu: 'Open menu',
+  moreAreas: 'More',
   closeMenu: 'Close menu',
   search: 'Go to…',
   new: 'New',

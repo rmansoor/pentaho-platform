@@ -36,7 +36,7 @@ function useDarkTheme(): boolean {
  * The product's mark and name at the top of the rail (CWBA-1487): the brand's word mark for the rail's background, or
  * its mark and short name, or Helix's. Collapsed, the mark alone; the name stays for screen readers.
  */
-function RailBrand({ collapsed }: { collapsed: boolean }) {
+export function RailBrand({ collapsed }: { collapsed: boolean }) {
   const brand = useBrand();
   const wordmark = railWordmark(brand, useDarkTheme());
   if (wordmark && !collapsed) return <img src={wordmark} alt={brand.name} className="h-8 w-auto max-w-full object-contain object-left" />;
@@ -79,6 +79,7 @@ export function NavRail({
       id={id}
       aria-label={t('shell.areas')}
       data-collapsed={collapsed}
+      data-position="side"
       className={cn(
         'flex h-full flex-col gap-1 bg-rail px-3.5 py-5 text-rail-fg-strong',
         'transition-[width] duration-200 ease-out motion-reduce:transition-none',

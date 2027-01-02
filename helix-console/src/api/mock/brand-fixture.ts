@@ -25,9 +25,24 @@ export const SAMPLE_BRANDS: Record<string, { brand: Brand; css: string }> = {
       shortName: 'Acme',
       logos: { mark: acmeMark, wordmarkLight: acmeWordmarkLight, wordmarkDark: acmeWordmarkDark, favicon: acmeFavicon, appleTouch: null },
       rail: { light: '#0d2b24', dark: '#07140f' },
+      layout: { navPosition: 'side', railCollapsed: false },
     },
     css: acmeCss,
   },
+  // Acme with the areas in the top bar and the menu collapsed at first (CWBA-1499): localStorage helix.sample.brand = acme-analytics-top
+  'acme-analytics-top': {
+    brand: {
+      hash: 'c1d2e3f4a5b60718',
+      isDefault: false,
+      name: 'Acme Analytics',
+      shortName: 'Acme',
+      logos: { mark: acmeMark, wordmarkLight: acmeWordmarkLight, wordmarkDark: acmeWordmarkDark, favicon: acmeFavicon, appleTouch: null },
+      rail: { light: '#0d2b24', dark: '#07140f' },
+      layout: { navPosition: 'top', railCollapsed: true },
+    },
+    css: acmeCss,
+  },
+  'helix-top': { brand: { ...DEFAULT_BRAND, hash: 'd2e3f4a5b6c70819', isDefault: false, layout: { navPosition: 'top', railCollapsed: false } }, css: '' },
   'lakeside-health': {
     brand: {
       ...DEFAULT_BRAND,

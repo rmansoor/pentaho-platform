@@ -70,10 +70,50 @@ export function BrandPreview({ draft, brand }: { draft: BrandDraft | undefined; 
   const mark = file('logos.mark');
   const markImage = (size: string) => (mark ? <img src={mark} alt="" className={cn(size, 'rounded-control object-contain')} /> : <HelixMark size={24} />);
 
+  const topNav = getPath(brand, 'layout.navPosition') === 'top';
   let body: ReactNode;
-  if (view === 'console') {
+  if (view === 'console' && topNav) {
     body = (
-      <div className="flex h-[300px] text-[12px]">
+      <div data-nav="top" className="flex h-[300px] flex-col text-[12px]">
+        <div className="flex h-10 shrink-0 items-center gap-3 bg-rail px-3 text-rail-fg">
+          <span className="flex items-center gap-1.5 text-rail-fg-strong">
+            {wordmark ? (
+              <img src={wordmark} alt="" className="h-5 w-auto max-w-[96px] object-contain object-left" />
+            ) : (
+              <>
+                {markImage('size-5')}
+                <span className="truncate text-[13px] font-extrabold">{shortName}</span>
+              </>
+            )}
+          </span>
+          {PREVIEW_AREAS.map((label) => (
+            <span key={label} className={cn('rounded-control px-2 py-1', label === 'shell.nav.files' && 'bg-rail-active font-semibold text-rail-fg-strong')}>
+              {t(label)}
+            </span>
+          ))}
+          <span className="flex-1" />
+          <Search size={12} aria-hidden />
+          <span className="grid size-6 place-items-center rounded-full bg-rail-active text-xs font-bold text-rail-fg-strong" aria-hidden>
+            A
+          </span>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5 bg-bg p-3 text-fg">
+          <div className="flex items-center justify-end">
+            <span className="rounded-control bg-accent px-2.5 py-1.5 font-semibold text-accent-ink">{t('branding.preview.new')}</span>
+          </div>
+          <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[14px] font-bold">{t('branding.preview.card')}</span>
+              <span className="rounded-control border-2 border-focus px-2 py-1 text-accent">{t('branding.preview.open')}</span>
+            </div>
+            <span className="h-1.5 w-1/3 rounded-full bg-highlight" />
+          </div>
+        </div>
+      </div>
+    );
+  } else if (view === 'console') {
+    body = (
+      <div data-nav="side" className="flex h-[300px] text-[12px]">
         <div className="flex w-[132px] shrink-0 flex-col gap-1 bg-rail p-2.5 text-rail-fg">
           <div className="flex h-8 items-center gap-1.5 pb-2 text-rail-fg-strong">
             {wordmark ? (
