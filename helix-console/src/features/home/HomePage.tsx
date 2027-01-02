@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 CrossWalk Data
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
-import { Fragment, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQueries } from '@tanstack/react-query';
 import {
@@ -15,8 +15,6 @@ import {
   FolderClosed,
   FolderOpen,
   GripVertical,
-  Link2,
-  Megaphone,
   MoreHorizontal,
   Star,
   StarOff,
@@ -39,7 +37,8 @@ import { QueryError } from '../files/QueryError';
 import { currentLocale, t, type MessageKey } from '../../i18n';
 import { useSession } from '../../api/repo-context';
 import type { Permission } from '../../api/bootstrap';
-import { homeLayout, type HomeLink, type HomeSection, type SafeLink } from './homeLayout';
+import { DEFAULT_SECTIONS, type HomeSection } from './homeSections';
+import type { BrandLayout } from '../../api/bootstrap';
 
 export interface HomePageProps {
   onOpenFolder: (path: string) => void;
@@ -147,14 +146,15 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
   // Same rule as the rail: hide ways into areas the bootstrap says this user can't use.
   const quickActions = QUICK_ACTIONS.filter((a) => !a.requires || !session.data || session.data.permissions[a.requires]);
   const canSchedule = session.data?.permissions.canSchedule === true;
-  // CWBA-1497: the brand's banner, links card and sections for this user; without one, today's page
-  const brandLayout = session.data?.brandLayout;
-  const layout = useMemo(() => homeLayout(brandLayout), [brandLayout]);
+  // CWBA-1497: the brand's banner, links card and sections for this user; without one, today's page (and none of
+  // their code is downloaded). undefined: the brand's layout is still loading.
+  const brand = useBrandHome(session.data?.brandLayout);
+  const sections = brand === undefined ? [] : (brand?.layout.sections ?? DEFAULT_SECTIONS);
   const favorites = usePickList('favorites');
   const recents = usePickList('recent');
   const reachable = useReachable(recents.data);
   const shownRecents = useMemo(() => recents.data?.filter((r) => reachable.has(r.fullPath)), [recents.data, reachable]);
-  const output = useScheduledOutput(canSchedule && layout.sections.includes('output'));
+  const output = useScheduledOutput(canSchedule && sections.includes('output'));
   const toggleFavorite = useToggleFavorite();
   const editRecents = useEditPickList('recent');
   const editFavorites = useEditPickList('favorites');
@@ -371,7 +371,7 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
             )}
           </Card>
         ),
-    links: layout.links.length > 0 && <LinksCard title={layout.linksTitle ?? t('home.links')} links={layout.links} />,
+    links: brand && brand.layout.links.length > 0 && <brand.LinksCard title={brand.layout.linksTitle ?? t('home.links')} links={brand.layout.links} />,
   };
   // In the brand's order (today's without one); the cards next to each other share one grid, as before
   const blocks: ReactNode[] = [];
@@ -380,7 +380,7 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
     if (cards.length) blocks.push(<div key={`cards-${blocks.length}`} className="grid gap-5 lg:grid-cols-2">{cards}</div>);
     cards = [];
   };
-  for (const id of layout.sections) {
+  for (const id of sections) {
     const node = nodes[id];
     if (!node) continue;
     if (CARD_SECTIONS.has(id)) cards.push(<Fragment key={id}>{node}</Fragment>);
@@ -394,63 +394,36 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
   return (
     <div className="flex flex-col gap-7 pt-1">
       <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('home.title')}</h1>
-      {layout.banner && (
-        <aside aria-label={t('home.announcement')} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card bg-accent-soft px-4 py-3 text-fg">
-          <Megaphone size={17} aria-hidden="true" className="shrink-0 text-accent" />
-          {/* the brand's text, shown as text (never HTML) */}
-          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{layout.banner.text}</span>
-          {layout.banner.link && (
-            <BrandLink link={layout.banner.link} className="font-semibold text-accent">
-              {layout.banner.link.text}
-            </BrandLink>
-          )}
-        </aside>
-      )}
-      {blocks.length > 0 ? blocks : <p className="m-0 text-fg-muted">{t('home.nothingHere')}</p>}
+      {brand?.layout.banner && <brand.Banner banner={brand.layout.banner} />}
+      {blocks.length > 0 || brand === undefined ? blocks : <p className="m-0 text-fg-muted">{t('home.nothingHere')}</p>}
     </div>
   );
 }
 
+type BrandHomeModule = typeof import('./BrandHome');
+/** The brand's home layout, checked, with the parts that show it: null without a layout, undefined while loading. */
+type BrandHome = { layout: ReturnType<BrandHomeModule['homeLayout']>; Banner: BrandHomeModule['Banner']; LinksCard: BrandHomeModule['LinksCard'] };
+
+/** Loads the brand's parts of Home only for a user whose brand has a layout (the budget of the first download). */
+function useBrandHome(brandLayout: BrandLayout | undefined): BrandHome | null | undefined {
+  const [mod, setMod] = useState<BrandHomeModule | null>(null);
+  useEffect(() => {
+    if (!brandLayout || mod) return;
+    let live = true;
+    void import('./BrandHome').then((m) => live && setMod(m));
+    return () => {
+      live = false;
+    };
+  }, [brandLayout, mod]);
+  return useMemo(() => {
+    if (!brandLayout) return null;
+    if (!mod) return undefined;
+    return { layout: mod.homeLayout(brandLayout), Banner: mod.Banner, LinksCard: mod.LinksCard };
+  }, [brandLayout, mod]);
+}
+
 /** The sections that are cards: next to each other they share one two-column grid. */
 const CARD_SECTIONS = new Set<HomeSection>(['favorites', 'recent', 'output', 'links']);
-
-/** A link of the brand's (already checked): another site opens in a new tab, without an opener or referrer. */
-function BrandLink({ link, className, children }: { link: SafeLink; className?: string; children: ReactNode }) {
-  return link.external ? (
-    <a href={link.url} target="_blank" rel="noopener noreferrer" className={className}>
-      {children}
-      <span className="sr-only"> ({t('home.newTab')})</span>
-    </a>
-  ) : (
-    <a href={link.url} className={className}>
-      {children}
-    </a>
-  );
-}
-
-/** CWBA-1497: the brand's links card. */
-function LinksCard({ title, links }: { title: string; links: HomeLink[] }) {
-  return (
-    <Card className="flex flex-col overflow-hidden">
-      <h2 id="home-links" className="m-0 flex items-center gap-2 border-b border-divider px-[18px] py-3.5 text-[15px] font-bold">
-        <span className="text-fg-muted">
-          <Link2 size={16} aria-hidden="true" />
-        </span>
-        {title}
-      </h2>
-      <ul aria-labelledby="home-links" className="m-0 list-none p-0">
-        {links.map((l) => (
-          <li key={l.id} className="border-t border-divider px-[18px] py-2 first:border-t-0">
-            <BrandLink link={l} className="flex items-center gap-2 rounded-[8px] py-1 font-semibold text-fg no-underline hover:text-accent">
-              <span className="min-w-0 flex-1 truncate">{l.label}</span>
-              {l.external && <ExternalLink size={14} aria-hidden="true" className="shrink-0 text-fg-muted" />}
-            </BrandLink>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
 
 function PickListCard({
   id,

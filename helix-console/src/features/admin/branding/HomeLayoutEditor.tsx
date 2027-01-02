@@ -4,7 +4,7 @@
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { Button, Checkbox, IconButton, Input } from '@helix/ui';
 import { t } from '../../../i18n';
-import { DEFAULT_SECTIONS, HOME_SECTIONS, type HomeSection } from '../../home/homeLayout';
+import { DEFAULT_SECTIONS, HOME_SECTIONS, type HomeSection } from '../../home/homeSections';
 import { getPath } from './brand-form';
 import type { BrandJson } from '../../../api/brand-admin';
 

@@ -14,10 +14,9 @@ import type { BrandLayout } from '../../api/bootstrap';
  * Which sections show is for comfort only: the page still leaves out what the user may not use.
  */
 
-export const HOME_SECTIONS = ['create', 'quickActions', 'favorites', 'recent', 'output', 'links'] as const;
-export type HomeSection = (typeof HOME_SECTIONS)[number];
-/** Today's order; the links card (only shown when the brand has links) comes last. */
-export const DEFAULT_SECTIONS: HomeSection[] = [...HOME_SECTIONS];
+import { DEFAULT_SECTIONS, HOME_SECTIONS, type HomeSection } from './homeSections';
+
+export { DEFAULT_SECTIONS, HOME_SECTIONS, type HomeSection };
 
 const MAX_LINKS = 8;
 const BANNER_MAX = 200;

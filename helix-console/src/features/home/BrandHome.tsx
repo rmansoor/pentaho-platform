@@ -1,0 +1,68 @@
+/* SPDX-FileCopyrightText: 2027 CrossWalk Data
+ * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
+
+import type { ReactNode } from 'react';
+import { ExternalLink, Link2, Megaphone } from 'lucide-react';
+import { Card } from '@helix/ui';
+import { t } from '../../i18n';
+import type { HomeLayout, HomeLink, SafeLink } from './homeLayout';
+
+/*
+ * CWBA-1497 (BR-19): the brand's parts of Home (the banner and the links card) and the checks of the brand's layout.
+ * HomePage loads this module only for a user whose brand has a layout, so today's home page adds nothing to the
+ * first download. Every text is shown as text, never as HTML; links are already checked (homeLayout.ts).
+ */
+export { homeLayout } from './homeLayout';
+
+/** The brand's banner under the title, with its optional link. */
+export function Banner({ banner }: { banner: NonNullable<HomeLayout['banner']> }) {
+  return (
+    <aside aria-label={t('home.announcement')} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card bg-accent-soft px-4 py-3 text-fg">
+      <Megaphone size={17} aria-hidden="true" className="shrink-0 text-accent" />
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{banner.text}</span>
+      {banner.link && (
+        <BrandLink link={banner.link} className="font-semibold text-accent">
+          {banner.link.text}
+        </BrandLink>
+      )}
+    </aside>
+  );
+}
+
+/** A link of the brand's (already checked): another site opens in a new tab, without an opener or referrer. */
+function BrandLink({ link, className, children }: { link: SafeLink; className?: string; children: ReactNode }) {
+  return link.external ? (
+    <a href={link.url} target="_blank" rel="noopener noreferrer" className={className}>
+      {children}
+      <span className="sr-only"> ({t('home.newTab')})</span>
+    </a>
+  ) : (
+    <a href={link.url} className={className}>
+      {children}
+    </a>
+  );
+}
+
+/** The brand's links card. */
+export function LinksCard({ title, links }: { title: string; links: HomeLink[] }) {
+  return (
+    <Card className="flex flex-col overflow-hidden">
+      <h2 id="home-links" className="m-0 flex items-center gap-2 border-b border-divider px-[18px] py-3.5 text-[15px] font-bold">
+        <span className="text-fg-muted">
+          <Link2 size={16} aria-hidden="true" />
+        </span>
+        {title}
+      </h2>
+      <ul aria-labelledby="home-links" className="m-0 list-none p-0">
+        {links.map((l) => (
+          <li key={l.id} className="border-t border-divider px-[18px] py-2 first:border-t-0">
+            <BrandLink link={l} className="flex items-center gap-2 rounded-[8px] py-1 font-semibold text-fg no-underline hover:text-accent">
+              <span className="min-w-0 flex-1 truncate">{l.label}</span>
+              {l.external && <ExternalLink size={14} aria-hidden="true" className="shrink-0 text-fg-muted" />}
+            </BrandLink>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
