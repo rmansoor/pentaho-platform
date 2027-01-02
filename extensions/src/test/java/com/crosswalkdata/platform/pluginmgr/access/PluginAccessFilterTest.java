@@ -299,6 +299,17 @@ public class PluginAccessFilterTest {
     assertEquals( java.util.Optional.empty(), access.missingToRun( "pat", "/public/sales.prpt" ) );
     assertEquals( "roles that can't be read decide nothing", java.util.Optional.empty(),
       access.missingToRun( "unknown", "/public/load.ktr" ) );
+    // the strict form, for the check before a scheduled run: can't tell is not a yes
+    assertEquals( "pipelines.use", access.missingToRunOrFail( "pat", "/public/load.ktr" ).orElseThrow().permission() );
+    assertEquals( java.util.Optional.empty(), access.missingToRunOrFail( "suzy", "/public/load.ktr" ) );
+    assertEquals( "an unguarded type needs no roles", java.util.Optional.empty(),
+      access.missingToRunOrFail( "unknown", "/public/sales.prpt" ) );
+    try {
+      access.missingToRunOrFail( "unknown", "/public/load.ktr" );
+      org.junit.Assert.fail( "can't tell" );
+    } catch ( com.crosswalkdata.platform.api.permissions.IPluginAccess.CannotCheck expected ) {
+      // ask again later
+    }
   }
 
   // CWBA-1130 review: every other route into a plugin
