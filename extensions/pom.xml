@@ -252,6 +252,18 @@
       </exclusions>
       <scope>test</scope>
     </dependency>
+    <!-- CWBA-1494: draws SVG logos as PNG (e-mail, PDF, Keycloak, favicons). MIT, no dependencies, no scripting -->
+    <dependency>
+      <groupId>com.github.weisj</groupId>
+      <artifactId>jsvg</artifactId>
+      <version>1.6.1</version>
+    </dependency>
+    <!-- CWBA-1495: unpacks uploaded WOFF2 fonts to check them. MIT, no dependencies -->
+    <dependency>
+      <groupId>org.brotli</groupId>
+      <artifactId>dec</artifactId>
+      <version>0.1.2</version>
+    </dependency>
     <dependency>
       <groupId>org.apache.xmlgraphics</groupId>
       <artifactId>batik-awt-util</artifactId>
@@ -536,6 +548,37 @@
       <artifactId>c3p0</artifactId>
       <version>0.9.1.2</version>
       <scope>test</scope>
+    </dependency>
+    <!-- CWBA-1479: checks the brand pack samples against brand-pack-v1.schema.json (tests only) -->
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>1.5.6</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <artifactId>*</artifactId>
+          <groupId>*</groupId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>com.ethlo.time</groupId>
+      <artifactId>itu</artifactId>
+      <version>1.10.3</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
+      <version>${jackson.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <artifactId>*</artifactId>
+          <groupId>*</groupId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>javax.persistence</groupId>

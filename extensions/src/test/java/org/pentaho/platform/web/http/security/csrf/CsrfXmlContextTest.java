@@ -84,7 +84,7 @@ public class CsrfXmlContextTest {
 
       List<HttpRequestMatcher> leaves = new ArrayList<>();
       collect( set.getRequestMatcher(), leaves );
-      assertEquals( 9, leaves.size() );
+      assertEquals( 10, leaves.size() ); // + the brand (CWBA-1483)
 
       long gwt = leaves.stream().filter( m -> m instanceof SystemGwtRpcRequestMatcher ).count();
       assertEquals( 1, gwt );
@@ -102,7 +102,16 @@ public class CsrfXmlContextTest {
         { "GET", "/api/system/refresh/mondrianSchemaCache" },
         { "POST", "/api/licenseManager/addLicense" },
         { "POST", "/UploadService" },
-        { "POST", "/upload/some-bean" } };
+        { "POST", "/upload/some-bean" },
+        // CWBA-1483: every change to the brand needs the token; reading it doesn't
+        { "PUT", "/api/helix/brand/draft" },
+        { "DELETE", "/api/helix/brand/draft" },
+        { "PUT", "/api/helix/brand/draft/files/logos/mark.png" },
+        { "DELETE", "/api/helix/brand/draft/files/logos/mark.png" },
+        { "POST", "/api/helix/brand/publish" },
+        { "POST", "/api/helix/brand/revert" },
+        { "POST", "/api/helix/brand/reset" },
+        { "POST", "/api/helix/brand/import" } };
       for ( String[] r : protectedRequests ) {
         assertTrue( r[ 1 ], aggregate.isProtected( new MockHttpServletRequest( r[ 0 ], r[ 1 ] ) ) );
       }
@@ -110,6 +119,9 @@ public class CsrfXmlContextTest {
       assertFalse( aggregate.isProtected( new MockHttpServletRequest( "GET", "/api/user-settings/recent" ) ) );
       assertFalse( aggregate.isProtected( new MockHttpServletRequest( "POST", "/api/system/refresh/metadata" ) ) );
       assertFalse( aggregate.isProtected( new MockHttpServletRequest( "POST", "/api/repo/files/tree" ) ) );
+      assertFalse( aggregate.isProtected( new MockHttpServletRequest( "GET", "/api/helix/brand" ) ) );
+      assertFalse( aggregate.isProtected( new MockHttpServletRequest( "GET", "/api/helix/brand/draft" ) ) );
+      assertFalse( aggregate.isProtected( new MockHttpServletRequest( "GET", "/api/helix/brand/export" ) ) );
 
       // the GWT-RPC set has to be found by its path alone, for the token endpoint
       assertTrue( aggregate.isProtectedPath( new MockHttpServletRequest(), "/ws/gwt/unifiedRepository" ) );

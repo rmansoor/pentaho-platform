@@ -28,6 +28,7 @@ import org.pentaho.platform.api.email.IEmailService;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.util.messages.LocaleHelper;
+import com.crosswalkdata.platform.email.EmailBrand;
 import org.pentaho.platform.util.messages.Messages;
 
 import jakarta.activation.DataHandler;
@@ -171,8 +172,9 @@ public class Emailer {
     props.put( "body", body );
   }
 
+  /** The sender name when Administration › Mail sets none: the brand's (CWBA-1486), else "Helix". */
   public String getEmailFromName() {
-    return Messages.getInstance().getString( "emailFromName" ); //$NON-NLS-1$
+    return EmailBrand.senderName( Messages.getInstance().getString( "emailFromName" ) ); //$NON-NLS-1$
   }
 
   public Properties getProperties() {
@@ -266,9 +268,9 @@ public class Emailer {
         }
       } else {
 
-        // construct the message
+        // construct the message; a plain-text body gets the brand's footer line (CWBA-1486)
         msg = new MimeMessage( session );
-        Multipart multipart = setMultipart( body );
+        Multipart multipart = setMultipart( EmailBrand.withFooter( body ) );
 
         // add the Multipart to the message
         msg.setContent( multipart );
