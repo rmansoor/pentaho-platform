@@ -130,6 +130,15 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     default Map<String, Object> brand( String contextPath, String language, boolean canManageBranding ) {
       return null;
     }
+
+    /**
+     * The brand block with the navigation worked out for the user's roles (CWBA-1498: {@code layout.nav}); without an
+     * override, the block without roles.
+     */
+    default Map<String, Object> brand( String contextPath, String language, boolean canManageBranding,
+                                       List<String> roles ) {
+      return brand( contextPath, language, canManageBranding );
+    }
   }
 
   private final Sources sources;
@@ -218,8 +227,9 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
     // CWBA-1483: added within contract 1; the console shows Helix's own brand when it is missing or null
     boolean manageBranding = allowed( MANAGE_BRANDING );
     String contextPath = httpServletRequest == null ? "/pentaho" : httpServletRequest.getContextPath();
-    out.put( "brand", read( "brand", () -> sources.brand( contextPath, (String) out.get( "locale" ), manageBranding ),
-      null ) );
+    List<String> roles = read( "roles", sources::roles, Collections.<String>emptyList() );
+    out.put( "brand", read( "brand", () -> sources.brand( contextPath, (String) out.get( "locale" ), manageBranding,
+      roles ), null ) );
     return out;
   }
 
@@ -453,9 +463,15 @@ public class ConsoleBootstrapResource extends AbstractJaxRSResource {
 
     @Override
     public Map<String, Object> brand( String contextPath, String language, boolean canManageBranding ) {
+      return brand( contextPath, language, canManageBranding, Collections.emptyList() );
+    }
+
+    @Override
+    public Map<String, Object> brand( String contextPath, String language, boolean canManageBranding,
+                                      List<String> roles ) {
       com.crosswalkdata.helix.brand.BrandService brand = com.crosswalkdata.helix.brand.BrandService.forServer();
       return com.crosswalkdata.helix.brand.BrandView.bootstrapView( brand.published(), brand.tokenMap(), contextPath,
-        language == null || language.isEmpty() ? null : language, canManageBranding );
+        language == null || language.isEmpty() ? null : language, canManageBranding, roles );
     }
 
     @Override

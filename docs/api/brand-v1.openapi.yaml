@@ -99,6 +99,26 @@ paths:
             image/svg+xml: { schema: { type: string, format: binary } }
             font/woff2: { schema: { type: string, format: binary } }
         "404": { description: No such file }
+  /brand/nav:
+    get:
+      summary: The navigation worked out for the signed-in user (any signed-in user, CWBA-1498)
+      description: >-
+        The same block as the bootstrap's brand.layout.nav, to refresh it without reloading the console: which areas,
+        New items and admin tabs the brand hides for this user, the links it adds to the rail, and the start page.
+        Worked out from the published brand's rules: the first rule that names one of the user's roles (or "*")
+        applies. The rules themselves are never here; they are in the draft and the export (Manage Branding). Hiding
+        is for comfort only: the server still refuses what the user may not do. Labels are plain text: show them as
+        text, never as HTML.
+      operationId: getBrandNav
+      responses:
+        "200":
+          description: The user's navigation
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Nav" }
+        "401": { description: Not signed in }
   /brand/status:
     get:
       summary: What administrators need for the banner and the Branding page (Manage Branding)
@@ -524,10 +544,36 @@ components:
                     text: { type: string }
                     linkText: { type: string, nullable: true }
                     linkUrl: { type: string, nullable: true }
+                nav: { $ref: "#/components/schemas/Nav" }
             problem:
               type: string
               nullable: true
               description: Only for Manage Branding users; see Status.problem
+    Nav:
+      description: >-
+        The navigation the brand gives one signed-in user (CWBA-1498). Hiding is for comfort only: the server still
+        refuses what the user may not do. A user with Manage Branding never gets admin or branding hidden.
+      type: object
+      required: [rule, hideAreas, hideNewItems, hideAdminTabs, navLinks, startPage]
+      properties:
+        rule: { type: integer, nullable: true, description: "Index of the rule in layout.roles that applies, or null" }
+        hideAreas: { type: array, items: { type: string }, description: "Rail areas: home, files, schedules, datasets, connections, admin, or a plugin menu id" }
+        hideNewItems: { type: array, items: { type: string }, description: "New items: folder, upload, dataset, connection, plugin:<id>" }
+        hideAdminTabs: { type: array, items: { type: string }, description: "Administration tabs by key (users, roles, mail, audit, branding, plugin:<id>, ...)" }
+        navLinks:
+          type: array
+          description: Everyone's links, then the rule's, in the user's language. The label is plain text; show it as text, never as HTML.
+          items:
+            type: object
+            required: [id, label, url]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              url: { type: string, description: "https URL or a path on this server" }
+        startPage:
+          type: string
+          nullable: true
+          description: A console path (e.g. /files), never another site; null for the console's own start page
     Status:
       type: object
       required: [tenant, revision, hash, isDefault, draft]
