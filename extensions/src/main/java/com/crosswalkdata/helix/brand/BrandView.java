@@ -57,6 +57,11 @@ public final class BrandView {
     m.put( "css", contextPath + "/api/helix/brand.css?v=" + s.hash() );
     m.put( "colors", colors( b, tokenMap ) );
     m.put( "font", font( b.path( "fonts" ).path( "sans" ) ) );
+    // the same for everyone, so public: the sign-in page can match the console (CWBA-1499)
+    Map<String, Object> shared = new LinkedHashMap<>();
+    shared.put( "navPosition", BrandNav.navPosition( b ) );
+    shared.put( "railCollapsed", BrandNav.railCollapsed( b ) );
+    m.put( "layout", shared );
     Map<String, Object> signin = new LinkedHashMap<>();
     signin.put( "claim", pick( loc, "claim", b.path( "signin" ).path( "claim" ) ) );
     signin.put( "subClaim", pick( loc, "subClaim", b.path( "signin" ).path( "subClaim" ) ) );
@@ -103,7 +108,8 @@ public final class BrandView {
     reports.put( "companyLogo", rasterUrl( s, api, b.path( "logos" ).path( slot ) ) );
     m.put( "reports", reports );
     Map<String, Object> layout = new LinkedHashMap<>();
-    layout.put( "railCollapsed", b.path( "layout" ).path( "railCollapsed" ).asBoolean( false ) );
+    layout.put( "navPosition", BrandNav.navPosition( b ) );
+    layout.put( "railCollapsed", BrandNav.railCollapsed( b ) );
     JsonNode banner = b.path( "layout" ).path( "homeBanner" );
     if ( banner.isObject() ) {
       Map<String, Object> hb = new LinkedHashMap<>();
@@ -115,6 +121,7 @@ public final class BrandView {
       layout.put( "homeBanner", null );
     }
     layout.put( "nav", BrandNav.resolve( b, language, roles, canManageBranding ) );
+    layout.put( "home", BrandNav.home( b, language, roles ) );
     m.put( "layout", layout );
     m.put( "problem", canManageBranding ? s.problem() : null );
     return m;

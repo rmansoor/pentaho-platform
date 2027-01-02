@@ -451,12 +451,21 @@ public class BrandContractTest {
       }
     }
     // the public mock has public fields only; the bootstrap block is the public brand plus the signed-in groups
-    for ( String privateGroup : List.of( "email", "reports", "layout", "problem", "localized" ) ) {
+    for ( String privateGroup : List.of( "email", "reports", "problem", "localized" ) ) {
       assertFalse( privateGroup, acme.has( privateGroup ) );
       assertFalse( privateGroup, def.has( privateGroup ) );
     }
+    // of the layout, only what is the same for everyone is public (CWBA-1499)
+    for ( JsonNode mock : List.of( acme, def ) ) {
+      List<String> keys = new ArrayList<>();
+      mock.path( "layout" ).fieldNames().forEachRemaining( keys::add );
+      assertEquals( List.of( "navPosition", "railCollapsed" ), keys );
+    }
     ObjectNode publicPart = bootstrap.deepCopy();
-    publicPart.remove( List.of( "email", "reports", "layout", "problem" ) );
+    publicPart.remove( List.of( "email", "reports", "problem" ) );
+    ObjectNode shared = ( (ObjectNode) publicPart.path( "layout" ) ).deepCopy();
+    shared.retain( "navPosition", "railCollapsed" );
+    publicPart.set( "layout", shared );
     assertEquals( acme, publicPart );
 
     JsonNode sample = sample( "acme-analytics" );
@@ -473,6 +482,11 @@ public class BrandContractTest {
     assertFalse( bootstrap.path( "layout" ).has( "roles" ) );
     assertEquals( JSON.valueToTree( BrandNav.resolve( sample, null, List.of( "Business Analyst" ), false ) ),
       bootstrap.path( "layout" ).path( "nav" ) );
+    // the home page the same way (CWBA-1497), and the navigation position as is (CWBA-1499)
+    assertEquals( JSON.valueToTree( BrandNav.home( sample, null, List.of( "Business Analyst" ) ) ),
+      bootstrap.path( "layout" ).path( "home" ) );
+    assertEquals( sample.path( "layout" ).path( "navPosition" ), bootstrap.path( "layout" ).path( "navPosition" ) );
+    assertEquals( sample.path( "layout" ).path( "navPosition" ), acme.path( "layout" ).path( "navPosition" ) );
     assertTrue( acme.path( "css" ).asText().endsWith( "?v=" + acme.path( "hash" ).asText() ) );
     for ( Iterator<JsonNode> it = acme.path( "logos" ).elements(); it.hasNext(); ) {
       assertTrue( it.next().asText().matches( "/pentaho/api/helix/brand/assets/[0-9a-f]{32}\\.png" ) );

@@ -23,6 +23,7 @@
     "chart": ["#0b6e4f", "#c47f00", "#2f6fb5", "#a23b72", "#5a8f29", "#7a5c3e"]
   },
   "font": "Plus Jakarta Sans",
+  "layout": { "navPosition": "side", "railCollapsed": false },
   "signin": {
     "claim": "Welcome to Acme Analytics",
     "subClaim": "Reports, dashboards and pipelines in one place.",

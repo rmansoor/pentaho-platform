@@ -108,9 +108,13 @@ public class BrandResourceTest {
     assertEquals( "Acme Analytics", b.path( "name" ).asText() );
     assertEquals( 1, b.path( "revision" ).asInt() );
     assertTrue( b.path( "logos" ).path( "mark" ).asText().matches( "/pentaho/api/helix/brand/assets/[0-9a-f]{32}\\.png" ) );
-    for ( String hidden : List.of( "email", "reports", "layout", "localized", "problem", "storage", "client", "fonts" ) ) {
+    for ( String hidden : List.of( "email", "reports", "localized", "problem", "storage", "client", "fonts" ) ) {
       assertFalse( hidden, b.has( hidden ) );
     }
+    // of the layout only what is the same for everyone (CWBA-1499)
+    List<String> layout = new ArrayList<>();
+    b.path( "layout" ).fieldNames().forEachRemaining( layout::add );
+    assertEquals( List.of( "navPosition", "railCollapsed" ), layout );
     assertEquals( "/pentaho/api/helix/brand.css?v=" + b.path( "hash" ).asText(), b.path( "css" ).asText() );
   }
 

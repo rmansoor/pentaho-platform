@@ -43,6 +43,7 @@
   "email": { "senderName": "Acme Analytics", "footer": "Sent by Acme Analytics." },
   "reports": { "pdfCreator": "Acme Analytics", "companyLogo": "/pentaho/api/helix/brand/assets/63a1d051748596071829304a5b6c7d8e.png" },
   "layout": {
+    "navPosition": "side",
     "railCollapsed": false,
     "homeBanner": { "text": "New: the Q4 quarterly reports are in.", "linkText": "Open", "linkUrl": "/pentaho/helix/#/browse?path=%2Fpublic%2FQuarterly" },
     "nav": {
@@ -55,6 +56,15 @@
         { "id": "glossary", "label": "Metric glossary", "url": "https://docs.acme.example/analytics/glossary" }
       ],
       "startPage": "/files?path=%2Fpublic%2FQuarterly"
+    },
+    "home": {
+      "sections": ["output", "recent", "links"],
+      "links": [
+        { "id": "handbook", "label": "Analytics handbook", "url": "https://docs.acme.example/analytics" },
+        { "id": "support", "label": "Ask the data team", "url": "https://support.acme.example/data" },
+        { "id": "kpi", "label": "KPI book", "url": "https://docs.acme.example/analytics/kpi" }
+      ],
+      "linksTitle": "Acme links"
     }
   },
   "problem": null

@@ -60,7 +60,6 @@ malicious set (`extensions/src/test/resources/com/crosswalkdata/helix/brand/svg-
 Texts per language go in `localized.<tag>` (`de`, `pt-BR`); a missing text falls back to the top-level one. The
 product's licence and notices block (About, `LICENSE.TXT`) is not part of the pack and cannot be changed by it.
 
-
 ### Changes to schema 1
 
 Schema 1 only ever gains what it allows, so a pack written for an older server still reads the same; a change that
@@ -71,6 +70,36 @@ would refuse or change the meaning of an older pack gets schema 2.
 | CWBA-1494 | `logos.*` may be `logos/<name>.svg` (sanitised, drawn as PNG where SVG can't go) |
 | CWBA-1495 | `fonts.sans` as an uploaded WOFF2 family is accepted (it was in the schema, the server refused it before) |
 | CWBA-1498 | `layout.startPage`, `layout.navLinks`, `layout.roles` (navigation rules per role) and `localized.<tag>.navLinks` |
+| CWBA-1497 | `layout.homeSections`, `layout.homeLinks`, `layout.homeLinksTitle`, the same two in `layout.roles[]`, `localized.<tag>.homeLinks` and `.homeLinksTitle` |
+| CWBA-1499 | `layout.navPosition`; `layout.railCollapsed` no longer refuses a value that isn't true or false (a warning, and it means false) |
+
+## Home page and navigation position (CWBA-1497, CWBA-1499)
+
+```json
+"layout": {
+  "navPosition": "side",
+  "railCollapsed": false,
+  "homeSections": ["create", "favorites", "recent", "output", "links"],
+  "homeLinks": [{ "id": "handbook", "label": "Analytics handbook", "url": "https://docs.acme.example/analytics" }],
+  "homeLinksTitle": "Acme links",
+  "roles": [{ "roles": ["Business Analyst"], "homeSections": ["output", "recent", "links"],
+              "homeLinks": [{ "id": "kpi", "label": "KPI book", "url": "https://docs.acme.example/kpi" }] }]
+}
+```
+
+- `homeSections`: the home page's sections in the order to show them, from the fixed set `create`, `quickActions`,
+  `favorites`, `recent`, `output`, `links`. A section not listed is hidden (`[]` hides them all). Without the field the
+  page is as today, in that order with `links` last. An unknown id or the same id twice is refused.
+- `homeLinks`: the links card, at most 8, `{ id, label (at most 40), url }`; URLs as the other brand links. **Labels are
+  plain text.** `homeLinksTitle` (at most 40) is the card's title. Both per language in `localized.<tag>.homeLinks`
+  (`{ id: label }`) and `localized.<tag>.homeLinksTitle`.
+- Per role: the rule that applies (the first that matches, as for the navigation below) replaces everyone's
+  `homeSections` with its own when it has them, and its `homeLinks` come after everyone's.
+- The bootstrap has `brand.layout.home = { sections, links, linksTitle }`, worked out for the user. The public brand
+  has none of it.
+- `navPosition`: `side` (the rail, default) or `top`. `railCollapsed`: the rail starts collapsed (default `false`).
+  Both are the same for everyone, so they are in the public brand too (`layout: { navPosition, railCollapsed }`) and in
+  the bootstrap. A value the server doesn't know only gives a warning, and means `side` / not collapsed.
 
 ## Navigation per role (CWBA-1498)
 
@@ -243,3 +272,6 @@ context path works) and `--hx-font-sans` / `--font-sans` with the family first. 
 - Show texts as text, never as HTML. That includes nav link labels.
 - Navigation (CWBA-1498): hide what `brand.layout.nav` says (areas, New items, admin tabs), add its `navLinks` to the
   rail, and open `startPage` after sign-in when the user came to no other page. Don't work the rules out yourself.
+- Home page (CWBA-1497): show the sections in `brand.layout.home.sections`, in that order, and its `links` under
+  `linksTitle` (or the console's own title). Navigation position (CWBA-1499): `brand.layout.navPosition` and
+  `railCollapsed`, also before sign-in from `GET /api/helix/brand`.

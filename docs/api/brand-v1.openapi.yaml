@@ -24,7 +24,8 @@ paths:
         The Helix default (isDefault true, revision 0) when nothing is published or the published pack can't be read.
         Texts are in the request's language (Accept-Language, then the server's) with the top-level texts as fallback;
         "localized" is not returned. Asset URLs are absolute paths on this server and change when the file changes.
-        The email, reports and layout groups are not public: they come in the bootstrap's brand block after sign-in.
+        The email and reports groups are not public, and of the layout only navPosition and railCollapsed are (the same
+        for everyone, CWBA-1499): the rest comes in the bootstrap's brand block after sign-in.
       operationId: getBrand
       parameters:
         - $ref: "#/components/parameters/IfNoneMatch"
@@ -493,6 +494,14 @@ components:
             dark: { type: object, additionalProperties: { type: string } }
             chart: { type: array, items: { type: string } }
         font: { type: string, description: "The sans font family name" }
+        layout:
+          type: object
+          description: >-
+            The layout that is the same for everyone (CWBA-1499). An unknown value in the pack falls back to side and
+            not collapsed. The bootstrap's layout adds the fields for the signed-in user.
+          properties:
+            navPosition: { type: string, enum: [side, top], description: "side (the rail, default) or top" }
+            railCollapsed: { type: boolean, description: "The rail starts collapsed (default false)" }
         signin:
           type: object
           properties:
@@ -536,6 +545,7 @@ components:
             layout:
               type: object
               properties:
+                navPosition: { type: string, enum: [side, top] }
                 railCollapsed: { type: boolean }
                 homeBanner:
                   type: object
@@ -545,6 +555,7 @@ components:
                     linkText: { type: string, nullable: true }
                     linkUrl: { type: string, nullable: true }
                 nav: { $ref: "#/components/schemas/Nav" }
+                home: { $ref: "#/components/schemas/Home" }
             problem:
               type: string
               nullable: true
@@ -574,6 +585,28 @@ components:
           type: string
           nullable: true
           description: A console path (e.g. /files), never another site; null for the console's own start page
+    Home:
+      description: >-
+        The home page the brand gives one signed-in user (CWBA-1497), worked out like Nav: the first rule that
+        matches replaces everyone's sections when it has its own, and its links come after everyone's.
+      type: object
+      required: [sections, links, linksTitle]
+      properties:
+        sections:
+          type: array
+          items: { type: string, enum: [create, quickActions, favorites, recent, output, links] }
+          description: The sections to show, in order; a section not listed is hidden. Without homeSections in the pack, all six in this order.
+        links:
+          type: array
+          description: The links card. The label is plain text; show it as text, never as HTML.
+          items:
+            type: object
+            required: [id, label, url]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              url: { type: string, description: "https URL or a path on this server" }
+        linksTitle: { type: string, nullable: true, description: "The links card's title; null for the console's own" }
     Status:
       type: object
       required: [tenant, revision, hash, isDefault, draft]
@@ -686,6 +719,7 @@ components:
           dark: { accent: "#4fc79b", rail: "#07140f", bg: "#0e1714", surface: "#15221d", fg: "#e4efe9", border: "#2a3a33", highlight: "#f2b632" }
           chart: ["#0b6e4f", "#c47f00", "#2f6fb5", "#a23b72", "#5a8f29", "#7a5c3e"]
         font: Plus Jakarta Sans
+        layout: { navPosition: side, railCollapsed: false }
         signin:
           claim: Welcome to Acme Analytics
           subClaim: Reports, dashboards and pipelines in one place.
@@ -716,6 +750,7 @@ components:
         css: /pentaho/api/helix/brand.css?v=0000000000000000
         colors: null
         font: Plus Jakarta Sans
+        layout: { navPosition: side, railCollapsed: false }
         signin: { claim: null, subClaim: null, notice: null, panel: null }
         links: { help: null, support: null, supportEmail: null, status: null }
         legal: { footer: null, terms: null, privacy: null }
