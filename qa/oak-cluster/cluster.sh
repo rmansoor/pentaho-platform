@@ -119,7 +119,7 @@ db_up() {
   die "PostgreSQL did not become ready"
 }
 
-db_down() { docker rm -f "$PG" >/dev/null 2>&1; docker ps -a --format '{{.Names}}' | grep -qx "$PG" && die "container $PG still there"; echo "db: removed"; }
+db_down() { docker rm -f -v "$PG" >/dev/null 2>&1; docker ps -a --format '{{.Names}}' | grep -qx "$PG" && die "container $PG still there"; echo "db: removed"; }
 
 start_node() {
   local n=$1 d; d=$(node_dir "$n"); [ -d "$d" ] || die "no node $n"
