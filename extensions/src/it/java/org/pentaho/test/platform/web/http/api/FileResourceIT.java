@@ -199,6 +199,9 @@ public class FileResourceIT extends JerseyTest implements ApplicationContextAwar
     mp = new MicroPlatform();
     // used by DefaultPentahoJackrabbitAccessControlHelper
     mp.defineInstance( IAuthorizationPolicy.class, authorizationPolicy );
+    // CWBA-1155: the plugin access a server publishes, guarding nothing here
+    mp.defineInstance( com.crosswalkdata.platform.api.permissions.IPluginAccess.class,
+      (com.crosswalkdata.platform.api.permissions.IPluginAccess) ( u, f ) -> java.util.Optional.empty() );
     mp.defineInstance( ITenantManager.class, tenantManager );
     mp.define( ITenant.class, Tenant.class );
     mp.defineInstance( "roleAuthorizationPolicyRoleBindingDaoTarget", roleBindingDaoTarget );
