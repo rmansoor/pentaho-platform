@@ -46,6 +46,7 @@ public class HelixBootstrapResource {
     var body = HelixBootstrap.build( name, ClientRepositoryPaths.getUserHomeFolderPath( name ), roles(),
       action -> policy != null && policy.isAllowed( action ), locale(), version(),
       perspectives(), key -> PentahoSystem.getSystemSetting( key, null ), HelixBootstrap.features( plugins() ) );
+    body.put( "hidden", HelixBootstrap.hidden( HelixHiddenResource::fromPluginAccess ) );
     try {
       CacheControl noStore = new CacheControl();
       noStore.setNoStore( true );
