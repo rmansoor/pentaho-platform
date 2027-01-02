@@ -104,7 +104,7 @@ Full contract: `docs/api/brand-v1.openapi.yaml`.
 | `GET/PUT/DELETE /api/helix/brand/draft`, `GET/PUT/DELETE /api/helix/brand/draft/files/{path}`, `GET /api/helix/brand/draft/brand.css` | Manage Branding (+ CSRF for changes) | `no-store` |
 | `POST /api/helix/brand/publish`, `/revert`, `/reset` | Manage Branding, CSRF, audited, `expectedRevision` guard | `no-store` |
 | `GET /api/helix/brand/export`, `POST /api/helix/brand/import?dryRun=` | Manage Branding (+ CSRF, audited for import) | `no-store` |
-| `GET /api/helix/brand/keycloak-theme.jar?which=` (CWBA-1496, [keycloak-theme.md](keycloak-theme.md)) | Manage Branding | `no-store` |
+| `GET /api/helix/brand/keycloak-theme.jar?which=` (CWBA-1496, CWBA-1512, [keycloak-theme.md](keycloak-theme.md)) | Manage Branding | `no-store` |
 
 - The bootstrap (`GET /api/helix/bootstrap`) gains `brand` (the public brand plus `email`, `reports`, `layout`, and
   `problem` for Manage Branding users) and `permissions.canManageBranding` (CWBA-1482). Mock:

@@ -189,7 +189,7 @@ check_signin_brand "$NAME" lakeside-health
 revisions=$(admin_get brand/revisions | field '[0]["revision"]')
 [ "$revisions" = 1 ] || fail "the revisions don't start at 1: $revisions"
 grep -rq 'brand publish by' "$SRV/tomcat/logs/" 2>/dev/null || echo "::warning::no helix.audit.brand line in the logs"
-# CWBA-1496: the Keycloak login theme made from it installs on Keycloak 26 and shows the brand
+# CWBA-1496, CWBA-1512: the Keycloak login and account themes made from it install on Keycloak 26 and show the brand
 code=$(curl -sS -o "$WORK/helix-brand-theme.jar" -w '%{http_code}' -b "$JAR" -c "$JAR" -u "$ADMIN" \
   "$BASE/api/helix/brand/keycloak-theme.jar")
 [ "$code" = 200 ] || fail "keycloak-theme.jar answered $code"

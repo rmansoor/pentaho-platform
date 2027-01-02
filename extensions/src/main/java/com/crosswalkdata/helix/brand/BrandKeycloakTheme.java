@@ -18,10 +18,15 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * A Keycloak login theme made from a brand pack (CWBA-1496): a JAR the administrator copies to Keycloak's providers
- * folder and picks for the realm. One theme, {@value #NAME}, so a newer JAR replaces the older one. It follows the
- * CrossWalk portal theme (CWDI-132): parent keycloak.v2, a style sheet on top of keycloak.v2's, the logo, a favicon and
- * the product name in the messages; Keycloak's own pages and scripts are not changed (no .ftl files).
+ * Keycloak themes made from a brand pack: a JAR the administrator copies to Keycloak's providers folder and picks for
+ * the realm. One theme, {@value #NAME}, so a newer JAR replaces the older one, with these types:
+ * <ul>
+ *   <li>login (CWBA-1496): parent keycloak.v2, as the CrossWalk portal theme (CWDI-132): a style sheet on top of
+ *   keycloak.v2's, the logo, a favicon and the product name in the messages;</li>
+ *   <li>account (CWBA-1512): parent keycloak.v3 (the account console): a style sheet, the logo, the favicon and the
+ *   name as the page title, all through keycloak.v3's theme properties.</li>
+ * </ul>
+ * Keycloak's own pages and scripts are not changed (no .ftl files).
  * <p>
  * Everything written comes from checked fields: colours #rrggbb from {@link BrandTokens}, fonts from the fixed list or
  * the pack's WOFF2 files, the name HTML escaped and quoted for Java's MessageFormat, the logos PNG (SVG logos drawn).
@@ -31,6 +36,7 @@ public final class BrandKeycloakTheme {
 
   public static final String NAME = "helix-brand";
   static final String BASE = "theme/" + NAME + "/login/";
+  static final String ACCOUNT = "theme/" + NAME + "/account/";
   /** Zip entry times: fixed and without a time zone, so the same pack gives the same JAR anywhere. */
   private static final java.time.LocalDateTime TIME = java.time.LocalDateTime.of( 2000, 1, 1, 0, 0 );
 
@@ -51,39 +57,54 @@ public final class BrandKeycloakTheme {
     byte[] logo = png( pack, first( b, "wordmarkLight", "mark" ) );
     byte[] logoDark = png( pack, first( b, "wordmarkDark", "wordmarkLight", "mark" ) );
     byte[] favicon = png( pack, first( b, "favicon", "mark" ) );
-    if ( logo != null ) {
-      files.put( BASE + "resources/img/logo.png", logo );
-    }
-    if ( logoDark != null && dark ) {
-      files.put( BASE + "resources/img/logo-dark.png", logoDark );
-    }
-    if ( favicon != null ) {
-      files.put( BASE + "resources/img/favicon.ico", ico( favicon ) );
-    }
+    boolean withLogoDark = logoDark != null && dark;
+    // the account console's top bar is the rail colour, dark in both themes: the logo made for dark backgrounds
+    byte[] railLogo = png( pack, first( b, "wordmarkDark", "mark", "wordmarkLight" ) );
 
     JsonNode sans = b.path( "fonts" ).path( "sans" );
-    List<String> fontFiles = new ArrayList<>();
+    Map<String, byte[]> fonts = new TreeMap<>();
     if ( sans.isObject() ) {
       for ( JsonNode f : sans.path( "files" ) ) {
         byte[] bytes = pack.file( f.asText() );
         if ( bytes != null && BrandFont.check( f.asText(), bytes ).isEmpty() ) {
-          String name = f.asText().substring( "fonts/".length() );
-          files.put( BASE + "resources/fonts/" + name, bytes );
-          fontFiles.add( name );
+          fonts.put( f.asText().substring( "fonts/".length() ), bytes );
         }
       }
     }
+    List<String> fontFiles = new ArrayList<>( fonts.keySet() );
+
+    // each theme type serves its own resources, so both get the images and fonts
+    if ( logo != null ) {
+      files.put( BASE + "resources/img/logo.png", logo );
+    }
+    if ( withLogoDark ) {
+      files.put( BASE + "resources/img/logo-dark.png", logoDark );
+    }
+    if ( railLogo != null ) {
+      files.put( ACCOUNT + "resources/img/logo.png", railLogo );
+    }
+    for ( String base : List.of( BASE, ACCOUNT ) ) {
+      if ( favicon != null ) {
+        files.put( base + "resources/img/favicon.ico", ico( favicon ) );
+      }
+      fonts.forEach( ( n, bytes ) -> files.put( base + "resources/fonts/" + n, bytes ) );
+    }
 
     boolean wordmark = first( b, "wordmarkLight" ) != null;
-    files.put( BASE + "resources/css/" + NAME + ".css", css( t, dark, sans, fontFiles, logo != null,
-      logoDark != null && dark, wordmark ).getBytes( StandardCharsets.UTF_8 ) );
+    String common = common( t, dark, sans, fontFiles );
+    files.put( BASE + "resources/css/" + NAME + ".css", ( common + login( logo != null, withLogoDark, wordmark ) )
+      .getBytes( StandardCharsets.UTF_8 ) );
     files.put( BASE + "theme.properties", properties( label, dark ).getBytes( StandardCharsets.ISO_8859_1 ) );
     for ( Map.Entry<String, String> m : names( b ).entrySet() ) {
       files.put( BASE + "messages/messages_" + m.getKey() + ".properties", messages( m.getValue() )
         .getBytes( StandardCharsets.ISO_8859_1 ) );
     }
+    files.put( ACCOUNT + "resources/css/" + NAME + ".css", ( common + account() )
+      .getBytes( StandardCharsets.UTF_8 ) );
+    files.put( ACCOUNT + "theme.properties", accountProperties( label, b, dark, railLogo != null, favicon != null )
+      .getBytes( StandardCharsets.ISO_8859_1 ) );
     files.put( "META-INF/keycloak-themes.json", ( "{\n  \"themes\": [\n    { \"name\": \"" + NAME
-      + "\", \"types\": [\"login\"] }\n  ]\n}\n" ).getBytes( StandardCharsets.UTF_8 ) );
+      + "\", \"types\": [\"login\", \"account\"] }\n  ]\n}\n" ).getBytes( StandardCharsets.UTF_8 ) );
     return jar( files );
   }
 
@@ -96,6 +117,28 @@ public final class BrandKeycloakTheme {
       + "import=common/keycloak\n"
       + "styles=css/styles.css css/" + NAME + ".css\n"
       + "darkMode=" + dark + "\n";
+  }
+
+  /**
+   * The account theme's properties (keycloak.v3 reads the logo, favicon and title from here). The title is the pack's
+   * name as plain text: keycloak.v3's page escapes it.
+   */
+  static String accountProperties( String label, JsonNode b, boolean dark, boolean logo, boolean favicon ) {
+    String name = b.path( "name" ).isTextual() ? b.path( "name" ).asText() : "Helix";
+    StringBuilder p = new StringBuilder( "# " ).append( label.replaceAll( "[^A-Za-z0-9 ().-]", "" ) ).append( "\n" )
+      .append( "# Made by Helix from the brand pack (CWBA-1512). Install: docs/brand/keycloak-theme.md\n" )
+      .append( "parent=keycloak.v3\n" )
+      .append( "styles=css/" ).append( NAME ).append( ".css\n" )
+      .append( "darkMode=" ).append( dark ).append( "\n" )
+      .append( "kcDarkModeClass=pf-v5-theme-dark\n" )
+      .append( "title=" ).append( escape( name.replaceAll( "\\p{Cntrl}", " " ).trim() ) ).append( "\n" );
+    if ( logo ) {
+      p.append( "logo=/img/logo.png\n" );
+    }
+    if ( favicon ) {
+      p.append( "favIcon=/img/favicon.ico\nfavIconType=image/x-icon\n" );
+    }
+    return p.toString();
   }
 
   /** The product name per Keycloak locale: en (the pack's name) and each localized language that has a name. */
@@ -146,13 +189,9 @@ public final class BrandKeycloakTheme {
     return out.toString();
   }
 
-  /**
-   * @param wordmark the logo is a word mark (it carries the name: the text is hidden); else it is the square mark,
-   *                 shown before the name
-   */
-  static String css( BrandTokens t, boolean dark, JsonNode sans, List<String> fontFiles, boolean logo,
-                     boolean logoDark, boolean wordmark ) {
-    StringBuilder css = new StringBuilder( "/* Helix brand for Keycloak (CWBA-1496), on keycloak.v2. Values from the "
+  /** What both themes share: fonts, the tokens (light, and dark when the pack has it) and the PatternFly controls. */
+  static String common( BrandTokens t, boolean dark, JsonNode sans, List<String> fontFiles ) {
+    StringBuilder css = new StringBuilder( "/* Helix brand for Keycloak (CWBA-1496, CWBA-1512). Values from the "
       + "brand pack's tokens. */\n" );
     String family = null;
     if ( sans.isObject() && !fontFiles.isEmpty() ) {
@@ -173,18 +212,35 @@ public final class BrandKeycloakTheme {
     if ( dark ) {
       css.append( ".pf-v5-theme-dark {\n" ).append( vars( t.derive( "dark" ) ) ).append( "}\n" );
     }
-    css.append( "html, .login-pf body { background: var(--hx-bg); color: var(--hx-fg); }\n"
-      + ".pf-v5-c-login { background: none; }\n"
-      + ".pf-v5-c-login__main { background: var(--hx-surface); border: 1px solid var(--hx-border);"
-      + " border-radius: 12px; }\n"
-      + "#kc-page-title, .pf-v5-c-form__label { color: var(--hx-fg); }\n"
-      + ".pf-v5-c-button.pf-m-primary { --pf-v5-c-button--m-primary--BackgroundColor: var(--hx-accent);"
+    css.append( ".pf-v5-c-button.pf-m-primary { --pf-v5-c-button--m-primary--BackgroundColor: var(--hx-accent);"
       + " --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--hx-accent-hover);"
       + " --pf-v5-c-button--m-primary--Color: var(--hx-accent-ink); --pf-v5-c-button--m-primary--hover--Color:"
       + " var(--hx-accent-ink); }\n"
       + ".pf-v5-c-form-control { --pf-v5-c-form-control--hover--after--BorderBottomColor: var(--hx-accent);"
       + " --pf-v5-c-form-control--focus--after--BorderBottomColor: var(--hx-accent); }\n"
       + ":focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }\n" );
+    if ( dark ) {
+      // PatternFly's dark inputs and input buttons are a fixed grey; use the brand's page colour and border
+      css.append( ".pf-v5-theme-dark .pf-v5-c-form-control { --pf-v5-c-form-control--BackgroundColor: var(--hx-bg);"
+        + " --pf-v5-c-form-control--after--BorderBottomColor: var(--hx-border-strong); }\n"
+        + ".pf-v5-theme-dark .pf-v5-c-button.pf-m-control { --pf-v5-c-button--m-control--BackgroundColor:"
+        + " var(--hx-bg); --pf-v5-c-button--m-control--after--BorderBottomColor: var(--hx-border-strong); }\n" );
+    }
+    return css.toString();
+  }
+
+  /**
+   * The sign-in page (keycloak.v2).
+   *
+   * @param wordmark the logo is a word mark (it carries the name: the text is hidden); else it is the square mark,
+   *                 shown before the name
+   */
+  static String login( boolean logo, boolean logoDark, boolean wordmark ) {
+    StringBuilder css = new StringBuilder( "html, .login-pf body { background: var(--hx-bg); color: var(--hx-fg); }\n"
+      + ".pf-v5-c-login { background: none; }\n"
+      + ".pf-v5-c-login__main { background: var(--hx-surface); border: 1px solid var(--hx-border);"
+      + " border-radius: 12px; }\n"
+      + "#kc-page-title, .pf-v5-c-form__label { color: var(--hx-fg); }\n" );
     // keycloak.v2 paints the header text white with !important (it expects its own dark page), so ours needs it too
     css.append( "#kc-header-wrapper { color: var(--hx-fg) !important; font-weight: 600; text-transform: none;"
       + " letter-spacing: normal; }\n" );
@@ -205,6 +261,28 @@ public final class BrandKeycloakTheme {
     return css.toString();
   }
 
+  /**
+   * The account console (keycloak.v3): the top bar and the menu in the rail colour, as the Helix console's menu, the
+   * page in the brand's background.
+   */
+  static String account() {
+    return ".pf-v5-c-masthead { --pf-v5-c-masthead--BackgroundColor: var(--hx-rail-bg);"
+      + " --pf-v5-c-masthead--c-toolbar--BackgroundColor: var(--hx-rail-bg); color: var(--hx-rail-fg-strong); }\n"
+      + ".pf-v5-c-masthead .pf-v5-c-toolbar { --pf-v5-c-toolbar--BackgroundColor: var(--hx-rail-bg); }\n"
+      + ".pf-v5-c-page__sidebar { --pf-v5-c-page__sidebar--BackgroundColor: var(--hx-rail-bg); }\n"
+      + ".pf-v5-c-nav { --pf-v5-c-nav__link--Color: var(--hx-rail-fg); --pf-v5-c-nav__link--hover--Color:"
+      + " var(--hx-rail-fg-strong); --pf-v5-c-nav__link--focus--Color: var(--hx-rail-fg-strong);"
+      + " --pf-v5-c-nav__link--active--Color: var(--hx-rail-fg-strong); --pf-v5-c-nav__link--m-current--Color:"
+      + " var(--hx-rail-fg-strong); --pf-v5-c-nav__link--hover--BackgroundColor: var(--hx-rail-divider);"
+      + " --pf-v5-c-nav__link--m-current--BackgroundColor: var(--hx-rail-divider);"
+      + " --pf-v5-c-nav__link--m-current--after--BorderColor: var(--hx-rail-active-bg);"
+      + " --pf-v5-c-nav__link--active--after--BorderColor: var(--hx-rail-active-bg);"
+      + " --pf-v5-c-nav__link--hover--after--BorderColor: var(--hx-rail-active-bg);"
+      + " --pf-v5-c-nav--c-divider--BackgroundColor: var(--hx-rail-divider); }\n"
+      + ".pf-v5-c-page__main-section { --pf-v5-c-page__main-section--BackgroundColor: var(--hx-bg);"
+      + " --pf-v5-c-page__main-section--m-light--BackgroundColor: var(--hx-surface); }\n";
+  }
+
   private static String vars( Map<String, String> tokens ) {
     Map<String, String> pf = new LinkedHashMap<>();
     pf.put( "--pf-v5-global--primary-color--100", "--hx-accent" );
@@ -217,7 +295,9 @@ public final class BrandKeycloakTheme {
     pf.put( "--pf-v5-global--BorderColor--100", "--hx-border" );
     pf.put( "--keycloak-card-top-color", "--hx-accent" );
     StringBuilder out = new StringBuilder();
-    for ( String hx : List.of( "--hx-bg", "--hx-surface", "--hx-fg", "--hx-fg-muted", "--hx-border", "--hx-accent",
+    for ( String hx : List.of( "--hx-bg", "--hx-surface", "--hx-fg", "--hx-fg-muted", "--hx-border",
+      "--hx-border-strong", "--hx-rail-bg", "--hx-rail-fg", "--hx-rail-fg-strong", "--hx-rail-divider",
+      "--hx-rail-active-bg", "--hx-accent",
       "--hx-accent-hover", "--hx-accent-ink", "--hx-focus" ) ) {
       out.append( "  " ).append( hx ).append( ": " ).append( colour( tokens.get( hx ) ) ).append( ";\n" );
     }
