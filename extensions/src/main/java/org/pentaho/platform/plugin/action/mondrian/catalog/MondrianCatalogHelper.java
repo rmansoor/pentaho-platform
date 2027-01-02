@@ -694,8 +694,13 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
    * is the order {@link #flushCacheForCatalog} already takes, through the service's getConnection; the service never
    * calls this object while it holds its cache lock.
    */
+  /** helix-10.1: the OLAP service, looked up as {@link #flushCacheForCatalog} does; null when there is none. */
+  protected IOlapService getOlapService( IPentahoSession pentahoSession ) {
+    return PentahoSystem.get( IOlapService.class, "IOlapService", pentahoSession );
+  }
+
   protected void forgetOlapCatalogList( IPentahoSession pentahoSession ) {
-    IOlapService olapService = PentahoSystem.get( IOlapService.class, "IOlapService", pentahoSession );
+    IOlapService olapService = getOlapService( pentahoSession );
     if ( olapService == null ) {
       return;
     }

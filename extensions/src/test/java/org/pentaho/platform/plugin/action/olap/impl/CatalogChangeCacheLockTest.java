@@ -12,6 +12,7 @@ import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.StandaloneSession;
 import org.pentaho.platform.plugin.action.mondrian.catalog.MondrianCatalogHelper;
+import org.pentaho.platform.plugin.action.olap.IOlapService;
 import org.pentaho.platform.plugin.services.importexport.legacy.MondrianCatalogRepositoryHelper;
 
 import java.util.Collections;
@@ -51,8 +52,17 @@ public class CatalogChangeCacheLockTest {
    * change() does the same under the same monitor, without the repository work before it.
    */
   static class CatalogService extends MondrianCatalogHelper {
+    private final OlapServiceImpl service;
+
     CatalogService( OlapServiceImpl service ) {
-      super( false, null, null, mock( IUnifiedRepository.class ), service );
+      super( false );
+      this.service = service;
+    }
+
+    // helix-10.1: the catalog service looks the OLAP service up rather than being given it
+    @Override
+    protected IOlapService getOlapService( IPentahoSession session ) {
+      return service;
     }
 
     synchronized void change( IPentahoSession session ) {
