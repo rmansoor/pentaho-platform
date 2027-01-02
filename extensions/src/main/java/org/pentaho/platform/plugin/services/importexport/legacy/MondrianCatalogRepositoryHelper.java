@@ -465,7 +465,7 @@ public class MondrianCatalogRepositoryHelper {
       logger.warn( "Catalog " + catalogName + " not found" );
       throw new RepositoryException( "Catalog " + catalogName + " not found" );
     }
-    new DataSourceFiles( repository ).checkReadByPath( catalogFolder.getPath() + RepositoryFile.SEPARATOR + SCHEMA_FILE );
+    new DataSourceFiles( repository ).checkReadByPath( catalogFolder.getPath() + RepositoryFile.SEPARATOR + "schema.xml" );
 
     for ( RepositoryFile repoFile : repository.getChildren( catalogFolder.getId() ) ) {
       RepositoryFileInputStream is;
