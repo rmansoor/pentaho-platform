@@ -39,6 +39,18 @@
       <artifactId>helix-plugin-core</artifactId>
       <version>0.4.0</version>
     </dependency>
+    <!-- CWBA-1550 (F8): connector connections' user and password are unescaped with org.apache.commons.text
+         (ConnectorDialect, CWBA-619); the version is the one the parent pom manages, as in the war (CWBA-1376) -->
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-text</artifactId>
+      <exclusions>
+        <exclusion>
+          <artifactId>*</artifactId>
+          <groupId>*</groupId>
+        </exclusion>
+      </exclusions>
+    </dependency>
     <dependency>
       <groupId>jakarta.xml.soap</groupId>
       <artifactId>jakarta.xml.soap-api</artifactId>
