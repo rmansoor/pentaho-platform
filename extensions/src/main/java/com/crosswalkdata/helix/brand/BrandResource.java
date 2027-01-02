@@ -387,9 +387,9 @@ public class BrandResource {
   }
 
   /**
-   * A Keycloak theme JAR (login, CWBA-1496, and account console, CWBA-1512) made from the published pack, or the
-   * draft. Manage Branding, as export. The customer's Keycloak gets it from the administrator; the server sends nothing
-   * to Keycloak.
+   * A Keycloak theme JAR (login, CWBA-1496; account console, CWBA-1512; e-mail, CWBA-1513) made from the published
+   * pack, or the draft. Manage Branding, as export. The customer's Keycloak gets it from the administrator; the server
+   * sends nothing to Keycloak.
    */
   @GET
   @Path( "/keycloak-theme.jar" )
