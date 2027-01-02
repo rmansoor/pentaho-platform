@@ -327,14 +327,6 @@ not directly from the PentahoObjectFactory. -->
     <pen:publish as-type="ALL" />
   </bean>
 
-  <!-- CWBA-1375: TEMPORARY allow-all IPluginAccess. Plugin permissions are NOT enforced on helix-10.1. It must not ship
-       to a customer: CWBA-1425 replaces it with the real implementation and removes this bean. lazy-init is false so
-       that the warning is logged at start-up; the bean does not call PentahoSystem. -->
-  <bean id="IPluginAccess" class="com.crosswalkdata.platform.pluginmgr.access.AllowAllPluginAccess" scope="singleton"
-        lazy-init="false" init-method="logNotEnforced">
-    <pen:publish as-type="INTERFACES"/>
-  </bean>
-
   <!-- [helix] CWBA-1114: the permissions plugins declare in their manifests, published as authorization actions at
        every plugin load, before the action list above is read again -->
   <!-- Created at start-up (not lazily): it must be listening before the first plugin load, or nothing is published. -->
