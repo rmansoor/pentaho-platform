@@ -745,10 +745,10 @@ How these requests are handled:
 
 ## Keycloak's sign-in page in your brand
 
-If you sign in through Keycloak, the brand from Administration › Branding can be used on Keycloak's sign-in page too.
-Helix makes a Keycloak login theme JAR from the published brand (`GET /pentaho/api/helix/brand/keycloak-theme.jar`,
-Manage Branding); you install it in your Keycloak's `providers/` folder and choose `helix-brand` as the realm's login
-theme. Helix sends nothing to Keycloak. Steps, limits and updates: `docs/brand/keycloak-theme.md` in the platform
+If you sign in through Keycloak, the brand from Administration › Branding can be used on Keycloak's sign-in page and
+account console too. Helix makes a Keycloak theme JAR from the published brand
+(`GET /pentaho/api/helix/brand/keycloak-theme.jar`, Manage Branding); you install it in your Keycloak's `providers/`
+folder and choose `helix-brand` as the realm's login theme and account theme. Helix sends nothing to Keycloak. Steps, limits and updates: `docs/brand/keycloak-theme.md` in the platform
 repository.
 
 ## Troubleshooting

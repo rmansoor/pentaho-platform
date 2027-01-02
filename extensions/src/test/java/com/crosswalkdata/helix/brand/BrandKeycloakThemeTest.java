@@ -24,11 +24,12 @@ import java.util.zip.ZipInputStream;
 import org.junit.Before;
 import org.junit.Test;
 
-/** The Keycloak login theme made from a brand pack (CWBA-1496). */
+/** The Keycloak login (CWBA-1496) and account (CWBA-1512) themes made from a brand pack. */
 public class BrandKeycloakThemeTest {
 
   static final ObjectMapper JSON = new ObjectMapper();
   static final String B = BrandKeycloakTheme.BASE;
+  static final String A = BrandKeycloakTheme.ACCOUNT;
   JsonNode tokenMap;
 
   @Before
@@ -51,6 +52,10 @@ public class BrandKeycloakThemeTest {
     return new String( e.get( name ), StandardCharsets.UTF_8 );
   }
 
+  static String css( Map<String, byte[]> e, String base ) {
+    return text( e, base + "resources/css/helix-brand.css" );
+  }
+
   static Properties props( Map<String, byte[]> e, String name ) throws Exception {
     Properties p = new Properties();
     p.load( new StringReader( new String( e.get( name ), StandardCharsets.ISO_8859_1 ) ) );
@@ -71,7 +76,7 @@ public class BrandKeycloakThemeTest {
     Map<String, byte[]> e = entries( jar );
     JsonNode themes = JSON.readTree( e.get( "META-INF/keycloak-themes.json" ) );
     assertEquals( "helix-brand", themes.path( "themes" ).path( 0 ).path( "name" ).asText() );
-    assertEquals( "[\"login\"]", themes.path( "themes" ).path( 0 ).path( "types" ).toString() );
+    assertEquals( "[\"login\",\"account\"]", themes.path( "themes" ).path( 0 ).path( "types" ).toString() );
     Properties tp = props( e, B + "theme.properties" );
     assertEquals( "keycloak.v2", tp.getProperty( "parent" ) );
     assertEquals( "common/keycloak", tp.getProperty( "import" ) );
@@ -175,5 +180,56 @@ public class BrandKeycloakThemeTest {
     assertTrue( css, css.contains( "--hx-accent: #3451d1;" ) );
     assertTrue( css, css.contains( ".pf-v5-theme-dark {" ) );
     assertFalse( "no logo file: Keycloak shows the name", e.containsKey( B + "resources/img/logo.png" ) );
+  }
+
+  /** CWBA-1512: the account console (keycloak.v3) gets the same colours, fonts, logo and favicon, and the name. */
+  @Test
+  public void theAccountConsoleGetsTheBrandToo() throws Exception {
+    Map<String, byte[]> e = entries( BrandKeycloakTheme.build( sample( "acme-analytics" ), tokenMap,
+      "Helix brand acme revision 3 (a1b2c3d4)" ) );
+    JsonNode acme = BrandContractTest.sample( "acme-analytics" );
+    Properties tp = props( e, A + "theme.properties" );
+    assertEquals( "keycloak.v3", tp.getProperty( "parent" ) );
+    assertEquals( "css/helix-brand.css", tp.getProperty( "styles" ) );
+    assertEquals( "/img/logo.png", tp.getProperty( "logo" ) );
+    assertEquals( "/img/favicon.ico", tp.getProperty( "favIcon" ) );
+    assertEquals( "image/x-icon", tp.getProperty( "favIconType" ) );
+    assertEquals( acme.path( "name" ).asText(), tp.getProperty( "title" ) );
+    assertEquals( "pf-v5-theme-dark", tp.getProperty( "kcDarkModeClass" ) );
+    assertTrue( new String( e.get( A + "theme.properties" ), StandardCharsets.ISO_8859_1 ).startsWith(
+      "# Helix brand acme revision 3 (a1b2c3d4)\n" ) );
+    // the top bar is the (dark) rail colour: the logo for dark backgrounds
+    assertArrayEquals( sample( "acme-analytics" ).file( acme.path( "logos" ).path( "wordmarkDark" ).asText() ),
+      e.get( A + "resources/img/logo.png" ) );
+    assertTrue( css( e, A ), css( e, A ).contains( "--pf-v5-c-masthead--BackgroundColor: var(--hx-rail-bg);" ) );
+    assertArrayEquals( e.get( B + "resources/img/favicon.ico" ), e.get( A + "resources/img/favicon.ico" ) );
+    String css = text( e, A + "resources/css/helix-brand.css" );
+    assertTrue( css, css.contains( "--pf-v5-global--primary-color--100: var(--hx-accent);" ) );
+    assertFalse( "login-only rules stay out", css.contains( "kc-header-wrapper" ) );
+    assertFalse( "no Keycloak page is replaced", e.keySet().stream().anyMatch( n -> n.endsWith( ".ftl" ) ) );
+  }
+
+  @Test
+  public void accountNamesAreEscapedForProperties() throws Exception {
+    ObjectNode b = (ObjectNode) sample( "acme-analytics" ).brand().deepCopy();
+    b.put( "name", "Zürich <Data> & Co #1" );
+    String p = BrandKeycloakTheme.accountProperties( "x", b, true, true, true );
+    Properties tp = new Properties();
+    tp.load( new StringReader( p ) );
+    assertEquals( "Zürich <Data> & Co #1", tp.getProperty( "title" ) );
+    assertTrue( p, p.chars().allMatch( c -> c < 0x7f ) );
+  }
+
+  /** The dark inputs and the password toggle take the brand's page colour, not Keycloak's grey. */
+  @Test
+  public void darkInputsUseTheBrandColours() throws Exception {
+    Map<String, byte[]> e = entries( BrandKeycloakTheme.build( sample( "lakeside-health" ), tokenMap, "x" ) );
+    for ( String base : List.of( B, A ) ) {
+      String css = text( e, base + "resources/css/helix-brand.css" );
+      assertTrue( css, css.contains( ".pf-v5-theme-dark .pf-v5-c-form-control {"
+        + " --pf-v5-c-form-control--BackgroundColor: var(--hx-bg);" ) );
+      assertTrue( css, css.contains( ".pf-v5-theme-dark .pf-v5-c-button.pf-m-control {" ) );
+      assertTrue( css, css.contains( "--hx-border-strong: #" ) );
+    }
   }
 }
