@@ -49,15 +49,11 @@
                    - the big-data and VFS plugins (mongodb, cassandra, s3-vfs, googledrive-vfs, kafka, jms, mqtt): Pipelines steps
                      and VFS providers that need the same absent engine.
                    - CDF, CDE (pentaho-cdf-dd), CDA and CGG: Studio Dashboards replaces them on Helix, and their licence findings
-                     are open. -->
+                     are open.
+                   - the Reporting platform plugin package: until its registry rows (CWBA-1536, after the reporting licence map).
+                   - common-ui: until clean-room replacements of its 3 GPL classes and a registry row (CWBA-1537). The Helix
+                     console doesn't load it; the legacy pages that do lose their styling and scripts. -->
               <artifactItems>
-                <artifactItem>
-                  <groupId>pentaho</groupId>
-                  <artifactId>common-ui</artifactId>
-                  <version>${helix.upstream.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${prepared.plugins.directory}</outputDirectory>
-                </artifactItem>
                 <artifactItem>
                   <groupId>pentaho</groupId>
                   <artifactId>data-access-plugin</artifactId>
@@ -69,13 +65,6 @@
                   <groupId>pentaho</groupId>
                   <artifactId>pentaho-scheduler-plugin</artifactId>
                   <version>${helix.scheduler-plugin.version}</version>
-                  <type>zip</type>
-                  <outputDirectory>${prepared.plugins.directory}</outputDirectory>
-                </artifactItem>
-                <artifactItem>
-                  <groupId>org.pentaho.reporting.plugin</groupId>
-                  <artifactId>classic-core-platform-plugin-package</artifactId>
-                  <version>${helix.upstream.version}</version>
                   <type>zip</type>
                   <outputDirectory>${prepared.plugins.directory}</outputDirectory>
                 </artifactItem>

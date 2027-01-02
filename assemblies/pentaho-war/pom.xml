@@ -171,18 +171,8 @@
         </exclusion>
       </exclusions>
     </dependency>
-    <dependency>
-      <groupId>org.pentaho.reporting.plugin</groupId>
-      <artifactId>classic-core-platform-plugin</artifactId>
-      <version>${helix.upstream.version}</version>
-      <scope>compile</scope>
-      <exclusions>
-        <exclusion>
-          <artifactId>*</artifactId>
-          <groupId>*</groupId>
-        </exclusion>
-      </exclusions>
-    </dependency>
+    <!-- CWBA-933: the Reporting platform plugin (classic-core-platform-plugin) is left out until its registry rows
+         (CWBA-1536, after the reporting licence map); .prpt answers 404 engine-not-installed meanwhile -->
     <dependency>
       <groupId>org.pentaho.reporting.engine</groupId>
       <artifactId>classic-core</artifactId>
