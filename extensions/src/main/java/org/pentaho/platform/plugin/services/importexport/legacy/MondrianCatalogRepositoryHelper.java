@@ -40,6 +40,7 @@ import org.pentaho.platform.engine.security.SecurityHelper;
 import org.pentaho.platform.plugin.action.olap.IOlapServiceException;
 import org.pentaho.platform.plugin.services.importexport.StreamConverter;
 import org.pentaho.platform.repository2.ClientRepositoryPaths;
+import org.pentaho.platform.repository2.unified.DataSourceFiles;
 import org.pentaho.platform.repository2.unified.fileio.RepositoryFileInputStream;
 
 import java.io.ByteArrayInputStream;
@@ -59,6 +60,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 
 import static org.pentaho.platform.repository.solution.filebased.MondrianVfs.ANNOTATIONS_XML;
@@ -336,6 +338,17 @@ public class MondrianCatalogRepositoryHelper {
     }
   }
 
+  private static final String REMOVED = "removed-";
+
+  /** A new name for the folder of a catalog that is being removed: no list of catalogs shows it. */
+  public static String nameWhileRemoved() {
+    return REMOVED + UUID.randomUUID();
+  }
+
+  public static boolean isBeingRemoved( String folderName ) {
+    return folderName.matches( REMOVED + "\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}" );
+  }
+
   /**
    * Provides a list of the catalog names hosted locally on this server.
    */
@@ -347,7 +360,9 @@ public class MondrianCatalogRepositoryHelper {
 
     if ( serversFolder != null ) {
       for ( RepositoryFile repoFile : repository.getChildren( serversFolder.getId() ) ) {
-        names.add( repoFile.getName() );
+        if ( !isBeingRemoved( repoFile.getName() ) ) {
+          names.add( repoFile.getName() );
+        }
       }
     }
     return names;
@@ -381,10 +396,7 @@ public class MondrianCatalogRepositoryHelper {
     public HostedCatalogInfo(
         String name,
         RepositoryFile source ) {
-      final NodeRepositoryFileData data =
-          repository.getDataForRead(
-              source.getId(),
-              NodeRepositoryFileData.class );
+      final NodeRepositoryFileData data = readCatalogInfo( source );
       this.name = name;
       this.dataSourceInfo =
           data.getNode().getProperty( "datasourceInfo" ).getString();
@@ -453,6 +465,7 @@ public class MondrianCatalogRepositoryHelper {
       logger.warn( "Catalog " + catalogName + " not found" );
       throw new RepositoryException( "Catalog " + catalogName + " not found" );
     }
+    new DataSourceFiles( repository ).checkReadByPath( catalogFolder.getPath() + RepositoryFile.SEPARATOR + SCHEMA_FILE );
 
     for ( RepositoryFile repoFile : repository.getChildren( catalogFolder.getId() ) ) {
       RepositoryFileInputStream is;
@@ -493,6 +506,19 @@ public class MondrianCatalogRepositoryHelper {
 
   public RepositoryFile getMondrianCatalogFile( String catalogName ) {
     return repository.getFile( ETC_MONDRIAN_JCR_FOLDER + RepositoryFile.SEPARATOR + catalogName );
+  }
+
+  /** As the system: the list of catalogs is made once, for every user. Whoever hands one out checks its permissions. */
+  private NodeRepositoryFileData readCatalogInfo( RepositoryFile source ) {
+    final Callable<NodeRepositoryFileData> callable =
+      () -> repository.getDataForRead( source.getId(), NodeRepositoryFileData.class );
+    try {
+      return isSecured ? SecurityHelper.getInstance().runAsSystem( callable ) : callable.call();
+    } catch ( RuntimeException e ) {
+      throw e;
+    } catch ( Exception e ) {
+      throw new RepositoryException( e );
+    }
   }
 
   /*
@@ -553,19 +579,8 @@ public class MondrianCatalogRepositoryHelper {
   }
 
   private boolean isHosted( String name ) {
-    if ( getHostedCatalogs().contains( name ) ) {
-      return true;
-    } else {
-      return false;
-    }
-  }
-
-  private String makePath( String catalogName ) {
-    if ( isHosted( catalogName ) ) {
-      return makeHostedPath( catalogName );
-    } else {
-      return makeGenericPath( catalogName );
-    }
+    // asked for every catalog of a list: don't read the whole folder each time
+    return getMondrianCatalogFile( name ) != null;
   }
 
   public boolean hasAccess(
@@ -581,14 +596,12 @@ public class MondrianCatalogRepositoryHelper {
     // If the connection doesn't exist yet and we're trying to create it,
     // we need to check the parent folder instead.
     final String path;
-    if ( !getHostedCatalogs().contains( catalogName )
-        && !getOlap4jServers().contains( catalogName )
-        && perms.contains( RepositoryFilePermission.WRITE ) ) {
-      path = isHosted( catalogName )
-          ? ETC_MONDRIAN_JCR_FOLDER
-          : ETC_OLAP_SERVERS_JCR_FOLDER;
+    if ( isHosted( catalogName ) ) {
+      path = makeHostedPath( catalogName );
+    } else if ( perms.contains( RepositoryFilePermission.WRITE ) && !getOlap4jServers().contains( catalogName ) ) {
+      path = ETC_OLAP_SERVERS_JCR_FOLDER;
     } else {
-      path = makePath( catalogName );
+      path = makeGenericPath( catalogName );
     }
 
     final IPentahoSession origSession = PentahoSessionHolder.getSession();

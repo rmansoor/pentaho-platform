@@ -65,6 +65,7 @@ import org.pentaho.platform.plugin.services.importexport.ZipExportProcessor;
 import org.pentaho.platform.repository.RepositoryDownloadWhitelist;
 import org.pentaho.platform.repository2.ClientRepositoryPaths;
 import org.pentaho.platform.repository2.locale.PentahoLocale;
+import org.pentaho.platform.repository2.unified.DataSourceFiles;
 import org.pentaho.platform.repository2.unified.fileio.RepositoryFileInputStream;
 import org.pentaho.platform.repository2.unified.fileio.RepositoryFileOutputStream;
 import org.pentaho.platform.repository2.unified.jcr.PentahoJcrConstants;
@@ -574,6 +575,7 @@ public class FileService {
     // change file id to path
     String path = idToPath( pathId );
     validateDownloadAccess( path );
+    dataSourceFiles().checkTreeRead( path );
     IAuthorizationPolicy  policy = getPolicy();
 
     String originalFileName, encodedFileName = null;
@@ -645,6 +647,7 @@ public class FileService {
       // file does not exist or is not readable but we can't tell at this point
       throw new FileNotFoundException();
     }
+    dataSourceFiles().checkTreeRead( repositoryFile.getPath() );
 
     // check whitelist acceptance of file (based on extension)
     if ( !getWhitelist().accept( repositoryFile.getName() ) ) {
@@ -736,6 +739,11 @@ public class FileService {
     String path = idToPath( pathId );
     String[] sourceFileIds = FileUtils.convertCommaSeparatedStringToArray( params ); //$NON-NLS-1$
     for ( String sourceFileId : sourceFileIds ) {
+      dataSourceFiles().checkTreeReadById( sourceFileId );
+      dataSourceFiles().checkDestination( sourceFileId, path );
+    }
+
+    for ( String sourceFileId : sourceFileIds ) {
       // CWBA-1155: a copy is a new file of the same type: it needs the type's view and edit permissions
       com.crosswalkdata.platform.repository.PluginFileTypes types = pluginFileTypes();
       types.checkViewById( sourceFileId );
@@ -770,6 +778,7 @@ public class FileService {
       // file does not exist or is not readable but we can't tell at this point
       throw new FileNotFoundException();
     }
+    dataSourceFiles().checkTreeRead( repoFile.getPath() );
 
     // check whitelist acceptance of file (based on extension)
     if ( !getWhitelist().accept( repoFile.getName() ) ) {
@@ -1105,6 +1114,7 @@ public class FileService {
    */
   public void doSetMetadata( String pathId, List<StringKeyStringValueDto> metadata ) throws GeneralSecurityException {
     RepositoryFileDto file = getRepoWs().getFile( idToPath( pathId ) );
+    dataSourceFiles().checkFileChange( file.getPath() );
     RepositoryFileAclDto fileAcl = getRepoWs().getAcl( file.getId() );
 
     boolean canManage =
@@ -1310,6 +1320,7 @@ public class FileService {
     if ( file == null ) {
       throw new FileNotFoundException();
     }
+    dataSourceFiles().checkFileChange( file.getPath() );
     try {
       Map<String, Serializable> fileMetadata = getRepository().getFileMetadata( file.getId() );
       fileMetadata.put( PentahoJcrConstants.PHO_CONTENTCREATOR, contentCreator.getId() );
@@ -1602,6 +1613,7 @@ public class FileService {
   public boolean doRename( String pathId, String newName ) throws Exception {
     IUnifiedRepository repository = getRepository();
     RepositoryFile fileToBeRenamed = repository.getFile( FileUtils.idToPath( pathId ) );
+    dataSourceFiles().checkTreeChange( fileToBeRenamed.getPath() );
     StringBuilder buf = new StringBuilder( fileToBeRenamed.getPath().length() );
     buf.append( getParentPath( fileToBeRenamed.getPath() ) );
     buf.append( RepositoryFile.SEPARATOR );
@@ -1612,6 +1624,7 @@ public class FileService {
         buf.append( extension );
       }
     }
+    dataSourceFiles().checkFileChange( buf.toString() );
     // If destination already exists throw
     if ( repository.getFile( buf.toString() ) != null ) {
       throw new IllegalArgumentException( org.pentaho.platform.repository2.messages.Messages.getInstance().getString(
@@ -1774,6 +1787,10 @@ public class FileService {
 
   public int copy( InputStream input, OutputStream output ) throws IOException {
     return IOUtils.copy( input, output );
+  }
+
+  private DataSourceFiles dataSourceFiles() {
+    return new DataSourceFiles( getRepository() );
   }
 
   public RepositoryFileOutputStream getRepositoryFileOutputStream( String path ) {
