@@ -81,9 +81,8 @@ public class DefaultUnifiedRepositoryWebServiceTest extends TestCase {
       }
     };
 
-  private static DefaultUnifiedRepositoryWebService viewOnly( IUnifiedRepository repo,
-                                                              IPlatformMimeResolver mimeResolver ) {
-    return new DefaultUnifiedRepositoryWebService( repo, mimeResolver ) {
+  private static DefaultUnifiedRepositoryWebService viewOnly( IUnifiedRepository repo ) {
+    return new DefaultUnifiedRepositoryWebService( repo ) {
       @Override
       protected com.crosswalkdata.platform.repository.PluginFileTypes pluginTypes() {
         return new com.crosswalkdata.platform.repository.PluginFileTypes( repo, VIEW_ONLY, () -> false );
@@ -93,11 +92,9 @@ public class DefaultUnifiedRepositoryWebServiceTest extends TestCase {
 
   public void testMovingOrCopyingToANewNameOfAGuardedTypeNeedsItsEditPermission() {
     IUnifiedRepository repositoryMock = mock( IUnifiedRepository.class );
-    IPlatformMimeResolver mimeResolver = mock( IPlatformMimeResolver.class );
-    when( mimeResolver.resolveMimeForFileName( anyString() ) ).thenReturn( "text/plain" );
     when( repositoryMock.getFileById( "notes" ) )
       .thenReturn( new RepositoryFile.Builder( "notes", "notes.txt" ).path( "/public/notes.txt" ).build() );
-    DefaultUnifiedRepositoryWebService ws = viewOnly( repositoryMock, mimeResolver );
+    DefaultUnifiedRepositoryWebService ws = viewOnly( repositoryMock );
     for ( Runnable call : List.<Runnable>of( () -> ws.moveFile( "notes", "/public/x.ktr", "msg" ),
       () -> ws.copyFile( "notes", "/public/x.ktr", "msg" ) ) ) {
       try {
@@ -115,10 +112,9 @@ public class DefaultUnifiedRepositoryWebServiceTest extends TestCase {
 
   public void testSavingAFileUnderANameOfAGuardedTypeNeedsItsEditPermission() {
     IUnifiedRepository repositoryMock = mock( IUnifiedRepository.class );
-    IPlatformMimeResolver mimeResolver = mock( IPlatformMimeResolver.class );
     when( repositoryMock.getFileById( "notes" ) )
       .thenReturn( new RepositoryFile.Builder( "notes", "notes.txt" ).path( "/public/notes.txt" ).build() );
-    DefaultUnifiedRepositoryWebService ws = viewOnly( repositoryMock, mimeResolver );
+    DefaultUnifiedRepositoryWebService ws = viewOnly( repositoryMock );
     RepositoryFileDto renamed =
       new RepositoryFileAdapter().marshal( new RepositoryFile.Builder( "notes", "x.ktr" ).build() );
     try {
@@ -137,7 +133,7 @@ public class DefaultUnifiedRepositoryWebServiceTest extends TestCase {
     when( repositoryMock.getFileById( "notes" ) )
       .thenReturn( new RepositoryFile.Builder( "notes", "notes.txt" ).path( "/public/notes.txt" ).build() );
     DefaultUnifiedRepositoryWebService ws =
-      new DefaultUnifiedRepositoryWebService( repositoryMock, mock( IPlatformMimeResolver.class ) );
+      new DefaultUnifiedRepositoryWebService( repositoryMock );
     try {
       ws.getDataAsNodeForRead( "notes" );
       fail( "refused: can't be checked" );
