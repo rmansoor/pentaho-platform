@@ -82,6 +82,45 @@ public class GenericServletTest {
     orderInvocation.verify( request ).getInputStream();
   }
 
+  /**
+   * CWBA-1514: the "unknown content plugin" page is HTML and the server sends nosniff, so it must say so; without a
+   * Content-Type browsers show the markup as plain text.
+   */
+  @Test
+  public void testUnknownContentGeneratorIsHtml() throws Exception {
+    when( request.getPathInfo() ).thenReturn( "/no-such-plugin/x" );
+    when( request.getHeaderNames() ).thenReturn( java.util.Collections.emptyEnumeration() );
+    HttpServletResponse response = mock( HttpServletResponse.class );
+    ByteArrayOutputStream body = new ByteArrayOutputStream();
+    when( response.getOutputStream() ).thenReturn( new ServletOutputStream() {
+      @Override public boolean isReady() { return true; }
+      @Override public void setWriteListener( jakarta.servlet.WriteListener l ) { }
+      @Override public void write( int b ) { body.write( b ); }
+    } );
+    doReturn( null ).when( pluginManager ).getBean( "no-such-plugin" );
+
+    genericServlet.doGet( request, response );
+
+    InOrder order = inOrder( response );
+    order.verify( response ).setContentType( "text/html; charset=UTF-8" );
+    order.verify( response ).getOutputStream();
+    assertTrue( body.toString( java.nio.charset.StandardCharsets.UTF_8 ).contains( "no-such-plugin" ) );
+  }
+
+  @Test
+  public void testMissingPluginManagerIsHtml() throws Exception {
+    when( request.getPathInfo() ).thenReturn( "/somePath" );
+    HttpServletResponse response = mock( HttpServletResponse.class );
+    when( response.getOutputStream() ).thenReturn( mock( ServletOutputStream.class ) );
+    doReturn( null ).when( genericServlet ).getPluginManager( request );
+
+    genericServlet.doGet( request, response );
+
+    InOrder order = inOrder( response );
+    order.verify( response ).setContentType( "text/html; charset=UTF-8" );
+    order.verify( response ).getOutputStream();
+  }
+
   // region isStaticResource( request ) tests
   @Test
   @SuppressWarnings( {"deprecation"} )
