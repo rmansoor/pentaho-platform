@@ -38,9 +38,11 @@ name: patched-libraries
 # each branch's newest commit and publishes it. It runs here because a workflow's own token can publish Maven packages
 # only to the workflow's own repository.
 #
-# Run it after a merge to any helix/11.1 (gh workflow run patched-libraries.yml --ref helix-rebrand), then run
-# pentaho-server-ce. It also runs when this file changes on helix-rebrand.
-# Dispatched from any other branch (--ref <branch>), it only downloads and compares by sha256: a dry run.
+# Run it after a merge to any helix/11.1 (gh workflow run patched-libraries.yml --ref helix-rebrand). It also runs when
+# this file changes on helix-rebrand. When the publish succeeds, the job server-build starts pentaho-server-ce on
+# helix-rebrand with publish on (CWBA-1329), so the server zip takes the new jars without a second dispatch by hand.
+# Dispatched from any other branch (--ref <branch>), it only downloads and compares by sha256: a dry run. A dry run
+# starts pentaho-server-ce on that branch (publish off) only when asked to (start_server_build), to test the chain.
 
 on:
   push:
@@ -48,6 +50,11 @@ on:
     paths: [ '.github/workflows/patched-libraries.yml', '.github/patched-libraries-download.sh',
              '.github/patched-libraries-oak-shaded-guava.sh', '.github/patched-libraries/**' ]
   workflow_dispatch:
+    inputs:
+      start_server_build:
+        description: "Dry runs only (not helix-rebrand): also start pentaho-server-ce on this branch, publish off, when the dry run passes"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -381,3 +388,27 @@ jobs:
           # its web files, checked as the server build checks them (CWBA-749, CWBA-835)
           mkdir -p would/pentaho-solutions/system && unzip -q -o "jars/$z.zip" -d would/pentaho-solutions/system
           python3 "$GITHUB_WORKSPACE/.github/check-patched-jars.py" would 2>&1 | grep -E '^(ok|MISSING)' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # CWBA-1329: the server build after a publish. A workflow_run trigger on pentaho-server-ce would fire only from the
+  # default branch (master), so this job starts it instead: only when the publish (or an asked-for dry run) succeeded,
+  # once, on the same branch. A failed or cancelled publish starts nothing. GitHub lets a workflow's own token start
+  # another workflow by workflow_dispatch (the one event it allows), which needs actions: write.
+  server-build:
+    needs: [publish, dry-run]
+    if: >-
+      always() &&
+      (needs.publish.result == 'success' || (needs.dry-run.result == 'success' && inputs.start_server_build))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start pentaho-server-ce
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ needs.publish.result == 'success' && github.ref == 'refs/heads/helix-rebrand' }}
+        run: |
+          set -euo pipefail
+          gh workflow run pentaho-server-ce.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f publish="$PUBLISH"
+          echo "Started pentaho-server-ce on $GITHUB_REF_NAME (publish=$PUBLISH)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/pentaho-server-ce.yml?query=branch%3A$GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
