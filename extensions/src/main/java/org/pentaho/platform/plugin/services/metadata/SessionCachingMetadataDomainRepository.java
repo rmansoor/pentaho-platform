@@ -758,8 +758,10 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
       log.debug( String.format( "start thread #getDomain(domainId=%s) with sessionId=%s", domainId, sessionId ) );
       Domain domain = repository.getDomain( domainId );
       if ( domain == null ) {
-        log.error( String.format( "Error #getDomain(domainId=%s) with sessionId=%s"
-                + " -> null in GetDomainCallable#call", domainId, sessionId ) );
+        // CWBA-1430: not an error. The model was removed after its id was listed (removing a samples package's
+        // dataset does that), or this session may not read it; a failure to read it is logged where it happens.
+        log.debug( String.format( "#getDomain(domainId=%s) with sessionId=%s -> null in GetDomainCallable#call:"
+                + " gone or not readable", domainId, sessionId ) );
       }
       log.debug( String.format( "finished thread #getDomain(domainId=%s) with sessionId=%s", domainId, sessionId ) );
       return ( domain != null ) ? domain.getId() : null;
