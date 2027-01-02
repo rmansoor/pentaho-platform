@@ -42,9 +42,20 @@ public class DefaultUnifiedRepositoryWebServiceTest extends TestCase {
   private IUnifiedRepository repository;
   private IUnifiedRepositoryWebService repositoryWS;
 
+  /** CWBA-1155: the server always publishes its plugin access; here, one with nothing guarded. */
+  private org.pentaho.platform.api.engine.IPentahoObjectRegistration pluginAccess;
+
   public void setUp() throws Exception {
+    pluginAccess = org.pentaho.platform.engine.core.system.PentahoSystem.registerObject(
+      (com.crosswalkdata.platform.api.permissions.IPluginAccess) ( user, file ) -> java.util.Optional.empty(),
+      org.pentaho.platform.api.engine.IPentahoRegistrableObjectFactory.Types.INTERFACES );
     repository = new MockUnifiedRepository( new MockUserProvider() );
     repositoryWS = new DefaultUnifiedRepositoryWebService( repository );
+  }
+
+  @Override
+  public void tearDown() throws Exception {
+    pluginAccess.remove();
   }
 
   public void testFileMetadata() throws Exception {
