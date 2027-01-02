@@ -155,10 +155,17 @@ public final class PluginPermissions {
       && Files.isRegularFile( system.resolve( id ).resolve( "helix-plugin.json" ) );
   }
 
+  /**
+   * The markers that mean "not loaded" in a plugin folder, the same the Plugin Manager's inventory uses: turned off,
+   * ignored by Kettle, or waiting to be deleted.
+   */
+  private static final java.util.List<String> SKIP_MARKERS =
+    java.util.List.of( ".kettle-ignore", ".plugin-manager-delete", PluginToggles.MARKER );
+
   public static boolean turnedOn( Path system, String id ) {
     Path dir = system.resolve( id );
     return Files.isRegularFile( dir.resolve( "plugin.xml" ) )
-      && !Files.exists( dir.resolve( PluginToggles.MARKER ) );
+      && SKIP_MARKERS.stream().noneMatch( m -> Files.exists( dir.resolve( m ) ) );
   }
 
   /**
