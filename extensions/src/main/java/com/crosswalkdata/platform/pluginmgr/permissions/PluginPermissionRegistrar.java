@@ -41,6 +41,7 @@ public class PluginPermissionRegistrar implements IPluginManagerListener {
   private final List<IPentahoObjectRegistration> registrations = new ArrayList<>();
   private volatile List<PluginPermissionAction> published = List.of();
   private volatile List<Manifest> present = List.of();
+  private volatile List<Manifest> absent = List.of();
 
   /** The Spring bean: listens to the platform's plugin manager, reads the solution's system folder. */
   public PluginPermissionRegistrar( IPluginManager pluginManager ) {
@@ -64,6 +65,7 @@ public class PluginPermissionRegistrar implements IPluginManagerListener {
       Path s = system.get();
       Collection<String> running = loaded.get();
       present = PluginPermissions.loaded( s, running );
+      absent = PluginPermissions.notLoaded( s, running );
       publish( PluginPermissions.active( s, running ) );
     } catch ( RuntimeException e ) {
       // never stops the start; the plugins' permissions are then held by nobody
@@ -79,6 +81,11 @@ public class PluginPermissionRegistrar implements IPluginManagerListener {
   /** The manifests of the plugins that loaded at the last plugin load. */
   public List<Manifest> present() {
     return present;
+  }
+
+  /** The manifests of the server plugins on this server that didn't load at the last plugin load (CWBA-1116). */
+  public List<Manifest> absent() {
+    return absent;
   }
 
   synchronized void publish( Map<String, PluginPermissions.Declared> declared ) {

@@ -133,6 +133,8 @@
   <bean class="org.pentaho.platform.web.http.api.resources.SessionResource" scope="request"/>
   <!-- CWBA-1379: GET /api/helix/bootstrap, the Helix console's first call -->
   <bean class="com.crosswalkdata.platform.web.HelixBootstrapResource" scope="request"/>
+  <!-- CWBA-1131: GET /api/helix/hidden, the bootstrap's hidden block alone -->
+  <bean class="com.crosswalkdata.platform.web.HelixHiddenResource" scope="request"/>
   <bean class="org.pentaho.platform.web.http.api.resources.RepositoryResource" scope="request">
     <property name="whitelist" ref="RepositoryDownloadWhitelist"/>
   </bean>

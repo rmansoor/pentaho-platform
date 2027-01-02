@@ -10,14 +10,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * The answer of {@code GET /api/helix/bootstrap} (CWBA-1373, CWBA-1379): who the user is and what they may do, in one
  * call, in the shape the Helix console reads (contract 1). Every value is worked out for the current session. The console
  * only uses it to decide what to show; the server still checks every request.
  *
- * <p>Fields the console treats as optional are left out: {@code engines} (every engine counts as installed) and
- * {@code hidden} (nothing is hidden), because helix-10.1 has no plugin-permission or engine model behind them.
+ * <p>{@code engines}, which the console treats as optional, is left out (every engine counts as installed): helix-10.1
+ * has no engine model behind it. {@code hidden} is added by {@link HelixBootstrapResource} (see {@link #hidden}).
  * {@code csrf-enforce} is left out of {@code system} because the CSRF filter is not part of the war's filter chain (the
  * console reads a missing value as off).
  */
@@ -115,6 +116,33 @@ public final class HelixBootstrap {
     out.put( "system", system );
     out.put( "features", features );
     return out;
+  }
+
+  /**
+   * The bootstrap's {@code hidden} block (CWBA-1131), also served alone by {@code GET /api/helix/hidden}: what the console
+   * hides for the user, from the loaded plugins' permissions. When it can't be read, or is empty, the console hides
+   * nothing: its hiding is only for comfort, the server still refuses what the user may not do.
+   *
+   * @param source the block, as {@code PluginAccess.hidden} gives it
+   */
+  public static Map<String, Object> hidden( Supplier<Map<String, Object>> source ) {
+    Map<String, Object> h;
+    try {
+      h = source.get();
+    } catch ( RuntimeException e ) {
+      org.apache.commons.logging.LogFactory.getLog( HelixBootstrap.class ).warn( "hidden items could not be read; "
+        + "the console hides nothing", e );
+      h = null;
+    }
+    if ( h == null || h.isEmpty() ) {
+      Map<String, Object> none = new LinkedHashMap<>();
+      none.put( "menus", List.of() );
+      none.put( "newItems", List.of() );
+      none.put( "adminTabs", List.of() );
+      none.put( "contentTypes", Map.of() );
+      return none;
+    }
+    return h;
   }
 
   /**

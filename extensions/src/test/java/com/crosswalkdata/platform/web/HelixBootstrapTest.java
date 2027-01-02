@@ -92,4 +92,26 @@ public class HelixBootstrapTest {
     assertEquals( List.of( "sso" ), HelixBootstrap.features( List.of( "data-access", "helix-sso" ) ) );
     assertEquals( List.of(), HelixBootstrap.features( null ) );
   }
+
+  /** CWBA-1131: the hidden block as the plugins' permissions give it. */
+  @Test
+  public void theHiddenBlockIsPassedOn() {
+    Map<String, Object> given = Map.of( "menus", List.of( Map.of( "id", "admin.perspective.overlay.x", "reason", "permission" ) ),
+      "newItems", List.of(), "adminTabs", List.of(), "contentTypes", Map.of() );
+    assertEquals( given, HelixBootstrap.hidden( () -> given ) );
+  }
+
+  /** When the hidden items can't be read, or there are none, the console hides nothing; the server still refuses. */
+  @Test
+  public void aHiddenBlockThatCantBeReadHidesNothing() throws Exception {
+    Map<String, Object> none = Map.of( "menus", List.of(), "newItems", List.of(), "adminTabs", List.of(),
+      "contentTypes", Map.of() );
+    assertEquals( none, HelixBootstrap.hidden( () -> {
+      throw new IllegalStateException( "no access rules" );
+    } ) );
+    assertEquals( none, HelixBootstrap.hidden( Map::of ) );
+    assertEquals( none, HelixBootstrap.hidden( () -> null ) );
+    assertEquals( List.of( "menus", "newItems", "adminTabs", "contentTypes" ),
+      List.copyOf( HelixBootstrap.hidden( Map::of ).keySet() ) );
+  }
 }

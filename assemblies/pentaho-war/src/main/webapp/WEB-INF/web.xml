@@ -103,6 +103,15 @@
     <filter-class>org.pentaho.platform.web.http.filters.ConsolePageFilter</filter-class>
   </filter>
 
+  <!-- [helix] Plugin items, for a signed-in user (CWBA-1032, CWBA-1130): a missing engine (Reporting, Pipelines,
+       Analysis) answers 404 "engine-not-installed", never an error; a guarded plugin address or file type the user
+       lacks the permission for answers 403 "permission-required". After the Spring Security chain, which signs the
+       user in. -->
+  <filter>
+    <filter-name>Plugin Access Filter</filter-name>
+    <filter-class>com.crosswalkdata.platform.pluginmgr.access.PluginAccessFilter</filter-class>
+  </filter>
+
   <!-- insert additional filters -->
 
   <filter-mapping>
@@ -157,6 +166,24 @@
   <filter-mapping>
     <filter-name>Console Page Filter</filter-name>
     <url-pattern>/console/*</url-pattern>
+  </filter-mapping>
+
+  <filter-mapping>
+    <filter-name>Plugin Access Filter</filter-name>
+    <url-pattern>/plugin/*</url-pattern>
+    <url-pattern>/api/*</url-pattern>
+    <url-pattern>/kettle/*</url-pattern>
+    <!-- CWBA-1130: the other routes into plugins and engines -->
+    <url-pattern>/content/*</url-pattern>
+    <url-pattern>/content</url-pattern>
+    <url-pattern>/webservices/*</url-pattern>
+    <url-pattern>/gwtrpc/*</url-pattern>
+    <url-pattern>/upload/*</url-pattern>
+    <url-pattern>/Xmla</url-pattern>
+    <url-pattern>/ViewAction</url-pattern>
+    <url-pattern>/ServiceAction</url-pattern>
+    <url-pattern>/ServiceActionService</url-pattern>
+    <url-pattern>/SolutionEngineInteractivityService</url-pattern>
   </filter-mapping>
   <!-- insert additional filter-mappings -->
 
