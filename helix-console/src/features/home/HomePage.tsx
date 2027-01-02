@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 CrossWalk Data
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
-import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQueries } from '@tanstack/react-query';
 import {
@@ -37,7 +37,7 @@ import { QueryError } from '../files/QueryError';
 import { currentLocale, t, type MessageKey } from '../../i18n';
 import { useSession } from '../../api/repo-context';
 import type { Permission } from '../../api/bootstrap';
-import { DEFAULT_SECTIONS, type HomeSection } from './homeSections';
+import type { HomeSection } from './homeSections';
 import type { BrandLayout } from '../../api/bootstrap';
 
 export interface HomePageProps {
@@ -149,12 +149,12 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
   // CWBA-1497: the brand's banner, links card and sections for this user; without one, today's page (and none of
   // their code is downloaded). undefined: the brand's layout is still loading.
   const brand = useBrandHome(session.data?.brandLayout);
-  const sections = brand === undefined ? [] : (brand?.layout.sections ?? DEFAULT_SECTIONS);
+  const shows = (id: HomeSection) => brand === null || (brand !== undefined && brand.layout.sections.includes(id));
   const favorites = usePickList('favorites');
   const recents = usePickList('recent');
   const reachable = useReachable(recents.data);
   const shownRecents = useMemo(() => recents.data?.filter((r) => reachable.has(r.fullPath)), [recents.data, reachable]);
-  const output = useScheduledOutput(canSchedule && sections.includes('output'));
+  const output = useScheduledOutput(canSchedule && shows('output'));
   const toggleFavorite = useToggleFavorite();
   const editRecents = useEditPickList('recent');
   const editFavorites = useEditPickList('favorites');
@@ -373,36 +373,30 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
         ),
     links: brand && brand.layout.links.length > 0 && <brand.LinksCard title={brand.layout.linksTitle ?? t('home.links')} links={brand.layout.links} />,
   };
-  // In the brand's order (today's without one); the cards next to each other share one grid, as before
-  const blocks: ReactNode[] = [];
-  let cards: ReactNode[] = [];
-  const flush = () => {
-    if (cards.length) blocks.push(<div key={`cards-${blocks.length}`} className="grid gap-5 lg:grid-cols-2">{cards}</div>);
-    cards = [];
-  };
-  for (const id of sections) {
-    const node = nodes[id];
-    if (!node) continue;
-    if (CARD_SECTIONS.has(id)) cards.push(<Fragment key={id}>{node}</Fragment>);
-    else {
-      flush();
-      blocks.push(<Fragment key={id}>{node}</Fragment>);
-    }
-  }
-  flush();
-
   return (
     <div className="flex flex-col gap-7 pt-1">
       <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('home.title')}</h1>
       {brand?.layout.banner && <brand.Banner banner={brand.layout.banner} />}
-      {blocks.length > 0 || brand === undefined ? blocks : <p className="m-0 text-fg-muted">{t('home.nothingHere')}</p>}
+      {brand === null ? (
+        <>
+          {nodes.create}
+          {nodes.quickActions}
+          <div className="grid gap-5 lg:grid-cols-2">
+            {nodes.favorites}
+            {nodes.recent}
+            {nodes.output}
+          </div>
+        </>
+      ) : (
+        brand && <brand.Sections sections={brand.layout.sections} nodes={nodes} />
+      )}
     </div>
   );
 }
 
 type BrandHomeModule = typeof import('./BrandHome');
 /** The brand's home layout, checked, with the parts that show it: null without a layout, undefined while loading. */
-type BrandHome = { layout: ReturnType<BrandHomeModule['homeLayout']>; Banner: BrandHomeModule['Banner']; LinksCard: BrandHomeModule['LinksCard'] };
+type BrandHome = { layout: ReturnType<BrandHomeModule['homeLayout']>; Banner: BrandHomeModule['Banner']; LinksCard: BrandHomeModule['LinksCard']; Sections: BrandHomeModule['Sections'] };
 
 /** Loads the brand's parts of Home only for a user whose brand has a layout (the budget of the first download). */
 function useBrandHome(brandLayout: BrandLayout | undefined): BrandHome | null | undefined {
@@ -418,12 +412,9 @@ function useBrandHome(brandLayout: BrandLayout | undefined): BrandHome | null | 
   return useMemo(() => {
     if (!brandLayout) return null;
     if (!mod) return undefined;
-    return { layout: mod.homeLayout(brandLayout), Banner: mod.Banner, LinksCard: mod.LinksCard };
+    return { layout: mod.homeLayout(brandLayout), Banner: mod.Banner, LinksCard: mod.LinksCard, Sections: mod.Sections };
   }, [brandLayout, mod]);
 }
-
-/** The sections that are cards: next to each other they share one two-column grid. */
-const CARD_SECTIONS = new Set<HomeSection>(['favorites', 'recent', 'output', 'links']);
 
 function PickListCard({
   id,

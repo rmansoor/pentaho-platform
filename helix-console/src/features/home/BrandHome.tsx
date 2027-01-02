@@ -1,11 +1,12 @@
 /* SPDX-FileCopyrightText: 2027 CrossWalk Data
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ExternalLink, Link2, Megaphone } from 'lucide-react';
 import { Card } from '@helix/ui';
 import { t } from '../../i18n';
 import type { HomeLayout, HomeLink, SafeLink } from './homeLayout';
+import type { HomeSection } from './homeSections';
 
 /*
  * CWBA-1497 (BR-19): the brand's parts of Home (the banner and the links card) and the checks of the brand's layout.
@@ -13,6 +14,33 @@ import type { HomeLayout, HomeLink, SafeLink } from './homeLayout';
  * first download. Every text is shown as text, never as HTML; links are already checked (homeLayout.ts).
  */
 export { homeLayout } from './homeLayout';
+
+/** The sections that are cards: next to each other they share one two-column grid, as on today's Home. */
+const CARD_SECTIONS = new Set<HomeSection>(['favorites', 'recent', 'output', 'links']);
+
+/**
+ * Home's sections in the brand's order. `nodes` are Home's own parts, empty where the user may not use one; a short
+ * line says where to go when none is left.
+ */
+export function Sections({ sections, nodes }: { sections: HomeSection[]; nodes: Record<HomeSection, ReactNode> }) {
+  const blocks: ReactNode[] = [];
+  let cards: ReactNode[] = [];
+  const flush = () => {
+    if (cards.length) blocks.push(<div key={`cards-${blocks.length}`} className="grid gap-5 lg:grid-cols-2">{cards}</div>);
+    cards = [];
+  };
+  for (const id of sections) {
+    const node = nodes[id];
+    if (!node) continue;
+    if (CARD_SECTIONS.has(id)) cards.push(<Fragment key={id}>{node}</Fragment>);
+    else {
+      flush();
+      blocks.push(<Fragment key={id}>{node}</Fragment>);
+    }
+  }
+  flush();
+  return blocks.length ? <>{blocks}</> : <p className="m-0 text-fg-muted">{t('home.nothingHere')}</p>;
+}
 
 /** The brand's banner under the title, with its optional link. */
 export function Banner({ banner }: { banner: NonNullable<HomeLayout['banner']> }) {
