@@ -1,0 +1,329 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+name: release-unit
+
+# Releases one of the platform's release units (CWBA-1313), same pattern as the plugin repositories (CWBA-1312):
+#   - the version, when not given, is the unit's last release tag <unit>/vX.Y.Z raised by the highest bump:* label of the pull
+#     requests merged since that touched the unit's paths (scripts/next-version.sh; bump:none never produces a version). The
+#     first release of a unit is its VERSION without -SNAPSHOT;
+#   - `dry-run` prints what a release would do and builds the unit once, with tests skipped, into a rehearsal artifact: no
+#     commit, no tag, no publish, and the `release` environment is not used;
+#   - a real run builds and tests the unit with its sibling units pinned to their released versions (scripts/version.sh pin),
+#     then the job `publish` waits for the environment `release` to approve it, commits "Release", tags <unit>/vX.Y.Z, deploys
+#     the unit's jars to this repository's GitHub Packages (publish target B) and creates the GitHub release.
+# A real run only starts from the release branch helix-10.1. The parent unit is prepare only for now: a real run of it is
+# refused. Release order: parent, api, then server and security-web (see RELEASING.md).
+
+on:
+  workflow_dispatch:
+    inputs:
+      unit:
+        description: The release unit
+        type: choice
+        options: [helix-platform-parent, helix-platform-api, helix-platform-server, helix-security-web]
+      version:
+        description: Version to release, X.Y.Z or X.Y.Z-rc.N (empty = the first release is VERSION without -SNAPSHOT, later ones the bump labels)
+        default: ''
+      dry-run:
+        description: Only print what a release would do and build the unit once into an artifact; commit, tag and publish nothing
+        type: boolean
+        default: false
+      next:
+        description: Next development version of the unit after a final release
+        type: choice
+        options: [minor, patch, major]
+        default: minor
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-unit-${{ github.repository }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_BRANCH: helix-10.1
+  UNIT: ${{ inputs.unit }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      next: ${{ steps.v.outputs.next }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+      tag: ${{ steps.v.outputs.tag }}
+      modules: ${{ steps.v.outputs.modules }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags and history: the bump labels are read from the pull requests since the unit's last tag
+      # GitHub creates an environment with no reviewer when a workflow names one that does not exist. So a real run first
+      # checks that `release` exists and requires a reviewer, before anything is built. A dry run only reports it.
+      - name: The release environment asks for approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/release" --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' 2>/dev/null) || reviewers=unreadable
+          echo "environment release: required reviewer rules = $reviewers"
+          echo "Environment \`release\`: required reviewer rules = **$reviewers**" >> "$GITHUB_STEP_SUMMARY"
+          if ! [ "$reviewers" -ge 1 ] 2>/dev/null; then
+            if [ "$DRY_RUN" = true ]; then
+              echo "::warning::The environment release has no required reviewer (or cannot be read). A real release would be refused until the owner creates it with a required reviewer."
+            else
+              echo "::error::The environment release does not exist, has no required reviewer, or cannot be read. The owner creates it (Settings > Environments) with a required reviewer; nothing was built."
+              exit 1
+            fi
+          fi
+      - name: Release and next versions
+        id: v
+        env:
+          REQUESTED: ${{ inputs.version }}
+          NEXT: ${{ inputs.next }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$DRY_RUN" != true ]; then
+            [ "$GITHUB_REF_NAME" = "$RELEASE_BRANCH" ] || { echo "::error::Run a release from $RELEASE_BRANCH, not $GITHUB_REF_NAME"; exit 1; }
+            [ "$UNIT" != helix-platform-parent ] || { echo "::error::The parent unit is prepare only (CWBA-1313): run it with dry-run. A real release of it needs a decision of the reviewer."; exit 1; }
+          fi
+          scripts/version.sh check >/dev/null
+          version="${REQUESTED#v}"
+          if [ -z "$version" ]; then
+            labels="$(scripts/next-version.sh "$UNIT")"
+            echo "$labels"
+            field() { echo "$labels" | sed -n "s/^$1=//p"; }
+            if [ -z "$(field last_tag)" ]; then
+              version="$(scripts/version.sh release "$UNIT")"                 # no release of this unit yet: the first one is VERSION
+            elif [ -n "$(field version)" ]; then
+              version="$(field version)"
+              if [ "$(field unlabeled)" != 0 ]; then
+                if [ "$DRY_RUN" = true ]; then echo "::warning::$(field unlabeled) merged pull request(s) since $(field last_tag) have no single bump label"
+                else echo "::error::$(field unlabeled) merged pull request(s) since $(field last_tag) have no single bump label (see the summary). Label them, or pass the version."; exit 1; fi
+              fi
+            else
+              echo "No merged pull request since $(field last_tag) asks for a release of $UNIT (only bump:none, or none)."
+              { echo "### Dry run: $UNIT"; echo; echo "No merged pull request since \`$(field last_tag)\` asks for a release (only bump:none, or none)."; } >> "$GITHUB_STEP_SUMMARY"
+              if [ "$DRY_RUN" = true ]; then exit 0; fi
+              echo "::error::Nothing to release since $(field last_tag). Pass a version to release anyway."; exit 1
+            fi
+          fi
+          scripts/version.sh valid "$version" >/dev/null
+          case "$version" in *-SNAPSHOT) echo "::error::$version is a snapshot version"; exit 1 ;; esac
+          tag="$UNIT/v$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "::error::Tag $tag already exists"; exit 1
+          fi
+          if [[ "$version" == *-* ]]; then
+            prerelease=true; next="${version%%-*}-SNAPSHOT"
+          else
+            IFS=. read -r ma mi pa <<< "$version"
+            case "$NEXT" in patch) next="$ma.$mi.$((pa + 1))-SNAPSHOT" ;; minor) next="$ma.$((mi + 1)).0-SNAPSHOT" ;; major) next="$((ma + 1)).0.0-SNAPSHOT" ;; esac
+            prerelease=false
+          fi
+          modules="$(scripts/version.sh modules "$UNIT")"
+          echo "Releasing $UNIT $version (tag $tag); its VERSION goes on with $next"
+
+          # Read-only checks before anything is built: the coordinates at that version must not exist in our registry (an
+          # upload is immutable) nor on Maven Central (CWBA-1323: no helix version equals a public version of the same artifact).
+          report="$RUNNER_TEMP/prepare.md"; : > "$report"
+          for a in $(scripts/version.sh artifacts "$UNIT"); do
+            central="$(curl -fsS "https://repo.maven.apache.org/maven2/pentaho/$a/maven-metadata.xml" 2>/dev/null | grep -c "<version>$version</version>" || true)"
+            # 404 = no package of that name yet = the version is absent; any other failure is reported as unreadable
+            if resp="$(gh api "users/${GITHUB_REPOSITORY_OWNER}/packages/maven/pentaho.$a/versions" --jq "[.[]|select(.name==\"$version\")]|length" 2>&1)"; then mine="$resp"
+            else case "$resp" in *404*|*"Not Found"*) mine=0 ;; *) mine=unreadable ;; esac; fi
+            echo "| \`pentaho:$a:$version\` | ${central:-0} | $mine |" >> "$report"
+            exists=false
+            [ "${central:-0}" = 0 ] || exists=true
+            [ "$mine" = 0 ] || [ "$mine" = unreadable ] || exists=true
+            if [ "$exists" = true ]; then
+              if [ "$DRY_RUN" = true ]; then echo "::warning::$a $version already exists (Central: ${central:-0}, our registry: $mine)"
+              else echo "::error::$a $version already exists (Central: ${central:-0}, our registry: $mine)"; exit 1; fi
+            fi
+          done
+
+          # What the release commit would pin: computed on the checkout and thrown away.
+          pin_out="$(mktemp)"
+          cp -R . "$RUNNER_TEMP/scratch" 2>/dev/null || true
+          ( cd "$RUNNER_TEMP/scratch" && scripts/version.sh set "$UNIT" "$version" >/dev/null && scripts/version.sh pin "$UNIT" ) > "$pin_out" 2>&1 && pinned=ok || pinned=failed
+          cat "$pin_out"
+          if [ "$pinned" = failed ]; then
+            if [ "$DRY_RUN" = true ]; then echo "::warning::$(tail -n 1 "$pin_out")"; else echo "::error::$(tail -n 1 "$pin_out")"; exit 1; fi
+          fi
+
+          { echo "### $( [ "$DRY_RUN" = true ] && echo 'Dry run: ' )$UNIT"; echo
+            echo "Would release **$version** (tag \`$tag\`); the unit's VERSION would go on with **$next**. Modules: \`$modules\`."
+            echo "Siblings: \`$(tail -n 1 "$pin_out")\`"; echo
+            echo "| Coordinate | on Maven Central | in this repository's packages |"; echo "|---|---|---|"; cat "$report"
+            if [ "$DRY_RUN" = true ]; then echo; echo "Nothing was committed, tagged or published."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          { echo "version=$version"; echo "next=$next"; echo "prerelease=$prerelease"; echo "tag=$tag"; echo "modules=$modules"; } >> "$GITHUB_OUTPUT"
+
+  # Dry run only: the unit is built once at its release version, tests skipped, and the jars and poms a release would upload
+  # are listed with their sha256 and kept as an artifact. Nothing is deployed (no network write).
+  rehearsal:
+    needs: prepare
+    if: ${{ inputs.dry-run && needs.prepare.outputs.version != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HELIX_DEPS_TOKEN: ${{ secrets.HELIX_DEPS_TOKEN }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      MODULES: ${{ needs.prepare.outputs.modules }}
+    steps:
+      - name: Registry token present
+        run: |
+          if [ -z "$HELIX_DEPS_TOKEN" ]; then
+            echo "::error::Secret HELIX_DEPS_TOKEN is not set (see the build workflow)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      # Maven reads the assemblies' and helix-console's poms, which import the Helix BOM (CWBA-1309)
+      - uses: ./.github/actions/helix-bom
+      - name: Build the unit at the release version (tests skipped)
+        run: |
+          scripts/version.sh set "$UNIT" "$VERSION" >/dev/null
+          # the parent unit publishes its root pom only (-N); a unit's modules are built with what they need from the reactor
+          if [ "$MODULES" = . ]; then scope=(-N); else scope=(-pl "$MODULES" -am); fi
+          mvn -B -s .github/ci/settings.xml -Dhelix.ci -Djacoco.skip=true -DskipTests "${scope[@]}" package
+      - name: What a release would upload
+        run: |
+          out="$RUNNER_TEMP/rehearsal"; mkdir -p "$out"
+          IFS=, read -ra dirs <<< "$MODULES"
+          for d in "${dirs[@]}"; do
+            cp "$d/pom.xml" "$out/$( [ "$d" = . ] && echo root || echo "$d" )-pom.xml"
+            for j in "$d"/target/*.jar; do
+              [ -f "$j" ] || continue
+              case "$j" in *-sources.jar|*-javadoc.jar|*-tests.jar) continue ;; esac
+              cp "$j" "$out/"
+            done
+          done
+          ( cd "$out" && for f in *; do [ -f "$f" ] && sha256sum "$f" > "$f.sha256"; done; ls -l )
+          { echo "### Rehearsal build: $UNIT $VERSION"; echo; echo '```'; (cd "$out" && cat *.sha256); echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rehearsal-${{ inputs.unit }}
+          path: ${{ runner.temp }}/rehearsal
+          retention-days: 7
+
+  # Real run: the unit is built and its tests run on the pinned tree (siblings at their released versions, read from this
+  # repository's packages).
+  build:
+    needs: prepare
+    if: ${{ !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: read
+    env:
+      HELIX_DEPS_TOKEN: ${{ secrets.HELIX_DEPS_TOKEN }}
+      GITHUB_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      MODULES: ${{ needs.prepare.outputs.modules }}
+    steps:
+      - name: Registry token present
+        run: |
+          if [ -z "$HELIX_DEPS_TOKEN" ]; then
+            echo "::error::Secret HELIX_DEPS_TOKEN is not set (see the build workflow)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      # Maven reads the assemblies' and helix-console's poms, which import the Helix BOM (CWBA-1309)
+      - uses: ./.github/actions/helix-bom
+      - name: Build and test the pinned tree
+        run: |
+          scripts/version.sh set "$UNIT" "$VERSION"
+          scripts/version.sh pin "$UNIT"
+          mvn -B -s .github/ci/settings-release.xml -Dhelix.ci -Djacoco.skip=true -Dmaven.test.failure.ignore=true -pl "$MODULES" verify
+      - name: Known failures only
+        run: python3 .github/ci/check-known-failures.py .github/ci/known-failures.txt
+
+  publish:
+    needs: [prepare, build]
+    if: ${{ !inputs.dry-run }}
+    # Waits here for the approval of the environment's required reviewer; everything before is built but nothing is pushed.
+    environment: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      packages: write
+    env:
+      HELIX_DEPS_TOKEN: ${{ secrets.HELIX_DEPS_TOKEN }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      NEXT: ${{ needs.prepare.outputs.next }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+      MODULES: ${{ needs.prepare.outputs.modules }}
+    steps:
+      # The push below goes over SSH with the release deploy key when the secret exists (a ruleset on the release branch
+      # would let deploy keys bypass it, not GITHUB_TOKEN). Without the secret the checkout falls back to the token.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          persist-credentials: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      # Maven reads the assemblies' and helix-console's poms, which import the Helix BOM (CWBA-1309)
+      - uses: ./.github/actions/helix-bom
+      - name: Release commit and tag
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898231+github-actions[bot]@users.noreply.github.com'
+          scripts/version.sh set "$UNIT" "$VERSION" >/dev/null
+          scripts/version.sh pin "$UNIT"
+          git commit -qam "Release $UNIT $VERSION"
+          git tag -a "$TAG" -m "$UNIT $VERSION"
+      - name: Deploy the unit's jars and poms to this repository's packages
+        run: |
+          # maven-deploy-plugin is named with its version: the format of altDeploymentRepository (id::url) is the one of 3.x
+          mvn -B -s .github/ci/settings-release.xml -Dhelix.ci -Djacoco.skip=true -DskipTests -pl "$MODULES" \
+            package org.apache.maven.plugins:maven-deploy-plugin:3.1.2:deploy \
+            "-DaltDeploymentRepository=helix-platform-units::https://maven.pkg.github.com/$GITHUB_REPOSITORY"
+      - name: Next development version and push
+        run: |
+          scripts/version.sh set "$UNIT" "$NEXT" >/dev/null
+          scripts/version.sh sync                 # puts the snapshot values of the pinned siblings back
+          git diff --quiet || git commit -qam "Next development version: $UNIT $NEXT"
+          git push --atomic origin "HEAD:refs/heads/$GITHUB_REF_NAME" "refs/tags/$TAG"
+      - name: GitHub release
+        run: |
+          out="$RUNNER_TEMP/assets"; mkdir -p "$out"
+          IFS=, read -ra dirs <<< "$MODULES"
+          for d in "${dirs[@]}"; do
+            for j in "$d"/target/*.jar; do
+              [ -f "$j" ] || continue
+              case "$j" in *-sources.jar|*-javadoc.jar|*-tests.jar) continue ;; esac
+              cp "$j" "$out/"
+            done
+          done
+          ( cd "$out" && for f in *; do [ -f "$f" ] && sha256sum "$f" > "$f.sha256"; done ) || true
+          prev=$(git tag --list "$UNIT/v*" --sort=-v:refname | grep -vx "$TAG" | head -1 || true)
+          notes=(--generate-notes); [ -z "$prev" ] || notes+=(--notes-start-tag "$prev")
+          flags=(--latest=false); [ "$PRERELEASE" != true ] || flags=(--prerelease --latest=false)
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}" "${notes[@]}" \
+            --title "$UNIT $VERSION" $(ls "$out"/* 2>/dev/null)

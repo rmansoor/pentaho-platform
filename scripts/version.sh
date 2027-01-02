@@ -14,7 +14,13 @@
 #   scripts/version.sh valid 0.2.0              exit 1 unless the argument is a semantic version
 #   scripts/version.sh release <unit>           print the release version: the unit's version without -SNAPSHOT
 #   scripts/version.sh next <unit> minor        print the next development version (patch|minor|major)
-#   scripts/version.sh poms <unit>              print the unit's poms, one per line (used by scripts/helix-bom.sh)
+#   scripts/version.sh last-release <unit>      print the version of the unit's latest release tag <unit>/vX.Y.Z (empty when none)
+#   scripts/version.sh modules <unit>           print the module directories of the unit for `mvn -pl` ('.' for the parent unit)
+#   scripts/version.sh paths <unit>             print the paths whose change counts for the unit (its modules and versions/<unit>)
+#   scripts/version.sh artifacts <unit>         print the artifactId of every module of the unit that a release publishes
+#   scripts/version.sh pin <unit>               release commit only (CWBA-1313): name the units this unit depends on at their latest
+#                                               release (root-pom properties, and the platform parent in the unit's poms); fails
+#                                               when one has no release tag yet. `sync` puts the snapshot values back.
 #
 # Units:
 #   helix-platform-parent   the parent pom and every module that is in no other unit (assemblies, user-console, console, ...)
@@ -69,6 +75,67 @@ set_parent_version() {
 }
 root_prop() { perl -0ne "print \$1 if m{<$1>\\s*([^<\\s]+)\\s*</$1>}" "$ROOT/pom.xml" 2>/dev/null; }
 set_root_prop() { P="$1" V="$2" perl -0pi -e 's{(<$ENV{P}>)\s*[^<\s]+\s*(</$ENV{P}>)}{$1$ENV{V}$2}' "$ROOT/pom.xml"; }
+
+
+# --- releases (CWBA-1313) -------------------------------------------------------------------------------------------
+# A unit's releases are the tags <unit>/vX.Y.Z (no pre-release part). Needs the tags: fetch-depth 0 in CI.
+last_release() {
+  git -C "$ROOT" tag --list "$1/v[0-9]*" --sort=-v:refname | sed "s#^$1/v##" | { grep -v -- '-' || true; } | sed -n 1p
+}
+unit_modules() {
+  local u="$1" p out=()
+  unit_poms "$u" >/dev/null
+  # the parent unit publishes its root pom only: the assemblies, wars and consoles are product, not library
+  [[ "$u" != helix-platform-parent ]] || { echo .; return; }
+  for p in $(unit_poms "$u"); do out+=("$(dirname "$p")"); done
+  local IFS=,; echo "${out[*]}"
+}
+unit_artifacts() {
+  local u="$1" p
+  unit_poms "$u" >/dev/null
+  if [[ "$u" == helix-platform-parent ]]; then p=pom.xml; else p="$(unit_poms "$u")"; fi
+  for p in $p; do perl -0ne 'print "$1\n" if m{(?:</parent>\s*(?:<groupId>[^<]*</groupId>\s*)?|<modelVersion>[^<]*</modelVersion>\s*<groupId>[^<]*</groupId>\s*)<artifactId>([^<]*)</artifactId>}' "$ROOT/$p"; done
+}
+unit_paths() {
+  local u="$1" p
+  unit_poms "$u" >/dev/null
+  for p in $(unit_poms "$u"); do [[ "$p" == pom.xml ]] && echo pom.xml || dirname "$p"; done | sort -u
+  echo "versions/$u"
+}
+# The units whose root-pom property <unit>.version a unit's poms use, and the parent unit for every unit but the parent.
+unit_depends_on() {
+  local u="$1" d p
+  [[ "$u" != helix-platform-parent ]] || return 0   # the parent pom only holds the properties; see `pin`
+  echo helix-platform-parent
+  for d in "${UNITS[@]}"; do
+    [[ "$d" != "$u" && "$d" != helix-platform-parent ]] || continue
+    for p in $(unit_poms "$u"); do
+      if grep -q "\${$(prop_of "$d")}" "$ROOT/$p" 2>/dev/null; then echo "$d"; break; fi
+    done
+  done
+}
+pin_unit() {
+  local u="$1" d r p missing=() pinned=() deps
+  deps="$(unit_depends_on "$u")"
+  for d in $deps; do
+    r="$(last_release "$d")"
+    [[ -n "$r" ]] || { missing+=("$d"); continue; }
+    pinned+=("$d=$r")
+  done
+  [[ ${#missing[@]} -eq 0 ]] || die "cannot pin $u: no release tag $(printf '%s/v* ' "${missing[@]}")yet (release ${missing[*]} first)"
+  for d in $deps; do
+    r="$(last_release "$d")"
+    if [[ "$d" == helix-platform-parent ]]; then
+      for p in $(unit_poms "$u"); do set_parent_version "$ROOT/$p" "$r"; done
+    else
+      set_root_prop "$(prop_of "$d")" "$r"
+    fi
+  done
+  if [[ "$u" == helix-platform-parent ]]; then
+    echo "note: the parent pom's properties for the other units stay at their snapshot values (it holds them for its modules only)" >&2
+  fi
+  echo "pinned $u: ${pinned[*]:-(nothing to pin)}"
+}
 
 sync_unit() {
   local u="$1" v p pv; v="$(current "$u")"; valid "$v"; pv="$(current helix-platform-parent)"
@@ -140,7 +207,6 @@ cmd="${1:-units}"; [[ $# -eq 0 ]] || shift
 case "$cmd" in
   units) for u in "${UNITS[@]}"; do echo "$u $(current "$u")"; done ;;
   get) [[ $# -eq 1 ]] || die "usage: get <unit>"; current "$1" ;;
-  poms) [[ $# -eq 1 ]] || die "usage: poms <unit>"; unit_poms "$1" | tr ' ' '\n' | grep -v '^$' ;;
   valid) [[ $# -eq 1 ]] || die "usage: valid <version>"; valid "$1" ;;
   set)
     [[ $# -eq 2 ]] || die "usage: set <unit> <version>"; unit_poms "$1" >/dev/null; valid "$2"
@@ -165,5 +231,10 @@ case "$cmd" in
       major) echo "$((ma + 1)).0.0-SNAPSHOT" ;;
       *) die "next needs patch, minor or major" ;;
     esac ;;
+  last-release) [[ $# -eq 1 ]] || die "usage: last-release <unit>"; unit_poms "$1" >/dev/null; last_release "$1" ;;
+  modules) [[ $# -eq 1 ]] || die "usage: modules <unit>"; unit_modules "$1" ;;
+  artifacts) [[ $# -eq 1 ]] || die "usage: artifacts <unit>"; unit_artifacts "$1" ;;
+  paths) [[ $# -eq 1 ]] || die "usage: paths <unit>"; unit_paths "$1" ;;
+  pin) [[ $# -eq 1 ]] || die "usage: pin <unit>"; unit_poms "$1" >/dev/null; pin_unit "$1" ;;
   *) die "unknown command '$cmd'" ;;
 esac
