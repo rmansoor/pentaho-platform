@@ -15,7 +15,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 /**
  * CWBA-1076: a catalog published after Mondrian read its catalogs is unknown to it until the view is forgotten, which
@@ -47,7 +46,7 @@ public class RepositoryViewsTest {
   }
 
   private List<String> catalogs() {
-    return new ArrayList<>( server.getRepository().getCatalogNames( null, "Pentaho" ) );
+    return new ArrayList<>( RepositoryViews.repositoryOf( server ).getCatalogNames( null, "Pentaho" ) );
   }
 
   @Test
@@ -72,8 +71,7 @@ public class RepositoryViewsTest {
   @Test
   public void noServerOrAnotherKindOfRepositoryIsLeftAlone() {
     assertFalse( RepositoryViews.forget( null ) );
-    MondrianServer other = mock( MondrianServer.class );
-    when( other.getRepository() ).thenReturn( mock( Repository.class ) );
-    assertFalse( RepositoryViews.forget( other ) );
+    // helix-10.1: a server that isn't Mondrian's own has no repository to read
+    assertFalse( RepositoryViews.forget( mock( MondrianServer.class ) ) );
   }
 }

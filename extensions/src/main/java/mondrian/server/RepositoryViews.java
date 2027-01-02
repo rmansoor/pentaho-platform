@@ -5,6 +5,8 @@ package mondrian.server;
 
 import mondrian.olap.MondrianServer;
 
+import java.lang.reflect.Field;
+
 /**
  * CWBA-1076: lets the platform make a Mondrian server forget its view of the catalogs it serves.
  *
@@ -18,6 +20,10 @@ import mondrian.olap.MondrianServer;
  * method as Mondrian's own timer changes nothing Mondrian doesn't already do every few seconds. A Mondrian upgrade must
  * keep {@code FileRepository.clearServerInfo()}; if it is removed or renamed, this class stops compiling. If our
  * patched Mondrian is rebuilt, a public method there would be the cleaner way, and this class can go.
+ *
+ * <p>helix-10.1: Mondrian 10.1 has no {@code MondrianServer.getRepository()}; the server's repository is the private
+ * field {@code repository} of {@link MondrianServerImpl}, read here. If an upgrade renames it, {@link #forget} answers
+ * false (the list then waits for Mondrian's timer, as before CWBA-1076) and RepositoryViewsTest fails.
  */
 public final class RepositoryViews {
 
@@ -33,11 +39,26 @@ public final class RepositoryViews {
     if ( server == null ) {
       return false;
     }
-    Repository repository = server.getRepository();
+    Repository repository = repositoryOf( server );
     if ( repository instanceof FileRepository ) {
       ( (FileRepository) repository ).clearServerInfo();
       return true;
     }
     return false;
+  }
+
+  /** The repository a Mondrian 10.1 server serves its catalogs from; null when it can't be read. */
+  static Repository repositoryOf( MondrianServer server ) {
+    if ( !( server instanceof MondrianServerImpl ) ) {
+      return null;
+    }
+    try {
+      Field field = MondrianServerImpl.class.getDeclaredField( "repository" );
+      field.setAccessible( true );
+      Object repository = field.get( server );
+      return repository instanceof Repository ? (Repository) repository : null;
+    } catch ( ReflectiveOperationException | RuntimeException e ) {
+      return null;
+    }
   }
 }
