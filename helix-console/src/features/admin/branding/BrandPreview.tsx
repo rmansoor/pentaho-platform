@@ -93,7 +93,7 @@ export function BrandPreview({ draft, brand }: { draft: BrandDraft | undefined; 
           ))}
           <span className="flex-1" />
           <Search size={12} aria-hidden />
-          <span className="grid size-5 place-items-center rounded-full bg-rail-active text-[9px] font-bold text-rail-fg-strong" aria-hidden>
+          <span className="grid size-6 place-items-center rounded-full bg-rail-active text-xs font-bold text-rail-fg-strong" aria-hidden>
             A
           </span>
         </div>
