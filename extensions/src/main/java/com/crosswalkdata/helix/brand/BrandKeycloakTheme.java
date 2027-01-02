@@ -185,15 +185,17 @@ public final class BrandKeycloakTheme {
       + ".pf-v5-c-form-control { --pf-v5-c-form-control--hover--after--BorderBottomColor: var(--hx-accent);"
       + " --pf-v5-c-form-control--focus--after--BorderBottomColor: var(--hx-accent); }\n"
       + ":focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }\n" );
-    css.append( "#kc-header-wrapper { color: var(--hx-fg); font-weight: 600; }\n" );
+    // keycloak.v2 paints the header text white with !important (it expects its own dark page), so ours needs it too
+    css.append( "#kc-header-wrapper { color: var(--hx-fg) !important; font-weight: 600; text-transform: none;"
+      + " letter-spacing: normal; }\n" );
     if ( logo && wordmark ) {
       css.append( "#kc-header-wrapper { height: 48px; background: url(\"../img/logo.png\") center / contain no-repeat;"
-        + " font-size: 0; color: transparent; }\n" );
+        + " font-size: 0; color: transparent !important; }\n" );
       if ( logoDark ) {
         css.append( ".pf-v5-theme-dark #kc-header-wrapper { background-image: url(\"../img/logo-dark.png\"); }\n" );
       }
       css.append( "@media (forced-colors: active) { #kc-header-wrapper { background: none; font-size: 1.5rem;"
-        + " color: CanvasText; height: auto; } }\n" );
+        + " color: CanvasText !important; height: auto; } }\n" );
     } else if ( logo ) {
       css.append( "#kc-header-wrapper { display: flex; align-items: center; justify-content: center; gap: 12px;"
         + " font-size: 1.5rem; }\n"
