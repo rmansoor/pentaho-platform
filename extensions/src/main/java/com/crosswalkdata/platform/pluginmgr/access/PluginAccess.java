@@ -359,6 +359,41 @@ public class PluginAccess implements IPluginAccess {
     return missing( r, need.get(), held::contains ).map( d -> new Missing( d.permission(), d.name(), d.plugin() ) );
   }
 
+  @Override
+  public Set<String> guardedTypes() {
+    java.util.Map<String, Closed> c = closed();
+    if ( c.isEmpty() ) {
+      return rules().guardedTypes();
+    }
+    Set<String> all = new HashSet<>( rules().guardedTypes() );
+    all.addAll( c.keySet() );
+    return Set.copyOf( all );
+  }
+
+  @Override
+  public Set<String> hiddenTypesForCurrentUser() {
+    return rules().isEmpty() && closed().isEmpty() ? Set.of() : hiddenTypes( currentUser() );
+  }
+
+  @Override
+  public Optional<Missing> missingForCurrentUser( String filePath, String action ) {
+    if ( filePath == null ) {
+      return Optional.empty();
+    }
+    Closed closed = closed().get( AccessRules.extension( filePath ) );
+    if ( closed != null ) {
+      // the repository's own services: an administrator may still manage (list, move, remove, export) such a file
+      return currentUser().test( ADMINISTRATOR ) ? Optional.empty() : Optional.of( unavailableAsMissing( closed ) );
+    }
+    AccessRules r = rules();
+    if ( r.isEmpty() ) {
+      return Optional.empty();
+    }
+    Action a = Action.valueOf( action.toUpperCase( Locale.ROOT ) );
+    return r.forFile( filePath, a ).flatMap( n -> missing( r, n, currentUser() ) )
+      .map( d -> new Missing( d.permission(), d.name(), d.plugin() ) );
+  }
+
   /**
    * The actions a user holds through their roles: none for a user without roles; null when they can't be read (no
    * user and role services yet, or an error), so a caller can tell "lacks it" from "can't tell".
