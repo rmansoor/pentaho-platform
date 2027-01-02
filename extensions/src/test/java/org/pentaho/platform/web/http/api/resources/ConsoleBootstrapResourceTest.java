@@ -40,6 +40,15 @@ public class ConsoleBootstrapResourceTest {
       return brand.apply( language, canManageBranding );
     }
 
+    List<String> brandRoles;
+
+    @Override
+    public java.util.Map<String, Object> brand( String contextPath, String language, boolean canManageBranding,
+                                                List<String> roles ) {
+      brandRoles = roles;
+      return brand( contextPath, language, canManageBranding );
+    }
+
     String name = "suzy";
     Set<String> allowed = Set.of( ConsoleBootstrapResource.READ, ConsoleBootstrapResource.CREATE );
     String provider = "jackrabbit";
@@ -205,6 +214,14 @@ public class ConsoleBootstrapResourceTest {
     assertEquals( "/pentaho", stub.brandContextPath );
     stub.allowed = Set.of( ConsoleBootstrapResource.MANAGE_BRANDING );
     assertEquals( "INVALID", body( stub ).at( "/brand/problem" ).asText() );
+  }
+
+  /** CWBA-1498: the brand block's navigation is worked out for the user's roles, the ones the bootstrap reports. */
+  @Test
+  public void theBrandBlockGetsTheUsersRoles() throws Exception {
+    Stub stub = new Stub();
+    body( stub );
+    assertEquals( List.of( "Authenticated", "Power User" ), stub.brandRoles );
   }
 
   /** A brand that can't be read doesn't break the bootstrap: null, and the console keeps Helix's own look. */

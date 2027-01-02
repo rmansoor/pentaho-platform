@@ -35,6 +35,8 @@ public class BrandResourceTest {
   BrandService service;
   boolean manager = true;
   String language;
+  List<String> roles = List.of();
+  String user = "suzy";
   final List<String> permissionChecks = new ArrayList<>();
   BrandResource api;
   BrandCssResource css;
@@ -53,7 +55,12 @@ public class BrandResourceTest {
 
       @Override
       public String user() {
-        return "suzy";
+        return user;
+      }
+
+      @Override
+      public List<String> roles() {
+        return roles;
       }
 
       @Override
@@ -465,5 +472,40 @@ public class BrandResourceTest {
     assertEquals( 400, api.keycloakTheme( "other" ).getStatus() );
     manager = false;
     assertEquals( 403, api.keycloakTheme( null ).getStatus() );
+  }
+
+  // ------------------------------------------------------------------ CWBA-1498 navigation
+
+  @Test
+  public void navGivesTheSignedInUserTheirRuleOnly() throws Exception {
+    publishSample( "acme-analytics" );
+    manager = false;
+    roles = List.of( "Business Analyst" );
+    Response r = api.getNav();
+    assertEquals( 200, r.getStatus() );
+    assertTrue( r.getHeaderString( "Cache-Control" ).contains( "no-store" ) );
+    JsonNode nav = body( r );
+    assertEquals( 0, nav.path( "rule" ).asInt() );
+    assertTrue( nav.path( "hideAreas" ).toString().contains( "schedules" ) );
+    assertEquals( "/files?path=%2Fpublic%2FQuarterly", nav.path( "startPage" ).asText() );
+    assertFalse( "the rules themselves stay with Manage Branding", r.getEntity().toString().contains( "\"roles\"" ) );
+    assertFalse( r.getEntity().toString().contains( "Report Author" ) );
+    assertTrue( "no Manage Branding needed", r.getStatus() == 200 );
+  }
+
+  @Test
+  public void navNeedsASignIn() throws Exception {
+    user = null;
+    assertEquals( 401, api.getNav().getStatus() );
+  }
+
+  @Test
+  public void navKeepsBrandingForManagers() throws Exception {
+    publishSample( "acme-analytics" );
+    manager = true;
+    roles = List.of( "Report Author" );
+    JsonNode nav = body( api.getNav() );
+    assertEquals( 1, nav.path( "rule" ).asInt() );
+    assertFalse( nav.path( "hideAdminTabs" ).toString().contains( "branding" ) );
   }
 }

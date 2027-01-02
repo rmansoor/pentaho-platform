@@ -44,7 +44,18 @@
   "reports": { "pdfCreator": "Acme Analytics", "companyLogo": "/pentaho/api/helix/brand/assets/63a1d051748596071829304a5b6c7d8e.png" },
   "layout": {
     "railCollapsed": false,
-    "homeBanner": { "text": "New: the Q4 quarterly reports are in.", "linkText": "Open", "linkUrl": "/pentaho/helix/#/browse?path=%2Fpublic%2FQuarterly" }
+    "homeBanner": { "text": "New: the Q4 quarterly reports are in.", "linkText": "Open", "linkUrl": "/pentaho/helix/#/browse?path=%2Fpublic%2FQuarterly" },
+    "nav": {
+      "rule": 0,
+      "hideAreas": ["schedules", "connections"],
+      "hideNewItems": ["upload", "connection"],
+      "hideAdminTabs": [],
+      "navLinks": [
+        { "id": "status", "label": "Service status", "url": "https://status.acme.example" },
+        { "id": "glossary", "label": "Metric glossary", "url": "https://docs.acme.example/analytics/glossary" }
+      ],
+      "startPage": "/files?path=%2Fpublic%2FQuarterly"
+    }
   },
   "problem": null
 }

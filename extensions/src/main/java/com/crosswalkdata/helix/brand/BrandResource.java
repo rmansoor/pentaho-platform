@@ -68,6 +68,11 @@ public class BrandResource {
 
     /** The request's language (Accept-Language), or null. */
     String language();
+
+    /** The signed-in user's roles, as the server names them (CWBA-1498). */
+    default List<String> roles() {
+      return List.of();
+    }
   }
 
   @Context
@@ -123,6 +128,27 @@ public class BrandResource {
     }
     return Response.ok( a.get().bytes(), mediaType( a.get().type() ) ).header( "Cache-Control", IMMUTABLE )
       .header( "X-Content-Type-Options", "nosniff" ).header( "Content-Security-Policy", ASSET_CSP ).build();
+  }
+
+  // ------------------------------------------------------------------ signed in
+
+  /**
+   * The navigation worked out for the signed-in user from the published brand's rules (CWBA-1498), as the bootstrap's
+   * {@code brand.layout.nav}: to refresh it without reloading. Any signed-in user; never the rules themselves (those
+   * are in the draft and the export, for Manage Branding). Hiding is for comfort: the server still refuses what the
+   * user may not do.
+   */
+  @GET
+  @Path( "/nav" )
+  @Produces( MediaType.APPLICATION_JSON )
+  public Response getNav() {
+    Caller c = caller();
+    if ( c.user() == null ) {
+      return message( 401, "sign in first" );
+    }
+    BrandService.Snapshot snap = service().published();
+    return noStore( Response.ok( json( BrandNav.resolve( snap.pack().brand(), c.language(), c.roles(),
+      c.canManageBranding() ) ), MediaType.APPLICATION_JSON ).header( "X-Content-Type-Options", "nosniff" ) );
   }
 
   // ------------------------------------------------------------------ Manage Branding
@@ -624,6 +650,22 @@ public class BrandResource {
     @Override
     public String contextPath() {
       return request == null ? "/pentaho" : request.getContextPath();
+    }
+
+    @Override
+    public List<String> roles() {
+      org.springframework.security.core.Authentication auth =
+        org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+      if ( auth == null || auth.getAuthorities() == null ) {
+        return List.of();
+      }
+      java.util.Set<String> roles = new java.util.TreeSet<>();
+      for ( org.springframework.security.core.GrantedAuthority a : auth.getAuthorities() ) {
+        if ( a != null && a.getAuthority() != null ) {
+          roles.add( a.getAuthority() );
+        }
+      }
+      return List.copyOf( roles );
     }
 
     @Override

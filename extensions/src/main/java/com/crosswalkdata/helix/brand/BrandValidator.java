@@ -16,6 +16,8 @@ import java.util.Map;
 public class BrandValidator {
 
   private final com.fasterxml.jackson.databind.JsonNode tokenMap;
+  /** The server's roles, for the navigation rules' warnings (CWBA-1498); null or failing: no role warnings. */
+  private volatile java.util.function.Supplier<java.util.Collection<String>> roles;
 
   public BrandValidator() {
     this( BrandService.loadTokenMap() );
@@ -23,6 +25,12 @@ public class BrandValidator {
 
   public BrandValidator( com.fasterxml.jackson.databind.JsonNode tokenMap ) {
     this.tokenMap = tokenMap;
+  }
+
+  /** Where the server's role names come from (CWBA-1498); null for none. */
+  public BrandValidator withRoles( java.util.function.Supplier<java.util.Collection<String>> roles ) {
+    this.roles = roles;
+    return this;
   }
 
   /** Errors block Publish; warnings don't. */
@@ -46,6 +54,7 @@ public class BrandValidator {
       return new Result( errors, warnings );
     }
     BrandUrls.check( pack.brand(), errors );
+    BrandNav.check( pack.brand(), errors, warnings, knownRoles() );
     for ( Map.Entry<String, byte[]> f : pack.files().entrySet() ) {
       if ( pack.namedFiles().contains( f.getKey() ) ) {
         errors.addAll( BrandImages.checkStored( f.getKey(), f.getValue() ) );
@@ -53,6 +62,19 @@ public class BrandValidator {
     }
     BrandContrast.check( pack.brand(), tokenMap, errors, warnings );
     return new Result( errors, warnings );
+  }
+
+  private java.util.Collection<String> knownRoles() {
+    java.util.function.Supplier<java.util.Collection<String>> r = roles;
+    if ( r == null ) {
+      return null;
+    }
+    try {
+      return r.get();
+    } catch ( RuntimeException e ) {
+      // LDAP or the role service down: say nothing about roles rather than warn about every one
+      return null;
+    }
   }
 
   /** The schema and the named files: what a pack must have to be read at all. */

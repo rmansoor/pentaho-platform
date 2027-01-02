@@ -88,7 +88,7 @@ public class BrandAccessTest {
   @Test
   public void everythingElseNeedsASignIn() throws Exception {
     String[] paths = { "/helix/brand/status", "/helix/brand/draft", "/helix/brand/draft/brand.css",
-      "/helix/brand/draft/files/logos/mark.png", "/helix/brand/revisions", "/helix/brand/export",
+      "/helix/brand/draft/files/logos/mark.png", "/helix/brand/revisions", "/helix/brand/export", "/helix/brand/nav",
       "/helix/brand/assets/../draft", "/helix/brand/assets/x.png", "/helix/brand/assets/0D4C7A9B1E2F30415263748596A7B8C9.png",
       "/helix/brand/assets/0d4c7a9b1e2f30415263748596a7b8c9.gif", "/helix/BRAND", "/helix/brand.css/x",
       "/helix/brandx", "/helix/bootstrap" };
