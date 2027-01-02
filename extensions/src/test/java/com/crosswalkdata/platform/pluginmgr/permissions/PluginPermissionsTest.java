@@ -180,6 +180,18 @@ public class PluginPermissionsTest {
     assertFalse( PluginPermissions.refusal( sys.system, read( manifest( "plain", null ) ), Set.of( "x" ) ).isPresent() );
   }
 
+  @Test
+  public void everyPluginManagerSkipMarkerTurnsAPluginOff() throws Exception {
+    // the same markers the Plugin Manager treats as "not loaded": turned off, ignored by Kettle, or waiting to be deleted
+    for ( String marker : List.of( ".helix-disabled", ".kettle-ignore", ".plugin-manager-delete" ) ) {
+      String id = "p" + marker.replace( '.', '-' );
+      sys.installed( id, manifest( id, null, permission( id + ".use" ) ) );
+      assertTrue( id, PluginPermissions.turnedOn( sys.system, id ) );
+      Files.writeString( sys.system.resolve( id ).resolve( marker ), "" );
+      assertFalse( marker, PluginPermissions.turnedOn( sys.system, id ) );
+    }
+  }
+
   static Clock clock() {
     return Clock.systemUTC();
   }
