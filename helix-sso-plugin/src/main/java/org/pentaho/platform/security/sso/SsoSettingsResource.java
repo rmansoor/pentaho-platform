@@ -3,6 +3,7 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -20,8 +21,6 @@ import jakarta.ws.rs.core.Response;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
-import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.util.PasswordHelper;
 
 import java.io.IOException;
@@ -115,8 +114,9 @@ public class SsoSettingsResource {
   private final UnaryOperator<String> encrypt;
 
   public SsoSettingsResource( SsoSettings live, String path ) {
+    // TODO CWBA-1290: the encrypt step below uses PasswordHelper, a core class; look up IPasswordService instead.
     this( live, new SsoSettingsFile( path ), () -> {
-      IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+      IAuthorizationPolicy policy = PlatformAccess.get( IAuthorizationPolicy.class );
       return policy != null && policy.isAllowed( FederatedUsersResource.ADMINISTER_SECURITY );
     }, SsoSettingsResource::httpGet, value -> new PasswordHelper().encrypt( value ) );
   }
@@ -746,6 +746,6 @@ public class SsoSettingsResource {
   }
 
   private static String currentUser() {
-    return PentahoSessionHolder.getSession() == null ? "unknown" : PentahoSessionHolder.getSession().getName();
+    return PlatformAccess.session() == null ? "unknown" : PlatformAccess.session().getName();
   }
 }

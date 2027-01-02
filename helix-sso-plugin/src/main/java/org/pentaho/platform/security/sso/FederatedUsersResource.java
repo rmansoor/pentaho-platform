@@ -3,6 +3,7 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import com.crosswalkdata.platform.security.tokens.AccessTokenStore;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,8 +18,6 @@ import jakarta.ws.rs.core.Response;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
-import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -51,7 +50,7 @@ public class FederatedUsersResource {
 
   public FederatedUsersResource( FederatedUserStore store ) {
     this( store, () -> {
-      IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+      IAuthorizationPolicy policy = PlatformAccess.get( IAuthorizationPolicy.class );
       return policy != null && policy.isAllowed( ADMINISTER_SECURITY );
     } );
   }
@@ -114,6 +113,6 @@ public class FederatedUsersResource {
   }
 
   private static String currentUser() {
-    return PentahoSessionHolder.getSession() == null ? "unknown" : PentahoSessionHolder.getSession().getName();
+    return PlatformAccess.session() == null ? "unknown" : PlatformAccess.session().getName();
   }
 }

@@ -3,6 +3,7 @@
 
 package com.crosswalkdata.platform.tray;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -23,8 +24,6 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IPentahoSession;
-import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.util.PasswordHelper;
 
 import java.io.IOException;
@@ -119,11 +118,12 @@ public class TrayResource {
   private final OncePer opened;
   // CWBA-901: the settings file the Administration form edits, and how its key is sealed; swapped out in tests
   private Supplier<java.nio.file.Path> settingsFile = TrayResource::settingsPath;
+  // TODO CWBA-1290: PasswordHelper is a core class; look up IPasswordService instead.
   private java.util.function.UnaryOperator<String> encrypt = v -> new PasswordHelper().encrypt( v );
   private java.util.function.UnaryOperator<String> decrypt = v -> new PasswordHelper().getPassword( v );
 
   public TrayResource() {
-    this( TrayResource::loadConfig, () -> PentahoSystem.get( IAuthorizationPolicy.class ), TrayResource::currentUser,
+    this( TrayResource::loadConfig, () -> PlatformAccess.get( IAuthorizationPolicy.class ), TrayResource::currentUser,
       null );
   }
 
@@ -186,9 +186,9 @@ public class TrayResource {
     Thread scan = new Thread( () -> {
       try {
         org.pentaho.platform.api.repository2.unified.IUnifiedRepository repo =
-          PentahoSystem.get( org.pentaho.platform.api.repository2.unified.IUnifiedRepository.class );
-        int all = org.pentaho.platform.engine.security.SecurityHelper.getInstance().runAsSystem( () -> PipelineReadersScan.count( repo ) );
-        SCANS.put( user, org.pentaho.platform.engine.security.SecurityHelper.getInstance().runAsUser( user, () -> PipelineReadersScan.scan( repo, all ) ) );
+          PlatformAccess.get( org.pentaho.platform.api.repository2.unified.IUnifiedRepository.class );
+        int all = PlatformAccess.security().runAsSystem( () -> PipelineReadersScan.count( repo ) );
+        SCANS.put( user, PlatformAccess.security().runAsUser( user, () -> PipelineReadersScan.scan( repo, all ) ) );
       } catch ( Exception | LinkageError e ) {
         logger.error( "The scan for reports that read from transformations failed", e );
         SCANS.put( user, "failed" );
@@ -448,7 +448,7 @@ public class TrayResource {
   }
 
   private static java.nio.file.Path settingsPath() {
-    return Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( TrayProxyConfig.FILE ) );
+    return Paths.get( PlatformAccess.applicationContext().getSolutionPath( TrayProxyConfig.FILE ) );
   }
 
   @GET
@@ -952,7 +952,7 @@ public class TrayResource {
   }
 
   private static String currentUser() {
-    IPentahoSession session = PentahoSessionHolder.getSession();
+    IPentahoSession session = PlatformAccess.session();
     return session == null ? "unknown" : session.getName();
   }
 
@@ -960,7 +960,7 @@ public class TrayResource {
   private static String bundledWhy() {
     try {
       return BundledTrayStatus.why(
-        Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( BundledTrayStatus.FILE ) ).normalize() );
+        Paths.get( PlatformAccess.applicationContext().getSolutionPath( BundledTrayStatus.FILE ) ).normalize() );
     } catch ( RuntimeException e ) {
       return "";
     }
@@ -970,7 +970,7 @@ public class TrayResource {
   private static TrayProxyConfig loadConfig() {
     java.nio.file.Path file;
     try {
-      file = Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( TrayProxyConfig.FILE ) );
+      file = Paths.get( PlatformAccess.applicationContext().getSolutionPath( TrayProxyConfig.FILE ) );
     } catch ( RuntimeException e ) {
       return TrayProxyConfig.disabled();
     }
@@ -984,6 +984,7 @@ public class TrayResource {
     if ( cached != null && cached.file.equals( file ) && java.util.Objects.equals( cached.modified, modified ) ) {
       return cached.config;
     }
+    // TODO CWBA-1290: PasswordHelper is a core class; look up IPasswordService instead.
     PasswordHelper passwords = new PasswordHelper();
     TrayProxyConfig loaded = TrayProxyConfig.load( file, passwords::getPassword );
     if ( loaded.isEnabled() && !loaded.isUsable() ) {

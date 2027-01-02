@@ -3,12 +3,12 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import com.crosswalkdata.platform.security.tokens.AccessToken;
 import com.crosswalkdata.platform.security.tokens.AccessTokenStore;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
 import com.crosswalkdata.platform.security.ScopedSignIn;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -164,7 +164,7 @@ public class AccessTokenAuthenticationProvider implements AuthenticationProvider
   }
 
   private static UserDetails platformUser( String name ) {
-    UserDetailsService service = PentahoSystem.get( UserDetailsService.class );
+    UserDetailsService service = PlatformAccess.get( UserDetailsService.class );
     if ( service == null ) {
       throw new UsernameNotFoundException( "No user-details service" );
     }

@@ -3,10 +3,9 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.engine.security.SecurityHelper;
 import org.pentaho.platform.security.policy.rolebased.IRoleAuthorizationPolicyRoleBindingDao;
 
 import java.time.Clock;
@@ -91,12 +90,12 @@ public class TenantRoles implements Function<FederatedUser, List<String>> {
   }
 
   private static boolean askPlatform( String role ) throws Exception {
-    String administrator = PentahoSystem.get( String.class, "singleTenantAdminAuthorityName", null );
-    IRoleAuthorizationPolicyRoleBindingDao bindings = PentahoSystem.get( IRoleAuthorizationPolicyRoleBindingDao.class );
+    String administrator = PlatformAccess.get( String.class, "singleTenantAdminAuthorityName", null );
+    IRoleAuthorizationPolicyRoleBindingDao bindings = PlatformAccess.get( IRoleAuthorizationPolicyRoleBindingDao.class );
     if ( administrator == null || bindings == null ) {
       throw new IllegalStateException( "the server's roles are not available" );
     }
-    return role.equalsIgnoreCase( administrator ) || SecurityHelper.getInstance().runAsSystem( () ->
+    return role.equalsIgnoreCase( administrator ) || PlatformAccess.security().runAsSystem( () ->
       bindings.getBoundLogicalRoleNames( List.of( role ) ).contains( ADMINISTER_SECURITY ) );
   }
 

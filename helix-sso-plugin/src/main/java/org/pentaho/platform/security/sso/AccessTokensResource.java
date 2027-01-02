@@ -3,6 +3,7 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import com.crosswalkdata.platform.security.tokens.AccessToken;
 import com.crosswalkdata.platform.security.tokens.AccessTokenStore;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -21,7 +22,6 @@ import jakarta.ws.rs.core.Response;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
 import com.crosswalkdata.platform.security.ScopedSignIn;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -68,7 +68,7 @@ public class AccessTokensResource {
 
   public AccessTokensResource( AccessTokenStore tokens, SsoSettings settings ) {
     this( tokens, settings, () -> SecurityContextHolder.getContext().getAuthentication(), () -> {
-      IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+      IAuthorizationPolicy policy = PlatformAccess.get( IAuthorizationPolicy.class );
       return policy != null && policy.isAllowed( FederatedUsersResource.ADMINISTER_SECURITY );
     } );
   }

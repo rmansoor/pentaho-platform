@@ -28,6 +28,7 @@ public class SsoAuthenticationMethods implements AutoCloseable {
   private final List<IPentahoObjectRegistration> registrations = new ArrayList<>();
 
   public SsoAuthenticationMethods( SsoSettings settings ) {
+    // TODO CWBA-1290: publishing a service still goes to core; PlatformAccess has no register method yet.
     this( settings, method -> PentahoSystem.registerObject( method, AuthenticationMethod.class ) );
   }
 
