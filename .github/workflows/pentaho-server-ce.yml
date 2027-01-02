@@ -16,8 +16,20 @@ on:
   push:
     branches:
       - helix-rebrand
+    # CWBA-1328: a push that changes only Markdown builds nothing. A .md under assemblies/ or a src/ folder can be
+    # packaged, so it still counts. Which test jobs a push runs is decided by the job "changes" below.
+    paths:
+      - '**'
+      - '!**.md'
+      - 'assemblies/**.md'
+      - '**/src/**.md'
   workflow_dispatch:
     inputs:
+      # CWBA-1328: a run by hand runs every test job. This input shows what a push would skip instead.
+      test_changes:
+        description: "Test only, not on helix-rebrand: run the test jobs a push of <base>..<head> would run, not all"
+        type: string
+        default: ''
       publish:
         description: Also replace the helix-rebrand-latest pre-release with this build
         type: boolean
@@ -52,6 +64,64 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # CWBA-1328: which test jobs this run needs (.github/server-ce-changes.py). A push compares its commit with the newest
+  # green run of this workflow on the same branch, not with the previous push: a push cancelled by the next one (most
+  # are) or a red run leaves its changes to the next green run. Everything runs on a run by hand, on a patched-libraries
+  # start, when there is no green run, and when the diff cannot be read: the jars from the registry change without a
+  # commit. The build and publish jobs always run. If this job fails, the run is red and its test jobs are skipped.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      legacy: ${{ steps.jobs.outputs.legacy }}
+      smoke: ${{ steps.jobs.outputs.smoke }}
+      plugin_manager: ${{ steps.jobs.outputs.plugin_manager }}
+      bundled_tray: ${{ steps.jobs.outputs.bundled_tray }}
+      connector: ${{ steps.jobs.outputs.connector }}
+      connections_upgrade: ${{ steps.jobs.outputs.connections_upgrade }}
+      brand_upgrade: ${{ steps.jobs.outputs.brand_upgrade }}
+      core_only: ${{ steps.jobs.outputs.core_only }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: .github
+      - id: jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          TEST_CHANGES: ${{ inputs.test_changes }}
+        run: |
+          set -uo pipefail
+          range=
+          if [ -n "$TEST_CHANGES" ] && [ "$GITHUB_REF_NAME" = helix-rebrand ]; then
+            # a green run here is the next push's base, so on helix-rebrand every run by hand runs every test job
+            echo "::warning::test_changes is ignored on helix-rebrand: every test job runs"
+          elif [ -n "$TEST_CHANGES" ]; then
+            range=$TEST_CHANGES
+          elif [ "$EVENT" = push ]; then
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pentaho-server-ce.yml/runs?branch=$GITHUB_REF_NAME&status=success&per_page=1" \
+                     --jq '.workflow_runs[0].head_sha // empty') || base=
+            [ -z "$base" ] || range="$base..$GITHUB_SHA"
+          fi
+          from=${range%%..*}; to=${range##*..}
+          files=
+          if [ -n "$range" ] && git fetch -q --depth=1 origin "$from" "$to" \
+             && files=$(git diff --no-renames --name-only "$from" "$to"); then
+            echo "Changed in $range:"; echo "$files"
+            echo "### Test jobs for the changes in \`$range\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            [ -z "$range" ] || echo "::warning::Could not read the changes in $range: every test job runs"
+            files=.github/workflows/pentaho-server-ce.yml   # stands for "everything"
+            echo "### Every test job runs ($EVENT)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          out=$(printf '%s\n' "$files" | python3 .github/server-ce-changes.py) || { echo "::error::server-ce-changes.py failed"; exit 1; }
+          echo "$out" | tee -a "$GITHUB_OUTPUT" | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -301,7 +371,8 @@ jobs:
   # layout assemblies/helix-legacy-dashboards made. Built as artifacts only, unsigned like the other CI packages: a
   # server accepts them only with allow-unsigned until signing (sign-hpk, decision A5) is set up.
   legacy-dashboards:
-    needs: build
+    needs: [build, changes]
+    if: needs.changes.outputs.legacy == 'true'
     name: Legacy dashboards package (${{ matrix.id }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -353,7 +424,8 @@ jobs:
   # CWBA-773: a server from this zip without the Legacy dashboards, then with the four packages installed, then with
   # them removed (.github/ci-legacy-dashboards-e2e.sh)
   legacy-dashboards-e2e:
-    needs: [build, legacy-dashboards]
+    needs: [build, changes, legacy-dashboards]
+    if: needs.changes.outputs.legacy == 'true'
     name: Legacy dashboards e2e
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -399,7 +471,8 @@ jobs:
   # administrator staying on Jackrabbit 2 would, which CWBA-182 retired: the start must be refused with the
   # move-to-Oak message, and no repository created.
   oak-smoke:
-    needs: build
+    needs: [build, changes]
+    if: needs.changes.outputs.smoke == 'true'
     name: smoke (${{ matrix.backend }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -574,7 +647,8 @@ jobs:
   # load, roll back and remove, staged with the zip's helix-plugins.sh and checked through the API. Its test plugin is
   # built in the job, so it needs no other repository.
   plugin-manager-e2e:
-    needs: build
+    needs: [build, changes]
+    if: needs.changes.outputs.plugin_manager == 'true'
     name: Plugin Manager e2e
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -604,7 +678,8 @@ jobs:
   # CWDI-330: a fresh server from this zip starts its own Tray and one worker, and Tray approves that worker by
   # itself; stop, a second start and a taken port are checked too.
   bundled-tray:
-    needs: build
+    needs: [build, changes]
+    if: needs.changes.outputs.bundled_tray == 'true'
     name: Bundled Tray
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -638,7 +713,8 @@ jobs:
   # connector loads, a saved connection on it is browsed through the pooled data source, and Mondrian and a report run
   # on it. The connector is H2's driver packaged as a plugin, reaching an H2 TCP server started in the job.
   connector-e2e:
-    needs: build
+    needs: [build, changes]
+    if: needs.changes.outputs.connector == 'true'
     name: Connector e2e
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -709,7 +785,8 @@ jobs:
   # belongs to a branch: a run dispatched on a feature branch can't read the one on helix-rebrand (the default branch
   # is master). The cache and the original run stay as the ways to fill the pre-release the first time.
   connections-upgrade:
-    needs: build
+    needs: [build, changes]
+    if: needs.changes.outputs.connections_upgrade == 'true'
     name: Connections upgrade
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -883,7 +960,8 @@ jobs:
   # served after the same build is unzipped over the server, and from a backup of system/helix-brand named by
   # HELIX_BRAND_DIR on a fresh server (.github/ci-brand-upgrade.sh)
   brand-upgrade:
-    needs: build
+    needs: [build, changes]
+    if: needs.changes.outputs.brand_upgrade == 'true'
     name: Brand kept by upgrades
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -928,7 +1006,8 @@ jobs:
   # CWBA-1030: this build without any engine plugin (sign-in, console, Files, Datasets, Schedules, the "needs the
   # plugin" screens); not a required check until the three engines are out of core
   core-only:
-    needs: build
+    needs: [build, changes]
+    if: needs.changes.outputs.core_only == 'true'
     uses: ./.github/workflows/core-only.yml
     with:
       server_run: ${{ github.run_id }}
