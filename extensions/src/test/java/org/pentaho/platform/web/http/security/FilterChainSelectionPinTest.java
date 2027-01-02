@@ -74,7 +74,7 @@ public class FilterChainSelectionPinTest {
     List<String> expected = list(
       "csrfGateFilter", "corsFilter", "securityContextHolderAwareRequestFilterForWS",
       "httpSessionPentahoSessionContextIntegrationFilter", "httpSessionContextIntegrationFilter",
-      "basicProcessingFilter", "anonymousProcessingFilter", "sessionMgmtFilter", "mdcFilter",
+      "authenticationExtensionFilter", "basicProcessingFilter", "anonymousProcessingFilter", "sessionMgmtFilter", "mdcFilter",
       "exceptionTranslationFilterForWS", "filterInvocationInterceptorForWS" );
     assertEquals( expected, names( "/webservices/userrolelistservice" ) );
   }
@@ -84,7 +84,7 @@ public class FilterChainSelectionPinTest {
     List<String> expected = list(
       "csrfGateFilter", "corsFilter", "securityContextHolderAwareRequestFilterForWS",
       "httpSessionPentahoSessionContextIntegrationFilter", "httpSessionContextIntegrationFilter",
-      "basicProcessingFilter", "requestParameterProcessingFilter", "anonymousProcessingFilter",
+      "authenticationExtensionFilter", "basicProcessingFilter", "requestParameterProcessingFilter", "anonymousProcessingFilter",
       "sessionMgmtFilter", "mdcFilter", "exceptionTranslationFilter", "filterInvocationInterceptorForWS",
       "preFlightFilter" );
     assertEquals( expected, names( "/api/repos/:public/file.prpt/generatedContent" ) );
@@ -95,7 +95,7 @@ public class FilterChainSelectionPinTest {
     List<String> expected = list(
       "csrfGateFilter", "corsFilter", "securityContextHolderAwareRequestFilterForWS",
       "httpSessionPentahoSessionContextIntegrationFilter", "httpSessionContextIntegrationFilter",
-      "basicProcessingFilter", "requestParameterProcessingFilter", "anonymousProcessingFilter",
+      "authenticationExtensionFilter", "basicProcessingFilter", "requestParameterProcessingFilter", "anonymousProcessingFilter",
       "sessionMgmtFilter", "mdcFilter", "exceptionTranslationFilterForWS", "filterInvocationInterceptorForWS" );
     assertEquals( expected, names( "/api/mantle/settings" ) );
   }
@@ -105,7 +105,7 @@ public class FilterChainSelectionPinTest {
     List<String> expected = list(
       "csrfGateFilter", "corsFilter", "securityContextHolderAwareRequestFilterForWS",
       "httpSessionPentahoSessionContextIntegrationFilter", "httpSessionContextIntegrationFilter",
-      "basicProcessingFilter", "requestParameterProcessingFilter", "anonymousProcessingFilter",
+      "authenticationExtensionFilter", "basicProcessingFilter", "requestParameterProcessingFilter", "anonymousProcessingFilter",
       "sessionMgmtFilter", "mdcFilter", "exceptionTranslationFilterForWS", "filterInvocationInterceptorForWS",
       "preFlightFilter" );
     assertEquals( expected, names( "/plugin/reporting/api/jobs/1/status" ) );
@@ -116,7 +116,7 @@ public class FilterChainSelectionPinTest {
     List<String> expected = list(
       "csrfGateFilter", "corsFilter", "securityContextHolderAwareRequestFilterForWS",
       "httpSessionPentahoSessionContextIntegrationFilter", "httpSessionContextIntegrationFilter",
-      "basicProcessingFilter", "requestParameterProcessingFilter", "anonymousProcessingFilter",
+      "authenticationExtensionFilter", "basicProcessingFilter", "requestParameterProcessingFilter", "anonymousProcessingFilter",
       "sessionMgmtFilter", "mdcFilter", "exceptionTranslationFilterForWS", "filterInvocationInterceptorForWS" );
     assertEquals( expected, names( "/plugin/data-access/api/datasource" ) );
   }
@@ -126,7 +126,7 @@ public class FilterChainSelectionPinTest {
     List<String> expected = list(
       "csrfGateFilter", "corsFilter", "securityContextHolderAwareRequestFilter",
       "httpSessionPentahoSessionContextIntegrationFilter", "httpSessionContextIntegrationFilter",
-      "httpSessionReuseDetectionFilter", "logoutFilter", "authenticationProcessingFilter",
+      "httpSessionReuseDetectionFilter", "authenticationExtensionFilter", "logoutFilter", "authenticationProcessingFilter",
       "basicProcessingFilter", "requestParameterProcessingFilter", "anonymousProcessingFilter",
       "sessionMgmtFilter", "mdcFilter", "exceptionTranslationFilter", "filterInvocationInterceptor" );
     assertEquals( expected, names( "/Home" ) );
