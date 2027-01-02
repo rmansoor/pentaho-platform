@@ -321,6 +321,12 @@ not directly from the PentahoObjectFactory. -->
     </pen:publish>
   </bean>
 
+  <!-- [helix] CWBA-1130: what plugin permissions allow, from the loaded plugins' guards: the request filter, the file
+       listings and the scheduler ask it -->
+  <bean id="pluginAccess" class="com.crosswalkdata.platform.pluginmgr.access.PluginAccess">
+    <pen:publish as-type="ALL" />
+  </bean>
+
   <!-- CWBA-1375: TEMPORARY allow-all IPluginAccess. Plugin permissions are NOT enforced on helix-10.1. It must not ship
        to a customer: CWBA-1425 replaces it with the real implementation and removes this bean. lazy-init is false so
        that the warning is logged at start-up; the bean does not call PentahoSystem. -->
