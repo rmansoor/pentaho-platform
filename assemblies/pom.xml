@@ -15,10 +15,12 @@
   <name>Platform assemblies</name>
 
   <properties>
-    <!-- CWBA-933: versions of what the server takes from helix-10.1-deps (not the platform's own version) -->
+    <!-- CWBA-933: versions of what the server takes besides the platform's own units. mongo-utils is a helix-10.1-deps
+         release. The two plugins are built from the pinned source in plugin-sources.lock (scripts/plugin-zips.sh) at the
+         version that source builds; nothing publishes them. -->
     <helix.mongo-utils.version>10.1.0.0-helix1</helix.mongo-utils.version>
-    <helix.data-access-plugin.version>10.1.0.0-helix1</helix.data-access-plugin.version>
-    <helix.scheduler-plugin.version>10.1.0.0-helix1</helix.scheduler-plugin.version>
+    <helix.data-access-plugin.version>10.1.0.0-SNAPSHOT</helix.data-access-plugin.version>
+    <helix.scheduler-plugin.version>10.1.0.0-SNAPSHOT</helix.scheduler-plugin.version>
     <maven-war-plugin.version>3.3.1</maven-war-plugin.version>
     <plugins.directory>plugins</plugins.directory>
     <pentaho-server.solutions.directory>${pentaho-server.directory}/pentaho-solutions</pentaho-server.solutions.directory>

@@ -4,7 +4,8 @@ name: pr assembly
 
 # The server zip for a pull request, with the Helix BOM's versions and only the changed platform units replaced (CWBA-1310):
 #   plan        the changed paths, the path-to-job table (.github/ci/e2e-jobs.py, self-tested here) and the changed units.
-#   assembly    installs the BOM (the declared version, checked), gives each changed unit the version X.Y.Z-pr<N>-SNAPSHOT
+#   assembly    installs the BOM (the declared version, checked), builds the plugins no registry publishes from the
+#               pinned source in assemblies/plugin-sources.lock (scripts/plugin-zips.sh), gives each changed unit the version X.Y.Z-pr<N>-SNAPSHOT
 #               (scripts/version.sh set, in the job's checkout only), builds without tests into a job-local Maven
 #               repository, and assembles the zip with -Dhelix.<unit>.version=X.Y.Z-pr<N>-SNAPSHOT for those units only. The
 #               zip must carry the PR version for exactly the changed units. Nothing is deployed: the PR version lives in
@@ -46,6 +47,8 @@ jobs:
           fetch-depth: 2
       - name: The table gives the expected jobs for the sample pull requests
         run: python3 .github/ci/e2e-jobs.py --self-test
+      - name: The pinned plugin sources agree with the assemblies (CWBA-933)
+        run: bash scripts/test-plugin-zips.sh
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -107,6 +110,11 @@ jobs:
           start=$SECONDS
           scripts/helix-bom.sh install -- "-Dmaven.repo.local=$M2"
           echo "T_BOM=$((SECONDS - start))" >> "$GITHUB_ENV"
+      - name: Build the pinned plugins (job-local repository; nothing is published)
+        run: |
+          start=$SECONDS
+          scripts/plugin-zips.sh install -- -s .github/ci/settings.xml "-Dmaven.repo.local=$M2"
+          echo "T_PLUGINS=$((SECONDS - start))" >> "$GITHUB_ENV"
       - name: PR versions for the changed units
         run: |
           overrides=""
@@ -159,7 +167,7 @@ jobs:
         run: |
           { echo "### PR assembly"
             echo "- units at a PR version: ${UNITS:-none} (${OVERRIDES:-no override})"
-            echo "- time: BOM install ${T_BOM:-?} s, build and assembly ${T_BUILD:-?} s (no tests; job-local repository, no cache)"
+            echo "- time: BOM install ${T_BOM:-?} s, pinned plugins ${T_PLUGINS:-?} s, build and assembly ${T_BUILD:-?} s (no tests; job-local repository, no cache)"
             [ -f server-zip-manifest.txt ] && echo "- zip: $(wc -l < server-zip-manifest.txt) files"; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
