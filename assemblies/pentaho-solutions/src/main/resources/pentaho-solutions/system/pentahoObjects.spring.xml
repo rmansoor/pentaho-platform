@@ -285,11 +285,8 @@ not directly from the PentahoObjectFactory. -->
     <property name="sessionProperty" value="MondrianUserRoles" />
   </bean>
   -->
-  <bean id="ReportCache" class="org.pentaho.reporting.platform.plugin.cache.NullReportCache" scope="singleton"/>
-  <bean id="PentahoNameGenerator" class="org.pentaho.reporting.platform.plugin.repository.TempDirectoryNameGenerator"
-        scope="prototype"/>
-  <bean id="MondrianConnectionProvider"
-        class="org.pentaho.reporting.platform.plugin.connection.PentahoMondrianConnectionProvider" scope="singleton"/>
+  <!-- CWBA-933: ReportCache, PentahoNameGenerator and MondrianConnectionProvider are classes of the Reporting platform
+       plugin, which the helix-10.1 server leaves out; they come back with it (CWBA-1536) -->
 
   <bean id="metadataqueryexec-SQL"
         class="org.pentaho.platform.plugin.services.connections.metadata.sql.SqlMetadataQueryExec" scope="prototype"/>
