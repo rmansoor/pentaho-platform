@@ -72,6 +72,74 @@ describe('Home', () => {
   });
 });
 
+// CWBA-1497 (BR-19): the brand's banner, links card and sections, from the bootstrap's brand.layout for this user
+describe('Home layout from the brand', () => {
+  const order = () =>
+    [...document.querySelectorAll('main h2, main nav[aria-label="Quick actions"]')].map((e) => (e.tagName === 'NAV' ? 'Quick actions' : e.textContent?.trim()));
+
+  it('is today’s home page without a brand layout: no banner, no links card, the usual order', async () => {
+    await renderApp('/home', createFixtureRepoSource({ settings }));
+    await screen.findByRole('list', { name: 'Favorites' });
+    expect(screen.queryByRole('complementary', { name: 'Announcement' })).not.toBeInTheDocument();
+    expect(order()).toEqual(['Create', 'Quick actions', 'Favorites', 'Recent', 'Latest scheduled output']);
+  });
+
+  it('shows the banner as plain text, with its link', async () => {
+    const brandLayout = { homeBanner: { text: 'New: <b>Q4</b> is in.', linkText: 'Open', linkUrl: '/pentaho/helix/#/browse' } };
+    await renderApp('/home', createFixtureRepoSource({ settings, about: { brandLayout } }));
+    const banner = await screen.findByRole('complementary', { name: 'Announcement' });
+    expect(banner).toHaveTextContent('New: <b>Q4</b> is in.');
+    expect(banner.querySelector('b')).toBeNull();
+    expect(within(banner).getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/pentaho/helix/#/browse');
+  });
+
+  it('shows the listed sections in their order and hides the others', async () => {
+    const brandLayout = { home: { sections: ['recent', 'favorites'] } };
+    await renderApp('/home', createFixtureRepoSource({ settings, about: { brandLayout } }));
+    await screen.findByRole('list', { name: 'Favorites' });
+    expect(order()).toEqual(['Recent', 'Favorites']);
+    expect(screen.queryByRole('navigation', { name: 'Quick actions' })).not.toBeInTheDocument();
+  });
+
+  it('never shows scheduled output to a user who can’t schedule, even when listed', async () => {
+    const brandLayout = { home: { sections: ['output', 'recent'] } };
+    await renderApp('/home', createFixtureRepoSource({ settings, permissions: { canSchedule: false }, about: { brandLayout } }));
+    await screen.findByRole('list', { name: 'Recent' });
+    expect(order()).toEqual(['Recent']);
+  });
+
+  it('shows the links card: this server’s links in place, other sites in a new tab', async () => {
+    const brandLayout = {
+      home: {
+        sections: ['links', 'recent'],
+        linksTitle: 'Useful links',
+        links: [
+          { id: 'help', label: 'Help desk', url: 'https://help.acme.example' },
+          { id: 'q4', label: 'Q4 reports', url: '/pentaho/helix/#/browse?path=%2Fpublic%2FQ4' },
+          { id: 'bad', label: 'Bad', url: 'javascript:alert(1)' },
+        ],
+      },
+    };
+    await renderApp('/home', createFixtureRepoSource({ settings, about: { brandLayout } }));
+    const card = await screen.findByRole('list', { name: 'Useful links' });
+    expect(order()).toEqual(['Useful links', 'Recent']);
+    const help = within(card).getByRole('link', { name: /Help desk/ });
+    expect(help).toHaveAttribute('href', 'https://help.acme.example');
+    expect(help).toHaveAttribute('target', '_blank');
+    expect(help).toHaveAttribute('rel', 'noopener noreferrer');
+    const q4 = within(card).getByRole('link', { name: 'Q4 reports' });
+    expect(q4).toHaveAttribute('href', '/pentaho/helix/#/browse?path=%2Fpublic%2FQ4');
+    expect(q4).not.toHaveAttribute('target');
+    expect(within(card).queryByText('Bad')).not.toBeInTheDocument();
+  });
+
+  it('says where to go when the layout leaves no section', async () => {
+    await renderApp('/home', createFixtureRepoSource({ settings, about: { brandLayout: { home: { sections: [] } } } }));
+    expect(await screen.findByText('Nothing here. Open Files in the menu to find your files.')).toBeInTheDocument();
+    expect(order()).toEqual([]);
+  });
+});
+
 describe('Favorites from Files', () => {
   it('adds the selected item from the More menu and the menu then offers removal', async () => {
     const user = userEvent.setup();

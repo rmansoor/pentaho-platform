@@ -310,3 +310,57 @@ describe('Branding in Administration (CWBA-1489)', () => {
     expect(await screen.findByRole('textbox', { name: 'Product name' }, { timeout: 5000 })).toHaveValue('Acme Analytics');
   });
 });
+
+// CWBA-1497 (BR-19): the home page's sections and links card for everyone (per role: the role rules, later)
+describe('Branding › Layout: the home page (CWBA-1497)', () => {
+  const sectionList = () => screen.getByRole('list', { name: 'Home page sections' });
+  const sectionNames = () => within(sectionList()).getAllByRole('checkbox').map((c) => c.getAttribute('aria-label') ?? (c.closest('label')?.textContent ?? '').trim());
+
+  it('lists the usual sections, and saves the ticked ones in their order', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('textbox', { name: 'Product name' });
+    expect(sectionNames()).toEqual(['Create', 'Quick actions', 'Favorites', 'Recent', 'Latest scheduled output', 'Links card']);
+    for (const box of within(sectionList()).getAllByRole('checkbox')) expect(box).toBeChecked();
+
+    await user.click(within(sectionList()).getByRole('checkbox', { name: 'Quick actions' }));
+    await user.click(screen.getByRole('button', { name: 'Move Links card up' }));
+    await user.click(screen.getByRole('button', { name: 'Move Recent up' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(getPath(api.state.draft!, 'layout.homeSections')).toEqual(['create', 'recent', 'favorites', 'links', 'output']));
+  });
+
+  it('goes back to the usual sections', async () => {
+    const user = userEvent.setup();
+    api = createFixtureBrandAdminSource(setPath(createFixtureBrandAdminSource().state.published, 'layout.homeSections', ['recent']) as never);
+    setBrandAdminSource(api);
+    renderPage();
+    await screen.findByRole('textbox', { name: 'Product name' });
+    expect(sectionNames().slice(0, 1)).toEqual(['Recent']);
+    expect(within(sectionList()).getByRole('checkbox', { name: 'Create' })).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Use the usual sections' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(api.state.draft).not.toBeNull());
+    expect(getPath(api.state.draft!, 'layout.homeSections')).toBeUndefined();
+  });
+
+  it('edits the links card: title, up to 8 links, and removing one', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('textbox', { name: 'Product name' });
+    await user.type(screen.getByRole('textbox', { name: 'Links card title' }), 'Useful links');
+    await user.click(screen.getByRole('button', { name: 'Add link' }));
+    await user.type(screen.getByRole('textbox', { name: 'Link 1 text' }), 'Help desk');
+    await user.type(screen.getByRole('textbox', { name: 'Link 1 address' }), 'https://help.acme.example');
+    await user.click(screen.getByRole('button', { name: 'Add link' }));
+    await user.type(screen.getByRole('textbox', { name: 'Link 2 text' }), 'Old');
+    await user.click(screen.getByRole('button', { name: 'Remove link 2' }));
+    for (let i = 0; i < 7; i++) await user.click(screen.getByRole('button', { name: 'Add link' }));
+    expect(screen.getByRole('button', { name: 'Add link' })).toBeDisabled();
+    for (let i = 8; i >= 2; i--) await user.click(screen.getByRole('button', { name: `Remove link ${i}` }));
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(getPath(api.state.draft!, 'layout.homeLinks')).toEqual([{ id: 'link1', label: 'Help desk', url: 'https://help.acme.example' }]));
+    expect(getPath(api.state.draft!, 'layout.homeLinksTitle')).toBe('Useful links');
+  });
+});

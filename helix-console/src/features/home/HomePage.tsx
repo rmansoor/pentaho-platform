@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 CrossWalk Data
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
-import { useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQueries } from '@tanstack/react-query';
 import {
@@ -34,9 +34,10 @@ import { formatDateTime } from '../files/format';
 import { displayFolder } from '../files/columns';
 import { FileKindIcon } from '../files/FileKindIcon';
 import { QueryError } from '../files/QueryError';
-import { currentLocale, t, type MessageKey } from '../../i18n';
+import { currentLocale, loadTexts, t, type MessageKey } from '../../i18n';
 import { useSession } from '../../api/repo-context';
 import type { Permission } from '../../api/bootstrap';
+import type { HomeSection } from './homeSections';
 
 export interface HomePageProps {
   onOpenFolder: (path: string) => void;
@@ -144,6 +145,9 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
   // Same rule as the rail: hide ways into areas the bootstrap says this user can't use.
   const quickActions = QUICK_ACTIONS.filter((a) => !a.requires || !session.data || session.data.permissions[a.requires]);
   const canSchedule = session.data?.permissions.canSchedule === true;
+  // CWBA-1497: the brand's banner, links card and sections for this user; without one, today's page (and none of
+  // their code is downloaded)
+  const brandLayout = session.data?.brandLayout;
   const favorites = usePickList('favorites');
   const recents = usePickList('recent');
   const reachable = useReachable(recents.data);
@@ -233,12 +237,9 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
     </Button>
   );
 
-  return (
-    <div className="flex flex-col gap-7 pt-1">
-      <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('home.title')}</h1>
-
-      {/* HOM-01: the New menu's actions, plugins' included; no section for a user who can't create anything. */}
-      {create.length > 0 && (
+  const nodes: Record<Exclude<HomeSection, 'links'>, ReactNode> = {
+    // HOM-01: the New menu's actions, plugins' included; no section for a user who can't create anything.
+    create: create.length > 0 && (
       <section aria-labelledby="home-create" className="flex flex-col gap-3">
         <h2 id="home-create" className="m-0 text-[15px] font-bold">
           {t('home.create')}
@@ -274,8 +275,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
           );
         })}
       </section>
-      )}
-
+      ),
+    quickActions: (
       <nav aria-label={t('home.quickActions')} className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
         {quickActions.map(({ to, label, detail, icon: Icon }) => (
           <Link
@@ -293,8 +294,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
           </Link>
         ))}
       </nav>
-
-      <div className="grid gap-5 lg:grid-cols-2">
+    ),
+    favorites: (
         <PickListCard
           id="favorites"
           title={t('home.favorites')}
@@ -308,6 +309,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
           action={(item, index) => rowMenu(item, 'favorites', index)}
           onReorder={(from, to) => editFavorites.mutate(moveItem(favorites.data ?? [], from, to))}
         />
+    ),
+    recent: (
         <PickListCard
           id="recent"
           title={t('home.recent')}
@@ -320,7 +323,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
           onOpen={open}
           action={(item, index) => rowMenu(item, 'recent', index)}
         />
-        {canSchedule && (
+    ),
+    output: canSchedule && (
           <Card className="flex flex-col overflow-hidden lg:col-span-2">
             <h2 id="home-output" className="m-0 flex items-center gap-2 border-b border-divider px-[18px] py-3.5 text-[15px] font-bold">
               <span className="text-fg-muted">
@@ -364,11 +368,32 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
               </ul>
             )}
           </Card>
-        )}
-      </div>
+        ),
+  };
+  return (
+    <div className="flex flex-col gap-7 pt-1">
+      <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('home.title')}</h1>
+      {brandLayout ? (
+        <Suspense fallback={null}>
+          <BrandHome layout={brandLayout} nodes={nodes} />
+        </Suspense>
+      ) : (
+        <>
+          {nodes.create}
+          {nodes.quickActions}
+          <div className="grid gap-5 lg:grid-cols-2">
+            {nodes.favorites}
+            {nodes.recent}
+            {nodes.output}
+          </div>
+        </>
+      )}
     </div>
   );
 }
+
+/** The brand's parts of Home (BrandHome.tsx) and their texts (the branding area), only for a user whose brand has a layout. */
+const BrandHome = lazy(() => loadTexts('branding').then(() => import('./BrandHome')));
 
 function PickListCard({
   id,

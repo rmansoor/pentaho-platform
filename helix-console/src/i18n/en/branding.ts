@@ -129,6 +129,13 @@ export const branding = {
     companyLogo: 'Company logo in reports',
     companyLogoNone: 'Not set',
   },
+  /** CWBA-1497: the brand's parts of Home (they load with it, in this area: not in the first download). */
+  home: {
+    announcement: 'Announcement',
+    links: 'Links',
+    nothingHere: 'Nothing here. Open Files in the menu to find your files.',
+    newTab: 'opens in a new tab',
+  },
   layout: {
     railCollapsed: 'Menu collapsed at first',
     railCollapsedHint: 'Each person can still open it.',
@@ -139,6 +146,29 @@ export const branding = {
     banner: 'Home page banner',
     bannerLink: 'Link text',
     bannerUrl: 'Link address',
+    // CWBA-1497: the home page for everyone
+    homeSections: 'Home page sections',
+    homeSectionsHint: 'Ticked sections show, in this order. People still see only what they may use.',
+    sectionNames: {
+      create: 'Create',
+      quickActions: 'Quick actions',
+      favorites: 'Favorites',
+      recent: 'Recent',
+      output: 'Latest scheduled output',
+      links: 'Links card',
+    },
+    moveUp: 'Move {name} up',
+    moveDown: 'Move {name} down',
+    usualSections: 'Use the usual sections',
+    rolesHint: 'Sections for one role are set in that role’s rule in brand.json (Export, edit, Import).',
+    linksCard: 'Links card',
+    linksHint: 'Up to 8 links on the home page. Each address is an https address or a path on this server.',
+    linksTitle: 'Links card title',
+    linksTitlePlaceholder: 'Links',
+    linkText: 'Link {n} text',
+    linkUrl: 'Link {n} address',
+    removeLink: 'Remove link {n}',
+    addLink: 'Add link',
   },
   packs: {
     hint: 'A brand pack (.zip) holds everything on this page. An import fills the draft; nothing is published until you publish it.',
