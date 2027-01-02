@@ -1,0 +1,215 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+name: pr assembly
+
+# The server zip for a pull request, with the Helix BOM's versions and only the changed platform units replaced (CWBA-1310):
+#   plan        the changed paths, the path-to-job table (.github/ci/e2e-jobs.py, self-tested here) and the changed units.
+#   assembly    installs the BOM (the declared version, checked), gives each changed unit the version X.Y.Z-pr<N>-SNAPSHOT
+#               (scripts/version.sh set, in the job's checkout only), builds without tests into a job-local Maven
+#               repository, and assembles the zip with -Dhelix.<unit>.version=X.Y.Z-pr<N>-SNAPSHOT for those units only. The
+#               zip must carry the PR version for exactly the changed units. Nothing is deployed: the PR version lives in
+#               the job's own Maven repository and is gone with the runner. The time of each stage goes to the summary.
+#   e2e jobs    the ones the table chose.
+# A push to helix-10.1 builds the zip with the BOM's versions only (no override) and runs every e2e job.
+#
+# Switched off until a helix-10.1 server can be assembled from Maven Central and helix-10.1-deps (CWBA-933/941: the war and
+# pentaho-solutions still name upstream plugins that no registry has). Then set the repository variable
+# HELIX_ASSEMBLY_READY=true. Until then only "plan" runs. The e2e jobs of helix-rebrand (pentaho-server-ce.yml) are not
+# ported to helix-10.1 yet; each job here names the helix-rebrand job it stands for and fails until it is ported, so an
+# enabled assembly never reports an e2e pass that did not happen.
+
+on:
+  pull_request:
+    branches: [ helix-10.1, 'helix-10.1-*' ]
+  push:
+    branches: [ helix-10.1 ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-assembly-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    name: plan (path-to-job table)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      units: ${{ steps.plan.outputs.units }}
+      enabled: ${{ steps.plan.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: The table gives the expected jobs for the sample pull requests
+        run: python3 .github/ci/e2e-jobs.py --self-test
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          READY: ${{ vars.HELIX_ASSEMBLY_READY }}
+        run: |
+          # A pull request is checked out as its merge commit; its first parent is the base branch. A push runs everything.
+          if [ "$EVENT" = pull_request ]; then git diff --name-only HEAD^1 HEAD > changed.txt; else : > changed.txt; fi
+          python3 .github/ci/e2e-jobs.py < changed.txt > plan.json
+          [ "$EVENT" = pull_request ] || python3 -c 'import json; p = json.load(open("plan.json")); p["units"] = []; json.dump(p, open("plan.json", "w"))'
+          echo "jobs=$(python3 -c 'import json; print(json.dumps(json.load(open("plan.json"))["jobs"]))')" >> "$GITHUB_OUTPUT"
+          echo "units=$(python3 -c 'import json; print(" ".join(json.load(open("plan.json"))["units"]))')" >> "$GITHUB_OUTPUT"
+          echo "enabled=$([ "$READY" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          {
+            echo "### PR assembly plan ($EVENT)"
+            python3 - <<'PY'
+          import json
+          p = json.load(open('plan.json'))
+          print('- e2e jobs: **%s**' % (', '.join(p['jobs']) or 'none'))
+          print('- units replaced in the BOM: **%s**' % (', '.join(p['units']) or 'none'))
+          print('\n| changed path | rule |\n|---|---|')
+          for f, r in sorted(p['why'].items())[:200]:
+              print('| `%s` | %s |' % (f, r))
+          PY
+            echo
+            python3 .github/ci/e2e-jobs.py --table
+            if [ "$READY" != true ]; then
+              echo
+              echo "Assembly and e2e jobs are switched off (repository variable HELIX_ASSEMBLY_READY is not true): a helix-10.1 server cannot be assembled from the registries yet (CWBA-933/941)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  assembly:
+    name: server zip (BOM + PR versions)
+    needs: plan
+    if: needs.plan.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HELIX_DEPS_TOKEN: ${{ secrets.HELIX_DEPS_TOKEN }}
+      UNITS: ${{ needs.plan.outputs.units }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Registry token present
+        run: |
+          if [ -z "$HELIX_DEPS_TOKEN" ]; then
+            echo "::error::Secret HELIX_DEPS_TOKEN is not set (see the build workflow)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      # no Maven cache: the job-local repository below is never saved, so no PR version reaches a cache or a package
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Job-local Maven repository
+        run: echo "M2=$RUNNER_TEMP/m2" >> "$GITHUB_ENV"
+      - name: Install the Helix BOM (job-local repository)
+        run: |
+          start=$SECONDS
+          scripts/helix-bom.sh install -- "-Dmaven.repo.local=$M2"
+          echo "T_BOM=$((SECONDS - start))" >> "$GITHUB_ENV"
+      - name: PR versions for the changed units
+        run: |
+          overrides=""
+          for u in $UNITS; do
+            v="$(scripts/version.sh get "$u")"; pr="${v%-SNAPSHOT}-pr${PR}-SNAPSHOT"
+            scripts/version.sh set "$u" "$pr"
+            overrides="$overrides -Dhelix.$u.version=$pr"
+            echo "$u: $v -> $pr"
+          done
+          echo "OVERRIDES=$overrides" >> "$GITHUB_ENV"
+      - name: Build (no tests) and assemble the zip
+        run: |
+          start=$SECONDS
+          # shellcheck disable=SC2086
+          mvn -B -ntp -s .github/ci/settings.xml "-Dmaven.repo.local=$M2" -Dhelix.ci -Djacoco.skip=true -DskipTests \
+            $OVERRIDES -pl '!user-console' install
+          echo "T_BUILD=$((SECONDS - start))" >> "$GITHUB_ENV"
+      - name: The zip has the PR version for exactly the changed units
+        run: |
+          zip=$(ls assemblies/pentaho-server/target/pentaho-server-ce-*.zip | head -1)
+          [ -f "$zip" ] || { echo "::error::No pentaho-server-ce zip"; exit 1; }
+          python3 .github/ci/zip-compare.py manifest "$zip" > server-zip-manifest.txt
+          bad=0
+          for u in helix-platform-api helix-platform-server helix-security-web; do
+            for a in $(scripts/version.sh artifacts "$u"); do
+              jars=$(grep -oE "WEB-INF/lib/$a-[0-9][^/ ]*\.jar$" server-zip-manifest.txt || true)
+              [ -n "$jars" ] || continue
+              case " $UNITS " in
+                *" $u "*) echo "$jars" | grep -q -- "-pr${PR}-SNAPSHOT\.jar$" || { echo "::error::$a is not at the PR version: $jars"; bad=1; } ;;
+                *) echo "$jars" | grep -q -- "-pr[0-9]*-SNAPSHOT\.jar$" && { echo "::error::$a of an unchanged unit is at a PR version: $jars"; bad=1; } ;;
+              esac
+              echo "$u $jars"
+            done
+          done
+          exit $bad
+      - name: No PR version in a package list
+        # The job never deploys; this reads the registry to show it. A package that does not exist is fine.
+        env:
+          GH_TOKEN: ${{ secrets.HELIX_DEPS_TOKEN }}
+        run: |
+          for a in pentaho-platform-api pentaho-platform-core pentaho-platform-extensions helix-security-web; do
+            for owner in orgs/crosswalk-helix users/rmansoor; do
+              v=$(gh api "/$owner/packages/maven/pentaho.$a/versions" --jq '.[].name' 2>/dev/null || true)
+              if echo "$v" | grep -q -- '-pr[0-9]'; then echo "::error::$owner pentaho.$a lists a PR version"; exit 1; fi
+            done
+          done
+          echo "no PR version in the package lists"
+      - name: Summary
+        if: always()
+        run: |
+          { echo "### PR assembly"
+            echo "- units at a PR version: ${UNITS:-none} (${OVERRIDES:-no override})"
+            echo "- time: BOM install ${T_BOM:-?} s, build and assembly ${T_BUILD:-?} s (no tests; job-local repository, no cache)"
+            [ -f server-zip-manifest.txt ] && echo "- zip: $(wc -l < server-zip-manifest.txt) files"; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-zip-manifest
+          path: server-zip-manifest.txt
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # One job per e2e job of the table, skipped when the plan did not choose it. Each stands for the helix-rebrand job it names
+  # and fails until it is ported to helix-10.1, so an enabled assembly never shows an e2e pass that did not happen.
+  oak-smoke:
+    name: e2e oak-smoke
+    needs: [ plan, assembly ]
+    if: needs.assembly.result == 'success' && contains(fromJSON(needs.plan.outputs.jobs), 'oak-smoke')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          echo "::error::e2e oak-smoke is not ported to helix-10.1 yet (helix-rebrand: pentaho-server-ce.yml, job oak-smoke)."
+          exit 1
+
+  bundled-zip:
+    name: e2e bundled-zip
+    needs: [ plan, assembly ]
+    if: needs.assembly.result == 'success' && contains(fromJSON(needs.plan.outputs.jobs), 'bundled-zip')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          echo "::error::e2e bundled-zip is not ported to helix-10.1 yet (helix-rebrand: pentaho-server-ce.yml, job bundled-zip)."
+          exit 1
+
+  connections-upgrade:
+    name: e2e connections-upgrade
+    needs: [ plan, assembly ]
+    if: needs.assembly.result == 'success' && contains(fromJSON(needs.plan.outputs.jobs), 'connections-upgrade')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          echo "::error::e2e connections-upgrade is not ported to helix-10.1 yet (helix-rebrand: pentaho-server-ce.yml, job connections-upgrade)."
+          exit 1
+
+  console-e2e:
+    name: e2e console-e2e
+    needs: [ plan, assembly ]
+    if: needs.assembly.result == 'success' && contains(fromJSON(needs.plan.outputs.jobs), 'console-e2e')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          echo "::error::e2e console-e2e is not ported to helix-10.1 yet (helix-rebrand: console-e2e.yml)."
+          exit 1
