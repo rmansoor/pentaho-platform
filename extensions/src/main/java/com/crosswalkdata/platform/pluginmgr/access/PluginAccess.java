@@ -200,6 +200,15 @@ public class PluginAccess implements IPluginAccess {
 
   @Override
   public Optional<Missing> missingToRun( String userName, String filePath ) {
+    try {
+      return missingToRunOrFail( userName, filePath );
+    } catch ( CannotCheck e ) {
+      return Optional.empty(); // can't tell: nothing is paused on a guess
+    }
+  }
+
+  @Override
+  public Optional<Missing> missingToRunOrFail( String userName, String filePath ) {
     AccessRules r = rules();
     Optional<AccessRules.Need> need = r.forFile( filePath, Action.RUN );
     if ( need.isEmpty() ) {
@@ -207,7 +216,7 @@ public class PluginAccess implements IPluginAccess {
     }
     Set<String> held = heldBy( userName );
     if ( held == null ) {
-      return Optional.empty(); // can't tell: nothing is paused on a guess
+      throw new CannotCheck( "the roles of " + userName + " can't be read now" );
     }
     return missing( r, need.get(), held::contains ).map( d -> new Missing( d.permission(), d.name(), d.plugin() ) );
   }
