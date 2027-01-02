@@ -10,7 +10,6 @@ import org.pentaho.platform.api.engine.IPluginManager;
 import org.pentaho.platform.api.engine.IPluginManagerListener;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference;
-import org.pentaho.platform.engine.core.system.objfac.spring.Const;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.LoadedPlugins;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,9 +26,10 @@ import java.util.stream.Collectors;
 
 /**
  * Publishes the permissions of the plugins that loaded as authorization actions (CWBA-1114), at every
- * plugin load, before the platform's action list is refreshed ({@link #onAfterPluginsLoaded()} runs before every
- * {@code onReload}). Each action is tagged with its plugin's id as publisher. An id that is the name of a server
- * action is never published (staging refuses such a plugin; this keeps it out also when it was installed by hand).
+ * plugin load, before the platform's action list is refreshed (this listener is registered before the role-binding
+ * store's, and listeners are told in registration order). The registrar removes its own registrations at each load.
+ * An id that is the name of a server
+ * action is never published.
  * No plugin code is involved: the manifest is the source.
  */
 public class PluginPermissionRegistrar implements IPluginManagerListener {
@@ -59,7 +59,7 @@ public class PluginPermissionRegistrar implements IPluginManagerListener {
   }
 
   @Override
-  public synchronized void onAfterPluginsLoaded() {
+  public synchronized void onReload() {
     try {
       Path s = system.get();
       Collection<String> running = loaded.get();
@@ -69,11 +69,6 @@ public class PluginPermissionRegistrar implements IPluginManagerListener {
       // never stops the start; the plugins' permissions are then held by nobody
       log.error( "Plugin Manager: the plugins' permissions could not be published", e );
     }
-  }
-
-  @Override
-  public void onReload() {
-    // published in onAfterPluginsLoaded, before the action list is read again
   }
 
   /** The plugin permissions published now. */
@@ -102,7 +97,6 @@ public class PluginPermissionRegistrar implements IPluginManagerListener {
       registrations.add( PentahoSystem.registerReference(
         new SingletonPentahoObjectReference.Builder<IAuthorizationAction>( IAuthorizationAction.class )
           .object( action )
-          .attributes( Map.of( Const.PUBLISHER_PLUGIN_ID_ATTRIBUTE, d.pluginId() ) )
           .build() ) );
       out.add( action );
     }
