@@ -14,6 +14,7 @@
 
 package org.pentaho.platform.plugin.services.security.userrole;
 
+import org.pentaho.platform.api.engine.security.userroledao.UserCaches;
 import org.springframework.util.Assert;
 import org.springframework.security.core.userdetails.UserCache;
 import org.apache.commons.logging.Log;
@@ -32,6 +33,25 @@ public class PentahoJCacheBasedUserCache implements UserCache {
   private final Cache<String, UserDetails> userCache;
   private boolean caseSensitive;
 
+  /** Told of account changes made here or on another cluster node; held here, since UserCaches holds it weakly. */
+  private final UserCaches.Cache accountChanges = new UserCaches.Cache() {
+    @Override public void forget( String user ) {
+      java.util.List<String> names = new java.util.ArrayList<>();
+      for ( Cache.Entry<String, UserDetails> entry : userCache ) {
+        String key = entry.getKey();
+        if ( UserCaches.sameUser( key, user ) || ( !isCaseSensitive() && UserCaches.sameUser( key.toLowerCase(),
+          user.toLowerCase() ) ) ) {
+          names.add( key );
+        }
+      }
+      names.forEach( userCache::remove );
+    }
+
+    @Override public void forgetAll() {
+      userCache.clear();
+    }
+  };
+
   public PentahoJCacheBasedUserCache( boolean caseSensitive ) {
 
     if ( logger.isDebugEnabled() ) {
@@ -44,11 +64,19 @@ public class PentahoJCacheBasedUserCache implements UserCache {
       java.net.URI ehCacheURI = getClass().getClassLoader().getResource( "ehcache.xml" ).toURI();
       CacheManager cacheManager = cachingProvider.getCacheManager( ehCacheURI, cachingProvider.getDefaultClassLoader() );
       userCache = cacheManager.getCache( "userCache" );
+      UserCaches.register( accountChanges );
     } catch (URISyntaxException e) {
       // This should never happen
       logger.error( "Cache creation failed.", e);
       throw new IllegalStateException( "Failed to initialize user cache", e );
     }
+  }
+
+  /** Over a given cache, for tests. */
+  PentahoJCacheBasedUserCache( Cache<String, UserDetails> userCache, boolean caseSensitive ) {
+    this.caseSensitive = caseSensitive;
+    this.userCache = userCache;
+    UserCaches.register( accountChanges );
   }
 
   public void setCaseSensitive ( boolean caseSensitive ) {

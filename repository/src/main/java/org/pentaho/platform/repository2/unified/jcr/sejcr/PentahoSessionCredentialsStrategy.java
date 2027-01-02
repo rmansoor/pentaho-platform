@@ -18,10 +18,14 @@ import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.mt.ITenantedPrincipleNameResolver;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.repository2.unified.jcr.JcrTenantUtils;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.util.Assert;
 
 import javax.jcr.Credentials;
 import javax.jcr.SimpleCredentials;
+import java.util.TreeSet;
 
 /**
  * A {@link CredentialsStrategy} that creates credentials from the current {@link IPentahoSession}.
@@ -36,6 +40,12 @@ public class PentahoSessionCredentialsStrategy implements CredentialsStrategy {
   private static final String ATTR_PRE_AUTHENTICATION_TOKEN = "pre_authentication_token"; //$NON-NLS-1$
 
   private static final char[] PASSWORD = "ingnored".toCharArray(); //$NON-NLS-1$
+
+  /**
+   * The roles the request runs with, as a credentials attribute: the session pool keeps sessions opened with
+   * different roles apart, since a session keeps the roles it was opened with.
+   */
+  public static final String ATTR_ROLES = "pentaho_roles"; //$NON-NLS-1$
 
   // ~ Instance fields
   // =================================================================================================
@@ -61,7 +71,26 @@ public class PentahoSessionCredentialsStrategy implements CredentialsStrategy {
     String userId = getUserId();
     SimpleCredentials creds = new SimpleCredentials( userId, PASSWORD );
     creds.setAttribute( ATTR_PRE_AUTHENTICATION_TOKEN, preAuthenticationToken );
+    String roles = currentRoles();
+    if ( roles != null ) {
+      creds.setAttribute( ATTR_ROLES, roles );
+    }
     return creds;
+  }
+
+  /** The current authentication's authorities, sorted, one per line; null without an authentication. */
+  static String currentRoles() {
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    if ( auth == null || auth.getAuthorities() == null ) {
+      return null;
+    }
+    TreeSet<String> names = new TreeSet<>();
+    for ( GrantedAuthority a : auth.getAuthorities() ) {
+      if ( a != null && a.getAuthority() != null ) {
+        names.add( a.getAuthority() );
+      }
+    }
+    return String.join( "\n", names );
   }
 
   private String getUserId() {

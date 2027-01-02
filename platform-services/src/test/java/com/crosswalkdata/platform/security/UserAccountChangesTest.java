@@ -9,6 +9,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener;
+import org.pentaho.platform.api.engine.security.userroledao.UserCaches;
 import org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener.AccountChange;
 import org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener.Change;
 import com.crosswalkdata.platform.access.MapBridge;
@@ -145,5 +146,30 @@ public class UserAccountChangesTest {
     assertEquals( 200, heard.stream().mapToLong( AccountChange::getNumber ).distinct().count() );
     assertEquals( OptionalLong.of( 200 ), UserAccountChanges.count() );
     assertFalse( heard.stream().anyMatch( c -> c.getNumber() == 0 ) );
+  }
+
+  @Test
+  public void theUsersCachesForgetThemBeforeListenersHearOfTheChange() {
+    List<String> order = new CopyOnWriteArrayList<>();
+    UserCaches.Cache cache = new UserCaches.Cache() {
+      @Override
+      public void forget( String user ) {
+        order.add( "forget " + user );
+      }
+
+      @Override
+      public void forgetAll() {
+        order.add( "forget all" );
+      }
+    };
+    UserCaches.register( cache );
+    bridge.with( IUserAccountListener.class, (IUserAccountListener) c -> order.add( "heard " + c.getUser() ) );
+    try {
+      UserAccountChanges.changed( "suzy", Change.ROLES_CHANGED );
+    } finally {
+      UserCaches.unregister( cache );
+    }
+    assertTrue( order.toString(), order.indexOf( "forget suzy" ) >= 0 );
+    assertTrue( order.toString(), order.indexOf( "forget suzy" ) < order.indexOf( "heard suzy" ) );
   }
 }

@@ -241,4 +241,34 @@ public class ClusterUserChangeTest {
     long ms = waitFor( "node 2 applies the given role", () -> canReadOnNode2( SUZY ), BOUND_MS );
     System.out.println( "role given on node 1: node 2 granted after " + ms + " ms" );
   }
+
+  @Test
+  public void aPasswordSetOnNode1MakesNode2ForgetTheUserWithinSeconds() throws Exception {
+    java.util.List<String> forgotten = new java.util.concurrent.CopyOnWriteArrayList<>();
+    org.pentaho.platform.api.engine.security.userroledao.UserCaches.Cache recorder =
+      new org.pentaho.platform.api.engine.security.userroledao.UserCaches.Cache() {
+        @Override
+        public void forget( String user ) {
+          forgotten.add( user );
+        }
+
+        @Override
+        public void forgetAll() {
+          forgotten.add( "*" );
+        }
+      };
+    org.pentaho.platform.api.engine.security.userroledao.UserCaches.register( recorder );
+    try {
+      onNode1( s -> {
+        ( (User) ( (JackrabbitSession) s ).getUserManager().getAuthorizable( SUZY ) ).changePassword( "second" );
+        s.save();
+        return null;
+      } );
+      long ms = waitFor( "node 2 tells its user caches", () -> forgotten.contains( SUZY ), BOUND_MS );
+      System.out.println( "password set on node 1: node 2 forgot the user after " + ms + " ms" );
+      assertFalse( "a password change is one user's, not everyone's", forgotten.contains( "*" ) );
+    } finally {
+      org.pentaho.platform.api.engine.security.userroledao.UserCaches.unregister( recorder );
+    }
+  }
 }
