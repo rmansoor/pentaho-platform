@@ -46,6 +46,19 @@
 		<value>org.pentaho.repository.create</value>
 	</util:list>
 
+	<!-- CWBA-1522: the people who build pipelines in Studio Pipelines. Design pipelines (pipelines.design) opens the
+	     designer and saves and runs there; the plugin declares it, with Use pipelines (helix-plugin.json), and no other
+	     shipped role or Authenticated gets it. Read Content, Create Content and Execute are what saving and running a
+	     pipeline need besides. Made on a new server only: a server made before keeps its roles, and an administrator
+	     makes this role there (docs/authenticated-role-bindings-upgrade.md). -->
+	<util:list id="pipelineDesigner">
+		<value>pipelines.use</value>
+		<value>pipelines.design</value>
+		<value>org.pentaho.repository.read</value>
+		<value>org.pentaho.repository.create</value>
+		<value>org.pentaho.repository.execute</value>
+	</util:list>
+
 	<util:list id="schedulePowerUser">
 		<value>org.pentaho.scheduler.execute</value>
 		<value>org.pentaho.repository.read</value>
@@ -56,6 +69,7 @@
 		<entry key="Schedule Power User" value-ref="schedulePowerUser" />
 		<entry key="Report Author" value-ref="reportAuthor" />
 		<entry key="Business Analyst" value-ref="businessAnalyst" />
+		<entry key="Pipeline Designer" value-ref="pipelineDesigner" />
 	</util:map>
 
 	<bean id="defaultAdminUserPassword" class="java.lang.String">

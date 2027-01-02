@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -98,6 +99,47 @@ public class ShippedDefaultUsersTest {
     for ( String role : new String[] { "Power User", "Business Analyst", "Report Author" } ) {
       assertTrue( role + " is made at start-up: the sample users need it (" + names + ")", names.contains( role ) );
     }
+  }
+
+  /**
+   * CWBA-1522: Studio Pipelines' designer needs its own permission, Design pipelines ({@code pipelines.design}). A new
+   * server makes the role Pipeline Designer with it, and gives it to no other role (Administrator holds every
+   * permission); Authenticated doesn't get it. The plugin declares the permission itself (helix-plugin.json), and the
+   * Plugin Manager never makes the roles a plugin names, so the role is made here.
+   */
+  @Test
+  public void pipelineDesignerIsMadeWithDesignPipelines() throws Exception {
+    Document doc = parse( DEFAULT_USERS );
+    String list = null;
+    for ( Element e : children( byId( doc, "util:map", "role-mappings" ), "entry" ) ) {
+      if ( "Pipeline Designer".equals( e.getAttribute( "key" ) ) ) {
+        list = e.getAttribute( "value-ref" );
+      }
+    }
+    assertTrue( "Pipeline Designer is made at start-up", list != null );
+    List<String> perms = new ArrayList<>();
+    for ( Element v : children( byId( doc, "util:list", list ), "value" ) ) {
+      perms.add( v.getTextContent().trim() );
+    }
+    assertEquals( List.of( "pipelines.use", "pipelines.design", "org.pentaho.repository.read",
+      "org.pentaho.repository.create", "org.pentaho.repository.execute" ), perms );
+  }
+
+  @Test
+  public void noOtherShippedRoleDesignsPipelines() throws Exception {
+    Document doc = parse( DEFAULT_USERS );
+    for ( Element e : children( byId( doc, "util:map", "role-mappings" ), "entry" ) ) {
+      if ( "Pipeline Designer".equals( e.getAttribute( "key" ) ) ) {
+        continue;
+      }
+      for ( Element v : children( byId( doc, "util:list", e.getAttribute( "value-ref" ) ), "value" ) ) {
+        assertFalse( e.getAttribute( "key" ) + " designs pipelines", v.getTextContent().trim().startsWith( "pipelines." ) );
+      }
+    }
+    // nor Authenticated: its bindings for a new server are in repository.spring.xml
+    String repository = new String( java.nio.file.Files.readAllBytes( new File( SYSTEM + "repository.spring.xml" ).toPath() ),
+      java.nio.charset.StandardCharsets.UTF_8 );
+    assertFalse( "Authenticated designs pipelines", repository.contains( "pipelines.design" ) );
   }
 
   @Test

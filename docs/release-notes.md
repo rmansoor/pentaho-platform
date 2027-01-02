@@ -2,6 +2,16 @@
 
 ## Helix 1.1
 
+### Pipeline Designer: designing pipelines needs Design pipelines (CWBA-1522)
+
+- **A new server makes the role Pipeline Designer**, with Use pipelines, Design pipelines, Read Content, Create Content
+  and Execute. Studio Pipelines' designer (and saving and running there) needs **Design pipelines**, which goes to
+  Administrator and Pipeline Designer only: Report Author and Business Analyst no longer get the designer through Create
+  Content.
+- **An existing server keeps its role bindings.** Where Design pipelines went to Authenticated, an administrator makes
+  Pipeline Designer (or picks roles), gives it Design pipelines, and takes Design pipelines away from Authenticated: see
+  [authenticated-role-bindings-upgrade.md](authenticated-role-bindings-upgrade.md#pipeline-designer-and-design-pipelines-cwba-1522).
+
 ### License public key (CWBA-1368)
 
 - **The package ships the production license public key** as `pentaho-solutions/system/helix-license/license-public-key.der`

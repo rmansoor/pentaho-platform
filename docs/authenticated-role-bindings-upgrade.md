@@ -51,3 +51,18 @@ To check: Administration → **Permissions**, the **Business Analyst** column, a
 ### Release note
 
 Business Analyst can now save analyses, reports and dashboards: it ships with Create Content. On an existing server it gets the permission once at the first start, only if an administrator hasn't changed the role; the audit log records it.
+
+## Pipeline Designer and Design pipelines (CWBA-1522)
+
+Studio Pipelines' designer is opened, and pipelines are saved and run there, with the plugin's own permission **Design pipelines** (`pipelines.design`), no longer with Read Content and Create Content. Report Author and Business Analyst have those to make reports, and they don't design pipelines unless an administrator gives their role Design pipelines.
+
+The plugin declares its permissions (Use pipelines, Design pipelines, Run code steps on workers) in its `helix-plugin.json`; the Plugin Manager lists them in **Administration → Permissions** when the plugin is installed. Administrator holds every permission.
+
+- **New servers:** the role **Pipeline Designer** is made with Use pipelines, Design pipelines, Read Content, Create Content and Execute (`pipelineDesigner` in `system/defaultUser.spring.xml`). No other role, and not Authenticated, gets Design pipelines. Add the people who build pipelines to Pipeline Designer.
+- **Existing servers keep their role bindings.** Nothing is taken away or added at start-up. On a server where Studio Pipelines was installed before, Design pipelines was given to the roles that could read content, usually **Authenticated**, that is everyone who signs in, and there is no Pipeline Designer role. An administrator:
+  1. makes the role **Pipeline Designer** (Administration → Users & Roles) and, under **Permissions**, gives it Use pipelines, Design pipelines, Read Content, Create Content and Execute, or gives Design pipelines to the existing roles that should design pipelines;
+  2. takes Design pipelines away from **Authenticated** and every other role that shouldn't design pipelines;
+  3. adds the people who build pipelines to that role.
+- Running a saved pipeline from the console (Run now, schedules) doesn't need Design pipelines; it needs what it needed before.
+
+To check: Administration → **Permissions**, the **Studio Pipelines** group; sign in as a user whose roles don't have Design pipelines and open **File › New › Pipeline**: the menu doesn't offer it, and the page says "You can't design pipelines".
