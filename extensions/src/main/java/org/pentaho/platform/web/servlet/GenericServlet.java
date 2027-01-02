@@ -201,6 +201,34 @@ public class GenericServlet extends ServletBase {
     out.write( message.getBytes( StandardCharsets.UTF_8 ) );
   }
 
+  /**
+   * Writes the failure page for an exception thrown while finding or running a content generator (for example an
+   * unknown plugin id: "No class registered for id ..."). Like {@link #writeErrorPage}, it names its type, or browsers
+   * show it as plain text because of nosniff (CWBA-1514). The page comes from the message formatter, which escapes the
+   * message and names no product; without a formatter it falls back to the escaped ERROR_0002 text. A response a
+   * content generator has already committed keeps its type.
+   */
+  private static void writeFailurePage( HttpServletResponse response, Exception e ) throws IOException {
+    String page;
+    try {
+      StringBuffer buffer = new StringBuffer();
+      List<String> errorList = new ArrayList<>();
+      errorList.add( e.getMessage() );
+      MessageFormatUtils.formatFailureMessage( "text/html", null, buffer, errorList ); //$NON-NLS-1$
+      page = buffer.toString();
+    } catch ( RuntimeException formatterMissing ) {
+      page = null;
+    }
+    if ( page == null || page.isEmpty() ) {
+      page = Messages.getInstance().getErrorString( "GenericServlet.ERROR_0002_BAD_GENERATOR", //$NON-NLS-1$
+        Encode.forHtml( String.valueOf( e.getMessage() ) ) );
+    }
+    if ( !response.isCommitted() ) {
+      response.setContentType( "text/html; charset=UTF-8" ); //$NON-NLS-1$
+    }
+    response.getOutputStream().write( page.getBytes( StandardCharsets.UTF_8 ) );
+  }
+
   @Override
   protected void doPost( final HttpServletRequest request, final HttpServletResponse response )
     throws ServletException, IOException {
@@ -409,14 +437,9 @@ public class GenericServlet extends ServletBase {
       }
 
     } catch ( Exception e ) {
-      StringBuffer buffer = new StringBuffer();
       error( Messages.getInstance()
         .getErrorString( "GenericServlet.ERROR_0002_BAD_GENERATOR", request.getQueryString() ), e ); //$NON-NLS-1$
-      List errorList = new ArrayList();
-      String msg = e.getMessage();
-      errorList.add( msg );
-      MessageFormatUtils.formatFailureMessage( "text/html", null, buffer, errorList ); //$NON-NLS-1$
-      response.getOutputStream().write( buffer.toString().getBytes( LocaleHelper.getSystemEncoding() ) );
+      writeFailurePage( response, e );
 
     } finally {
       // reset the classloader of the current thread

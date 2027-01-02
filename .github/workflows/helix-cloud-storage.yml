@@ -46,7 +46,7 @@ jobs:
         id: build
         run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-cloud-storage-plugin -am install -DskipTests
       - name: Plugin tests
-        run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-cloud-storage-plugin test
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-cloud-storage-plugin test -Dhelix.emulators.required=true
       - name: Plugin zip
         run: .github/ci-mvn.sh $MAVEN_ARGS -pl helix-cloud-storage-plugin package -DskipTests
       - uses: actions/upload-artifact@v4

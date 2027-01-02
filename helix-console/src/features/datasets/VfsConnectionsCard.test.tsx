@@ -298,4 +298,46 @@ describe('VFS connections (CWBA-367, CWBA-392)', () => {
     expect(alert).toHaveTextContent('container is required');
     expect(within(dialog).getByLabelText('Secret access key')).not.toHaveAttribute('aria-invalid');
   });
+
+  it('creates an SMB connection to a share, with the Samba settings the share needs (CWBA-1046)', async () => {
+    const { user, datasets, card } = await openSettings();
+    await user.click(within(card).getByRole('button', { name: 'Add a VFS connection' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New VFS connection' });
+    expect(within(dialog).queryByText(/follow symlinks = no/)).not.toBeInTheDocument();
+    await user.selectOptions(within(dialog).getByLabelText('Type'), 'smb');
+
+    // the help text names both share settings and says why
+    const note = within(dialog).getByRole('note');
+    expect(note).toHaveTextContent('follow symlinks = no');
+    expect(note).toHaveTextContent('wide links = no');
+    expect(note).toHaveTextContent('a link in the share can lead outside this connection\'s folder');
+    expect(note).toHaveTextContent('Windows shares need no setting');
+
+    await user.type(within(dialog).getByLabelText('Name'), 'Finance share');
+    await user.type(within(dialog).getByLabelText('User name'), 'svc-reports');
+    await user.type(within(dialog).getByLabelText('Domain'), 'SALES');
+    await user.type(within(dialog).getByLabelText('Password'), 'example-smb-password');
+    const encryption = within(dialog).getByLabelText('Encryption');
+    expect(within(encryption).getByRole('option', { name: 'When the server offers it' })).toHaveValue('when available');
+    await user.selectOptions(encryption, 'required');
+    expect(within(dialog).getByText('The account name alone, without DOMAIN\\ or @domain.')).toBeInTheDocument();
+
+    // a share is an address, not a bucket name
+    const share = within(dialog).getByLabelText('Share');
+    await user.type(share, 'reports');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(share).toHaveAttribute('aria-invalid', 'true'));
+    await user.clear(share);
+    await user.type(share, '//files.example.com/reports');
+    await user.type(within(dialog).getByLabelText('Folder in the share'), 'finance/monthly');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    const row = await within(card).findByRole('listitem', { name: 'Finance share' });
+    expect(row).toHaveTextContent('SMB (Windows and Samba shares)');
+    const saved = datasets.vfs.find((c) => c.name === 'Finance share')!;
+    expect(saved).toMatchObject({ type: 'smb', container: '//files.example.com/reports', prefix: 'finance/monthly' });
+    expect(saved.settings).toMatchObject({ username: 'svc-reports', domain: 'SALES', encryption: 'required' });
+    expect(saved.secretValues.password).toBe('example-smb-password');
+    expect(document.body.textContent).not.toContain('example-smb-password');
+  });
 });

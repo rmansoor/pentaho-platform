@@ -840,6 +840,15 @@ On **Connections**, administrators also find:
   default** clears the choice. Each change is written to the audit log with the old and new folder.
 - **VFS connections**: deleting one that a dataset reads from first lists those datasets ("1 dataset reads from it and
   will fail to fetch:") and offers **Delete anyway**; **Cancel** keeps it.
+- **VFS connections of type SMB (Windows and Samba shares)** (CWBA-1046): **Share** is the server and the share
+  (`\\files.example.com\reports` or `//files.example.com/reports`), **Folder in the share** a folder in it. Sign-in is a
+  **User name** (the account alone), an optional **Domain** and a **Password** (NTLM); SMB 2 and 3 only, and messages
+  are always signed. **Encryption** *Required* refuses a server that doesn't encrypt the session. Changing the server or
+  the port asks for the password again. On a **Samba** server the share needs `follow symlinks = no` and
+  `wide links = no`: Samba follows a symbolic link on the server and shows clients the file it leads to, so without them
+  a link in the share can lead outside the connection's folder; the form says so. Windows shares need no setting. The
+  type is offered only when the server has Bouncy Castle 1.79 or later (Helix has it in `WEB-INF/lib`); otherwise the
+  log says why.
 - **Former cloud connections file**: after the upgrade to VFS connections, the old file stays so that the previous
   version could be put back. The card lists what it holds (names and types, never a secret) and when it last changed;
   **Remove the former file…** asks first and deletes it permanently.

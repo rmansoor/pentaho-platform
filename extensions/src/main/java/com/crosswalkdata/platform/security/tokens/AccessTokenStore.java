@@ -162,8 +162,12 @@ public class AccessTokenStore {
     return true;
   }
 
-  /** Revokes every token of a user (e.g. when an administrator removes them); how many. */
+  /**
+   * Revokes every token of a user (e.g. when the user is removed); how many. Reads the stored tokens first, so tokens
+   * made on another server sharing the repository are revoked too.
+   */
   public synchronized int revokeAllOf( String user ) throws Exception {
+    load( true );
     int n = 0;
     for ( AccessToken t : tokensOf( user ) ) {
       if ( revoke( t.getId() ) ) {

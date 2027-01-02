@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
 import { StrictMode } from 'react';
+import { prefetchWhenIdle } from './app/lazy-pages';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from '@tanstack/react-router';
 import '@fontsource-variable/plus-jakarta-sans';
@@ -68,3 +69,6 @@ createRoot(container).render(
     </AppProviders>
   </StrictMode>,
 );
+
+// The Files page is not in the first download (CWBA-1520): fetch it once Home has been drawn and the browser is idle.
+prefetchWhenIdle();

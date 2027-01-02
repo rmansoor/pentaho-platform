@@ -192,6 +192,13 @@
     </constructor-arg>
   </bean>
 
+  <!-- A user's access tokens end with their account: revoked when any user (local or SSO) is removed, and when an
+       account is created under a name (CWBA-836 account changes). -->
+  <bean class="org.pentaho.platform.security.sso.AccessTokenAccountListener">
+    <constructor-arg ref="accessTokenStore"/>
+    <pen:publish as-type="org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener"/>
+  </bean>
+
   <!-- <user>:hlx_... as the Basic password: the platform's "authentication provider" slot. -->
   <bean id="accessTokenAuthenticationProvider" class="org.pentaho.platform.security.sso.AccessTokenAuthenticationProvider">
     <constructor-arg ref="accessTokenStore"/>
