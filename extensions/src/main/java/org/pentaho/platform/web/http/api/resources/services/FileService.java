@@ -1459,6 +1459,8 @@ public class FileService {
         dto.getFile().setTitle( Messages.getInstance().getString( "FileResource.PUBLIC_FOLDER_DISPLAY_TITLE" ) );
       }
     }
+    // [helix] CWBA-1130: files of a type the user may not see are left out
+    leaveOutHidden( tree, hiddenTypes() );
     // BISERVER-9599 - Use special sort order
     if ( tree != null && isShowingTitle( repositoryRequest ) ) {
       Collator collator = getCollatorInstance();
@@ -1877,6 +1879,11 @@ public class FileService {
     if ( repositoryFileDto != null && isPathValid( repositoryFileDto.getPath() ) ) {
       RepositoryRequest repositoryRequest = getRepositoryRequest( repositoryFileDto, showHidden, filter, includeAcls );
       repositoryFileDtoList = getRepoWs().getChildrenFromRequest( repositoryRequest );
+      Set<String> hidden = hiddenTypes(); // [helix] CWBA-1130
+      if ( !hidden.isEmpty() && repositoryFileDtoList != null ) {
+        repositoryFileDtoList = new ArrayList<RepositoryFileDto>( repositoryFileDtoList );
+        repositoryFileDtoList.removeIf( dto -> !dto.isFolder() && isHidden( dto.getName(), hidden ) );
+      }
 
       // BISERVER-9599 - Use special sort order
       if ( isShowingTitle( repositoryRequest ) ) {
@@ -1885,6 +1892,48 @@ public class FileService {
       }
     }
     return repositoryFileDtoList;
+  }
+
+  /**
+   * [helix] CWBA-1130: the file types the signed-in user may not see, because a plugin guards them with a permission
+   * the user lacks (design 9043970, section 5c). Browse and search leave their files out; opening one is refused by
+   * PluginAccessFilter. Empty when nothing is guarded.
+   */
+  protected Set<String> hiddenTypes() {
+    try {
+      com.crosswalkdata.platform.pluginmgr.access.PluginAccess access =
+        com.crosswalkdata.platform.pluginmgr.access.PluginAccess.get();
+      return access.rules().isEmpty() ? Set.of()
+        : access.hiddenTypes( com.crosswalkdata.platform.pluginmgr.access.PluginAccess.currentUser() );
+    } catch ( RuntimeException e ) {
+      // listing names is left as it was; opening a guarded file is still refused by the filter, which fails closed
+      logger.error( "Plugin permissions can't be read for the file list", e );
+      return Set.of();
+    }
+  }
+
+  static boolean isHidden( String name, Set<String> hidden ) {
+    if ( hidden.isEmpty() ) {
+      return false;
+    }
+    return hidden.contains( com.crosswalkdata.platform.pluginmgr.access.AccessRules.extension( name ) );
+  }
+
+  /** Takes the files of hidden types out of a tree, at every depth. */
+  static void leaveOutHidden( RepositoryFileTreeDto tree, Set<String> hidden ) {
+    if ( tree == null || hidden.isEmpty() || tree.getChildren() == null ) {
+      return;
+    }
+    List<RepositoryFileTreeDto> kept = new ArrayList<RepositoryFileTreeDto>();
+    for ( RepositoryFileTreeDto child : tree.getChildren() ) {
+      RepositoryFileDto f = child.getFile();
+      if ( f != null && !f.isFolder() && isHidden( f.getName(), hidden ) ) {
+        continue;
+      }
+      leaveOutHidden( child, hidden );
+      kept.add( child );
+    }
+    tree.setChildren( kept );
   }
 
   public boolean isShowingTitle( RepositoryRequest repositoryRequest ) {
