@@ -21,6 +21,7 @@ import { formatDateTime } from '../../files/format';
 import { QueryError } from '../../files/QueryError';
 import { t, type MessageKey } from '../../../i18n';
 import { BrandPreview, previewTokens } from './BrandPreview';
+import { HomeLayoutEditor } from './HomeLayoutEditor';
 import { COLOR_NAMES, CONTRAST_PAIRS, FONTS, LOGO_SLOTS, contrastRatio, getPath, isHex, packPath, setPath, slotPath, type ColorName, type LogoSlot } from './brand-form';
 
 /*
@@ -389,6 +390,7 @@ function BrandingForm({ draft, status }: { draft: BrandDraft; status: NonNullabl
               <TextRow label={t('branding.layout.bannerLink')} path="layout.homeBanner.linkText" max={40} {...{ text, change, fieldError }} />
               <TextRow label={t('branding.layout.bannerUrl')} path="layout.homeBanner.linkUrl" type="url" {...{ text, change, fieldError }} />
             </div>
+            <HomeLayoutEditor brand={brand} change={change} fieldError={fieldError} />
           </Section>
 
           <Section id="packs" title={t('branding.sections.packs')} hint={t('branding.packs.hint')}>

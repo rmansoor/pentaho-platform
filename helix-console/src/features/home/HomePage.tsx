@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 CrossWalk Data
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
-import { useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQueries } from '@tanstack/react-query';
 import {
@@ -15,6 +15,8 @@ import {
   FolderClosed,
   FolderOpen,
   GripVertical,
+  Link2,
+  Megaphone,
   MoreHorizontal,
   Star,
   StarOff,
@@ -37,6 +39,7 @@ import { QueryError } from '../files/QueryError';
 import { currentLocale, t, type MessageKey } from '../../i18n';
 import { useSession } from '../../api/repo-context';
 import type { Permission } from '../../api/bootstrap';
+import { homeLayout, type HomeLink, type HomeSection, type SafeLink } from './homeLayout';
 
 export interface HomePageProps {
   onOpenFolder: (path: string) => void;
@@ -144,11 +147,14 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
   // Same rule as the rail: hide ways into areas the bootstrap says this user can't use.
   const quickActions = QUICK_ACTIONS.filter((a) => !a.requires || !session.data || session.data.permissions[a.requires]);
   const canSchedule = session.data?.permissions.canSchedule === true;
+  // CWBA-1497: the brand's banner, links card and sections for this user; without one, today's page
+  const brandLayout = session.data?.brandLayout;
+  const layout = useMemo(() => homeLayout(brandLayout), [brandLayout]);
   const favorites = usePickList('favorites');
   const recents = usePickList('recent');
   const reachable = useReachable(recents.data);
   const shownRecents = useMemo(() => recents.data?.filter((r) => reachable.has(r.fullPath)), [recents.data, reachable]);
-  const output = useScheduledOutput(canSchedule);
+  const output = useScheduledOutput(canSchedule && layout.sections.includes('output'));
   const toggleFavorite = useToggleFavorite();
   const editRecents = useEditPickList('recent');
   const editFavorites = useEditPickList('favorites');
@@ -233,12 +239,9 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
     </Button>
   );
 
-  return (
-    <div className="flex flex-col gap-7 pt-1">
-      <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('home.title')}</h1>
-
-      {/* HOM-01: the New menu's actions, plugins' included; no section for a user who can't create anything. */}
-      {create.length > 0 && (
+  const nodes: Record<HomeSection, ReactNode> = {
+    // HOM-01: the New menu's actions, plugins' included; no section for a user who can't create anything.
+    create: create.length > 0 && (
       <section aria-labelledby="home-create" className="flex flex-col gap-3">
         <h2 id="home-create" className="m-0 text-[15px] font-bold">
           {t('home.create')}
@@ -274,8 +277,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
           );
         })}
       </section>
-      )}
-
+      ),
+    quickActions: (
       <nav aria-label={t('home.quickActions')} className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
         {quickActions.map(({ to, label, detail, icon: Icon }) => (
           <Link
@@ -293,8 +296,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
           </Link>
         ))}
       </nav>
-
-      <div className="grid gap-5 lg:grid-cols-2">
+    ),
+    favorites: (
         <PickListCard
           id="favorites"
           title={t('home.favorites')}
@@ -308,6 +311,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
           action={(item, index) => rowMenu(item, 'favorites', index)}
           onReorder={(from, to) => editFavorites.mutate(moveItem(favorites.data ?? [], from, to))}
         />
+    ),
+    recent: (
         <PickListCard
           id="recent"
           title={t('home.recent')}
@@ -320,7 +325,8 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
           onOpen={open}
           action={(item, index) => rowMenu(item, 'recent', index)}
         />
-        {canSchedule && (
+    ),
+    output: canSchedule && (
           <Card className="flex flex-col overflow-hidden lg:col-span-2">
             <h2 id="home-output" className="m-0 flex items-center gap-2 border-b border-divider px-[18px] py-3.5 text-[15px] font-bold">
               <span className="text-fg-muted">
@@ -364,9 +370,85 @@ export function HomePage({ onOpenFolder, onOpenFile }: HomePageProps) {
               </ul>
             )}
           </Card>
-        )}
-      </div>
+        ),
+    links: layout.links.length > 0 && <LinksCard title={layout.linksTitle ?? t('home.links')} links={layout.links} />,
+  };
+  // In the brand's order (today's without one); the cards next to each other share one grid, as before
+  const blocks: ReactNode[] = [];
+  let cards: ReactNode[] = [];
+  const flush = () => {
+    if (cards.length) blocks.push(<div key={`cards-${blocks.length}`} className="grid gap-5 lg:grid-cols-2">{cards}</div>);
+    cards = [];
+  };
+  for (const id of layout.sections) {
+    const node = nodes[id];
+    if (!node) continue;
+    if (CARD_SECTIONS.has(id)) cards.push(<Fragment key={id}>{node}</Fragment>);
+    else {
+      flush();
+      blocks.push(<Fragment key={id}>{node}</Fragment>);
+    }
+  }
+  flush();
+
+  return (
+    <div className="flex flex-col gap-7 pt-1">
+      <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{t('home.title')}</h1>
+      {layout.banner && (
+        <aside aria-label={t('home.announcement')} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card bg-accent-soft px-4 py-3 text-fg">
+          <Megaphone size={17} aria-hidden="true" className="shrink-0 text-accent" />
+          {/* the brand's text, shown as text (never HTML) */}
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{layout.banner.text}</span>
+          {layout.banner.link && (
+            <BrandLink link={layout.banner.link} className="font-semibold text-accent">
+              {layout.banner.link.text}
+            </BrandLink>
+          )}
+        </aside>
+      )}
+      {blocks.length > 0 ? blocks : <p className="m-0 text-fg-muted">{t('home.nothingHere')}</p>}
     </div>
+  );
+}
+
+/** The sections that are cards: next to each other they share one two-column grid. */
+const CARD_SECTIONS = new Set<HomeSection>(['favorites', 'recent', 'output', 'links']);
+
+/** A link of the brand's (already checked): another site opens in a new tab, without an opener or referrer. */
+function BrandLink({ link, className, children }: { link: SafeLink; className?: string; children: ReactNode }) {
+  return link.external ? (
+    <a href={link.url} target="_blank" rel="noopener noreferrer" className={className}>
+      {children}
+      <span className="sr-only"> ({t('home.newTab')})</span>
+    </a>
+  ) : (
+    <a href={link.url} className={className}>
+      {children}
+    </a>
+  );
+}
+
+/** CWBA-1497: the brand's links card. */
+function LinksCard({ title, links }: { title: string; links: HomeLink[] }) {
+  return (
+    <Card className="flex flex-col overflow-hidden">
+      <h2 id="home-links" className="m-0 flex items-center gap-2 border-b border-divider px-[18px] py-3.5 text-[15px] font-bold">
+        <span className="text-fg-muted">
+          <Link2 size={16} aria-hidden="true" />
+        </span>
+        {title}
+      </h2>
+      <ul aria-labelledby="home-links" className="m-0 list-none p-0">
+        {links.map((l) => (
+          <li key={l.id} className="border-t border-divider px-[18px] py-2 first:border-t-0">
+            <BrandLink link={l} className="flex items-center gap-2 rounded-[8px] py-1 font-semibold text-fg no-underline hover:text-accent">
+              <span className="min-w-0 flex-1 truncate">{l.label}</span>
+              {l.external && <ExternalLink size={14} aria-hidden="true" className="shrink-0 text-fg-muted" />}
+            </BrandLink>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

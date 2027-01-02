@@ -47,6 +47,28 @@ describe('sessionFromBootstrap', () => {
   it('rejects a response without the permission flags', () => {
     expect(() => sessionFromBootstrap(bootstrapJson({ permissions: { canRead: true } }))).toThrow();
   });
+
+  // CWBA-1497: the brand's layout for this user (home page; nav for CWBA-1499), loosely typed and checked where used
+  it('keeps the brand’s layout block as the server gives it', () => {
+    const layout = {
+      navPosition: 'top',
+      railCollapsed: false,
+      homeBanner: { text: 'New: Q4', linkText: 'Open', linkUrl: '/pentaho/helix/#/browse' },
+      home: { sections: ['recent', 'links'], links: [{ id: 'help', label: 'Help', url: 'https://help.example' }], linksTitle: 'Links' },
+      nav: { startPage: '/files' },
+    };
+    const session = sessionFromBootstrap(bootstrapJson({ brand: { name: 'Acme', layout } }));
+    expect(session.brandLayout).toEqual(layout);
+  });
+
+  it('reads a bootstrap without a brand, or with a broken one, as no layout', () => {
+    expect(sessionFromBootstrap(bootstrapJson()).brandLayout).toBeUndefined();
+    for (const brand of ['x', 7, null, { layout: 'x' }, { layout: null }]) {
+      const session = sessionFromBootstrap(bootstrapJson({ brand }));
+      expect(session.userName).toBe('suzy');
+      expect(session.brandLayout).toBeUndefined();
+    }
+  });
 });
 
 describe('httpRepoSource.getSession', () => {

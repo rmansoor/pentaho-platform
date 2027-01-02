@@ -168,6 +168,17 @@ Home is where you start after signing in.
 Favourites, recent files and your view settings are stored with your account on the server, so they follow you to other
 browsers and computers.
 
+Your organisation's brand (Administration > Branding > Layout) can add to Home and arrange it:
+
+- a **banner** under the title, with a short text and an optional link;
+- a **links card**, with up to 8 links to other sites (they open in a new tab) or to pages of this server;
+- which sections show and in what order, for everyone, and per role through the role rules in the brand pack
+  (Export, edit `brand.json`, Import).
+
+Hiding a section is for comfort only: it doesn't change what you may do, and a section you may not use (for example
+**Latest scheduled output** without the Schedule permission) stays hidden even when the brand lists it. Without a
+brand, Home looks as described above.
+
 ## Files
 
 Files shows the repository: the folders and files stored on the Helix server.

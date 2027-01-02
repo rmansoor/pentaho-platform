@@ -3,6 +3,11 @@
 
 export const home = {
   title: 'Home',
+  // CWBA-1497: the brand's banner and links card, and a page the brand's layout left empty
+  announcement: 'Announcement',
+  links: 'Links',
+  nothingHere: 'Nothing here. Open Files in the menu to find your files.',
+  newTab: 'opens in a new tab',
   quickActions: 'Quick actions',
   browse: 'Browse files',
   browseDetail: 'Reports, dashboards and folders',

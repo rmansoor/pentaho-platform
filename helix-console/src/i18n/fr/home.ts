@@ -31,6 +31,10 @@ export const home: Catalog['home'] = {
   output: 'Derniers résultats planifiés',
   outputEmpty: 'Les fichiers générés par vos planifications apparaissent ici.',
   goToSchedules: 'Aller aux planifications',
+  announcement: 'Annonce',
+  links: 'Liens',
+  nothingHere: 'Rien ici. Ouvrez Fichiers dans le menu pour trouver vos fichiers.',
+  newTab: 's’ouvre dans un nouvel onglet',
 };
 
 export const reviewed = false;

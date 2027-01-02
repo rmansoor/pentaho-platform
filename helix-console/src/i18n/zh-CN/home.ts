@@ -31,6 +31,10 @@ export const home: Catalog['home'] = {
   output: '最新计划输出',
   outputEmpty: '您的计划生成的文件会显示在此处。',
   goToSchedules: '转到“计划”',
+  announcement: '公告',
+  links: '链接',
+  nothingHere: '这里没有内容。请在菜单中打开“文件”查找您的文件。',
+  newTab: '在新标签页中打开',
 };
 
 export const reviewed = false;
