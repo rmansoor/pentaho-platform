@@ -803,10 +803,10 @@ So werden diese Anfragen behandelt:
 
 ## Die Keycloak-Anmeldeseite in Ihrer Marke
 
-Wenn Sie sich über Keycloak anmelden, kann die Marke aus Administration › Branding auch auf der Anmeldeseite und in
-der Kontoverwaltung (Account Console) von Keycloak erscheinen. Helix erstellt aus der veröffentlichten Marke ein
+Wenn Sie sich über Keycloak anmelden, kann die Marke aus Administration › Branding auch auf der Anmeldeseite, in
+der Kontoverwaltung (Account Console) und in den E-Mails von Keycloak erscheinen. Helix erstellt aus der veröffentlichten Marke ein
 Keycloak-Theme als JAR (`GET /pentaho/api/helix/brand/keycloak-theme.jar`, Berechtigung „Manage Branding“). Sie legen
-es in den Ordner `providers/` Ihres Keycloak und wählen `helix-brand` als Login-Theme und Account-Theme des Realms.
+es in den Ordner `providers/` Ihres Keycloak und wählen `helix-brand` als Login-, Account- und E-Mail-Theme des Realms.
 Helix sendet nichts an Keycloak.
 Schritte, Grenzen und Aktualisierung: `docs/brand/keycloak-theme.md` im Plattform-Repository.
 

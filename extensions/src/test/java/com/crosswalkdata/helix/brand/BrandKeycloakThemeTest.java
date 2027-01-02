@@ -24,12 +24,13 @@ import java.util.zip.ZipInputStream;
 import org.junit.Before;
 import org.junit.Test;
 
-/** The Keycloak login (CWBA-1496) and account (CWBA-1512) themes made from a brand pack. */
+/** The Keycloak login (CWBA-1496), account (CWBA-1512) and e-mail (CWBA-1513) themes made from a brand pack. */
 public class BrandKeycloakThemeTest {
 
   static final ObjectMapper JSON = new ObjectMapper();
   static final String B = BrandKeycloakTheme.BASE;
   static final String A = BrandKeycloakTheme.ACCOUNT;
+  static final String M = BrandKeycloakTheme.EMAIL;
   JsonNode tokenMap;
 
   @Before
@@ -56,6 +57,10 @@ public class BrandKeycloakThemeTest {
     return text( e, base + "resources/css/helix-brand.css" );
   }
 
+  static String mf( String pattern ) {
+    return new MessageFormat( pattern ).format( new Object[ 0 ] );
+  }
+
   static Properties props( Map<String, byte[]> e, String name ) throws Exception {
     Properties p = new Properties();
     p.load( new StringReader( new String( e.get( name ), StandardCharsets.ISO_8859_1 ) ) );
@@ -76,7 +81,7 @@ public class BrandKeycloakThemeTest {
     Map<String, byte[]> e = entries( jar );
     JsonNode themes = JSON.readTree( e.get( "META-INF/keycloak-themes.json" ) );
     assertEquals( "helix-brand", themes.path( "themes" ).path( 0 ).path( "name" ).asText() );
-    assertEquals( "[\"login\",\"account\"]", themes.path( "themes" ).path( 0 ).path( "types" ).toString() );
+    assertEquals( "[\"login\",\"account\",\"email\"]", themes.path( "themes" ).path( 0 ).path( "types" ).toString() );
     Properties tp = props( e, B + "theme.properties" );
     assertEquals( "keycloak.v2", tp.getProperty( "parent" ) );
     assertEquals( "common/keycloak", tp.getProperty( "import" ) );
@@ -97,7 +102,8 @@ public class BrandKeycloakThemeTest {
     // white on a light page (seen in the CI screenshot)
     assertTrue( css, css.contains( "#kc-header-wrapper { color: var(--hx-fg) !important;" ) );
     assertFalse( css, css.matches( "(?s).*#kc-header-wrapper[^}]*color: (transparent|CanvasText);.*" ) );
-    assertFalse( "no Keycloak page is replaced", e.keySet().stream().anyMatch( n -> n.endsWith( ".ftl" ) ) );
+    assertFalse( "no Keycloak page is replaced", e.keySet().stream()
+      .anyMatch( n -> n.endsWith( ".ftl" ) && !n.startsWith( M ) ) );
     Properties en = props( e, B + "messages/messages_en.properties" );
     assertEquals( acme.path( "name" ).asText(), en.getProperty( "loginTitle" ) );
     assertArrayEquals( "the same pack gives the same bytes", jar, BrandKeycloakTheme.build( sample( "acme-analytics" ),
@@ -206,7 +212,8 @@ public class BrandKeycloakThemeTest {
     String css = text( e, A + "resources/css/helix-brand.css" );
     assertTrue( css, css.contains( "--pf-v5-global--primary-color--100: var(--hx-accent);" ) );
     assertFalse( "login-only rules stay out", css.contains( "kc-header-wrapper" ) );
-    assertFalse( "no Keycloak page is replaced", e.keySet().stream().anyMatch( n -> n.endsWith( ".ftl" ) ) );
+    assertFalse( "no Keycloak page is replaced", e.keySet().stream()
+      .anyMatch( n -> n.endsWith( ".ftl" ) && !n.startsWith( M ) ) );
   }
 
   @Test
@@ -231,5 +238,71 @@ public class BrandKeycloakThemeTest {
       assertTrue( css, css.contains( ".pf-v5-theme-dark .pf-v5-c-button.pf-m-control {" ) );
       assertTrue( css, css.contains( "--hx-border-strong: #" ) );
     }
+  }
+
+  /** CWBA-1513: the HTML e-mails get the brand's layout: logo, colours, name and footers. */
+  @Test
+  public void emailsGetTheBrandsLayout() throws Exception {
+    BrandPack pack = sample( "acme-analytics" );
+    Map<String, byte[]> e = entries( BrandKeycloakTheme.build( pack, tokenMap,
+      "Helix brand acme revision 3 (a1b2c3d4)" ) );
+    JsonNode acme = BrandContractTest.sample( "acme-analytics" );
+    Properties tp = props( e, M + "theme.properties" );
+    assertEquals( "keycloak", tp.getProperty( "parent" ) );
+    assertTrue( new String( e.get( M + "theme.properties" ), StandardCharsets.ISO_8859_1 ).startsWith(
+      "# Helix brand acme revision 3 (a1b2c3d4)\n" ) );
+    assertArrayEquals( "the e-mail logo", pack.file( acme.path( "logos" ).path( "email" ).asText() ),
+      e.get( M + "resources/img/logo.png" ) );
+    String ftl = text( e, M + "html/template.ftl" );
+    assertTrue( ftl, ftl.startsWith( "<#macro emailLayout>" ) );
+    assertTrue( ftl, ftl.contains( "<#nested>" ) );
+    assertTrue( ftl, ftl.contains(
+      "<img src=\"${url.resourcesUrl}/img/logo.png\" alt=\"${msg(\"helixBrandName\")}\"" ) );
+    assertTrue( ftl, ftl.contains( "border-top:4px solid " + acme.path( "colors" ).path( "light" ).path( "accent" )
+      .asText().toLowerCase() ) );
+    assertTrue( ftl, ftl.contains( "${msg(\"helixBrandEmailFooter\")}" ) );
+    assertTrue( ftl, ftl.contains( "${msg(\"helixBrandLegalFooter\")}" ) );
+    // the pack's words only reach the template through msg(), which Keycloak escapes; no ?no_esc anywhere
+    assertFalse( ftl, ftl.contains( "no_esc" ) );
+    assertFalse( ftl, ftl.contains( acme.path( "name" ).asText() ) );
+    assertFalse( "only the layout is replaced", e.keySet().stream().anyMatch( n -> n.startsWith( M ) && n.endsWith(
+      ".ftl" ) && !n.equals( M + "html/template.ftl" ) ) );
+    Properties en = props( e, M + "messages/messages_en.properties" );
+    assertEquals( acme.path( "name" ).asText(), mf( en.getProperty( "helixBrandName" ) ) );
+    assertEquals( acme.path( "email" ).path( "footer" ).asText(),
+      mf( en.getProperty( "helixBrandEmailFooter" ) ) );
+    assertEquals( acme.path( "legal" ).path( "footer" ).asText(),
+      mf( en.getProperty( "helixBrandLegalFooter" ) ) );
+    Properties de = props( e, M + "messages/messages_de.properties" );
+    assertEquals( acme.path( "localized" ).path( "de" ).path( "emailFooter" ).asText(),
+      mf( de.getProperty( "helixBrandEmailFooter" ) ) );
+  }
+
+  @Test
+  public void emailWithoutLogoOrFootersShowsTheName() throws Exception {
+    String ftl = BrandKeycloakTheme.emailTemplate( BrandTokens.of( BrandPack.helixDefault().brand(), tokenMap ),
+      JSON.getNodeFactory().textNode( "Georgia" ), false, false, false );
+    assertTrue( ftl, ftl.contains( ">${msg(\"helixBrandName\")}<" ) );
+    assertFalse( ftl, ftl.contains( "<img" ) );
+    assertFalse( ftl, ftl.contains( "helixBrandEmailFooter" ) );
+    assertFalse( ftl, ftl.contains( "helixBrandLegalFooter" ) );
+    // a double quote in the font stack would end the style attribute
+    java.util.regex.Matcher st = java.util.regex.Pattern.compile( "style=\"([^\"]*)\"" ).matcher( ftl );
+    while ( st.find() ) {
+      assertTrue( st.group( 1 ), st.group( 1 ).endsWith( ";" ) );
+    }
+    assertTrue( ftl, ftl.contains( "font-family:Georgia, 'Times New Roman', serif;" ) );
+  }
+
+  @Test
+  public void emailWordsAreQuotedForMessageFormat() throws Exception {
+    ObjectNode b = (ObjectNode) sample( "acme-analytics" ).brand().deepCopy();
+    b.put( "name", "It's {0} ${x} <#if>" );
+    ( (ObjectNode) b.path( "email" ) ).put( "footer", "Don't reply {1}" );
+    Map<String, String> m = BrandKeycloakTheme.emailMessages( b ).get( "en" );
+    Properties p = new Properties();
+    p.load( new StringReader( BrandKeycloakTheme.emailProperties( m ) ) );
+    assertEquals( "It's {0} ${x} <#if>", mf( p.getProperty( "helixBrandName" ) ) );
+    assertEquals( "Don't reply {1}", mf( p.getProperty( "helixBrandEmailFooter" ) ) );
   }
 }
