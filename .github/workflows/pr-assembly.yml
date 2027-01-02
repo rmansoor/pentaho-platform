@@ -49,6 +49,8 @@ jobs:
         run: python3 .github/ci/e2e-jobs.py --self-test
       - name: The pinned plugin sources agree with the assemblies (CWBA-933)
         run: bash scripts/test-plugin-zips.sh
+      - name: Test the licence gate (CWBA-991, CWBA-1561)
+        run: python3 .github/test_check_licences.py
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -132,6 +134,8 @@ jobs:
           mvn -B -ntp -s .github/ci/settings.xml "-Dmaven.repo.local=$M2" -Dhelix.ci -Djacoco.skip=true -DskipTests \
             $OVERRIDES -pl '!user-console' install
           echo "T_BUILD=$((SECONDS - start))" >> "$GITHUB_ENV"
+      - name: No proprietary, BSL or Pentaho 11.x jar in the zip (CWBA-991, CWBA-1561)
+        run: python3 .github/check-licences.py "$(ls assemblies/pentaho-server/target/pentaho-server-ce-*.zip | head -1)"
       - name: The zip has the PR version for exactly the changed units
         run: |
           zip=$(ls assemblies/pentaho-server/target/pentaho-server-ce-*.zip | head -1)

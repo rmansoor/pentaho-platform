@@ -33,6 +33,9 @@
         </bean>
 
         <bean id="defaultContentSystemListener" class="org.pentaho.platform.plugin.action.defaultcontent.DefaultContentSystemListener" />
+        <!-- [helix] CWBA-999: once the repository is set up and default content is in, connections of built-in types get the
+             connector that replaced their driver (when it is installed); before the removal check, which then sees them -->
+        <bean id="connectionsUpgradeSystemListener" class="org.pentaho.platform.plugin.services.connectors.ConnectionsUpgradeSystemListener" />
         <!-- Insert system-listeners -->
         <!-- [helix] CWBA-1114: last too, once the plugins' permissions are published and the repository is up: a plugin
              permission seen for the first time goes to its default roles; a plugin removed with its data loses its

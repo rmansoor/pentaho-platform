@@ -106,7 +106,7 @@ public class MessageFormatterTest {
       MessageFormatter mf = new MessageFormatter();
       StringBuffer messageBuffer = new StringBuffer();
       mf.formatSuccessMessage( MessageFormatter.HTML_MIME_TYPE, runtimeCtx, messageBuffer, false );
-      assertEquals( "<html><head><title>Helix BI Platform - Start Action</title><link rel=\"stylesheet\" "
+      assertEquals( "<html><head><title>Start Action</title><link rel=\"stylesheet\" "
           + "type=\"text/css\" href=\"/pentaho-style/active/default.css\"></head><body dir=\"LTR\"><table "
           + "cellspacing=\"10\"><tr><td class=\"portlet-section\" colspan=\"3\">Action Successful<hr "
           + "size=\"1\"/></td></tr><tr><td class=\"portlet-font\" valign=\"top\">Test=<img%20src=\"http://www"
@@ -208,4 +208,25 @@ public class MessageFormatterTest {
     return new SimpleRuntimeElement( UUIDUtil.getUUIDAsString(), session.getId(), IParameterProvider.SCOPE_SESSION );
   }
 
+
+  /** CWBA-1485: error pages give the server's version only, never the product's name. */
+  @Test
+  public void theServerInfoIsTheVersionOnly() {
+    assertEquals( "11.1.0.0-123", MessageFormatter.versionNumber( "Helix Server 11.1.0.0-123" ) );
+    assertEquals( "11.1.0.0-SNAPSHOT", MessageFormatter.versionNumber( "Pentaho Platform Core 11.1.0.0-SNAPSHOT" ) );
+    assertEquals( "1.1.0.0", MessageFormatter.versionNumber( "Acme 2 Analytics 1.1.0.0 (class)" ) );
+    assertEquals( null, MessageFormatter.versionNumber( "Pentaho BI Platform - No Version Information Available" ) );
+    assertEquals( null, MessageFormatter.versionNumber( null ) );
+    assertEquals( "1.2", MessageFormatter.versionNumber( "<b>x</b> 1.2<script>" ) );
+  }
+
+  @Test
+  public void theErrorTextsNameNoProduct() {
+    for ( String key : new String[] { "MessageFormatter.USER_START_ACTION", "MessageFormatter.RESPONSE_ERROR_HEADING",
+      "MessageFormatter.ERROR_PAGE_TITLE" } ) {
+      String text = org.pentaho.platform.engine.services.messages.Messages.getInstance().getString( key );
+      org.junit.Assert.assertFalse( key + ": " + text, text.contains( "Helix" ) || text.contains( "Pentaho" )
+        || text.startsWith( "!" ) );
+    }
+  }
 }

@@ -81,6 +81,15 @@
           <constructor-arg index="0" value="^/api/licenseManager/addLicense\b.*" />
           <constructor-arg index="1" type="java.lang.String" value="POST" />
         </bean>
+        <!--
+          PUT    /api/helix/brand/draft, /api/helix/brand/draft/files/{path}   (CWBA-1483: the brand's draft)
+          DELETE /api/helix/brand/draft, /api/helix/brand/draft/files/{path}
+          POST   /api/helix/brand/publish | revert | reset | import
+        -->
+        <bean class="org.pentaho.platform.web.http.security.matcher.RegexRequestMatcher">
+          <constructor-arg index="0" value="^/api/helix/brand/.*" />
+          <constructor-arg index="1" type="java.lang.String" value="POST PUT DELETE" />
+        </bean>
 
         <!-- GWT-RPC ws/gwt/* -->
 

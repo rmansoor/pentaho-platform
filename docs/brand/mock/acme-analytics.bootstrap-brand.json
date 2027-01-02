@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "tenant": "default",
+  "id": "acme-analytics",
+  "revision": 3,
+  "hash": "a1b2c3d4e5f60718",
+  "isDefault": false,
+  "name": "Acme Analytics",
+  "shortName": "Acme",
+  "tagline": "Numbers you can trust",
+  "language": "en",
+  "logos": {
+    "mark": "/pentaho/api/helix/brand/assets/0d4c7a9b1e2f30415263748596a7b8c9.png",
+    "wordmarkLight": "/pentaho/api/helix/brand/assets/1e5d8b0c2f3041526374859607b8c9da.png",
+    "wordmarkDark": "/pentaho/api/helix/brand/assets/2f6e9c1d304152637485960718c9daeb.png",
+    "favicon": "/pentaho/api/helix/brand/assets/307fad2e41526374859607182930a1bc.png",
+    "appleTouch": "/pentaho/api/helix/brand/assets/418abe3f5263748596071829304a5b6c.png"
+  },
+  "css": "/pentaho/api/helix/brand.css?v=a1b2c3d4e5f60718",
+  "colors": {
+    "light": { "accent": "#0b6e4f", "rail": "#0d2b24", "bg": "#f6f8f7", "surface": "#ffffff", "fg": "#14201c", "border": "#dde5e1", "highlight": "#c47f00" },
+    "dark": { "accent": "#4fc79b", "rail": "#07140f", "bg": "#0e1714", "surface": "#15221d", "fg": "#e4efe9", "border": "#2a3a33", "highlight": "#f2b632" },
+    "chart": ["#0b6e4f", "#c47f00", "#2f6fb5", "#a23b72", "#5a8f29", "#7a5c3e"]
+  },
+  "font": "Plus Jakarta Sans",
+  "signin": {
+    "claim": "Welcome to Acme Analytics",
+    "subClaim": "Reports, dashboards and pipelines in one place.",
+    "notice": "Authorised users only.",
+    "panel": "/pentaho/api/helix/brand/assets/5290cf40637485960718293a4b5c6d7e.png"
+  },
+  "links": {
+    "help": "https://docs.acme.example/analytics",
+    "support": "https://support.acme.example",
+    "supportEmail": "analytics-support@acme.example",
+    "status": "https://status.acme.example"
+  },
+  "legal": {
+    "footer": "© 2027 Acme Corp. All rights reserved.",
+    "terms": "https://acme.example/terms",
+    "privacy": "https://acme.example/privacy"
+  },
+  "email": { "senderName": "Acme Analytics", "footer": "Sent by Acme Analytics." },
+  "reports": { "pdfCreator": "Acme Analytics", "companyLogo": "/pentaho/api/helix/brand/assets/63a1d051748596071829304a5b6c7d8e.png" },
+  "layout": {
+    "navPosition": "side",
+    "railCollapsed": false,
+    "homeBanner": { "text": "New: the Q4 quarterly reports are in.", "linkText": "Open", "linkUrl": "/pentaho/helix/#/browse?path=%2Fpublic%2FQuarterly" },
+    "nav": {
+      "rule": 0,
+      "hideAreas": ["schedules", "connections"],
+      "hideNewItems": ["upload", "connection"],
+      "hideAdminTabs": [],
+      "navLinks": [
+        { "id": "status", "label": "Service status", "url": "https://status.acme.example" },
+        { "id": "glossary", "label": "Metric glossary", "url": "https://docs.acme.example/analytics/glossary" }
+      ],
+      "startPage": "/files?path=%2Fpublic%2FQuarterly"
+    },
+    "home": {
+      "sections": ["output", "recent", "links"],
+      "links": [
+        { "id": "handbook", "label": "Analytics handbook", "url": "https://docs.acme.example/analytics" },
+        { "id": "support", "label": "Ask the data team", "url": "https://support.acme.example/data" },
+        { "id": "kpi", "label": "KPI book", "url": "https://docs.acme.example/analytics/kpi" }
+      ],
+      "linksTitle": "Acme links"
+    }
+  },
+  "problem": null
+}
