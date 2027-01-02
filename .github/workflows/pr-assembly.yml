@@ -131,9 +131,8 @@ jobs:
           python3 .github/ci/zip-compare.py manifest "$zip" > server-zip-manifest.txt
           bad=0
           for u in helix-platform-api helix-platform-server helix-security-web; do
-            for p in $(scripts/version.sh poms "$u"); do
-              a=$(python3 -c 'import sys,xml.etree.ElementTree as E; print(E.parse(sys.argv[1]).getroot().findtext("{http://maven.apache.org/POM/4.0.0}artifactId"))' "$p")
-              jars=$(grep -oE "WEB-INF/lib/$a-[^/ ]+\.jar$" server-zip-manifest.txt || true)
+            for a in $(scripts/version.sh artifacts "$u"); do
+              jars=$(grep -oE "WEB-INF/lib/$a-[0-9][^/ ]*\.jar$" server-zip-manifest.txt || true)
               [ -n "$jars" ] || continue
               case " $UNITS " in
                 *" $u "*) echo "$jars" | grep -q -- "-pr${PR}-SNAPSHOT\.jar$" || { echo "::error::$a is not at the PR version: $jars"; bad=1; } ;;

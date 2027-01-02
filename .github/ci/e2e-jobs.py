@@ -12,8 +12,8 @@ usage:
 The table: each changed path takes the first row whose pattern matches; the jobs of all paths are added together. A path
 that no row names runs every job (the safe default). An empty list of paths also runs every job.
 
-The units: a path inside a module of the units helix-platform-api, helix-platform-server or helix-security-web (the modules
-scripts/version.sh lists for them) changes that unit. The PR assembly builds a changed unit at X.Y.Z-pr<N>-SNAPSHOT and
+The units: a path inside a module of the units helix-platform-api, helix-platform-server or helix-security-web (scripts/version.sh
+modules) changes that unit. The PR assembly builds a changed unit at X.Y.Z-pr<N>-SNAPSHOT and
 puts it in the BOM with -Dhelix.<unit>.version; every other artifact keeps the BOM's version. The parent unit (root pom,
 build-utils, assemblies, ...) is not a BOM override: the server does not ship the parent pom, and a change there is
 built from source like everything else.
@@ -39,13 +39,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 def unit_dirs():
-    """{module directory: unit} for the units a PR assembly can override"""
+    """{module directory: unit} for the units a PR assembly can override (scripts/version.sh modules)"""
     out = {}
     for u in OVERRIDABLE:
-        poms = subprocess.run([os.path.join(ROOT, 'scripts', 'version.sh'), 'poms', u],
-                              capture_output=True, text=True, check=True).stdout.split()
-        for p in poms:
-            out[os.path.dirname(p) + '/'] = u
+        mods = subprocess.run([os.path.join(ROOT, 'scripts', 'version.sh'), 'modules', u],
+                              capture_output=True, text=True, check=True).stdout.strip()
+        for m in mods.split(','):
+            out[m + '/'] = u
     return out
 
 
