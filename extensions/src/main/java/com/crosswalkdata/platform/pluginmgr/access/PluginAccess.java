@@ -327,6 +327,11 @@ public class PluginAccess implements IPluginAccess {
     return policy == null ? p -> false : policy::isAllowed;
   }
 
+  /** A closed type as a missing "permission", for callers that only know permissions: the plugin that is out. */
+  static Missing unavailableAsMissing( Closed c ) {
+    return new Missing( "plugin:" + c.plugin(), "the " + c.name() + " plugin", c.plugin() );
+  }
+
   @Override
   public Optional<Missing> missingToRun( String userName, String filePath ) {
     try {
