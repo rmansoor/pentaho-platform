@@ -969,8 +969,8 @@ On the server, `helix-license.sh` (`helix-license.bat` on Windows) does the same
 file: `request <key>`, `install <activation code>`, `status`, or `activate` for both steps with questions. Run it as the
 user the server runs as. The license is kept in `pentaho-solutions/system/helix-license` unless `HELIX_LICENSE_FILE`
 names another file; set it for the script too.
-The key it checks licenses with is `license-public-key.der` in the same folder, which the package ships; to use another
-key (for tests), start the server with `-Dcrosswalk.license.publicKeyFile=<file>`. An upgrade puts the shipped file back.
+Licenses are checked with the licence key the server ships with (in its crosswalk-license library); no file or setting
+changes it.
 
 Each request, install and refusal writes a line to the audit log (security), with the license id but never a key or
 code.

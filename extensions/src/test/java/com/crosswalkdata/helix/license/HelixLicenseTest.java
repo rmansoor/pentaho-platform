@@ -12,7 +12,6 @@ import com.crosswalkdata.license.LicensePayload;
 import com.crosswalkdata.license.LicenseState;
 import com.crosswalkdata.license.LicenseStatus;
 import com.crosswalkdata.license.LicenseStore;
-import com.crosswalkdata.license.LicenseVerifier;
 import com.crosswalkdata.license.TrustedKeys;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.After;
@@ -42,14 +41,14 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * CWBA-574: Helix reads its license with the real library, in server-safe mode, from the server's own folder, and
- * shows it. The licenses here are signed with a key pair made for the test; the server trusts it through
- * {@code crosswalk.license.publicKeyFile}, as the server does with its own key file.
+ * shows it. The licenses here are signed with the test-only key pair ({@link TestLicenseKeys}), which test JVMs read
+ * before the key the library ships with.
  */
 public class HelixLicenseTest {
 
   private static final long DAY = 24L * 60 * 60 * 1000;
   private static final EntitlementId PLUGIN = EntitlementId.of( "helix.reports" );
-  private static final String[] PROPERTIES = { LicenseStore.FILE_PROPERTY, LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY,
+  private static final String[] PROPERTIES = { LicenseStore.FILE_PROPERTY, "crosswalk.license.publicKeyFile",
     LicenseEnforcement.LICENSE_KEY_SYSTEM_PROPERTY, "helix.license.server-safe", "KETTLE_HOME" };
 
   @Rule
@@ -68,11 +67,7 @@ public class HelixLicenseTest {
     System.setProperty( "KETTLE_HOME", temp.newFolder( "home" ).getAbsolutePath() );
     system = temp.newFolder( "pentaho-solutions", "system" ).toPath();
     Files.createDirectories( system.resolve( HelixLicense.FOLDER ) );
-    KeyPairGenerator generator = KeyPairGenerator.getInstance( "EC" );
-    generator.initialize( 256 );
-    keys = generator.generateKeyPair();
-    Files.write( system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.PUBLIC_KEY_FILE_NAME ),
-      keys.getPublic().getEncoded() );
+    keys = TestLicenseKeys.pair();
   }
 
   @After
@@ -108,8 +103,7 @@ public class HelixLicenseTest {
     HelixLicense.configure( system );
     assertTrue( LicenseEnforcement.isServerSafe() );
     assertEquals( licenseFile().toAbsolutePath(), LicenseStore.getLicenseFilePath().toAbsolutePath() );
-    assertEquals( system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.PUBLIC_KEY_FILE_NAME ).toAbsolutePath()
-      .toString(), System.getProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY ) );
+    assertNull( "the trusted key is not a setting", System.getProperty( "crosswalk.license.publicKeyFile" ) );
     assertFalse( "never PDI's folder", LicenseStore.getLicenseFilePath().toString().contains( ".kettle" ) );
   }
 
@@ -126,19 +120,9 @@ public class HelixLicenseTest {
   @Test
   public void configureKeepsWhatIsSetAlready() throws Exception {
     String file = temp.getRoot().toPath().resolve( "elsewhere.lic" ).toString();
-    String key = temp.newFile( "other.der" ).getAbsolutePath();
     System.setProperty( LicenseStore.FILE_PROPERTY, file );
-    System.setProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY, key );
     HelixLicense.configure( system );
     assertEquals( file, LicenseStore.getLicenseFilePath().toString() );
-    assertEquals( key, System.getProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY ) );
-  }
-
-  @Test
-  public void withoutAKeyFileNoKeyIsConfigured() throws Exception {
-    Files.delete( system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.PUBLIC_KEY_FILE_NAME ) );
-    HelixLicense.configure( system );
-    assertNull( System.getProperty( LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY ) );
   }
 
   // --- what is shown -----------------------------------------------------------------------------------------------
@@ -224,11 +208,10 @@ public class HelixLicenseTest {
   @Test
   public void aLicenseFromAnotherKeyIsNotLicensed() throws Exception {
     HelixLicense.configure( system );
-    String code = activation( System.currentTimeMillis() - DAY, System.currentTimeMillis() + DAY * 365 );
     KeyPairGenerator generator = KeyPairGenerator.getInstance( "EC" );
     generator.initialize( 256 );
-    Files.write( system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.PUBLIC_KEY_FILE_NAME ),
-      generator.generateKeyPair().getPublic().getEncoded() );
+    keys = generator.generateKeyPair();
+    String code = activation( System.currentTimeMillis() - DAY, System.currentTimeMillis() + DAY * 365 );
     LicenseStore.write( code );
     LicenseStatus status = HelixLicense.get().reload();
     assertEquals( LicenseState.Kind.NOT_LICENSED, status.getState().getKind() );

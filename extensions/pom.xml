@@ -13,7 +13,7 @@
   <properties>
     <helix-plugin-core.version>0.5.0-SNAPSHOT</helix-plugin-core.version>
     <!-- Helix's license (CWBA-574): the license reader release, from crosswalk-data/crosswalk-license-reader -->
-    <crosswalk-license.version>0.1.0</crosswalk-license.version>
+    <crosswalk-license.version>0.2.0</crosswalk-license.version>
     <mockrunner-jdbc.version>1.0.5</mockrunner-jdbc.version>
     <org.apache.derby.version>10.15.2.0</org.apache.derby.version>
     <asm-attrs.version>2.2.3</asm-attrs.version>
@@ -30,7 +30,10 @@
     <pentaho-actionsequence-dom.version>11.1.0.0-SNAPSHOT</pentaho-actionsequence-dom.version>
     <pentaho-metadata.version>11.1.0.0-SNAPSHOT</pentaho-metadata.version>
     <pentaho-chartbeans.version>11.1.0.0-SNAPSHOT</pentaho-chartbeans.version>
-    <maven-surefire-plugin.argLine> --add-opens=java.base/java.lang=ALL-UNNAMED </maven-surefire-plugin.argLine>
+    <!-- the server trusts only the license key its crosswalk-license library ships with. Test JVMs put the test-only
+         public key (src/test/dev-key) on the boot class path, where the library reads it before its embedded key, so
+         the license tests can sign with the test-only private key. Surefire only: no package carries it. -->
+    <maven-surefire-plugin.argLine> --add-opens=java.base/java.lang=ALL-UNNAMED -Xbootclasspath/a:${project.basedir}/src/test/dev-key </maven-surefire-plugin.argLine>
     <nashorn.version>15.4</nashorn.version>
     <sparsebitset.version>1.3</sparsebitset.version>
     <parsson.version>1.1.8</parsson.version>

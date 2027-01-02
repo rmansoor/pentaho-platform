@@ -45,7 +45,7 @@ public class HelixLicenseUpdatesTest {
 
   private static final long DAY = 24L * 60 * 60 * 1000;
   private static final String TOKEN = "pdil_test-link-token";
-  private static final String[] PROPERTIES = { LicenseStore.FILE_PROPERTY, LicenseVerifier.PUBLIC_KEY_FILE_PROPERTY,
+  private static final String[] PROPERTIES = { LicenseStore.FILE_PROPERTY, "crosswalk.license.publicKeyFile",
     LicenseEnforcement.LICENSE_KEY_SYSTEM_PROPERTY, "helix.license.server-safe", "KETTLE_HOME" };
 
   @Rule
@@ -71,9 +71,7 @@ public class HelixLicenseUpdatesTest {
     System.setProperty( "KETTLE_HOME", temp.newFolder( "home" ).getAbsolutePath() );
     system = temp.newFolder( "pentaho-solutions", "system" ).toPath();
     Files.createDirectories( system.resolve( HelixLicense.FOLDER ) );
-    keys = pair();
-    Files.write( system.resolve( HelixLicense.FOLDER ).resolve( HelixLicense.PUBLIC_KEY_FILE_NAME ),
-      keys.getPublic().getEncoded() );
+    keys = TestLicenseKeys.pair();
     HelixLicense.configure( system );
     portal = HttpServer.create( new InetSocketAddress( "127.0.0.1", 0 ), 0 );
     portal.createContext( "/", exchange -> {
