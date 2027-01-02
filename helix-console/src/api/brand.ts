@@ -22,7 +22,12 @@ export interface Brand {
   logos: Record<Logo, string | null>;
   /** The rail's background per theme (#rrggbb), when the brand sets it. */
   rail: { light: string | null; dark: string | null };
+  /** Where the areas are and how the menu starts (CWBA-1499); the same for everyone. */
+  layout: { navPosition: NavPosition; railCollapsed: boolean };
 }
+
+/** `side` is the rail on the left, as before; `top` puts the areas in the top bar. */
+export type NavPosition = 'side' | 'top';
 
 export const DEFAULT_BRAND: Brand = {
   hash: '',
@@ -31,6 +36,7 @@ export const DEFAULT_BRAND: Brand = {
   shortName: 'Helix',
   logos: { mark: null, wordmarkLight: null, wordmarkDark: null, favicon: null, appleTouch: null },
   rail: { light: null, dark: null },
+  layout: { navPosition: 'side', railCollapsed: false },
 };
 
 type Json = Record<string, unknown> | null | undefined;
@@ -56,6 +62,8 @@ export function parseBrand(json: unknown): Brand {
     logos: Object.fromEntries(LOGOS.map((key) => [key, file(logos?.[key])])) as Brand['logos'],
     // dark is worked out from light when the pack gives only light, as on the server
     rail: { light, dark: str(obj(colors?.dark)?.rail) ?? light },
+    // anything but exactly "top" is the side rail, and anything but true is an open menu
+    layout: { navPosition: obj(b.layout)?.navPosition === 'top' ? 'top' : 'side', railCollapsed: obj(b.layout)?.railCollapsed === true },
   };
 }
 

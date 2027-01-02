@@ -18,6 +18,7 @@ export const shell: Catalog['shell'] = {
   collapseMenu: '折叠菜单',
   toggleMenuHint: '{action}（Ctrl+B）',
   openMenu: '打开菜单',
+  moreAreas: '更多',
   closeMenu: '关闭菜单',
   search: '转到…',
   new: '新建',

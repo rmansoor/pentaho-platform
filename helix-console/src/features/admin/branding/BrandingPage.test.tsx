@@ -85,6 +85,35 @@ describe('Administration › Branding (CWBA-1489)', () => {
     expect(api.state.draft?.schema).toBe(1);
   });
 
+  it('sets where the navigation is, and shows it in the preview (CWBA-1499)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const select = await screen.findByRole('combobox', { name: 'Navigation' });
+    expect(select).toHaveValue('');
+    expect(within(select).getByRole('option', { name: 'Side rail (default)' })).toBeInTheDocument();
+    expect(preview().querySelector('[data-nav="side"]')).not.toBeNull();
+
+    await user.selectOptions(select, 'top');
+    expect(preview().querySelector('[data-nav="top"]')).not.toBeNull();
+    expect(preview().querySelector('[data-nav="side"]')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect((api.state.draft?.layout as Record<string, unknown> | undefined)?.navPosition).toBe('top'));
+
+    // back to the default removes the field, so the pack stays as small as it was
+    await user.selectOptions(select, '');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect((api.state.draft?.layout as Record<string, unknown> | undefined)?.navPosition).toBeUndefined());
+  });
+
+  it('keeps the menu-collapsed choice next to it', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const box = await screen.findByRole('checkbox', { name: 'Menu collapsed at first' });
+    await user.click(box);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect((api.state.draft?.layout as Record<string, unknown> | undefined)?.railCollapsed).toBe(true));
+  });
+
   it('checks the contrast of the saved draft, offers the nearest passing colour, and blocks Publish until it passes', async () => {
     const user = userEvent.setup();
     renderPage();

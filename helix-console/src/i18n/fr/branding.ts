@@ -133,6 +133,10 @@ export const branding = {
   layout: {
     railCollapsed: 'Menu replié au départ',
     railCollapsedHint: 'Chacun peut toujours le déplier.',
+    navPosition: 'Navigation',
+    navSide: 'Barre latérale (par défaut)',
+    navTop: 'Barre supérieure',
+    navPositionHint: 'Où se trouvent les zones. Sous 768 px, l\'écran utilise toujours le bouton de menu.',
     banner: 'Bannière de la page d’accueil',
     bannerLink: 'Texte du lien',
     bannerUrl: 'Adresse du lien',
