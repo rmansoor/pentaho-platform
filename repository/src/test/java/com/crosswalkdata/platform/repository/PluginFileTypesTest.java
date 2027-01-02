@@ -84,7 +84,7 @@ public class PluginFileTypesTest {
 
   @Test
   public void withoutTheViewPermissionTheTypeIsNotListedNorRead() {
-    PluginFileTypes types = new PluginFileTypes( repo(), NONE );
+    PluginFileTypes types = new PluginFileTypes( repo(), NONE, () -> false );
     Predicate<String> listed = types.listed();
     assertFalse( listed.test( "/public/load.ktr" ) );
     assertTrue( listed.test( "/public/notes.txt" ) );
@@ -100,7 +100,7 @@ public class PluginFileTypesTest {
 
   @Test
   public void viewingIsNotEditing() {
-    PluginFileTypes types = new PluginFileTypes( repo(), VIEW_ONLY );
+    PluginFileTypes types = new PluginFileTypes( repo(), VIEW_ONLY, () -> false );
     assertTrue( types.listed().test( "/public/load.ktr" ) );
     types.checkViewById( "f1" );
     try {
@@ -118,13 +118,98 @@ public class PluginFileTypesTest {
     types.checkEdit( "new.txt" );
   }
 
+  /** Nothing guarded. */
+  private static final IPluginAccess NOTHING = ( user, file ) -> Optional.empty();
+
+  private static IPluginAccess failing( boolean typesFail ) {
+    return new IPluginAccess() {
+      @Override
+      public Optional<Missing> missingToRun( String userName, String filePath ) {
+        return Optional.empty();
+      }
+
+      @Override
+      public Set<String> guardedTypes() {
+        if ( typesFail ) {
+          throw new IllegalStateException( "plugin registry down" );
+        }
+        return Set.of( "ktr" );
+      }
+
+      @Override
+      public Optional<Missing> missingForCurrentUser( String filePath, String action ) {
+        throw new IllegalStateException( "role service down" );
+      }
+    };
+  }
+
+  private static void refusedAsUnchecked( Runnable call ) {
+    try {
+      call.run();
+      fail( "refused" );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      assertEquals( PluginFileTypes.CANNOT_CHECK, e.getMessage() );
+    }
+  }
+
   @Test
   public void nothingGuardedCostsNoLookup() {
     IUnifiedRepository repo = repo();
-    PluginFileTypes types = new PluginFileTypes( repo, null );
+    PluginFileTypes types = new PluginFileTypes( repo, NOTHING, () -> false );
     types.checkViewById( "f1" );
     types.checkEditById( "f1" );
+    types.checkDestination( "f1", "/public/x.ktr" );
     assertTrue( types.listed().test( "/public/load.ktr" ) );
     verify( repo, never() ).getFileById( any() );
+  }
+
+  // CWBA-1155 review: a new name can give a file a guarded type
+
+  @Test
+  public void aMoveOrCopyToANewNameOfAGuardedTypeNeedsItsEditPermission() {
+    IUnifiedRepository repo = repo();
+    when( repo.getFile( "/public" ) ).thenReturn( new RepositoryFile.Builder( "p", "public" ).folder( true ).build() );
+    PluginFileTypes types = new PluginFileTypes( repo, VIEW_ONLY, () -> false );
+    try {
+      types.checkDestination( "f2", "/public/x.ktr" ); // notes.txt to x.ktr
+      fail( "a .ktr made by renaming needs edit" );
+    } catch ( UnifiedRepositoryAccessDeniedException e ) {
+      assertEquals( "You need the Design pipelines permission", e.getMessage() );
+    }
+    types.checkDestination( "f2", "/public" ); // into a folder: keeps its name and type
+    types.checkDestination( "f2", "/public/notes2.txt" );
+    types.checkDestination( "d1", "/public/y.ktr" ); // folders are never affected
+  }
+
+  // CWBA-1155 review: what can't be checked is refused, as at the web filter
+
+  @Test
+  public void withoutThePluginAccessFilesAreRefusedToAllButAdministrators() {
+    PluginFileTypes types = new PluginFileTypes( repo(), null, () -> false );
+    assertTrue( "listings still show the files", types.listed().test( "/public/load.ktr" ) );
+    refusedAsUnchecked( () -> types.checkViewById( "f2" ) );
+    refusedAsUnchecked( () -> types.checkEditById( "f1" ) );
+    refusedAsUnchecked( () -> types.checkEdit( "new.txt" ) );
+    types.checkViewById( "d1" ); // folders are never affected
+
+    PluginFileTypes admin = new PluginFileTypes( repo(), null, () -> true );
+    admin.checkViewById( "f1" );
+    admin.checkEditById( "f1" );
+  }
+
+  @Test
+  public void guardedTypesThatCantBeReadRefuseFiles() {
+    PluginFileTypes types = new PluginFileTypes( repo(), failing( true ), () -> false );
+    refusedAsUnchecked( () -> types.checkViewById( "f2" ) );
+    assertTrue( types.listed().test( "/public/load.ktr" ) );
+    new PluginFileTypes( repo(), failing( true ), () -> true ).checkEditById( "f1" );
+  }
+
+  @Test
+  public void aPermissionThatCantBeCheckedIsRefused() {
+    PluginFileTypes types = new PluginFileTypes( repo(), failing( false ), () -> false );
+    refusedAsUnchecked( () -> types.checkViewById( "f1" ) );
+    types.checkViewById( "f2" ); // an unguarded type needs no check
+    new PluginFileTypes( repo(), failing( false ), () -> true ).checkViewById( "f1" );
   }
 }
