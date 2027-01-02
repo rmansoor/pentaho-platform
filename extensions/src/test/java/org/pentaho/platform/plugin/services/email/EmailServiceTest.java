@@ -252,7 +252,7 @@ public class EmailServiceTest extends TestCase {
     try {
       EmailConfiguration noSenderName =
         new EmailConfiguration( false, false, "test@pentaho.com", "", "", 25,
-          EmailConstants.PROTOCOL_SMTP, true, true, "", "", true, true );
+          EmailConstants.PROTOCOL_SMTP, true, "", "", true, true );
       assertEquals( EmailService.TEST_EMAIL_SUCCESS, emailService.sendEmailTest( noSenderName ) );
       Message message = MockMail.get( MockMail.size() - 1 );
       assertEquals( "Lakeside Health Insights", ( (InternetAddress) message.getFrom()[ 0 ] ).getPersonal() );
@@ -261,7 +261,7 @@ public class EmailServiceTest extends TestCase {
 
       EmailConfiguration named =
         new EmailConfiguration( false, false, "test@pentaho.com", "Finance Team", "", 25,
-          EmailConstants.PROTOCOL_SMTP, true, true, "", "", true, true );
+          EmailConstants.PROTOCOL_SMTP, true, "", "", true, true );
       assertEquals( EmailService.TEST_EMAIL_SUCCESS, emailService.sendEmailTest( named ) );
       message = MockMail.get( MockMail.size() - 1 );
       assertEquals( "Finance Team", ( (InternetAddress) message.getFrom()[ 0 ] ).getPersonal() );

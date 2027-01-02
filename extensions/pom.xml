@@ -559,7 +559,7 @@
     <dependency>
       <groupId>com.fasterxml.jackson.dataformat</groupId>
       <artifactId>jackson-dataformat-yaml</artifactId>
-      <version>${fasterxml-jackson.non-osgi.version}</version>
+      <version>${jackson.version}</version>
       <scope>test</scope>
       <exclusions>
         <exclusion>

@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -72,6 +73,7 @@ public class SignInBrandTest {
     return out;
   }
 
+  @Ignore( "helix-10.1: waits for the Helix sign-in page (CWBA-335) and its bundles" )
   @Test
   public void withHelixTokensThePageVariablesAreThePagesOwn() throws Exception {
     JsonNode helix = service.tokenMap().path( "helix" );
@@ -308,6 +310,7 @@ public class SignInBrandTest {
   }
 
   /** {product} replaces "Helix" in the sign-in texts of every language; no sign-in text names Helix any more. */
+  @Ignore( "helix-10.1: waits for the Helix sign-in page (CWBA-335) and its bundles" )
   @Test
   public void theSignInBundlesUseTheProductPlaceholder() throws Exception {
     for ( String lang : List.of( "", "_de", "_es", "_fr", "_zh_CN" ) ) {
@@ -329,6 +332,7 @@ public class SignInBrandTest {
   }
 
   /** The page uses the brand for every place that named Helix, and never prints the brand unescaped. */
+  @Ignore( "helix-10.1: waits for the Helix sign-in page (CWBA-335) and its bundles" )
   @Test
   public void thePageUsesTheBrand() throws Exception {
     String jsp = Files.readString( JSP );

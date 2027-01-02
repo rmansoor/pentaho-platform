@@ -3,8 +3,8 @@
 
 package com.crosswalkdata.helix.brand;
 
-import com.crosswalkdata.platform.api.audit.AuditEvent;
-import com.crosswalkdata.platform.util.AuditTrail;
+import org.pentaho.platform.api.audit.AuditEvent;
+import org.pentaho.platform.engine.core.audit.AuditTrail;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
