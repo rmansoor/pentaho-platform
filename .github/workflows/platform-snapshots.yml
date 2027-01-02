@@ -29,7 +29,9 @@ on:
     paths: [ 'api/**', 'core/**', 'repository/**', 'repository-jackrabbit2/**', 'repository-oak/**',
              'helix-security-web/**', 'extensions/**', 'pom.xml', '.mvn/**',
              '.github/workflows/platform-snapshots.yml', '.github/ci-maven-settings.sh', '.github/ci-mvn.sh',
-             '.github/actions/**' ]
+             '.github/actions/**',
+             # CWBA-1328: Markdown in those modules changes no jar (a .md under src/ can be packaged, so it counts)
+             '!**.md', '**/src/**.md' ]
   pull_request:
     # a dry run, to check a change to this workflow before it publishes
     paths: [ '.github/workflows/platform-snapshots.yml' ]
@@ -39,9 +41,10 @@ permissions:
   contents: read
 
 concurrency:
-  # one publish at a time; a newer push waits for the one running (a cancelled deploy can leave half a snapshot)
+  # one publish at a time; a newer push waits for the one running (a cancelled deploy can leave half a snapshot).
+  # CWBA-1328: a pull request's dry run publishes nothing, so a newer push to the pull request cancels it.
   group: platform-snapshots-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # no secret: reading goes through this workflow's own token, as for patched-libraries
