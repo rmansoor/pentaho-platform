@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import { DEFAULT_BRAND, type Brand } from '../api/brand';
 import { setProductName } from '../i18n';
+import { useLayoutStore } from './layout-store';
 
 /** The brand the console shows (CWBA-1487). Set once before the first render (main.tsx). */
 export const useBrand = create<Brand>(() => DEFAULT_BRAND);
@@ -35,6 +36,8 @@ function setLink(doc: Document, rel: string, href: string | null, type?: string)
 export function applyBrand(brand: Brand, doc: Document = document, css?: string) {
   useBrand.setState(brand, true);
   setProductName(brand.name);
+  // "menu collapsed at first" (CWBA-1499): what the side rail starts as for someone who has not chosen
+  useLayoutStore.getState().setRailDefault(brand.layout.railCollapsed);
   doc.title = brand.name;
   setLink(doc, 'icon', brand.logos.favicon, 'image/png');
   setLink(doc, 'apple-touch-icon', brand.logos.appleTouch);

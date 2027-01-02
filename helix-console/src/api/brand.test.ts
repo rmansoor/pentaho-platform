@@ -65,6 +65,7 @@ describe('the brand from the server (CWBA-1487)', () => {
       shortName: 'Acme',
       logos: ACME.logos,
       rail: { light: '#0d2b24', dark: '#07140f' },
+      layout: { navPosition: 'side', railCollapsed: false },
     });
   });
 
@@ -111,5 +112,31 @@ describe('the brand from the server (CWBA-1487)', () => {
     const loading = loadBrand(slow, 3000);
     await vi.advanceTimersByTimeAsync(3000);
     expect(await loading).toEqual(DEFAULT_BRAND);
+  });
+});
+
+describe('navigation position and menu default from the brand (CWBA-1499)', () => {
+  const layout = (l: unknown) => parseBrand({ ...ACME, layout: l }).layout;
+
+  it('is the side rail, expanded, when the pack says nothing', () => {
+    expect(parseBrand(ACME).layout).toEqual({ navPosition: 'side', railCollapsed: false });
+    expect(DEFAULT_BRAND.layout).toEqual({ navPosition: 'side', railCollapsed: false });
+    expect(layout({})).toEqual({ navPosition: 'side', railCollapsed: false });
+  });
+
+  it('reads the top bar and the collapsed menu', () => {
+    expect(layout({ navPosition: 'top' })).toEqual({ navPosition: 'top', railCollapsed: false });
+    expect(layout({ navPosition: 'side', railCollapsed: true })).toEqual({ navPosition: 'side', railCollapsed: true });
+    expect(layout({ navPosition: 'top', railCollapsed: true })).toEqual({ navPosition: 'top', railCollapsed: true });
+  });
+
+  it('falls back to the side rail and an open menu on anything else', () => {
+    for (const bad of ['bottom', 'TOP', 'Top', '', 7, true, null, ['top'], { a: 1 }]) {
+      expect(layout({ navPosition: bad }).navPosition, JSON.stringify(bad)).toBe('side');
+    }
+    for (const bad of ['true', 'yes', 1, 0, null, [], {}, '']) {
+      expect(layout({ railCollapsed: bad }).railCollapsed, JSON.stringify(bad)).toBe(false);
+    }
+    for (const notABlock of ['top', 7, null, ['top'], true]) expect(layout(notABlock)).toEqual({ navPosition: 'side', railCollapsed: false });
   });
 });

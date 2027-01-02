@@ -21,6 +21,7 @@ import { formatDateTime } from '../../files/format';
 import { QueryError } from '../../files/QueryError';
 import { t, type MessageKey } from '../../../i18n';
 import { BrandPreview, previewTokens } from './BrandPreview';
+import { NavPositionField } from './LayoutNavFields';
 import { COLOR_NAMES, CONTRAST_PAIRS, FONTS, LOGO_SLOTS, contrastRatio, getPath, isHex, packPath, setPath, slotPath, type ColorName, type LogoSlot } from './brand-form';
 
 /*
@@ -376,6 +377,7 @@ function BrandingForm({ draft, status }: { draft: BrandDraft; status: NonNullabl
           </Section>
 
           <Section id="layout" title={t('branding.sections.layout')}>
+            <NavPositionField brand={brand} change={change} />
             <div className="flex flex-col gap-1">
               <Checkbox
                 checked={getPath(brand, 'layout.railCollapsed') === true}

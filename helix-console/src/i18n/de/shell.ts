@@ -17,6 +17,7 @@ export const shell: Catalog['shell'] = {
   collapseMenu: 'Menü einklappen',
   toggleMenuHint: '{action} (Strg+B)',
   openMenu: 'Menü öffnen',
+  moreAreas: 'Mehr',
   closeMenu: 'Menü schließen',
   search: 'Gehe zu…',
   new: 'Neu',

@@ -132,6 +132,10 @@ export const branding = {
   layout: {
     railCollapsed: 'Menu collapsed at first',
     railCollapsedHint: 'Each person can still open it.',
+    navPosition: 'Navigation',
+    navSide: 'Side rail (default)',
+    navTop: 'Top bar',
+    navPositionHint: 'Where the areas are. Screens under 768 px always use the menu button.',
     banner: 'Home page banner',
     bannerLink: 'Link text',
     bannerUrl: 'Link address',

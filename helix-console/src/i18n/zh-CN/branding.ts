@@ -133,6 +133,10 @@ export const branding = {
   layout: {
     railCollapsed: '菜单默认折叠',
     railCollapsedHint: '每个人仍可将其展开。',
+    navPosition: '导航',
+    navSide: '侧边栏（默认）',
+    navTop: '顶部栏',
+    navPositionHint: '区域的位置。宽度低于 768 px 的屏幕始终使用菜单按钮。',
     banner: '首页横幅',
     bannerLink: '链接文字',
     bannerUrl: '链接地址',
