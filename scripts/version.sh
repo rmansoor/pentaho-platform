@@ -14,6 +14,7 @@
 #   scripts/version.sh valid 0.2.0              exit 1 unless the argument is a semantic version
 #   scripts/version.sh release <unit>           print the release version: the unit's version without -SNAPSHOT
 #   scripts/version.sh next <unit> minor        print the next development version (patch|minor|major)
+#   scripts/version.sh poms <unit>              print the unit's poms, one per line (used by scripts/helix-bom.sh)
 #
 # Units:
 #   helix-platform-parent   the parent pom and every module that is in no other unit (assemblies, user-console, console, ...)
@@ -139,6 +140,7 @@ cmd="${1:-units}"; [[ $# -eq 0 ]] || shift
 case "$cmd" in
   units) for u in "${UNITS[@]}"; do echo "$u $(current "$u")"; done ;;
   get) [[ $# -eq 1 ]] || die "usage: get <unit>"; current "$1" ;;
+  poms) [[ $# -eq 1 ]] || die "usage: poms <unit>"; unit_poms "$1" | tr ' ' '\n' | grep -v '^$' ;;
   valid) [[ $# -eq 1 ]] || die "usage: valid <version>"; valid "$1" ;;
   set)
     [[ $# -eq 2 ]] || die "usage: set <unit> <version>"; unit_poms "$1" >/dev/null; valid "$2"

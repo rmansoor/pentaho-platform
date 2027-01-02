@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+name: helix-bom
+description: >
+  Installs the Helix BOM (crosswalk-helix/helix-bom) that assemblies and helix-console import into the runner's local Maven
+  repository (CWBA-1309), after the thin check that it is the version the root pom declares and that its platform unit
+  versions are this checkout's. Nothing is published; the BOM repository is public, so no token is needed. Run it after
+  setup-java and before the first Maven command on the reactor.
+inputs:
+  ref:
+    description: Branch, tag or commit of crosswalk-helix/helix-bom (default main)
+    required: false
+    default: main
+  working-directory:
+    description: The pentaho-platform checkout whose scripts/helix-bom.sh runs
+    required: false
+    default: .
+runs:
+  using: composite
+  steps:
+    - name: Install the Helix BOM
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        REF: ${{ inputs.ref }}
+      run: scripts/helix-bom.sh install --ref "$REF" | tee -a "$GITHUB_STEP_SUMMARY"
