@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -23,10 +24,13 @@ import org.junit.Test;
 import org.mockito.MockedStatic;
 import org.pentaho.platform.api.engine.ICacheManager;
 import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.api.repository2.unified.IAclNodeHelper;
+import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import org.pentaho.platform.plugin.action.olap.IOlapService;
 import org.pentaho.platform.plugin.services.importexport.legacy.MondrianCatalogRepositoryHelper;
 
 import java.io.ByteArrayInputStream;
@@ -36,7 +40,8 @@ import java.util.List;
 /**
  * CWBA-549 on helix-10.1: an analysis model's catalog follows the permissions of its files. Replacing a catalog takes
  * its earlier schema away, so it needs the rights to change and to delete it; removing one needs the right to delete;
- * and a catalog added without a permission list keeps the list it has.
+ * and a catalog added without a permission list keeps the list it has. CWBA-1076: a catalog added or removed here
+ * leaves the OLAP service's list of catalogs at once.
  */
 public class MondrianCatalogHelperPermissionsTest {
 
@@ -47,6 +52,7 @@ public class MondrianCatalogHelperPermissionsTest {
   private final MondrianCatalogRepositoryHelper repository = mock( MondrianCatalogRepositoryHelper.class );
   private MondrianCatalogHelper helper;
   private MondrianCatalog catalog;
+  private final IOlapService olap = mock( IOlapService.class );
 
   @Before
   public void setUp() {
@@ -60,6 +66,7 @@ public class MondrianCatalogHelperPermissionsTest {
     when( cacheManager.getFromRegionCache( anyString(), any() ) ).thenReturn( cache );
     system = mockStatic( PentahoSystem.class );
     system.when( () -> PentahoSystem.getCacheManager( any() ) ).thenReturn( cacheManager );
+    system.when( () -> PentahoSystem.get( eq( IOlapService.class ), eq( "IOlapService" ), any() ) ).thenReturn( olap );
 
     helper = spy( new MondrianCatalogHelper() );
     doReturn( repository ).when( helper ).getMondrianCatalogRepositoryHelper();
@@ -92,6 +99,7 @@ public class MondrianCatalogHelperPermissionsTest {
     rights( false, true );
     assertEquals( MondrianCatalogServiceException.Reason.ACCESS_DENIED, replace().getReason() );
     verify( repository, never() ).addHostedCatalog( any(), anyString(), any() );
+    verify( olap, never() ).forgetCatalogList( any() );
   }
 
   @Test
@@ -101,6 +109,8 @@ public class MondrianCatalogHelperPermissionsTest {
     doNothing().when( helper ).setAclFor( anyString(), any() );
     helper.addCatalog( new ByteArrayInputStream( new byte[ 0 ] ), catalog, true, null, session );
     verify( repository ).addHostedCatalog( any(), eq( NAME ), any() );
+    // CWBA-1076: the OLAP service lists it from now on
+    verify( olap ).forgetCatalogList( session );
   }
 
   @Test
@@ -121,5 +131,28 @@ public class MondrianCatalogHelperPermissionsTest {
     MondrianCatalogServiceException e = assertThrows( MondrianCatalogServiceException.class,
       () -> helper.removeCatalog( NAME, session ) );
     assertEquals( MondrianCatalogServiceException.Reason.ACCESS_DENIED, e.getReason() );
+  }
+
+  // CWBA-1076: a removed catalog leaves the OLAP service's list too
+  @Test
+  public void removingACatalogForgetsTheOlapCatalogList() {
+    rights( true, true );
+    IUnifiedRepository files = mock( IUnifiedRepository.class );
+    RepositoryFile folder = new RepositoryFile.Builder( "id", NAME ).path( "/etc/mondrian/" + NAME ).folder( true )
+      .build();
+    when( files.getFile( "/etc/mondrian/" + NAME ) ).thenReturn( folder );
+    doReturn( files ).when( helper ).getRepository();
+    doReturn( mock( IAclNodeHelper.class ) ).when( helper ).getAclHelper();
+    helper.removeCatalog( NAME, session );
+    verify( files ).deleteFile( "id", true, "" );
+    verify( olap ).forgetCatalogList( session );
+  }
+
+  // A list that can't be forgotten is logged; the catalog change itself stands
+  @Test
+  public void aFailureToForgetTheOlapCatalogListIsOnlyLogged() {
+    doThrow( new IllegalStateException( "no cache" ) ).when( olap ).forgetCatalogList( any() );
+    helper.forgetOlapCatalogList( session );
+    verify( olap ).forgetCatalogList( session );
   }
 }
