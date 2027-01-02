@@ -14,7 +14,9 @@
       "emailFooter": "Gesendet von Acme Analytics.",
       "bannerText": "Neu: die Quartalsberichte für Q4 sind da.",
       "bannerLinkText": "Öffnen",
-      "navLinks": { "status": "Dienststatus", "glossary": "Kennzahlen-Glossar" }
+      "navLinks": { "status": "Dienststatus", "glossary": "Kennzahlen-Glossar" },
+      "homeLinksTitle": "Acme-Links",
+      "homeLinks": { "handbook": "Analytics-Handbuch", "support": "Das Datenteam fragen", "kpi": "Kennzahlenbuch" }
     }
   },
   "logos": {
@@ -69,8 +71,15 @@
   "reports": { "pdfCreator": "Acme Analytics", "companyLogo": "pdf" },
   "layout": {
     "railCollapsed": false,
+    "navPosition": "side",
     "homeBanner": { "text": "New: the Q4 quarterly reports are in.", "linkText": "Open", "linkUrl": "/pentaho/helix/#/browse?path=%2Fpublic%2FQuarterly" },
     "startPage": "/home",
+    "homeSections": ["create", "favorites", "recent", "output", "links"],
+    "homeLinks": [
+      { "id": "handbook", "label": "Analytics handbook", "url": "https://docs.acme.example/analytics" },
+      { "id": "support", "label": "Ask the data team", "url": "https://support.acme.example/data" }
+    ],
+    "homeLinksTitle": "Acme links",
     "navLinks": [
       { "id": "status", "label": "Service status", "url": "https://status.acme.example" }
     ],
@@ -80,7 +89,9 @@
         "hideAreas": ["schedules", "connections"],
         "hideNewItems": ["upload", "connection"],
         "navLinks": [{ "id": "glossary", "label": "Metric glossary", "url": "https://docs.acme.example/analytics/glossary" }],
-        "startPage": "/files?path=%2Fpublic%2FQuarterly"
+        "startPage": "/files?path=%2Fpublic%2FQuarterly",
+        "homeSections": ["output", "recent", "links"],
+        "homeLinks": [{ "id": "kpi", "label": "KPI book", "url": "https://docs.acme.example/analytics/kpi" }]
       },
       {
         "roles": ["Report Author", "Power User"],

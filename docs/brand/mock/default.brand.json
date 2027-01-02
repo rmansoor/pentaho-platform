@@ -13,6 +13,7 @@
   "css": "/pentaho/api/helix/brand.css?v=0000000000000000",
   "colors": null,
   "font": "Plus Jakarta Sans",
+  "layout": { "navPosition": "side", "railCollapsed": false },
   "signin": { "claim": null, "subClaim": null, "notice": null, "panel": null },
   "links": { "help": null, "support": null, "supportEmail": null, "status": null },
   "legal": { "footer": null, "terms": null, "privacy": null }

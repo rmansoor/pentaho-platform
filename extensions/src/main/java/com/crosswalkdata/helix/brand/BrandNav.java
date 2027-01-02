@@ -4,6 +4,7 @@
 package com.crosswalkdata.helix.brand;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.MissingNode;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -73,21 +74,8 @@ public final class BrandNav {
                                              boolean canManageBranding ) {
     JsonNode layout = brand.path( "layout" );
     JsonNode loc = BrandView.localized( brand, language );
-    Integer index = null;
-    JsonNode rule = null;
-    JsonNode rules = layout.path( "roles" );
-    Set<String> mine = roles == null ? Set.of() : new HashSet<>( roles );
-    for ( int i = 0; i < rules.size() && rule == null; i++ ) {
-      for ( JsonNode r : rules.get( i ).path( "roles" ) ) {
-        if ( EVERYONE.equals( r.asText() ) || mine.contains( r.asText() ) ) {
-          rule = rules.get( i );
-          index = i;
-          break;
-        }
-      }
-    }
-    JsonNode none = com.fasterxml.jackson.databind.node.MissingNode.getInstance();
-    JsonNode r = rule == null ? none : rule;
+    Integer index = ruleIndex( brand, roles );
+    JsonNode r = index == null ? MissingNode.getInstance() : layout.path( "roles" ).get( index );
     Map<String, Object> out = new LinkedHashMap<>();
     out.put( "rule", index );
     List<String> areas = ids( r.path( "hideAreas" ) );
@@ -100,8 +88,8 @@ public final class BrandNav {
     out.put( "hideNewItems", ids( r.path( "hideNewItems" ) ) );
     out.put( "hideAdminTabs", tabs );
     List<Map<String, Object>> links = new ArrayList<>();
-    links( layout.path( "navLinks" ), loc, links );
-    links( r.path( "navLinks" ), loc, links );
+    links( layout.path( "navLinks" ), loc, "navLinks", links );
+    links( r.path( "navLinks" ), loc, "navLinks", links );
     out.put( "navLinks", links );
     String start = null;
     for ( JsonNode s : List.of( r.path( "startPage" ), layout.path( "startPage" ) ) ) {
@@ -114,6 +102,77 @@ public final class BrandNav {
     return out;
   }
 
+  /** The index of the first rule in {@code layout.roles} that names one of these roles or {@code "*"}, or null. */
+  static Integer ruleIndex( JsonNode brand, Collection<String> roles ) {
+    JsonNode rules = brand.path( "layout" ).path( "roles" );
+    Set<String> mine = roles == null ? Set.of() : new HashSet<>( roles );
+    for ( int i = 0; i < rules.size(); i++ ) {
+      for ( JsonNode r : rules.get( i ).path( "roles" ) ) {
+        if ( EVERYONE.equals( r.asText() ) || mine.contains( r.asText() ) ) {
+          return i;
+        }
+      }
+    }
+    return null;
+  }
+
+  // ------------------------------------------------------------------ home page (CWBA-1497)
+
+  /** The home page's sections in today's order, links last: what a pack without {@code homeSections} gets. */
+  public static final List<String> HOME_SECTIONS = List.of( "create", "quickActions", "favorites", "recent", "output",
+    "links" );
+
+  /**
+   * The home page for a user, as the bootstrap's {@code brand.layout.home}: {@code sections} (ids in order; a section
+   * not listed is hidden), {@code links} (everyone's, then the matching rule's; {@code id}, {@code label}, {@code url},
+   * labels in the user's language) and {@code linksTitle} (or null). The first rule that matches (as for the
+   * navigation) replaces everyone's sections when it has its own.
+   */
+  public static Map<String, Object> home( JsonNode brand, String language, Collection<String> roles ) {
+    JsonNode layout = brand.path( "layout" );
+    JsonNode loc = BrandView.localized( brand, language );
+    Integer index = ruleIndex( brand, roles );
+    JsonNode r = index == null ? MissingNode.getInstance() : layout.path( "roles" ).get( index );
+    JsonNode sections = r.path( "homeSections" ).isArray() ? r.path( "homeSections" ) : layout.path( "homeSections" );
+    List<String> out = new ArrayList<>();
+    if ( sections.isArray() ) {
+      for ( JsonNode n : sections ) {
+        // an id the schema would refuse is never served, even from a hand-written brand.json
+        if ( HOME_SECTIONS.contains( n.asText() ) && !out.contains( n.asText() ) ) {
+          out.add( n.asText() );
+        }
+      }
+    } else {
+      out.addAll( HOME_SECTIONS );
+    }
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put( "sections", out );
+    List<Map<String, Object>> links = new ArrayList<>();
+    links( layout.path( "homeLinks" ), loc, "homeLinks", links );
+    links( r.path( "homeLinks" ), loc, "homeLinks", links );
+    m.put( "links", links );
+    JsonNode title = loc.path( "homeLinksTitle" ).isTextual() ? loc.path( "homeLinksTitle" )
+      : layout.path( "homeLinksTitle" );
+    m.put( "linksTitle", title.isTextual() ? title.asText() : null );
+    return m;
+  }
+
+  // ------------------------------------------------------------------ navigation position (CWBA-1499)
+
+  public static final List<String> NAV_POSITIONS = List.of( "side", "top" );
+
+  /** Where the console puts the navigation: {@code side} (the rail, default) or {@code top}; unknown means side. */
+  public static String navPosition( JsonNode brand ) {
+    String p = brand.path( "layout" ).path( "navPosition" ).asText( "" );
+    return NAV_POSITIONS.contains( p ) ? p : "side";
+  }
+
+  /** Whether the rail starts collapsed; anything but {@code true} means no. */
+  public static boolean railCollapsed( JsonNode brand ) {
+    JsonNode c = brand.path( "layout" ).path( "railCollapsed" );
+    return c.isBoolean() && c.asBoolean();
+  }
+
   private static List<String> ids( JsonNode a ) {
     List<String> out = new ArrayList<>();
     for ( JsonNode n : a ) {
@@ -124,14 +183,14 @@ public final class BrandNav {
     return out;
   }
 
-  private static void links( JsonNode a, JsonNode loc, List<Map<String, Object>> out ) {
+  private static void links( JsonNode a, JsonNode loc, String labels, List<Map<String, Object>> out ) {
     for ( JsonNode l : a ) {
       String url = l.path( "url" ).asText( null );
       if ( url == null || BrandUrls.problem( url ) != null ) {
         continue;
       }
       String id = l.path( "id" ).asText();
-      JsonNode own = loc == null ? null : loc.path( "navLinks" ).path( id );
+      JsonNode own = loc == null ? null : loc.path( labels ).path( id );
       Map<String, Object> m = new LinkedHashMap<>();
       m.put( "id", id );
       m.put( "label", own != null && own.isTextual() ? own.asText() : l.path( "label" ).asText() );
@@ -152,6 +211,18 @@ public final class BrandNav {
     JsonNode layout = brand.path( "layout" );
     links( layout.path( "navLinks" ), "layout.navLinks", errors );
     start( layout.path( "startPage" ), "layout.startPage", errors );
+    links( layout.path( "homeLinks" ), "layout.homeLinks", errors );
+    unique( layout.path( "homeSections" ), "layout.homeSections", errors );
+    JsonNode collapsed = layout.path( "railCollapsed" );
+    if ( !collapsed.isMissingNode() && !collapsed.isBoolean() ) {
+      warnings.add( BrandProblem.of( "layout.railCollapsed", "RAIL_COLLAPSED", "layout.railCollapsed is not true or"
+        + " false; the rail starts open" ) );
+    }
+    JsonNode pos = layout.path( "navPosition" );
+    if ( !pos.isMissingNode() && !NAV_POSITIONS.contains( pos.asText() ) ) {
+      warnings.add( BrandProblem.of( "layout.navPosition", "NAV_POSITION", "layout.navPosition is not side or top;"
+        + " the console keeps the side rail" ) );
+    }
     JsonNode rules = layout.path( "roles" );
     int everyone = -1;
     for ( int i = 0; i < rules.size(); i++ ) {
@@ -166,6 +237,8 @@ public final class BrandNav {
         unique( r.path( k ), at + "." + k, errors );
       }
       links( r.path( "navLinks" ), at + ".navLinks", errors );
+      links( r.path( "homeLinks" ), at + ".homeLinks", errors );
+      unique( r.path( "homeSections" ), at + ".homeSections", errors );
       start( r.path( "startPage" ), at + ".startPage", errors );
       for ( JsonNode role : r.path( "roles" ) ) {
         String name = role.asText();
