@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2027 CrossWalk Data
 # SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
-# CWBA-1496, CWBA-1512: the Keycloak login and account themes the server makes from the brand pack install and show on
-# Keycloak 26.
+# CWBA-1496, CWBA-1512, CWBA-1513: the Keycloak login, account and e-mail themes the server makes from the brand pack
+# install and show on Keycloak 26.
 #
 #   ci-keycloak-theme.sh <helix-brand theme jar> <work folder> <brand name> [screenshot folder]
 #
@@ -12,7 +12,9 @@
 # style sheet, logo and favicon are served. No administrator. With a screenshot folder it keeps light and dark
 # screenshots there (keycloak-light.png, keycloak-dark.png, keycloak-account-light.png, keycloak-account-dark.png;
 # Playwright as the sign-in screenshots); for the account console one test user signs in, with a password made up for
-# this run only. The container is removed at the end.
+# this run only. For e-mail, a Mailpit container (MAILPIT_IMAGE) catches the password-reset e-mail Keycloak sends the
+# test user, and the check reads its HTML: the brand's layout, name and logo link (served), plus keycloak-email.png.
+# The containers and their network are removed at the end.
 set -euo pipefail
 
 JAR_FILE="$1"
@@ -22,6 +24,10 @@ SHOT="${4:-}"
 IMAGE="${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.4.0}"
 PORT="${KEYCLOAK_THEME_PORT:-8182}"
 NAME="helix-brand-theme-check"
+MAIL_NAME="helix-brand-theme-mail"
+NET="helix-brand-theme-net"
+MAILPIT_IMAGE="${MAILPIT_IMAGE:-axllent/mailpit:v1.31.4}"
+MAIL_PORT="${KEYCLOAK_MAIL_PORT:-8187}"
 
 fail() { echo "::error title=Keycloak theme::$*"; docker logs --tail 60 "$NAME" 2>&1 || true; exit 1; }
 mkdir -p "$WORK/import" "$WORK/providers"
@@ -30,6 +36,8 @@ cp "$JAR_FILE" "$WORK/providers/helix-brand.jar"
 USER_PW=$(openssl rand -hex 16)
 cat > "$WORK/import/brand-test-realm.json" <<JSON
 { "realm": "brand-test", "enabled": true, "loginTheme": "helix-brand", "accountTheme": "helix-brand",
+  "emailTheme": "helix-brand", "resetPasswordAllowed": true,
+  "smtpServer": { "host": "$MAIL_NAME", "port": "1025", "from": "brand-check@example.invalid" },
   "users": [ { "username": "brand-check", "enabled": true, "email": "brand-check@example.invalid",
     "emailVerified": true, "firstName": "Brand", "lastName": "Check",
     "credentials": [ { "type": "password", "value": "$USER_PW", "temporary": false } ],
@@ -38,9 +46,17 @@ JSON
 chmod 755 "$WORK/import" "$WORK/providers"
 chmod 644 "$WORK/import/brand-test-realm.json" "$WORK/providers/helix-brand.jar"
 
-docker rm -f "$NAME" >/dev/null 2>&1 || true
-trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true; rm -f "$WORK/import/brand-test-realm.json"' EXIT
-docker run -d --name "$NAME" -p "127.0.0.1:$PORT:8080" \
+cleanup() {
+  docker rm -f "$NAME" "$MAIL_NAME" >/dev/null 2>&1 || true
+  docker network rm "$NET" >/dev/null 2>&1 || true
+  rm -f "$WORK/import/brand-test-realm.json"
+}
+docker rm -f "$NAME" "$MAIL_NAME" >/dev/null 2>&1 || true
+docker network rm "$NET" >/dev/null 2>&1 || true
+trap cleanup EXIT
+docker network create "$NET" >/dev/null
+docker run -d --name "$MAIL_NAME" --network "$NET" -p "127.0.0.1:$MAIL_PORT:8025" "$MAILPIT_IMAGE" >/dev/null
+docker run -d --name "$NAME" --network "$NET" -p "127.0.0.1:$PORT:8080" \
   -v "$WORK/import:/opt/keycloak/data/import:ro" -v "$WORK/providers:/opt/keycloak/providers:ro" \
   "$IMAGE" start-dev --import-realm >/dev/null
 KC="http://127.0.0.1:$PORT"
@@ -97,6 +113,41 @@ curl -sS --fail "$KC$acss" | grep -q -- '--pf-v5-c-masthead--BackgroundColor: va
   || fail "the account style sheet is not the brand's"
 echo "Keycloak $IMAGE shows the helix-brand account theme: $acss"
 
+# CWBA-1513: the password-reset e-mail, asked for signed out, comes in the brand's layout
+MAIL="http://127.0.0.1:$MAIL_PORT"
+CJ="$WORK/reset-cookies.txt"
+rm -f "$CJ"
+curl -sS -c "$CJ" -b "$CJ" -H 'Accept-Language: en' "$LOGIN" -o "$WORK/reset-login.html" || fail "no sign-in page for the reset"
+reset=$(python3 -c 'import html,re,sys;m=re.search(r"href=\"([^\"]*reset-credentials[^\"]*)\"",open(sys.argv[1]).read());print(html.unescape(m.group(1)) if m else "")' "$WORK/reset-login.html")
+[ -n "$reset" ] || fail "the sign-in page has no forgot-password link"
+case "$reset" in http*) ;; *) reset="$KC$reset" ;; esac
+curl -sS -c "$CJ" -b "$CJ" -H 'Accept-Language: en' "$reset" -o "$WORK/reset.html" || fail "the reset page can't be read"
+raction=$(python3 -c 'import html,re,sys;m=re.search(r"<form[^>]*action=\"([^\"]+)\"",open(sys.argv[1]).read());print(html.unescape(m.group(1)) if m else "")' "$WORK/reset.html")
+[ -n "$raction" ] || fail "the reset page has no form"
+curl -sS -o /dev/null -c "$CJ" -b "$CJ" --data-urlencode "username=brand-check" "$raction" || fail "the reset was refused"
+rm -f "$CJ"
+mail_id=""
+for _ in $(seq 1 15); do
+  mail_id=$(curl -s "$MAIL/api/v1/messages" | python3 -c 'import json,sys;m=json.load(sys.stdin)["messages"];print(m[0]["ID"] if m else "")' || true)
+  [ -n "$mail_id" ] && break
+  sleep 2
+done
+[ -n "$mail_id" ] || fail "Keycloak sent no e-mail"
+curl -sS --fail "$MAIL/api/v1/message/$mail_id" | python3 -c 'import json,sys;print(json.load(sys.stdin)["HTML"])' \
+  > "$WORK/email.html" || fail "the e-mail can't be read"
+python3 - "$WORK/email.html" "$BRAND_NAME" <<'PY' || fail "the e-mail is not in the brand's layout"
+import html, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+assert 'role="presentation"' in page and "border-top:4px solid #" in page, "no brand layout"
+assert html.escape(sys.argv[2], quote=True) in page or sys.argv[2] in html.unescape(page), "no brand name"
+PY
+if unzip -l "$JAR_FILE" | grep -q 'email/resources/img/logo.png'; then
+  logo=$(grep -o 'src="[^"]*/email/helix-brand/img/logo\.png"' "$WORK/email.html" | head -1 | sed 's/^src="//; s/"$//')
+  [ -n "$logo" ] || fail "the e-mail does not show the logo"
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "$logo")" = 200 ] || fail "the e-mail's logo $logo is not served"
+fi
+echo "Keycloak $IMAGE sends e-mails in the helix-brand layout"
+
 if [ -n "$SHOT" ]; then
   mkdir -p "$SHOT"
   for scheme in light dark; do
@@ -138,4 +189,6 @@ PY
     echo "::warning title=Keycloak theme::the test user could not sign in; no account screenshots"
   fi
   rm -f "$CJ" "$WORK/account-state.json"
+  npx --yes playwright@1.65.1 screenshot --viewport-size=800,700 "file://$WORK/email.html" \
+    "$SHOT/keycloak-email.png" >/dev/null 2>&1 || echo "::warning title=Keycloak theme::no e-mail screenshot"
 fi
