@@ -65,6 +65,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.concurrent.Callable;
+import org.pentaho.platform.api.audit.AuditEvent;
+import org.pentaho.platform.engine.core.audit.AuditTrail;
 
 public class UserRoleDaoService {
   private IUserRoleDao roleDao;
@@ -442,4 +444,8 @@ public class UserRoleDaoService {
     }
   }
 
+  /** CWBA-1020: a change to users, roles or permissions in the audit trail (never a password). */
+  public static void auditSecurity( String target, String detail ) {
+    AuditTrail.record( AuditEvent.of( AuditEvent.SECURITY ).target( target ).detail( detail ) );
+  }
 }

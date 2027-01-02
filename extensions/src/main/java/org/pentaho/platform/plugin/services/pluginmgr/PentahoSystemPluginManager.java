@@ -112,7 +112,12 @@ public class PentahoSystemPluginManager implements IPluginManager {
       .<String, IPentahoObjectRegistration>create() );
   private ISystemConfig systemConfig = PentahoSystem.get( ISystemConfig.class );
   private Logger logger = LoggerFactory.getLogger( getClass() );
-  private Set<IPluginManagerListener> listeners = new HashSet<IPluginManagerListener>();
+  private Set<IPluginManagerListener> listeners = new java.util.LinkedHashSet<IPluginManagerListener>();
+  /**
+   * Ids of the plugins whose registration threw at the last reload (CWBA-838). Such a plugin can still be listed by
+   * {@link #getRegisteredPlugins()}: its {@link IPlatformPlugin} is registered before the steps that can fail.
+   */
+  private final Set<String> failedPlugins = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
   private static void createAndRegisterLifecycleListeners( IPlatformPlugin plugin, ClassLoader loader )
     throws PlatformPluginRegistrationException {
@@ -232,6 +237,7 @@ public class PentahoSystemPluginManager implements IPluginManager {
     }
     handleRegistry.clear();
 
+    failedPlugins.clear();
   }
 
   @Override
@@ -314,6 +320,7 @@ public class PentahoSystemPluginManager implements IPluginManager {
       } catch ( Throwable t ) {
         // this has been logged already
         anyErrors = true;
+        failedPlugins.add( plugin.getId() );
         String msg =
           Messages.getInstance().getErrorString(
             "PluginManager.ERROR_0011_FAILED_TO_REGISTER_PLUGIN", plugin.getId() );
@@ -329,6 +336,7 @@ public class PentahoSystemPluginManager implements IPluginManager {
       } catch ( Throwable t ) {
         // this has been logged already
         anyErrors = true;
+        failedPlugins.add( plugin.getId() );
         String msg =
           Messages.getInstance().getErrorString(
             "PluginManager.ERROR_0011_FAILED_TO_REGISTER_PLUGIN", plugin.getId() );
@@ -1143,4 +1151,12 @@ public class PentahoSystemPluginManager implements IPluginManager {
   public void addPluginManagerListener( IPluginManagerListener listener ) {
     this.listeners.add( listener );
   }
+  /**
+   * The ids of the plugins whose registration failed at the last reload, though {@link #getRegisteredPlugins()} may
+   * still list them (CWBA-838).
+   */
+  public Set<String> getFailedPlugins() {
+    return Set.copyOf( failedPlugins );
+  }
+
 }
