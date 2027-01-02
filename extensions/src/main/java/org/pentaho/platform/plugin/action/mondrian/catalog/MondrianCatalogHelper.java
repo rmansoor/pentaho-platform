@@ -682,6 +682,29 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
     if ( catalogExistsWithSameDatasource || catalogExistsWithDifferentDatasource ) {
       flushCacheForCatalog( catalog.getName(), pentahoSession );
     }
+    forgetOlapCatalogList( pentahoSession );
+  }
+
+  /**
+   * CWBA-1076: the OLAP service keeps its own list of catalogs, from which Studio Analysis and the OLAP APIs list
+   * models. A catalog added or removed here leaves that list as it was until the next refresh, so it is forgotten
+   * and read again when next needed.
+   *
+   * <p>Lock order (CWBA-1072): called with this object's monitor held, it takes the OLAP service's cache lock. That
+   * is the order {@link #flushCacheForCatalog} already takes, through the service's getConnection; the service never
+   * calls this object while it holds its cache lock.
+   */
+  protected void forgetOlapCatalogList( IPentahoSession pentahoSession ) {
+    IOlapService olapService = PentahoSystem.get( IOlapService.class, "IOlapService", pentahoSession );
+    if ( olapService == null ) {
+      return;
+    }
+    try {
+      olapService.forgetCatalogList( pentahoSession );
+    } catch ( RuntimeException e ) {
+      MondrianCatalogHelper.logger.warn( "The OLAP service's catalog list wasn't cleared; it shows the change after "
+        + "the next refresh of the analysis models", e );
+    }
   }
 
   private void flushCacheForCatalog( String catalogName, IPentahoSession pentahoSession ) {
@@ -768,6 +791,7 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
       reInit( PentahoSessionHolder.getSession() );
 
       flushCacheForCatalog( catalogName, PentahoSessionHolder.getSession() );
+      forgetOlapCatalogList( PentahoSessionHolder.getSession() );
     } catch ( SAXParseException e ) {
       throw new MondrianCatalogServiceException( Messages.getInstance().getString(
           "MondrianCatalogHelper.ERROR_0018_IMPORT_SCHEMA_ERROR" ) ); //$NON-NLS-1$
@@ -1208,7 +1232,7 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
         MONDRIAN_CATALOG_CACHE_REGION, getLocale().toString() );
     mondrianCatalogCache.getCatalogs().remove( catalog.getDefinition() );
     mondrianCatalogCache.getCatalogs().remove( catalog.getName() );
-
+    forgetOlapCatalogList( pentahoSession );
   }
 
   @VisibleForTesting
