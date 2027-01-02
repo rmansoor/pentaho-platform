@@ -71,6 +71,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import org.pentaho.platform.api.engine.security.userroledao.UserCaches;
 import java.util.List;
 import java.util.Set;
 
@@ -117,6 +118,34 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
 
   private boolean useJackrabbitUserCache = true;
 
+  /**
+   * Told of account changes made here or on another cluster node ({@link UserCaches}): drops the user's entry in the
+   * user list cache (which holds the password hash) and in the user details and authorization decision caches.
+   */
+  private final UserCaches.Cache accountChanges = new UserCaches.Cache() {
+    @Override
+    public void forget( String user ) {
+      LRUMap users = userCache;
+      synchronized ( users ) {
+        users.keySet().removeIf( id -> UserCaches.sameUser( String.valueOf( id ), user ) );
+      }
+      String name = getTenantedUserNameUtils() == null ? user : getTenantedUserNameUtils().getPrincipleName( user );
+      userDetailsCache.removeUserFromCache( name );
+      invalidateDecisionCacheForUser( name );
+    }
+
+    @Override
+    public void forgetAll() {
+      LRUMap users = userCache;
+      synchronized ( users ) {
+        users.clear();
+      }
+      if ( decisionCache != null ) {
+        decisionCache.invalidateAll();
+      }
+    }
+  };
+
   public AbstractJcrBackedUserRoleDao( ITenantedPrincipleNameResolver userNameUtils,
                                        ITenantedPrincipleNameResolver roleNameUtils, String authenticatedRoleName,
                                        String tenantAdminRoleName,
@@ -143,6 +172,7 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
     this.extraRoles = extraRoles;
     this.userDetailsCache = userDetailsCache;
     this.decisionCache = decisionCache;
+    UserCaches.register( accountChanges );
   }
 
   public void setRoleMembers( Session session, final ITenant theTenant, final String roleName,
@@ -503,9 +533,15 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
 
   @VisibleForTesting
   IPentahoUser convertToPentahoUser( User jackrabbitUser ) throws RepositoryException {
-    if ( getUserCache().containsKey( jackrabbitUser.getID() ) ) {
-      return (IPentahoUser) getUserCache().get( jackrabbitUser.getID() );
+    LRUMap users = getUserCache();
+    synchronized ( users ) {
+      Object cached = users.get( jackrabbitUser.getID() );
+      if ( cached != null ) {
+        return (IPentahoUser) cached;
+      }
     }
+    // read before the store: a change told while this loads means what it loads may be old, and isn't kept
+    long generation = UserCaches.generation();
     IPentahoUser pentahoUser = null;
     Value[] propertyValues = null;
 
@@ -524,7 +560,11 @@ public abstract class AbstractJcrBackedUserRoleDao implements IUserRoleDao {
         .getPrincipleName( jackrabbitUser.getID() ), password, description, !jackrabbitUser.isDisabled() );
 
     if ( isUseJackrabbitUserCache() ) {
-      getUserCache().put( jackrabbitUser.getID(), pentahoUser );
+      synchronized ( users ) {
+        if ( generation == UserCaches.generation() ) {
+          users.put( jackrabbitUser.getID(), pentahoUser );
+        }
+      }
     }
 
     return pentahoUser;

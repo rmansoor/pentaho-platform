@@ -8,6 +8,7 @@ import com.crosswalkdata.platform.access.PlatformAccess;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener;
+import org.pentaho.platform.api.engine.security.userroledao.UserCaches;
 import org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener.AccountChange;
 import org.pentaho.platform.api.engine.security.userroledao.IUserAccountListener.Change;
 import com.crosswalkdata.platform.security.SystemSessions;
@@ -47,6 +48,8 @@ public final class UserAccountChanges {
     if ( user == null || user.isEmpty() ) {
       return;
     }
+    // the server's caches of the user first, whatever happens below (fire does it again for its other callers)
+    UserCaches.forget( user );
     // counted and saved first, so a number a listener keeps is never higher than the saved count
     long number = next();
     fire( new AccountChange( user, change, SystemSessions.actor( PlatformAccess.session() ), number ) );
@@ -133,8 +136,13 @@ public final class UserAccountChanges {
     }
   }
 
-  /** Calls every published listener; one that fails is logged and the rest still hear about it. */
+  /**
+   * Calls every published listener; one that fails is logged and the rest still hear about it. First the server's
+   * caches of the user ({@link UserCaches}) drop what they hold, so the listeners and the user's next request see the
+   * account as it is now.
+   */
   public static void fire( AccountChange change ) {
+    UserCaches.forget( change.getUser() );
     List<IUserAccountListener> listeners;
     try {
       listeners = PlatformAccess.getAll( IUserAccountListener.class, null );

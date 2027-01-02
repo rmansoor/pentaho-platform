@@ -67,6 +67,15 @@ public class OakRepositoryBackend implements RepositoryBackend {
 
   private PentahoSessionSupport sessionSupport = PentahoSessionSupport.NONE;
 
+  /** Where changes to users and groups go, this server's and other cluster nodes': the server's user caches. */
+  private com.crosswalkdata.platform.repository.oak.platform.AuthorizableChangeObserver.Sink authorizableChanges =
+    com.crosswalkdata.platform.repository.oak.platform.AuthorizableChangeObserver.USER_CACHES;
+
+  /** Runs {@link #authorizableChanges} off the commit and background-read threads; closed on stop. */
+  private org.apache.jackrabbit.oak.spi.commit.BackgroundObserver authorizableObserver;
+
+  private java.util.concurrent.ExecutorService authorizableExecutor;
+
   /** repository.xml's adminId: the repository admin Pentaho logs in as. */
   public static final String DEFAULT_ADMIN_ID = "pentahoRepoAdmin";
 
@@ -323,6 +332,15 @@ public class OakRepositoryBackend implements RepositoryBackend {
   /**
    * @param sessionSupport magic ACEs and owner names per session (from the login bridge, CWBA-121); none by default
    */
+  /**
+   * Where changes to users and groups are reported (the server's user caches unless set); null reports nowhere. For
+   * tests that start more than one backend in one JVM.
+   */
+  public void setAuthorizableChanges(
+    com.crosswalkdata.platform.repository.oak.platform.AuthorizableChangeObserver.Sink sink ) {
+    this.authorizableChanges = sink;
+  }
+
   public void setSessionSupport( PentahoSessionSupport sessionSupport ) {
     this.sessionSupport = sessionSupport == null ? PentahoSessionSupport.NONE : sessionSupport;
   }
@@ -396,8 +414,21 @@ public class OakRepositoryBackend implements RepositoryBackend {
     org.apache.jackrabbit.oak.spi.state.NodeStore store = openStore();
     try {
       refuseEmptyOverJackrabbit2( store );
+      Oak oak = new Oak( store );
+      if ( authorizableChanges != null ) {
+        // user and group changes, this server's and, on a cluster, the other nodes', reach the user caches
+        authorizableExecutor = java.util.concurrent.Executors.newSingleThreadExecutor( r -> {
+          Thread t = new Thread( r, "oak-user-changes" );
+          t.setDaemon( true );
+          return t;
+        } );
+        authorizableObserver = new org.apache.jackrabbit.oak.spi.commit.BackgroundObserver(
+          new com.crosswalkdata.platform.repository.oak.platform.AuthorizableChangeObserver( usersPath, groupsPath,
+            authorizableChanges ), authorizableExecutor );
+        oak.with( authorizableObserver );
+      }
       // Pentaho's own password hashes are kept as given (CWBA-121)
-      repository = new Jcr( new Oak( store ).with( new org.apache.jackrabbit.oak.spi.commit.EditorHook(
+      repository = new Jcr( oak.with( new org.apache.jackrabbit.oak.spi.commit.EditorHook(
         new com.crosswalkdata.platform.repository.oak.platform.PentahoPasswordHashHook() ) ) )
         // indexes for Pentaho's queries (CWBA-122); after Oak's initial content, which makes /oak:index
         .with( new PentahoIndexInitializer() )
@@ -407,6 +438,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
         .with( queryLimits() )
         .with( securityProvider() ).createRepository();
     } catch ( Exception | Error e ) {
+      closeAuthorizableObserver();
       storeDisposer.run();
       storeDisposer = null;
       fileStore = null;
@@ -941,6 +973,17 @@ public class OakRepositoryBackend implements RepositoryBackend {
       + " min" );
   }
 
+  private void closeAuthorizableObserver() {
+    if ( authorizableObserver != null ) {
+      authorizableObserver.close();
+      authorizableObserver = null;
+    }
+    if ( authorizableExecutor != null ) {
+      authorizableExecutor.shutdownNow();
+      authorizableExecutor = null;
+    }
+  }
+
   @Override
   public synchronized void stop() {
     if ( gcScheduler != null ) {
@@ -965,6 +1008,7 @@ public class OakRepositoryBackend implements RepositoryBackend {
         ( (JackrabbitRepository) repository ).shutdown();
       }
     } finally {
+      closeAuthorizableObserver();
       repository = null;
       if ( nodeStore != null ) {
         try {

@@ -19,6 +19,7 @@ import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import com.google.common.cache.RemovalListener;
+import org.pentaho.platform.api.engine.security.userroledao.UserCaches;
 import org.pentaho.platform.api.engine.IConfiguration;
 import org.pentaho.platform.api.engine.ISystemConfig;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
@@ -45,6 +46,10 @@ import java.util.concurrent.TimeUnit;
  * A session handed out is on loan until its user gives it back ({@link #releaseSession}). The same thread can hold
  * several loans of one session: a call nested in another, or a transaction inside a call. A session that has left the
  * cache is logged out once no loan is left (CWBA-369); until then whoever has it can finish.
+ * <p>
+ * A session keeps the roles its user had when it was opened. When a user's account changes (roles, password, removed),
+ * here or on another cluster node, {@link UserCaches} tells the pool, which drops that user's sessions: the next
+ * request opens one with the roles the user has now. A session on loan finishes its request and is not lent again.
  * <p>
  * Created by nbaker on 6/9/14.
  */
@@ -81,6 +86,19 @@ class GuavaCachePoolPentahoJcrSessionFactory extends NoCachePentahoJcrSessionFac
   /** Evicted sessions without a loan, waiting to be logged out. */
   private final Queue<PooledSession> lingering = new ConcurrentLinkedQueue<>();
 
+  /** Told of account changes; held here, since {@link UserCaches} holds it weakly. */
+  private final UserCaches.Cache accountChanges = new UserCaches.Cache() {
+    @Override public void forget( String user ) {
+      sessionCache.asMap().keySet().removeIf( key -> UserCaches.sameUser( key.creds.getUserID(), user ) );
+      logOutLingering();
+    }
+
+    @Override public void forgetAll() {
+      sessionCache.invalidateAll();
+      logOutLingering();
+    }
+  };
+
   public GuavaCachePoolPentahoJcrSessionFactory( Repository repository, String workspace ) {
     this( repository, workspace, null );
   }
@@ -113,6 +131,7 @@ class GuavaCachePoolPentahoJcrSessionFactory extends NoCachePentahoJcrSessionFac
           return pooled;
         }
       } );
+    UserCaches.register( accountChanges );
   }
 
   /** A setting of repository.spring.properties; the default when it is missing or not a number of 0 or more. */
@@ -268,15 +287,19 @@ class GuavaCachePoolPentahoJcrSessionFactory extends NoCachePentahoJcrSessionFac
   }
 
   /**
-   * Used by the sessionCache as a key for Jcr Sessions.
+   * Used by the sessionCache as a key for Jcr Sessions: the user, the thread, and the roles the request runs with
+   * ({@link PentahoSessionCredentialsStrategy#ATTR_ROLES}), since a session keeps the roles it was opened with: a
+   * request with other roles, after a change, gets a session of its own.
    */
   private class CacheKey {
     SimpleCredentials creds;
     Long threadId;
+    Object roles;
 
     private CacheKey( Credentials creds ) {
       this.creds = (SimpleCredentials) creds;
       this.threadId = Thread.currentThread().getId();
+      this.roles = this.creds.getAttribute( PentahoSessionCredentialsStrategy.ATTR_ROLES );
     }
 
     @Override
@@ -297,13 +320,14 @@ class GuavaCachePoolPentahoJcrSessionFactory extends NoCachePentahoJcrSessionFac
         return false;
       }
 
-      return true;
+      return java.util.Objects.equals( roles, cacheKey.roles );
     }
 
     @Override
     public int hashCode() {
       int result = creds != null ? creds.getUserID().hashCode() : 0;
       result = 31 * result + ( threadId != null ? threadId.hashCode() : 0 );
+      result = 31 * result + java.util.Objects.hashCode( roles );
       return result;
     }
   }

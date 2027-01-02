@@ -237,4 +237,67 @@ public class GuavaCachePoolPentahoJcrSessionFactoryTest {
     assertEquals( 0, pool.openSessions() );
     assertEquals( "still live", 0, created.stream().filter( Session::isLive ).count() );
   }
+
+  private static SimpleCredentials withRoles( String user, String roles ) {
+    SimpleCredentials c = new SimpleCredentials( user, new char[ 0 ] );
+    c.setAttribute( PentahoSessionCredentialsStrategy.ATTR_ROLES, roles );
+    return c;
+  }
+
+  @Test
+  public void aChangedUsersSessionsAreDroppedAndOthersKept() throws Exception {
+    GuavaCachePoolPentahoJcrSessionFactory pool = pool();
+    SimpleCredentials suzy = new SimpleCredentials( "suzy-/pentaho/acme", new char[ 0 ] );
+    Session s = pool.getSession( suzy );
+    pool.releaseSession( s, true );
+    Session p = pool.getSession( PAT );
+    pool.releaseSession( p, true );
+
+    org.pentaho.platform.api.engine.security.userroledao.UserCaches.forget( "suzy" ); // her account changed, here or on another node
+
+    Session next = pool.getSession( suzy );
+    assertNotSame( "a new session, with the roles she has now", s, next );
+    pool.releaseSession( next, true );
+    seconds( 31 ); // files read with it may still load values a little later (LINGER_NANOS)
+    pool.releaseSession( pool.getSession( PAT ), true );
+    assertFalse( "then the old one is logged out", s.isLive() );
+    assertSame( "pat's is kept", p, pool.getSession( PAT ) );
+  }
+
+  @Test
+  public void aSessionOnLoanWhenItsUserChangesFinishesAndIsNotLentAgain() throws Exception {
+    GuavaCachePoolPentahoJcrSessionFactory pool = pool();
+    Session s = pool.getSession( SUZY );
+    org.pentaho.platform.api.engine.security.userroledao.UserCaches.forget( "suzy" );
+    assertTrue( "the request using it can finish", s.isLive() );
+    pool.releaseSession( s, true );
+    assertNotSame( s, pool.getSession( SUZY ) );
+  }
+
+  @Test
+  public void forgettingEveryoneDropsEverySession() throws Exception {
+    GuavaCachePoolPentahoJcrSessionFactory pool = pool();
+    Session s = pool.getSession( SUZY );
+    pool.releaseSession( s, true );
+    Session p = pool.getSession( PAT );
+    pool.releaseSession( p, true );
+
+    org.pentaho.platform.api.engine.security.userroledao.UserCaches.forgetAll();
+
+    assertNotSame( s, pool.getSession( SUZY ) );
+    assertNotSame( p, pool.getSession( PAT ) );
+  }
+
+  @Test
+  public void aRequestWithOtherRolesGetsASessionOfItsOwn() throws Exception {
+    GuavaCachePoolPentahoJcrSessionFactory pool = pool();
+    Session before = pool.getSession( withRoles( "suzy", "Authenticated\nFinance" ) );
+    pool.releaseSession( before, true );
+    assertSame( "same roles: the pooled session", before, pool.getSession( withRoles( "suzy", "Authenticated\nFinance" ) ) );
+    pool.releaseSession( before, true );
+
+    // her roles changed and the request signed in again: no event needed for the session to follow
+    Session after = pool.getSession( withRoles( "suzy", "Authenticated" ) );
+    assertNotSame( "a session opened with the roles the request has", before, after );
+  }
 }

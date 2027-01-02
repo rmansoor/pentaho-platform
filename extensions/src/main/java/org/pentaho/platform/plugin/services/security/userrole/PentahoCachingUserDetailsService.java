@@ -14,6 +14,8 @@
 
 package org.pentaho.platform.plugin.services.security.userrole;
 
+import org.pentaho.platform.api.engine.security.userroledao.UserCaches;
+
 import org.pentaho.platform.api.mt.ITenant;
 import org.pentaho.platform.api.mt.ITenantedPrincipleNameResolver;
 import org.pentaho.platform.repository2.unified.jcr.JcrTenantUtils;
@@ -66,6 +68,8 @@ public class PentahoCachingUserDetailsService implements UserDetailsService {
     UserDetails user = userCache.getUserFromCache( principleName );
 
     if ( user == null ) {
+      // read before the store: if the account changes while this loads, what it loaded may be old and isn't kept
+      long generation = UserCaches.generation();
       String principleId = tenanted ? username : getPrincipleId( username );
       try {
         user = delegate.loadUserByUsername( principleId );
@@ -79,7 +83,9 @@ public class PentahoCachingUserDetailsService implements UserDetailsService {
                 + " returned null for username " + username + ". " + "This is an interface contract violation" ) );
       }
 
-      userCache.putUserInCache( user );
+      if ( generation == UserCaches.generation() ) {
+        userCache.putUserInCache( user );
+      }
     }
 
     if ( user instanceof NotFoundUserDetails ) {
