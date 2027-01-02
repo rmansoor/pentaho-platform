@@ -25,6 +25,7 @@ import org.junit.Test;
 import org.pentaho.platform.api.repository.RepositoryException;
 import org.pentaho.platform.api.repository2.unified.IUnifiedRepository;
 import org.pentaho.platform.api.repository2.unified.RepositoryFile;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
@@ -49,5 +50,15 @@ public class MondrianCatalogRepositoryHelperTest {
     String testCatalogName = "testCatalogName";
     when( repository.getFile( ETC_MONDRIAN_JCR_FOLDER + RepositoryFile.SEPARATOR + testCatalogName ) ).thenReturn( null );
     mondrianCatalogRepositoryHelper.getModrianSchemaFiles( testCatalogName );
+  }
+  @Test
+  public void aCatalogThatIsBeingRemovedIsNotListed() {
+    RepositoryFile folder = new RepositoryFile.Builder( "mondrian", "mondrian" ).folder( true ).build();
+    when( repository.getFile( ETC_MONDRIAN_JCR_FOLDER ) ).thenReturn( folder );
+    when( repository.getChildren( "mondrian" ) ).thenReturn( List.of(
+      new RepositoryFile.Builder( "1", "Sales" ).folder( true ).build(),
+      new RepositoryFile.Builder( "2", MondrianCatalogRepositoryHelper.nameWhileRemoved() ).folder( true ).build(),
+      new RepositoryFile.Builder( "3", "removed-products" ).folder( true ).build() ) );
+    assertEquals( List.of( "Sales", "removed-products" ), mondrianCatalogRepositoryHelper.getHostedCatalogs() );
   }
 }
