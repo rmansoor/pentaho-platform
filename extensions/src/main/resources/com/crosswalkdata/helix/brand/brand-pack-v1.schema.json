@@ -43,6 +43,14 @@
           "emailFooter": { "$ref": "#/$defs/text", "maxLength": 200 },
           "bannerText": { "$ref": "#/$defs/text", "maxLength": 200 },
           "bannerLinkText": { "$ref": "#/$defs/text", "maxLength": 40 },
+          "homeLinksTitle": { "$ref": "#/$defs/text", "maxLength": 40 },
+          "homeLinks": {
+            "description": "Home link labels in this language, by link id (CWBA-1497).",
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/navId" },
+            "maxProperties": 40,
+            "additionalProperties": { "$ref": "#/$defs/text", "maxLength": 40 }
+          },
           "navLinks": {
             "description": "Nav link labels in this language, by link id (CWBA-1498).",
             "type": "object",
@@ -160,7 +168,11 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "railCollapsed": { "type": "boolean", "description": "Rail collapsed by default (each user can still expand it)." },
+        "railCollapsed": { "description": "Rail collapsed by default (each user can still expand it). true or false; any other value means false and gives a warning (CWBA-1499)." },
+        "navPosition": { "type": "string", "maxLength": 20, "description": "Where the navigation is: side (the rail, default) or top (CWBA-1499). Any other value means side and gives a warning." },
+        "homeSections": { "$ref": "#/$defs/homeSections", "description": "Home page sections in order; a section not listed is hidden. Without it: create, quickActions, favorites, recent, output, links (CWBA-1497)." },
+        "homeLinks": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/navLink" }, "description": "The home page's links card, for everyone, before a rule's own (CWBA-1497)." },
+        "homeLinksTitle": { "$ref": "#/$defs/text", "maxLength": 40, "description": "The links card's title (CWBA-1497)." },
         "homeBanner": {
           "type": "object",
           "additionalProperties": false,
@@ -192,6 +204,11 @@
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9:._-]{0,63}$"
     },
+    "homeSections": {
+      "type": "array",
+      "maxItems": 6,
+      "items": { "enum": ["create", "quickActions", "favorites", "recent", "output", "links"] }
+    },
     "navIds": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/navId" } },
     "consolePath": {
       "description": "A page in the console, as the part after the console's address: one leading /, no scheme, no host, no //, no backslash. Never another site.",
@@ -222,7 +239,9 @@
         "hideNewItems": { "$ref": "#/$defs/navIds" },
         "hideAdminTabs": { "$ref": "#/$defs/navIds" },
         "navLinks": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/navLink" } },
-        "startPage": { "$ref": "#/$defs/consolePath" }
+        "startPage": { "$ref": "#/$defs/consolePath" },
+        "homeSections": { "$ref": "#/$defs/homeSections" },
+        "homeLinks": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/navLink" } }
       }
     },
     "text": {
