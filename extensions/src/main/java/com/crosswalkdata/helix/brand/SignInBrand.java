@@ -4,7 +4,9 @@
 package com.crosswalkdata.helix.brand;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.owasp.encoder.Encode;
@@ -41,6 +43,9 @@ public final class SignInBrand {
    * served with the sandbox CSP and nosniff. The favicon, apple-touch icon and panel are the PNG drawings or images.
    */
   private static final Pattern MARK = Pattern.compile( ASSETS + "(png|jpg|svg)" );
+  private static final Pattern FONT = Pattern.compile( ASSETS + "woff2" );
+  /** The sign-in claim and sub-claim on the panel need 4.5:1 (CWBA-1508). */
+  static final double TEXT_CONTRAST = 4.5;
 
   private final boolean isDefault;
   private final String name;
@@ -118,29 +123,108 @@ public final class SignInBrand {
         favicon != null ? favicon : DEFAULT_FAVICON, rasterAsset( logos.get( "appleTouch" ) ),
         rasterAsset( signin.get( "panel" ) ),
         text( signin.get( "claim" ) ), text( signin.get( "subClaim" ) ), text( signin.get( "notice" ) ),
-        style( s.pack().brand(), tokenMap ) );
+        style( s.pack().brand(), tokenMap, fontUrls( s, contextPath ) ) );
     } catch ( RuntimeException e ) {
       log.warn( "Sign-in page: the brand can't be shown, so Helix's own look is shown: {}", e.toString() );
       return helix();
     }
   }
 
+  /** The served URLs of the pack's uploaded font files (CWBA-1508); empty when it has none or a URL isn't plain. */
+  static List<String> fontUrls( BrandService.Snapshot s, String contextPath ) {
+    List<String> out = new ArrayList<>();
+    for ( JsonNode f : s.pack().brand().path( "fonts" ).path( "sans" ).path( "files" ) ) {
+      String name = s.asset( f.asText() );
+      String url = ( contextPath == null ? "" : contextPath ) + "/api/helix/brand/assets/" + name;
+      if ( name == null || !FONT.matcher( url ).matches() ) {
+        return List.of();
+      }
+      out.add( url );
+    }
+    return out;
+  }
+
   /** The page's colour variables and font for the brand's changed themes; "" when it changes none. */
-  static String style( JsonNode brand, JsonNode tokenMap ) {
+  static String style( JsonNode brand, JsonNode tokenMap, List<String> fontUrls ) {
     StringBuilder out = new StringBuilder();
     BrandTokens t = BrandTokens.of( brand, tokenMap );
     if ( t.changes( "light" ) ) {
       out.append( ":root{" ).append( declarations( t.derive( "light" ), LIGHT ) ).append( '}' );
     }
     if ( t.changes( "dark" ) ) {
-      out.append( "@media (prefers-color-scheme:dark){:root{" ).append( declarations( t.derive( "dark" ), DARK ) )
-        .append( "}}" );
+      Map<String, String> dark = t.derive( "dark" );
+      out.append( "@media (prefers-color-scheme:dark){:root{" ).append( declarations( dark, DARK ) )
+        .append( declarations( darkPanel( dark ) ) ).append( "}}" );
     }
-    String font = BrandCss.fontStack( brand.path( "fonts" ).path( "sans" ) );
-    if ( font != null && !brand.path( "fonts" ).path( "sans" ).isObject() ) {
-      // the fixed list only: uploaded fonts are not served to the sign-in page yet
+    JsonNode sans = brand.path( "fonts" ).path( "sans" );
+    String font = BrandCss.fontStack( sans );
+    if ( sans.isObject() ) {
+      // an uploaded family (CWBA-1508): its files from this server, or the Helix font when they can't be linked
+      for ( String url : fontUrls ) {
+        out.append( "@font-face{font-family:\"" ).append( BrandCss.family( sans ) ).append( "\";src:url(\"" )
+          .append( url ).append( "\") format(\"woff2\");font-display:swap}" );
+      }
+      if ( fontUrls.isEmpty() ) {
+        font = null;
+      }
+    }
+    if ( font != null ) {
       out.append( "body{font-family:" ).append( font ).append( '}' );
     }
+    return out.toString();
+  }
+
+  /**
+   * The panel's own colour in dark (CWBA-1508): the brand's dark rail is close to the page background, so the panel
+   * mixes the accent into the background, as strongly as the claim texts allow (4.5:1 for the claim and the
+   * sub-claim, with white or the theme's text colour). Empty (the rail colours stay) when no mix passes.
+   */
+  static Map<String, String> darkPanel( Map<String, String> dark ) {
+    String accent = dark.get( "--hx-accent" );
+    String bg = dark.get( "--hx-bg" );
+    String fg = dark.get( "--hx-fg" );
+    if ( accent == null || bg == null || fg == null || !COLOR6.matcher( accent ).matches()
+      || !COLOR6.matcher( bg ).matches() || !COLOR6.matcher( fg ).matches() ) {
+      return Map.of();
+    }
+    for ( int pct = 45; pct >= 15; pct -= 5 ) {
+      String panel = mix( accent, bg, pct / 100.0 );
+      for ( String ink : List.of( "#ffffff", fg, "#000000" ) ) {
+        String soft = mix( ink, panel, 0.8 );
+        if ( contrast( ink, panel ) >= TEXT_CONTRAST && contrast( soft, panel ) >= TEXT_CONTRAST ) {
+          Map<String, String> m = new LinkedHashMap<>();
+          m.put( "--panel", panel );
+          m.put( "--panel-ink", ink );
+          m.put( "--panel-soft", soft );
+          m.put( "--panel-line", mix( ink, panel, 0.18 ) );
+          m.put( "--panel-mark", mix( accent, ink, 0.4 ) );
+          return m;
+        }
+      }
+    }
+    return Map.of();
+  }
+
+  private static final Pattern COLOR6 = Pattern.compile( "#[0-9a-f]{6}" );
+
+  /** {@code a} over {@code b} at {@code t} (0..1), as the token map's mix(). */
+  static String mix( String a, String b, double t ) {
+    int[] x = BrandTokens.rgb( a );
+    int[] y = BrandTokens.rgb( b );
+    int[] out = new int[ 3 ];
+    for ( int i = 0; i < 3; i++ ) {
+      out[ i ] = (int) Math.round( x[ i ] * t + y[ i ] * ( 1 - t ) );
+    }
+    return BrandTokens.hex( out );
+  }
+
+  private static double contrast( String a, String b ) {
+    return BrandTokens.contrast( BrandTokens.rgb( a ), BrandTokens.rgb( b ) );
+  }
+
+  private static String declarations( Map<String, String> vars ) {
+    StringBuilder out = new StringBuilder();
+    vars.forEach( ( k, v ) -> out.append( k ).append( ':' ).append( v ).append( ';' ) );
     return out.toString();
   }
 
