@@ -112,7 +112,7 @@ public class PentahoSystemPluginManager implements IPluginManager {
       .<String, IPentahoObjectRegistration>create() );
   private ISystemConfig systemConfig = PentahoSystem.get( ISystemConfig.class );
   private Logger logger = LoggerFactory.getLogger( getClass() );
-  private Set<IPluginManagerListener> listeners = new HashSet<IPluginManagerListener>();
+  private Set<IPluginManagerListener> listeners = new java.util.LinkedHashSet<IPluginManagerListener>();
   /**
    * Ids of the plugins whose registration threw at the last reload (CWBA-838). Such a plugin can still be listed by
    * {@link #getRegisteredPlugins()}: its {@link IPlatformPlugin} is registered before the steps that can fail.
