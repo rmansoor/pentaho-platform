@@ -34,6 +34,10 @@
 
         <bean id="defaultContentSystemListener" class="org.pentaho.platform.plugin.action.defaultcontent.DefaultContentSystemListener" />
         <!-- Insert system-listeners -->
+        <!-- [helix] CWBA-1114: last too, once the plugins' permissions are published and the repository is up: a plugin
+             permission seen for the first time goes to its default roles; a plugin removed with its data loses its
+             assignments -->
+        <bean id="pluginPermissionSeedListener" class="com.crosswalkdata.platform.pluginmgr.permissions.PermissionSeedListener" />
       </list>
     </constructor-arg>
   </bean>

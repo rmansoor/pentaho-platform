@@ -71,14 +71,13 @@ if coord != 'com.crosswalkdata.helix:helix-bom':
 if have != want:
     print(f'helix-bom: the BOM is version {have}, but the root pom imports helix-bom.version {want}. Fetch the BOM at the ref '
           f'that has {want}, or change helix-bom.version in the root pom.', file=sys.stderr); bad = 1
-# artifactId -> unit, from the units' poms (scripts/version.sh units / unit_poms)
-units = subprocess.run([os.path.join(root, 'scripts/version.sh'), 'units'], capture_output=True, text=True, check=True).stdout.split('\n')
+# artifactId -> unit: the artifacts each unit publishes (scripts/version.sh artifacts, CWBA-1313)
+vs = os.path.join(root, 'scripts/version.sh')
+units = subprocess.run([vs, 'units'], capture_output=True, text=True, check=True).stdout.split('\n')
 version_of = dict(l.split() for l in units if l.strip())
 unit_of = {}
 for u in version_of:
-    poms = subprocess.run([os.path.join(root, 'scripts/version.sh'), 'poms', u], capture_output=True, text=True, check=True).stdout.split()
-    for f in poms:
-        a = ET.parse(os.path.join(root, f)).getroot().findtext(NS + 'artifactId')
+    for a in subprocess.run([vs, 'artifacts', u], capture_output=True, text=True, check=True).stdout.split():
         unit_of[a] = u
 n = 0
 for d in p.iter(NS + 'dependency'):

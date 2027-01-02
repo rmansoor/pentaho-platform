@@ -25,6 +25,39 @@ public class LocalizedLogicalRoleName {
   String roleName;
   String localizedName;
 
+  // CWBA-1114: the plugin that declares the permission; null for the server's own permissions
+  PluginGroup group;
+
+  /** The plugin a permission belongs to, for the Roles screen's column groups. Its name is a product name. */
+  public static class PluginGroup {
+    String pluginId;
+    String pluginName;
+
+    public PluginGroup() {
+    }
+
+    public PluginGroup( String pluginId, String pluginName ) {
+      this.pluginId = pluginId;
+      this.pluginName = pluginName;
+    }
+
+    public String getPluginId() {
+      return pluginId;
+    }
+
+    public void setPluginId( String pluginId ) {
+      this.pluginId = pluginId;
+    }
+
+    public String getPluginName() {
+      return pluginName;
+    }
+
+    public void setPluginName( String pluginName ) {
+      this.pluginName = pluginName;
+    }
+  }
+
   public LocalizedLogicalRoleName() {
 
   }
@@ -48,6 +81,14 @@ public class LocalizedLogicalRoleName {
 
   public void setLocalizedName( String localizedName ) {
     this.localizedName = localizedName;
+  }
+
+  public PluginGroup getGroup() {
+    return group;
+  }
+
+  public void setGroup( PluginGroup group ) {
+    this.group = group;
   }
 
 }

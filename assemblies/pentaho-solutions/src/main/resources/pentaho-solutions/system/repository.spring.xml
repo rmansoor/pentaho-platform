@@ -767,7 +767,10 @@
    instead a proxy bean is defined that provides transaction, and method level security support using spring aop. If you wish
    to bypass transaction and method level security for test purposes you can reference this bean directly.
   -->
-  <bean id="roleAuthorizationPolicyRoleBindingDaoTarget" class="org.pentaho.platform.security.policy.rolebased.JcrRoleAuthorizationPolicyRoleBindingDao">
+  <!-- depends-on: the plugin permission registrar registers its plugin manager listener first, so that the actions it
+       publishes are there when this bean's listener reads the action list (CWBA-1114) -->
+  <bean id="roleAuthorizationPolicyRoleBindingDaoTarget" class="org.pentaho.platform.security.policy.rolebased.JcrRoleAuthorizationPolicyRoleBindingDao"
+        depends-on="pluginPermissionRegistrar">
     <constructor-arg ref="jcrTemplate"/>
     <constructor-arg ref="immutableRoleBindingMap"/>
     <constructor-arg ref="bootstrapRoleBindingMap"/>
