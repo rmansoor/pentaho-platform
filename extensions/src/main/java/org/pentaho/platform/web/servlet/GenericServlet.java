@@ -47,6 +47,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Enumeration;
@@ -190,6 +191,16 @@ public class GenericServlet extends ServletBase {
     return "true".equals( pluginManager.getPluginSetting( pluginId, "settings/cache", "false" ) );
   }
 
+  /**
+   * Writes one of this servlet's error messages. The server sends {@code X-Content-Type-Options: nosniff}, so the page
+   * must name its type, or browsers show it as plain text (CWBA-1514). The message is already HTML-escaped.
+   */
+  private static void writeErrorPage( HttpServletResponse response, String message ) throws IOException {
+    response.setContentType( "text/html; charset=UTF-8" ); //$NON-NLS-1$
+    OutputStream out = response.getOutputStream();
+    out.write( message.getBytes( StandardCharsets.UTF_8 ) );
+  }
+
   @Override
   protected void doPost( final HttpServletRequest request, final HttpServletResponse response )
     throws ServletException, IOException {
@@ -261,12 +272,11 @@ public class GenericServlet extends ServletBase {
       IPentahoSession session = getPentahoSession( request );
       IPluginManager pluginManager = getPluginManager( request );
       if ( pluginManager == null ) {
-        OutputStream out = response.getOutputStream();
         String message =
           Messages.getInstance().getErrorString(
             "GenericServlet.ERROR_0001_BAD_OBJECT", IPluginManager.class.getSimpleName() ); //$NON-NLS-1$
         error( message );
-        out.write( message.getBytes() );
+        writeErrorPage( response, message );
         return;
       }
 
@@ -322,13 +332,12 @@ public class GenericServlet extends ServletBase {
       // perspectiveName)
       IContentGenerator contentGenerator = (IContentGenerator) pluginManager.getBean( contentGeneratorId );
       if ( contentGenerator == null ) {
-        OutputStream out = response.getOutputStream();
         String message =
           Messages.getInstance().getErrorString(
             "GenericServlet.ERROR_0002_BAD_GENERATOR",
             Encode.forHtml( contentGeneratorId ) ); //$NON-NLS-1$
         error( message );
-        out.write( message.getBytes() );
+        writeErrorPage( response, message );
         return;
       }
 
