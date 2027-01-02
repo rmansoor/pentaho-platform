@@ -35,7 +35,15 @@ public class PluginPermissionRegistrarTest {
   @Before
   public void setUp() throws Exception {
     sys = new TestSystem( tmp.newFolder( "system" ).toPath() );
-    IAuthorizationAction own = () -> "org.pentaho.security.administerSecurity";
+    IAuthorizationAction own = new IAuthorizationAction() {
+      @Override public String getName() {
+        return "org.pentaho.security.administerSecurity";
+      }
+
+      @Override public String getLocalizedDisplayName( String locale ) {
+        return getName();
+      }
+    };
     serverAction = PentahoSystem.registerReference(
       new SingletonPentahoObjectReference.Builder<IAuthorizationAction>( IAuthorizationAction.class ).object( own ).build() );
   }

@@ -56,8 +56,8 @@ public class AbstractJcrBackedRoleBindingDaoTest {
       org.mockito.ArgumentCaptor.forClass( org.pentaho.platform.api.engine.IPluginManagerListener.class );
     PentahoSystem.registerObject( cm, IPentahoRegistrableObjectFactory.Types.INTERFACES );
     PentahoSystem.registerObject( pm, IPentahoRegistrableObjectFactory.Types.INTERFACES );
-    org.pentaho.platform.api.engine.IAuthorizationAction read = () -> "org.pentaho.repository.read";
-    org.pentaho.platform.api.engine.IAuthorizationAction pipes = () -> "pipes.use";
+    org.pentaho.platform.api.engine.IAuthorizationAction read = action( "org.pentaho.repository.read" );
+    org.pentaho.platform.api.engine.IAuthorizationAction pipes = action( "pipes.use" );
     org.pentaho.platform.api.engine.IPentahoObjectRegistration r1 = PentahoSystem.registerReference(
       new org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference.Builder<>(
         org.pentaho.platform.api.engine.IAuthorizationAction.class ).object( read ).build() );
@@ -97,6 +97,18 @@ public class AbstractJcrBackedRoleBindingDaoTest {
       }
       PentahoSystem.clearObjectFactory();
     }
+  }
+
+  private static org.pentaho.platform.api.engine.IAuthorizationAction action( String name ) {
+    return new org.pentaho.platform.api.engine.IAuthorizationAction() {
+      @Override public String getName() {
+        return name;
+      }
+
+      @Override public String getLocalizedDisplayName( String locale ) {
+        return name;
+      }
+    };
   }
 
   private static long clears( ICacheManager cm ) {
