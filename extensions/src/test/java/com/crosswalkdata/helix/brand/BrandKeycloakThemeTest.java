@@ -88,6 +88,10 @@ public class BrandKeycloakThemeTest {
       .toLowerCase() + ";" ) );
     assertTrue( css, css.contains( "--pf-v5-global--primary-color--100: var(--hx-accent);" ) );
     assertTrue( css, css.contains( "url(\"../img/logo.png\")" ) );
+    // keycloak.v2 sets the header colour with !important (white, for its dark page); ours must win or the name is
+    // white on a light page (seen in the CI screenshot)
+    assertTrue( css, css.contains( "#kc-header-wrapper { color: var(--hx-fg) !important;" ) );
+    assertFalse( css, css.matches( "(?s).*#kc-header-wrapper[^}]*color: (transparent|CanvasText);.*" ) );
     assertFalse( "no Keycloak page is replaced", e.keySet().stream().anyMatch( n -> n.endsWith( ".ftl" ) ) );
     Properties en = props( e, B + "messages/messages_en.properties" );
     assertEquals( acme.path( "name" ).asText(), en.getProperty( "loginTitle" ) );
