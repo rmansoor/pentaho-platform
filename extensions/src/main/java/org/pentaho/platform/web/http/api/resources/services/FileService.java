@@ -735,6 +735,12 @@ public class FileService {
 
     String path = idToPath( pathId );
     String[] sourceFileIds = FileUtils.convertCommaSeparatedStringToArray( params ); //$NON-NLS-1$
+    for ( String sourceFileId : sourceFileIds ) {
+      // CWBA-1155: a copy is a new file of the same type: it needs the type's view and edit permissions
+      com.crosswalkdata.platform.repository.PluginFileTypes types = pluginFileTypes();
+      types.checkViewById( sourceFileId );
+      types.checkEditById( sourceFileId );
+    }
 
     CopyFilesOperation copyFilesOperation =
       new CopyFilesOperation( getRepository(), getRepoWs(), Arrays.asList( sourceFileIds ), path, mode );
