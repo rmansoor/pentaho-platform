@@ -142,6 +142,13 @@ public class BrandService {
     return systemDir.resolve( "helix-brand" );
   }
 
+  /** The server's role names, for the navigation rules' warnings (CWBA-1498); null when they can't be listed. */
+  static java.util.Collection<String> serverRoles() {
+    org.pentaho.platform.api.engine.IUserRoleListService list =
+      PentahoSystem.get( org.pentaho.platform.api.engine.IUserRoleListService.class );
+    return list == null ? null : list.getAllRoles();
+  }
+
   /** The running server's service, for tenant {@value BrandStore#DEFAULT_TENANT}. */
   public static BrandService forServer() {
     BrandService s = server;
@@ -151,7 +158,7 @@ public class BrandService {
         if ( s == null ) {
           Path system = Paths.get( PentahoSystem.getApplicationContext().getSolutionPath( "system" ) );
           s = new BrandService( folder( system, System.getenv() ), BrandStore.DEFAULT_TENANT, Clock.systemUTC(),
-            new BrandValidator() );
+            new BrandValidator().withRoles( BrandService::serverRoles ) );
           server = s;
         }
       }

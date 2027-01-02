@@ -60,6 +60,61 @@ malicious set (`extensions/src/test/resources/com/crosswalkdata/helix/brand/svg-
 Texts per language go in `localized.<tag>` (`de`, `pt-BR`); a missing text falls back to the top-level one. The
 product's licence and notices block (About, `LICENSE.TXT`) is not part of the pack and cannot be changed by it.
 
+
+### Changes to schema 1
+
+Schema 1 only ever gains what it allows, so a pack written for an older server still reads the same; a change that
+would refuse or change the meaning of an older pack gets schema 2.
+
+| Story | Change |
+| --- | --- |
+| CWBA-1494 | `logos.*` may be `logos/<name>.svg` (sanitised, drawn as PNG where SVG can't go) |
+| CWBA-1495 | `fonts.sans` as an uploaded WOFF2 family is accepted (it was in the schema, the server refused it before) |
+| CWBA-1498 | `layout.startPage`, `layout.navLinks`, `layout.roles` (navigation rules per role) and `localized.<tag>.navLinks` |
+
+## Navigation per role (CWBA-1498)
+
+`layout` can say what the console shows each role. Hiding is for comfort only: nothing is granted or taken away, and
+the server still refuses what a user may not do (a hidden area's calls still answer a user who may use them).
+
+```json
+"layout": {
+  "startPage": "/home",
+  "navLinks": [{ "id": "status", "label": "Service status", "url": "https://status.acme.example" }],
+  "roles": [
+    { "roles": ["Business Analyst"], "hideAreas": ["schedules", "connections"], "hideNewItems": ["upload"],
+      "navLinks": [{ "id": "glossary", "label": "Metric glossary", "url": "https://docs.acme.example/glossary" }],
+      "startPage": "/files?path=%2Fpublic%2FQuarterly" },
+    { "roles": ["Report Author", "Power User"], "hideAdminTabs": ["audit"] },
+    { "roles": ["*"], "hideNewItems": ["connection"] }
+  ]
+}
+```
+
+- **The first rule that matches wins.** The server goes through `layout.roles` in order and uses the first rule that
+  names one of the user's roles (exactly as the server spells them) or `"*"` (everyone). Rules are not merged: a user
+  with two roles gets only the earlier rule. Put the `"*"` rule last; rules after it never apply (a warning says so).
+  With no matching rule nothing is hidden. The Branding page shows the rules in this order, numbered.
+- Ids: areas `home`, `files`, `schedules`, `datasets`, `connections`, `admin` (or a plugin menu's id); New items
+  `folder`, `upload`, `dataset`, `connection`, `plugin:<id>`; admin tabs by their key (`users`, `roles`, `permissions`,
+  `mail`, `audit`, `branding`, `plugin:<id>`, ...). Ids are `[a-z0-9][a-z0-9:._-]*`, at most 64 characters; an id the
+  console doesn't know is ignored.
+- `navLinks`: everyone's first, then the rule's; at most 8 each; `url` as the other brand links (`https://` or a path
+  on this server). **Labels are plain text: the console shows them as text, never as HTML.** Labels per language go
+  in `localized.<tag>.navLinks` (`{ "status": "Dienststatus" }`).
+- `startPage`: the rule's, else the top-level one, else the console's own. It is **a console path only**: one leading
+  `/`, no scheme, no host, no `//`, no backslash, no control characters, also not %-escaped (`/%2F%2Fhost`). The schema
+  and the server both check it, and the server drops a start page that fails when it works out a user's navigation, so
+  a brand can never send a user to another site.
+- A user with Manage Branding never gets `admin` or the `branding` tab hidden, so no rule can lock out the people who
+  fix the rules.
+- Errors (block Publish): a bad link URL or start page, a role, id or link id named twice in one rule. Warnings: a rule
+  after `"*"`, a role the server doesn't have (roles from LDAP or single sign-on may still be right).
+- Where the rules are: the draft and the export (Manage Branding) have all of them. The public brand
+  (`GET /api/helix/brand`) has none. After sign-in, the bootstrap's `brand.layout.nav` and `GET /api/helix/brand/nav`
+  have only what applies to the user: `rule` (index, or `null`), `hideAreas`, `hideNewItems`, `hideAdminTabs`,
+  `navLinks` (`id`, `label`, `url`, in the user's language) and `startPage` (or `null`).
+
 ## Token map
 
 The pack names base colours per theme: `accent`, `rail`, `bg`, `surface`, `fg`, `border`, `highlight`. The server
@@ -90,14 +145,15 @@ Full contract: `docs/api/brand-v1.openapi.yaml`.
 | `GET /api/helix/brand` | anyone, before sign-in too; public fields only | ETag = pack hash, `max-age=60` |
 | `GET /api/helix/brand.css` | anyone | ETag, `max-age=60` |
 | `GET /api/helix/brand/assets/<sha256-32>.<png, jpg, svg, ico, woff2>` | anyone; published pack and kept revisions only | `max-age=31536000, immutable` |
+| `GET /api/helix/brand/nav` (CWBA-1498) | any signed-in user; only their own navigation | `no-store` |
 | `GET /api/helix/brand/status`, `GET /api/helix/brand/revisions` | Manage Branding | `no-store` |
 | `GET/PUT/DELETE /api/helix/brand/draft`, `GET/PUT/DELETE /api/helix/brand/draft/files/{path}`, `GET /api/helix/brand/draft/brand.css` | Manage Branding (+ CSRF for changes) | `no-store` |
 | `POST /api/helix/brand/publish`, `/revert`, `/reset` | Manage Branding, CSRF, audited, `expectedRevision` guard | `no-store` |
 | `GET /api/helix/brand/export`, `POST /api/helix/brand/import?dryRun=` | Manage Branding (+ CSRF, audited for import) | `no-store` |
 | `GET /api/helix/brand/keycloak-theme.jar?which=` (CWBA-1496, CWBA-1512, CWBA-1513, [keycloak-theme.md](keycloak-theme.md)) | Manage Branding | `no-store` |
 
-- The bootstrap (`GET /api/helix/bootstrap`) gains `brand` (the public brand plus `email`, `reports`, `layout`, and
-  `problem` for Manage Branding users) and `permissions.canManageBranding` (CWBA-1482). Mock:
+- The bootstrap (`GET /api/helix/bootstrap`) gains `brand` (the public brand plus `email`, `reports`, `layout` with
+  the user's `nav`, and `problem` for Manage Branding users) and `permissions.canManageBranding` (CWBA-1482). Mock:
   `docs/brand/mock/acme-analytics.bootstrap-brand.json`.
 - The Helix default (`docs/brand/mock/default.brand.json`): `isDefault: true`, revision 0, hash `0000000000000000`,
   name "Helix", logos `null` (the page keeps its built-in images), `colors: null`, and an empty `brand.css`.
@@ -184,4 +240,6 @@ context path works) and `--hx-font-sans` / `--font-sans` with the family first. 
   `?v=<hash>` form from `brand.css` in the bootstrap block busts the cache at once.
 - Take the name, short name, logos and favicon from the bootstrap `brand` block; before sign-in (sign-in page) from
   `GET /api/helix/brand`. A `null` logo means "keep the built-in Helix image".
-- Show texts as text, never as HTML.
+- Show texts as text, never as HTML. That includes nav link labels.
+- Navigation (CWBA-1498): hide what `brand.layout.nav` says (areas, New items, admin tabs), add its `navLinks` to the
+  rail, and open `startPage` after sign-in when the user came to no other page. Don't work the rules out yourself.

@@ -466,7 +466,13 @@ public class BrandContractTest {
     assertEquals( sample.path( "links" ), acme.path( "links" ) );
     assertEquals( sample.path( "legal" ), acme.path( "legal" ) );
     assertEquals( sample.path( "email" ), bootstrap.path( "email" ) );
-    assertEquals( sample.path( "layout" ), bootstrap.path( "layout" ) );
+    // the bootstrap has the layout's tier 1 as is, and the navigation worked out for one user (here a Business
+    // Analyst), never the rules (CWBA-1498)
+    assertEquals( sample.path( "layout" ).path( "railCollapsed" ), bootstrap.path( "layout" ).path( "railCollapsed" ) );
+    assertEquals( sample.path( "layout" ).path( "homeBanner" ), bootstrap.path( "layout" ).path( "homeBanner" ) );
+    assertFalse( bootstrap.path( "layout" ).has( "roles" ) );
+    assertEquals( JSON.valueToTree( BrandNav.resolve( sample, null, List.of( "Business Analyst" ), false ) ),
+      bootstrap.path( "layout" ).path( "nav" ) );
     assertTrue( acme.path( "css" ).asText().endsWith( "?v=" + acme.path( "hash" ).asText() ) );
     for ( Iterator<JsonNode> it = acme.path( "logos" ).elements(); it.hasNext(); ) {
       assertTrue( it.next().asText().matches( "/pentaho/api/helix/brand/assets/[0-9a-f]{32}\\.png" ) );
@@ -493,6 +499,7 @@ public class BrandContractTest {
     expected.put( "/brand/reset", List.of( "post" ) );
     expected.put( "/brand/export", List.of( "get" ) );
     expected.put( "/brand/keycloak-theme.jar", List.of( "get" ) ); // CWBA-1496
+    expected.put( "/brand/nav", List.of( "get" ) ); // CWBA-1498
     expected.put( "/brand/import", List.of( "post" ) );
     Set<String> names = new TreeSet<>();
     paths.fieldNames().forEachRemaining( names::add );
@@ -501,8 +508,12 @@ public class BrandContractTest {
       for ( String m : methods ) {
         JsonNode op = paths.path( p ).path( m );
         assertTrue( p + " " + m, op.isObject() );
-        boolean admin = !List.of( "/brand", "/brand.css", "/brand/assets/{file}" ).contains( p );
-        if ( admin ) {
+        boolean signedIn = "/brand/nav".equals( p ); // any signed-in user, no permission (CWBA-1498)
+        boolean admin = !signedIn && !List.of( "/brand", "/brand.css", "/brand/assets/{file}" ).contains( p );
+        if ( signedIn ) {
+          assertTrue( p + " needs a sign-in", op.path( "responses" ).has( "401" ) );
+          assertFalse( p + " needs no permission", op.path( "responses" ).has( "403" ) );
+        } else if ( admin ) {
           assertTrue( p + " " + m + " answers 403 without the permission", op.path( "responses" ).has( "403" ) );
         } else if ( op.path( "responses" ).has( "403" ) || op.path( "responses" ).has( "401" ) ) {
           fail( p + " is public" );

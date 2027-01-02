@@ -42,7 +42,14 @@
           "legalFooter": { "$ref": "#/$defs/text", "maxLength": 200 },
           "emailFooter": { "$ref": "#/$defs/text", "maxLength": 200 },
           "bannerText": { "$ref": "#/$defs/text", "maxLength": 200 },
-          "bannerLinkText": { "$ref": "#/$defs/text", "maxLength": 40 }
+          "bannerLinkText": { "$ref": "#/$defs/text", "maxLength": 40 },
+          "navLinks": {
+            "description": "Nav link labels in this language, by link id (CWBA-1498).",
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/navId" },
+            "maxProperties": 40,
+            "additionalProperties": { "$ref": "#/$defs/text", "maxLength": 40 }
+          }
         }
       }
     },
@@ -149,7 +156,7 @@
       }
     },
     "layout": {
-      "description": "Layout tier 1. Arrangement per role (tier 2) comes with a later schema.",
+      "description": "Layout: tier 1 (rail, home banner) and the navigation rules per role (CWBA-1498, additive to schema 1). A user gets the first rule in roles that names one of their roles (or '*'), else none. Hiding is for comfort only: the server still refuses what a user may not do.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -163,7 +170,10 @@
             "linkText": { "$ref": "#/$defs/text", "maxLength": 40 },
             "linkUrl": { "$ref": "#/$defs/url" }
           }
-        }
+        },
+        "startPage": { "$ref": "#/$defs/consolePath", "description": "The console page everyone starts on, unless their rule names another, e.g. /files." },
+        "navLinks": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/navLink" }, "description": "Links added to the navigation rail for everyone, before a rule's own." },
+        "roles": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/navRule" }, "description": "Navigation rules per role, in order: the first that names one of the user's roles applies." }
       }
     },
     "client": {
@@ -177,6 +187,44 @@
     }
   },
   "$defs": {
+    "navId": {
+      "description": "A console item id (CWBA-1498): an area (home, files, schedules, datasets, connections, admin, or a plugin menu's id), a New item (folder, upload, dataset, connection, plugin:<id>), an admin tab (users, roles, branding, plugin:<id>, ...), or a nav link's id.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9:._-]{0,63}$"
+    },
+    "navIds": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/navId" } },
+    "consolePath": {
+      "description": "A page in the console, as the part after the console's address: one leading /, no scheme, no host, no //, no backslash. Never another site.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^/(?!.*//)[A-Za-z0-9._~%!$&'()*+,;=:@/?#-]*$"
+    },
+    "navLink": {
+      "description": "A link in the navigation rail. The label is plain text: the console shows it as text, never as HTML.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "url"],
+      "properties": {
+        "id": { "$ref": "#/$defs/navId" },
+        "label": { "$ref": "#/$defs/text", "maxLength": 40 },
+        "url": { "$ref": "#/$defs/url" }
+      }
+    },
+    "navRule": {
+      "description": "What the users with one of these roles see (CWBA-1498). '*' is everyone; put it last.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roles"],
+      "properties": {
+        "roles": { "type": "array", "minItems": 1, "maxItems": 50, "items": { "$ref": "#/$defs/text", "maxLength": 100 } },
+        "hideAreas": { "$ref": "#/$defs/navIds" },
+        "hideNewItems": { "$ref": "#/$defs/navIds" },
+        "hideAdminTabs": { "$ref": "#/$defs/navIds" },
+        "navLinks": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/navLink" } },
+        "startPage": { "$ref": "#/$defs/consolePath" }
+      }
+    },
     "text": {
       "description": "Plain text: no markup, no control characters. The server escapes it wherever it is shown.",
       "type": "string",

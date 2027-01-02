@@ -76,9 +76,19 @@ public final class BrandView {
     return m;
   }
 
-  /** The bootstrap's brand block: the public view plus e-mail, reports, layout, and the problem for managers. */
+  /** The bootstrap's brand block for a user with no roles known (no navigation rule applies but "*"). */
   public static Map<String, Object> bootstrapView( BrandService.Snapshot s, JsonNode tokenMap, String contextPath,
                                                    String language, boolean canManageBranding ) {
+    return bootstrapView( s, tokenMap, contextPath, language, canManageBranding, List.of() );
+  }
+
+  /**
+   * The bootstrap's brand block: the public view plus e-mail, reports, layout, and the problem for managers. The layout
+   * holds the navigation worked out for this user ({@code layout.nav}, {@link BrandNav#resolve}), never the rules.
+   */
+  public static Map<String, Object> bootstrapView( BrandService.Snapshot s, JsonNode tokenMap, String contextPath,
+                                                   String language, boolean canManageBranding,
+                                                   java.util.Collection<String> roles ) {
     Map<String, Object> m = publicView( s, tokenMap, contextPath, language );
     JsonNode b = s.pack().brand();
     JsonNode loc = localized( b, language );
@@ -104,6 +114,7 @@ public final class BrandView {
     } else {
       layout.put( "homeBanner", null );
     }
+    layout.put( "nav", BrandNav.resolve( b, language, roles, canManageBranding ) );
     m.put( "layout", layout );
     m.put( "problem", canManageBranding ? s.problem() : null );
     return m;
