@@ -87,6 +87,15 @@ public class SessionCachingMetadataDomainRepositoryTest {
   }
 
   @Test
+  public void aModelRemovedAfterItsIdWasListedIsNoError() throws Exception {
+    IMetadataDomainRepository repository = Mockito.mock( IMetadataDomainRepository.class );   // getDomain: null
+    Log log = Mockito.mock( Log.class );
+    assertEquals( null, new SessionCachingMetadataDomainRepository.GetDomainCallable( repository, "gone.xmi", "s1", log )
+      .call() );
+    Mockito.verify( log, Mockito.never() ).error( Mockito.any() );
+  }
+
+  @Test
   public void noWarmUpForAGoneSession() {
     StandaloneSession caller = new StandaloneSession( "admin", "importer-2" );
     caller.destroy();
