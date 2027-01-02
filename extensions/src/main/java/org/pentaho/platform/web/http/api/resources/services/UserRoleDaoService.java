@@ -22,6 +22,7 @@ package org.pentaho.platform.web.http.api.resources.services;
 
 import com.google.common.annotations.VisibleForTesting;
 import org.apache.commons.lang3.StringUtils;
+import org.pentaho.platform.api.engine.IAuthorizationAction;
 import org.pentaho.platform.api.engine.IAuthorizationPolicy;
 import org.pentaho.platform.api.engine.IConfiguration;
 import org.pentaho.platform.api.engine.IPentahoSession;
@@ -59,6 +60,7 @@ import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -331,11 +333,9 @@ public class UserRoleDaoService {
       Map<String, LocalizedLogicalRoleName.PluginGroup> groups = getPluginGroups();
       for ( Map.Entry<String, String> localalizeNameEntry : roleBindingStruct.logicalRoleNameMap.entrySet() ) {
         LocalizedLogicalRoleName name = new LocalizedLogicalRoleName( localalizeNameEntry.getKey(),
-          localalizeNameEntry.getValue(), descriptions.get( localalizeNameEntry.getKey() ) );
+          localalizeNameEntry.getValue() );
         name.setGroup( groups.get( localalizeNameEntry.getKey() ) );
         systemRolesMap.getLocalizedRoleNames().add( name );
-        systemRolesMap.getLocalizedRoleNames().add(
-            new LocalizedLogicalRoleName( localalizeNameEntry.getKey(), localalizeNameEntry.getValue() ) );
       }
       for ( Map.Entry<String, List<String>> logicalRoleAssignments : roleBindingStruct.bindingMap.entrySet() ) {
         systemRolesMap.getAssignments().add(
