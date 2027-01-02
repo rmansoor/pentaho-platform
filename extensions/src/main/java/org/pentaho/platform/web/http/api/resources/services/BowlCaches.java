@@ -4,10 +4,10 @@
 package org.pentaho.platform.web.http.api.resources.services;
 
 import org.pentaho.di.core.bowl.Bowl;
-import org.pentaho.di.repository.Repository;
 import org.pentaho.platform.api.engine.ICacheManager;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
+import com.crosswalkdata.platform.pipelines.PipelinesRuntime;
 import org.pentaho.platform.repository2.unified.SharedObjectsGeneration;
 
 import java.util.Collections;
@@ -63,7 +63,12 @@ public final class BowlCaches {
     if ( cacheManager == null || session == null ) {
       return null;
     }
-    Repository repository = (Repository) cacheManager.getFromRegionCache( PDI_REPOSITORY_REGION, session.getName() );
-    return repository == null ? null : repository.getBowl();
+    Object repository = cacheManager.getFromRegionCache( PDI_REPOSITORY_REGION, session.getName() );
+    if ( repository == null ) {
+      return null;
+    }
+    // CWBA-885: the repository is an engine object, which only the Pipelines runtime plugin knows
+    PipelinesRuntime runtime = PipelinesRuntime.get();
+    return runtime == null ? null : runtime.repositoryBowl( repository );
   }
 }

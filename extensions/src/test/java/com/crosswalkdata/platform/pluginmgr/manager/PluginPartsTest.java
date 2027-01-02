@@ -44,7 +44,7 @@ public class PluginPartsTest {
   @Before
   public void setUp() throws Exception {
     system = tmp.newFolder( "system" ).toPath();
-    kettle = system.resolve( "kettle/plugins" );
+    kettle = system.resolve( "pipelines/plugins" );
     uploads = tmp.newFolder( "uploads" ).toPath();
     folders = new PluginManagerFolders( system );
     key = TestHpk.newKey();
@@ -97,32 +97,32 @@ public class PluginPartsTest {
 
   @Test
   public void aBothPackagePutsEachPartInItsPlace() throws Exception {
-    stage( TestHpk.pdi( "pipelines", "1.0.0", true ), PluginStager.Action.INSTALL );
-    assertTrue( Files.exists( folders.action( "pipelines" ) ) );
-    assertTrue( Files.exists( kettle.resolve( ".plugin-manager/pending/pipelines.json" ) ) );
+    stage( TestHpk.pdi( "etl-pack", "1.0.0", true ), PluginStager.Action.INSTALL );
+    assertTrue( Files.exists( folders.action( "etl-pack" ) ) );
+    assertTrue( Files.exists( kettle.resolve( ".plugin-manager/pending/etl-pack.json" ) ) );
     assertEquals( 1, new PluginInventory( system, List::of, List::of ).pendingChanges().size() );
 
     assertEquals( 2, start().size() );
-    assertTrue( Files.isRegularFile( system.resolve( "pipelines/plugin.xml" ) ) );
-    assertTrue( Files.isRegularFile( kettle.resolve( "pipelines/pipelines-steps.jar" ) ) );
+    assertTrue( Files.isRegularFile( system.resolve( "etl-pack/plugin.xml" ) ) );
+    assertTrue( Files.isRegularFile( kettle.resolve( "etl-pack/etl-pack-steps.jar" ) ) );
     // only the server part registers with the platform, so only it is checked after the plugins load
-    assertEquals( List.of(), PluginStartup.checkHealth( system, List.of( "pipelines" ), CLOCK ) );
+    assertEquals( List.of(), PluginStartup.checkHealth( system, List.of( "etl-pack" ), CLOCK ) );
   }
 
   @Test
   public void anUpgradeReplacesBothPartsAndRollBackPutsBothBack() throws Exception {
-    stage( TestHpk.pdi( "pipelines", "1.0.0", true ), PluginStager.Action.INSTALL );
+    stage( TestHpk.pdi( "etl-pack", "1.0.0", true ), PluginStager.Action.INSTALL );
     start();
-    stage( TestHpk.pdi( "pipelines", "1.1.0", true ), PluginStager.Action.UPGRADE );
+    stage( TestHpk.pdi( "etl-pack", "1.1.0", true ), PluginStager.Action.UPGRADE );
     start();
-    assertEquals( "step jar bytes 1.1.0", Files.readString( kettle.resolve( "pipelines/pipelines-steps.jar" ) ) );
-    assertEquals( "jar bytes 1.1.0", Files.readString( system.resolve( "pipelines/lib/pipelines.jar" ) ) );
-    assertTrue( listed( "pipelines" ).canRollBack() );
+    assertEquals( "step jar bytes 1.1.0", Files.readString( kettle.resolve( "etl-pack/etl-pack-steps.jar" ) ) );
+    assertEquals( "jar bytes 1.1.0", Files.readString( system.resolve( "etl-pack/lib/etl-pack.jar" ) ) );
+    assertTrue( listed( "etl-pack" ).canRollBack() );
 
-    PluginParts.stageRollback( system, "pipelines", "admin", CLOCK );
+    PluginParts.stageRollback( system, "etl-pack", "admin", CLOCK );
     start();
-    assertEquals( "step jar bytes 1.0.0", Files.readString( kettle.resolve( "pipelines/pipelines-steps.jar" ) ) );
-    assertEquals( "jar bytes 1.0.0", Files.readString( system.resolve( "pipelines/lib/pipelines.jar" ) ) );
+    assertEquals( "step jar bytes 1.0.0", Files.readString( kettle.resolve( "etl-pack/etl-pack-steps.jar" ) ) );
+    assertEquals( "jar bytes 1.0.0", Files.readString( system.resolve( "etl-pack/lib/etl-pack.jar" ) ) );
   }
 
   @Test
@@ -143,19 +143,19 @@ public class PluginPartsTest {
 
   @Test
   public void removeTakesOutBothPartsAndKeepsThemForRollBack() throws Exception {
-    stage( TestHpk.pdi( "pipelines", "1.0.0", true ), PluginStager.Action.INSTALL );
+    stage( TestHpk.pdi( "etl-pack", "1.0.0", true ), PluginStager.Action.INSTALL );
     start();
-    PluginParts.stageRemove( system, "pipelines", false, "admin", CLOCK );
-    assertEquals( "restart-needed", listed( "pipelines" ).status().json() );
+    PluginParts.stageRemove( system, "etl-pack", false, "admin", CLOCK );
+    assertEquals( "restart-needed", listed( "etl-pack" ).status().json() );
     start();
-    assertFalse( Files.exists( system.resolve( "pipelines" ) ) );
-    assertFalse( Files.exists( kettle.resolve( "pipelines" ) ) );
-    assertTrue( PluginParts.hasPrevious( system, "pipelines" ) );
+    assertFalse( Files.exists( system.resolve( "etl-pack" ) ) );
+    assertFalse( Files.exists( kettle.resolve( "etl-pack" ) ) );
+    assertTrue( PluginParts.hasPrevious( system, "etl-pack" ) );
 
-    PluginParts.stageRollback( system, "pipelines", "admin", CLOCK );
+    PluginParts.stageRollback( system, "etl-pack", "admin", CLOCK );
     start();
-    assertTrue( Files.isRegularFile( system.resolve( "pipelines/plugin.xml" ) ) );
-    assertTrue( Files.isRegularFile( kettle.resolve( "pipelines/pipelines-steps.jar" ) ) );
+    assertTrue( Files.isRegularFile( system.resolve( "etl-pack/plugin.xml" ) ) );
+    assertTrue( Files.isRegularFile( kettle.resolve( "etl-pack/etl-pack-steps.jar" ) ) );
   }
 
   @Test
@@ -172,22 +172,22 @@ public class PluginPartsTest {
 
   @Test
   public void cancelTakesBackBothParts() throws Exception {
-    stage( TestHpk.pdi( "pipelines", "1.0.0", true ), PluginStager.Action.INSTALL );
-    assertTrue( PluginParts.cancel( system, "pipelines", "admin", CLOCK ) );
-    assertFalse( PluginParts.waiting( system, "pipelines" ) );
-    assertFalse( PluginParts.cancel( system, "pipelines", "admin", CLOCK ) );
+    stage( TestHpk.pdi( "etl-pack", "1.0.0", true ), PluginStager.Action.INSTALL );
+    assertTrue( PluginParts.cancel( system, "etl-pack", "admin", CLOCK ) );
+    assertFalse( PluginParts.waiting( system, "etl-pack" ) );
+    assertFalse( PluginParts.cancel( system, "etl-pack", "admin", CLOCK ) );
     assertEquals( List.of(), start() );
   }
 
   @Test
   public void aKettleFolderThatIsTakenRefusesTheWholePackage() throws Exception {
     // a plugin copied into Kettle's plugins by hand, under the folder the package wants
-    Files.createDirectories( kettle.resolve( "pipelines" ) );
+    Files.createDirectories( kettle.resolve( "etl-pack" ) );
     PackageRefusedException e = assertThrows( PackageRefusedException.class,
-      () -> stage( TestHpk.pdi( "pipelines", "1.0.0", true ), PluginStager.Action.INSTALL ) );
+      () -> stage( TestHpk.pdi( "etl-pack", "1.0.0", true ), PluginStager.Action.INSTALL ) );
     assertEquals( Reason.CLASH, e.refusals().get( 0 ).reason() );
     // the server part staged first was taken back: nothing waits anywhere
-    assertFalse( PluginParts.waiting( system, "pipelines" ) );
+    assertFalse( PluginParts.waiting( system, "etl-pack" ) );
     assertEquals( List.of(), start() );
   }
 

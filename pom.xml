@@ -301,6 +301,8 @@
         <module>extensions</module>
         <!-- CWBA-877: the Reporting engine's part of the server; shipped in the reporting plugin, not in WEB-INF/lib -->
         <module>reporting-runtime</module>
+        <!-- CWBA-885: the Kettle engine's part of the server; shipped in the pipelines plugin, not in WEB-INF/lib -->
+        <module>pipelines-runtime</module>
         <!-- optional OpenID Connect sign-in plugin: built, but NOT shipped in the CE assembly -->
         <module>helix-sso-plugin</module>
         <!-- optional cloud storage plugin (CWBA-573): built, not yet shipped in the CE assembly -->

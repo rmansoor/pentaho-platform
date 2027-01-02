@@ -75,27 +75,8 @@ public class KettleSystemListenerTest {
     }
   }
 
-  @Test
-  public void testDefaultDIHome() throws Exception {
-    System.setProperty( "DI_HOME", "" );
-    when( mockApplicationContext.getSolutionPath( nullable( String.class ) ) ).thenReturn( "/kettle" );
-    DatabaseDialectService mockDatabaseDialectService = mock( DatabaseDialectService.class );
-
-    try ( MockedStatic<PentahoSystem> pentahoSystem = Mockito.mockStatic( PentahoSystem.class ) ) {
-      pentahoSystem.when( () -> PentahoSystem.get( eq( IDatabaseDialectService.class ) ) ).thenReturn( mockDatabaseDialectService );
-      pentahoSystem.when( () -> PentahoSystem.getApplicationContext() ).thenReturn( mockApplicationContext );
-      KettleSystemListener ksl = new KettleSystemListener();
-      ksl.startup( null );
-      assertThat( "Empty DI_HOME should be defaulted", System.getProperty( "DI_HOME" ), equalTo( "/kettle" ) );
-
-
-      System.setProperty( "DI_HOME", "custom" );
-      ksl = new KettleSystemListener();
-      ksl.startup( null );
-
-      assertThat( "Validly set DI_HOME not preserved", System.getProperty( "DI_HOME" ), equalTo( "custom" ) );
-    }
-  }
+  // CWBA-885: the DI_HOME default moved to core's KettleBaseSystemListener (KettleBaseSystemListenerTest); this
+  // listener starts the engine only.
 
   @Test( timeout = 2000, expected = SAXException.class )
   public void shouldNotFailAndReturnNullWhenMaliciousXmlIsGiven() throws IOException, ParserConfigurationException, SAXException {

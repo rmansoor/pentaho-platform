@@ -39,7 +39,7 @@ fi
 CP="$DIR/migrate-repository/lib/*:$DIR/tomcat/webapps/pentaho/WEB-INF/lib/*:$DIR/tomcat/lib/*"
 
 "$_PENTAHO_JAVA" -Xmx${PENTAHO_MIGRATION_XMX:-4g} -Dfile.encoding=utf8 \
-  -DDI_HOME="$DIR/pentaho-solutions/system/kettle" \
+  -DDI_HOME="$DIR/pentaho-solutions/system/pipelines" \
   -Dlog4j2.configurationFile="$DIR/migrate-repository/log4j2.xml" \
   -classpath "$CP" \
   com.crosswalkdata.platform.repository.oak.migration.JackrabbitToOakMigration \

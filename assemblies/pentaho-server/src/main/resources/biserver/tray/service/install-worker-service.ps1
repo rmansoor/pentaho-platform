@@ -66,7 +66,7 @@ function Grant-Worker {
   $webInf = Join-Path $Server "tomcat\webapps\pentaho\WEB-INF"
   $system = Join-Path $Server "pentaho-solutions\system"
   Readable @((Join-Path $webInf "lib"), (Join-Path $webInf "classes"), (Join-Path $Server "tray\worker"),
-    (Join-Path $system "kettle\plugins"), $LauncherJar,
+    (Join-Path $system "pipelines\plugins"), $LauncherJar,
     (Join-Path $Server "plugin-manager\lib\helix-plugins.jar"))  # CWDI-636: the worker's plugin-sync command line
   Readable @(Get-ChildItem -Path (Join-Path $Server "tomcat\lib") -File -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -match '^(hsqldb|postgresql|mysql-connector).*\.jar$' } | ForEach-Object { $_.FullName })

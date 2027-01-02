@@ -5,7 +5,6 @@ package com.crosswalkdata.platform.pipelines;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.platform.web.http.api.resources.PdiJobEntriesResource;
 
 import java.lang.reflect.Field;
 
@@ -18,8 +17,8 @@ import java.lang.reflect.Field;
  * the action and waits for it, collecting its log, so when the call returns the run is over and can go.
  *
  * <p>The action keeps its run in the fields {@code localJob} and {@code localTrans}, which it doesn't publish; they are
- * read by name. The engine's own objects are handled where the server already keeps its Carte runs
- * ({@link PdiJobEntriesResource#releaseFinished}), so this class uses no engine class (CWBA-1030). Nothing here ever
+ * read by name. The engine's own objects are handled by the Pipelines runtime plugin ({@link PipelinesRuntime}, which
+ * keeps the server's Carte runs since CWBA-885), so this class uses no engine class (CWBA-1030). Nothing here ever
  * fails the schedule's run.
  */
 public final class FinishedServerRuns {
@@ -39,7 +38,10 @@ public final class FinishedServerRuns {
 
   /** Removes the action's finished run from the server's Carte maps. */
   public static void release( Object action ) {
-    release( action, PdiJobEntriesResource::releaseFinished );
+    release( action, ( job, trans ) -> {
+      PipelinesRuntime runtime = PipelinesRuntime.get();
+      return runtime == null ? 0 : runtime.releaseFinished( job, trans );
+    } );
   }
 
   /** @return how many entries were removed; the release isn't called when the action ran nothing */

@@ -14,7 +14,7 @@ setlocal
 cd /D "%~dp0"
 call "%~dp0set-pentaho-env.bat"
 
-SET "DI_HOME=%~dp0pentaho-solutions\system\kettle"
+SET "DI_HOME=%~dp0pentaho-solutions\system\pipelines"
 SET "JAVA_ADD_OPENS="
 pushd "%_PENTAHO_JAVA_HOME%"
 if exist java.exe goto USEJAVAFROMPENTAHOJAVAHOME

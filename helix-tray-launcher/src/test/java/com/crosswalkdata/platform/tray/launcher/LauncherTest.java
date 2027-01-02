@@ -271,7 +271,7 @@ public class LauncherTest {
 
   /**
    * CWDI-636: the bundled worker keeps the plugins Tray wants in step in a folder of its own, which Kettle loads plugins
-   * from, with the server's Plugin Manager command line; never in the server's own system/kettle/plugins.
+   * from, with the server's Plugin Manager command line; never in the server's own system/pipelines/plugins.
    */
   @Test
   public void theWorkerKeepsItsPluginsInStepInItsOwnFolder() throws Exception {

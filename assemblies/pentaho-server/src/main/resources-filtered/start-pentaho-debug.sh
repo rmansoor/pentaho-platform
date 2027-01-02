@@ -33,7 +33,7 @@ setPentahoEnv "$DIR/jre"
 ## The plugin loading system for kettle needs this set to know   ##
 ## where to load the plugins from                                ##
 ### =========================================================== ###
-DI_HOME="$DIR"/pentaho-solutions/system/kettle
+DI_HOME="$DIR"/pentaho-solutions/system/pipelines
 
 ### ====================================================================== ###
 ## CWDI-330: the Tray and the one worker that come with the server start   ##

@@ -55,7 +55,7 @@ public class OpenApiResourceTest {
     List<String> paths = new ArrayList<>();
     spec.get( "paths" ).fieldNames().forEachRemaining( paths::add );
     for ( String root : new String[] { "/repo/", "/userroledao/", "/user-settings", "/system/", "/theme", "/emailconfig/",
-      "/session/", "/mantle/", "/helix/pdi/", "/plugin-manager/v1/" } ) {
+      "/session/", "/mantle/", "/helix/pipelines/", "/plugin-manager/v1/" } ) {
       assertTrue( "no path under " + root, paths.stream().anyMatch( p -> p.startsWith( root ) ) );
     }
     assertTrue( "only " + paths.size() + " paths", paths.size() > 100 );

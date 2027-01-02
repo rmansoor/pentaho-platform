@@ -3,12 +3,6 @@
 # Each engine story removes its lines (rerun the script with --write). Format: <entry> <engine,...>
 
 # Imports in main sources
-extensions/src/main/java/org/pentaho/platform/admin/GatherStatsAction.java pipelines
-extensions/src/main/java/org/pentaho/platform/admin/StatsDatabaseCheck.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/Custom1.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/DIServerConfig.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/KettleComponent.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/action/kettle/KettleSystemListener.java pipelines
 extensions/src/main/java/org/pentaho/platform/plugin/action/mdx/MDXBaseComponent.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/action/mondrian/MondrianFlushCacheComponent.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/action/mondrian/MondrianModelComponent.java analysis
@@ -28,16 +22,9 @@ extensions/src/main/java/org/pentaho/platform/plugin/services/connections/mondri
 extensions/src/main/java/org/pentaho/platform/plugin/services/connections/mondrian/MDXMetaData.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/services/connections/mondrian/MDXOlap4jConnection.java analysis
 extensions/src/main/java/org/pentaho/platform/plugin/services/connections/mondrian/MDXResultSet.java analysis
-extensions/src/main/java/org/pentaho/platform/plugin/services/exporter/MetaStoreExportUtil.java pipelines
-extensions/src/main/java/org/pentaho/platform/plugin/services/pipelines/SpoonRuns.java pipelines
-extensions/src/main/java/org/pentaho/platform/web/http/api/resources/PdiJobEntriesResource.java pipelines
-extensions/src/main/java/org/pentaho/platform/web/http/api/resources/services/BowlCaches.java pipelines
 extensions/src/main/java/org/pentaho/platform/web/servlet/DetailRowsXmlaHandler.java analysis
 extensions/src/main/java/org/pentaho/platform/web/servlet/PentahoDataSourceResolver.java analysis
 extensions/src/main/java/org/pentaho/platform/web/servlet/PentahoXmlaServlet.java analysis
-repository/src/main/java/com/pentaho/pdi/ws/RepositorySyncWebService.java pipelines
 
 # Dependencies in module poms (compile, runtime or provided scope)
-extensions/pom.xml pentaho-kettle:kettle-engine pipelines
-extensions/pom.xml pentaho-kettle:kettle-ui-swt pipelines
 extensions/pom.xml pentaho:mondrian analysis

@@ -416,6 +416,10 @@ A plugin can use the classes of another plugin. It says so in its `plugin.xml`, 
 | `analysis` | Analysis runtime (Mondrian and olap4j) |
 | `pipelines` | Pipelines runtime (the Kettle engine the server uses) |
 
+The plugins that use the Kettle engine (`pdi-pur-plugin`, the PDI platform plugin) come as ready-made packages from the
+registry. The server build adds `<requires-plugin id="pipelines"/>` to their `plugin.xml`, so they load after the
+Pipelines plugin, and the build checks that it is there. Studio Pipelines declares it in its own `plugin.xml`.
+
 Don't give another plugin one of these ids. The Reporting runtime plugin uses `analysis` and `pipelines` optionally, for
 reports whose data comes from an analysis model or a pipeline.
 

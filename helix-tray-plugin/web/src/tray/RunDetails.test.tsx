@@ -14,7 +14,7 @@ import { applyLanguage } from '../i18n';
 import { de } from '../i18n/de';
 import { en } from '../i18n/en';
 import { renderPage } from '../test/render-page';
-import stoppedJob from '../../../../extensions/src/test/resources/PdiJobEntriesResourceTest/stopped-job.json';
+import stoppedJob from '../../../../pipelines-runtime/src/test/resources/PdiJobEntriesResourceTest/stopped-job.json';
 import { RunDetails, boxHeight, slowestOf } from './RunDetails';
 
 const JOB: Details = runDetailsSchema.parse(jobJson);

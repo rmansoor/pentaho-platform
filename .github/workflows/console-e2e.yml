@@ -92,7 +92,7 @@ jobs:
             .github
             helix-console
             # PdiStatusTab.test.tsx imports a fixture from the backend tests; the build (tsc) needs it on disk.
-            extensions/src/test/resources/PdiJobEntriesResourceTest
+            pipelines-runtime/src/test/resources/PdiJobEntriesResourceTest
             # the sign-in page, put on the server for a pull request (LOG-01..03)
             assemblies/pentaho-war/src/main/webapp/jsp
             # CWBA-1125: the samples the tests use (Retail), installed as the samples packages of the same commit

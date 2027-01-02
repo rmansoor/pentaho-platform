@@ -18,7 +18,7 @@ on:
     branches: [ 'helix-rebrand' ]
   pull_request:
     paths: [ 'api/**', 'core/**', 'repository/**', 'repository-jackrabbit2/**', 'repository-oak/**', 'repository-oak-upgrade/**', 'repository-oak-migration/**',
-             'extensions/**',
+             'extensions/**', 'pipelines-runtime/**',
              'assemblies/**', '.mvn/**', 'pom.xml', '.github/workflows/repository-ci.yml', '.github/ci-maven-settings.sh',
              '.github/ci-mvn.sh', '.github/ci-migration-tool.sh', '.github/actions/**' ]
   workflow_dispatch:
@@ -43,7 +43,7 @@ env:
 
 jobs:
   unit:
-    name: Unit tests (repository, Jackrabbit 2 fixtures, extensions)
+    name: Unit tests (repository, Jackrabbit 2 fixtures, extensions, pipelines runtime)
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -54,11 +54,16 @@ jobs:
           packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
       - name: Build
         id: build
-        run: .github/ci-mvn.sh $MAVEN_ARGS -pl api,repository,repository-jackrabbit2,extensions -am install -DskipTests
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl api,repository,repository-jackrabbit2,extensions,pipelines-runtime -am install -DskipTests
       - name: Repository unit tests
         run: .github/ci-mvn.sh $MAVEN_ARGS -pl api,repository,repository-jackrabbit2 test
       - name: Extensions unit tests
         run: .github/ci-mvn.sh $MAVEN_ARGS -pl extensions test
+      # CWBA-885: the Kettle engine's tests and ITs (KettleIT, the repository sync web service) moved here; none needs
+      # the repository backend
+      - name: Pipelines runtime tests
+        if: ${{ success() || failure() }}
+        run: .github/ci-mvn.sh $MAVEN_ARGS -pl pipelines-runtime test
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -67,6 +72,7 @@ jobs:
             repository/target/surefire-reports
             repository-jackrabbit2/target/surefire-reports
             extensions/target/surefire-reports
+            pipelines-runtime/target/surefire-reports
       - name: Save the Maven repository
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: ./.github/actions/maven-save-cache

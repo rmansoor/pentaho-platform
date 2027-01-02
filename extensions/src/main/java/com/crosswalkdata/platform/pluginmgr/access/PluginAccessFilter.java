@@ -128,7 +128,8 @@ public class PluginAccessFilter implements Filter {
             return new Missing( e, false );
           }
         }
-        if ( e == Engine.PIPELINES && ( under( path, "/api/pipeline-runs" ) || under( path, "/kettle" ) ) ) {
+        if ( e == Engine.PIPELINES && ( under( path, "/api/pipeline-runs" ) || under( path, "/kettle" )
+          || under( path, "/api/helix/pipelines" ) ) ) {
           return new Missing( e, false );
         }
         if ( path.startsWith( "/api/repos/" ) ) {

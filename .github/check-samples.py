@@ -11,7 +11,7 @@ The samples' connections have one definition, in exportManifest.xml. Transformat
                                       system/default-content, a package's server/default-content, such as the Legacy
                                       dashboards' CDF, CDE and CDA samples, CWBA-773, and a samples package's
                                       server/samples, CWBA-1118), and the samples folders of the Kettle plugins under
-                                      system/kettle/plugins (CWDI-370)
+                                      system/pipelines/plugins (CWDI-370)
 """
 import io
 import sys
@@ -54,7 +54,7 @@ def walk(archive, prefix, found):
         lower = name.lower()
         if lower.endswith(KINDS):
             if prefix or any(part in "/" + lower for part in IMPORTED) or (
-                    "/system/kettle/plugins/" in "/" + lower and "/samples/" in lower):
+                    "/system/pipelines/plugins/" in "/" + lower and "/samples/" in lower):
                 found[prefix + name] = archive.read(name)
         elif (lower.endswith(".zip") or ".zip." in lower.rsplit("/", 1)[-1]) and (
                 prefix or any(part in "/" + lower for part in IMPORTED)):

@@ -26,7 +26,7 @@ PORT=${PENTAHO_SMOKE_PORT:-8080}
 BASE="http://localhost:$PORT/pentaho"
 HERE=$(cd "$(dirname "$0")" && pwd)
 # the plugins that bring an engine's runtime or designer (com.crosswalkdata.platform.util.Engines)
-ENGINE_PLUGINS="reporting pdi-platform-plugin analytics-studio studio-reporting studio-pipelines"
+ENGINE_PLUGINS="reporting pipelines pdi-platform-plugin analytics-studio studio-reporting studio-pipelines"
 ENGINE_CLASSES='org\.pentaho\.di\.|org\.pentaho\.reporting\.(engine|platform)\.|mondrian\.|org\.olap4j\.'
 
 fail() { echo "::error title=Core-only server::$*"; exit 1; }
@@ -42,9 +42,13 @@ registered() {
 case "${1:-}" in
   start-a)
     [ $# = 4 ] || fail "usage: ci-core-only.sh start-a <zip> <plugins> <work>"
+    # CWBA-885: the Pipelines runtime plugin (system/pipelines) is expected only in a zip that has it. A pull request
+    # tests the published helix-rebrand-latest zip, which may be older than the pull request.
+    pipelines=""
+    unzip -Z1 "$2" 2>/dev/null | grep -q '^[^/]*/pentaho-solutions/system/pipelines/plugin\.xml$' && pipelines=pipelines
     PENTAHO_SMOKE_KEEP=1 PENTAHO_SMOKE_CONSOLE=1 bash "$HERE/ci-oak-smoke.sh" "$2" "$3" "$4" \
-      data-access analytics-studio studio-dashboards reporting pdi-platform-plugin || exit 1
-    summary "Start A: the server with its engines (reporting, pdi-platform-plugin, analytics-studio) started cleanly."
+      data-access analytics-studio studio-dashboards reporting $pipelines pdi-platform-plugin || exit 1
+    summary "Start A: the server with its engines (reporting, pipelines, pdi-platform-plugin, analytics-studio) started cleanly."
     ;;
 
   stop)

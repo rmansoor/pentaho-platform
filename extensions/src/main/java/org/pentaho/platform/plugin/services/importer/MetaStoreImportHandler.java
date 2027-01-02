@@ -18,14 +18,13 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.di.core.exception.KettleException;
 import org.pentaho.metastore.api.IMetaStore;
 import org.pentaho.metastore.api.exceptions.MetaStoreException;
 import org.pentaho.metastore.stores.xml.XmlMetaStore;
 import org.pentaho.metastore.util.MetaStoreUtil;
 import org.pentaho.platform.api.mimetype.IMimeType;
 import org.pentaho.platform.api.repository2.unified.IPlatformImportBundle;
-import org.pentaho.platform.plugin.services.exporter.MetaStoreExportUtil;
+import com.crosswalkdata.platform.pipelines.PipelinesRuntime;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -121,8 +120,14 @@ public class MetaStoreImportHandler implements IPlatformImportHandler {
   protected IMetaStore getRepoMetaStore() {
     if ( metastore == null ) {
       try {
-        metastore = MetaStoreExportUtil.connectToRepository( null ).getRepositoryMetaStore();
-      } catch ( KettleException e ) {
+        // CWBA-885: the PDI repository is the Pipelines runtime plugin's; without it there is nothing to import into
+        PipelinesRuntime runtime = PipelinesRuntime.get();
+        if ( runtime == null ) {
+          log.debug( "No Pipelines plugin: no PDI metastore to import into" );
+        } else {
+          metastore = runtime.repositoryMetaStore();
+        }
+      } catch ( Exception e ) {
         log.debug( "Can't get the metastore to import into" );
       }
     }

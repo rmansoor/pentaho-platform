@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CrossWalk Data
+     SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:pen="http://www.pentaho.com/schema/pentaho-system"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-4.3.xsd
+                           http://www.pentaho.com/schema/pentaho-system http://www.pentaho.com/schema/pentaho-system.xsd">
+
+  <!-- CWBA-885: what core needs from the Kettle engine (Carte, the server's runs, the PDI repository's metastore) -->
+  <bean id="pipelinesRuntime" class="com.crosswalkdata.platform.pipelines.runtime.ServerPipelinesRuntime"
+        scope="singleton" destroy-method="destroy">
+    <pen:publish as-type="com.crosswalkdata.platform.pipelines.PipelinesRuntime"/>
+  </bean>
+
+  <!-- the work of /webservices/repositorySync (core's endpoint, PipelinesRepositorySync, passes each call on) -->
+  <bean id="pipelinesRepositorySync" class="com.pentaho.pdi.ws.RepositorySyncWebService" scope="singleton">
+    <pen:publish as-type="com.pentaho.pdi.ws.IRepositorySyncWebService"/>
+  </bean>
+
+  <!-- Register with PentahoSystem -->
+  <bean class="org.pentaho.platform.engine.core.system.objfac.spring.ApplicationContextPentahoSystemRegisterer"
+        scope="singleton"/>
+</beans>

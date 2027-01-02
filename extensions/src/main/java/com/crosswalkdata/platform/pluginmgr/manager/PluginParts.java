@@ -21,7 +21,7 @@ import java.util.Optional;
 
 /**
  * The two places a plugin package goes on a Helix server (CWBA-589): its server/ part into {@code system/<id>/}, its
- * pdi/ part into the server's Kettle plugins folder, {@code system/kettle/plugins/<folder>/}, so a pipeline has the
+ * pdi/ part into the server's Kettle plugins folder, {@code system/pipelines/plugins/<folder>/}, so a pipeline has the
  * same steps on the server as on the workers. Each place has its own {@code .plugin-manager} folder (helix-plugin-core
  * {@link Layout}); the one in the Kettle folder holds a {@code .kettle-ignore} file, so Kettle's plugin scan skips the
  * staged and previous copies. Remove, roll back and cancel act on every part a plugin has.
@@ -31,9 +31,9 @@ public final class PluginParts {
   private PluginParts() {
   }
 
-  /** {@code system/kettle/plugins}: where the server's Kettle looks for plugins. */
+  /** {@code system/pipelines/plugins}: where the server's Kettle looks for plugins. */
   public static Path kettlePlugins( Path system ) {
-    return system.resolve( "kettle" ).resolve( "plugins" );
+    return system.resolve( "pipelines" ).resolve( "plugins" );
   }
 
   public static Layout server( Path system ) {

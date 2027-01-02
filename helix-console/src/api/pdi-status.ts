@@ -51,7 +51,7 @@ export type PdiRunAction = 'stop' | 'pause' | 'resume' | 'remove';
 
 /** POST only, under the platform's CSRF protection; never Carte's own GET servlets. */
 export const pdiRunActionPath = (run: Pick<PdiRun, 'kind' | 'id'>, action: PdiRunAction) =>
-  `${CONTEXT_ROOT}/api/helix/pdi/runs/${run.kind === 'job' ? 'job' : 'trans'}/${encodeURIComponent(run.id)}/${action}`;
+  `${CONTEXT_ROOT}/api/helix/pipelines/runs/${run.kind === 'job' ? 'job' : 'trans'}/${encodeURIComponent(run.id)}/${action}`;
 
 /** Why the server didn't change a run: the list was out of date (409), or the run is gone (404). */
 export type PdiRefusal = 'run_ended' | 'run_active' | 'already_paused' | 'not_paused' | 'run_gone' | 'other';
@@ -70,7 +70,7 @@ export const refusalOf = (code: unknown): PdiRefusal => (typeof code === 'string
  * Each run's state as the server's own resource tells it (CWBA-169). Kettle's status says "Finished" for a run that was
  * stopped and has ended; this says "stopped". An older server, or a failed read, leaves Kettle's words as they are.
  */
-export const PDI_RUN_STATES_PATH = `${CONTEXT_ROOT}/api/helix/pdi/runs`;
+export const PDI_RUN_STATES_PATH = `${CONTEXT_ROOT}/api/helix/pipelines/runs`;
 export const pdiRunStatesSchema = z.object({
   runs: z.array(z.object({ kind: z.string(), id: z.string(), state: z.string() })),
 });
@@ -189,7 +189,7 @@ export type PdiEntry = z.infer<typeof pdiEntrySchema>;
 export const pdiJobDetailsSchema = z.object({ entries: z.array(pdiEntrySchema) });
 
 /** Carte's XML has no entries, so the platform has a call of its own for them. */
-export const pdiJobDetailsPath = (id: string) => `${CONTEXT_ROOT}/api/helix/pdi/jobs/${encodeURIComponent(id)}/details`;
+export const pdiJobDetailsPath = (id: string) => `${CONTEXT_ROOT}/api/helix/pipelines/jobs/${encodeURIComponent(id)}/details`;
 
 /** One run with its steps or entries, and the log since the line asked for. */
 export interface PdiRunDetails extends PdiRun {

@@ -351,7 +351,9 @@ jobs:
           # the fixes in the jars that would be published, checked as the server build checks them
           mkdir -p would/tomcat/webapps/pentaho/WEB-INF/lib
           cp jars/kettle-core.jar would/tomcat/webapps/pentaho/WEB-INF/lib/kettle-core-$VERSION.jar
-          cp jars/kettle-engine.jar would/tomcat/webapps/pentaho/WEB-INF/lib/kettle-engine-$VERSION.jar
+          # CWBA-885: the engine is the pipelines plugin's
+          mkdir -p would/pentaho-solutions/system/pipelines/lib
+          cp jars/kettle-engine.jar would/pentaho-solutions/system/pipelines/lib/kettle-engine-$VERSION.jar
           # CWDI-635: the Tray worker plugin for the worker that comes with the server (tray/worker/plugins)
           mkdir -p would/tray/worker/plugins && unzip -q -o jars/pentaho-tray-plugin.zip -d would/tray/worker/plugins
           python3 "$GITHUB_WORKSPACE/.github/check-patched-jars.py" would 2>&1 | grep -E '^(ok|MISSING)' | tee -a "$GITHUB_STEP_SUMMARY"

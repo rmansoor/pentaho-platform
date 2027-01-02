@@ -10,7 +10,7 @@ import java.util.Map;
 
 /**
  * CWDI-636: the bundled worker keeps the plugins Tray wants in step, like any other worker, in a plugin folder of its
- * own: never the server's {@code system/kettle/plugins}. The Tray plugin runs the server's Plugin Manager command line
+ * own: never the server's {@code system/pipelines/plugins}. The Tray plugin runs the server's Plugin Manager command line
  * ({@code plugin-manager/lib/helix-plugins.jar}, all its dependencies inside, in a process of its own) on that folder,
  * which is one of Kettle's plugin base folders so staged changes apply when the worker starts again (exit code
  * {@link #RESTART}).

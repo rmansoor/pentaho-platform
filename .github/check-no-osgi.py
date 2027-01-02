@@ -80,7 +80,7 @@ def self_test():
     import tempfile
     lib = 'pentaho-server/' + WEB_INF_LIB
     system = 'pentaho-server/' + SYSTEM
-    jms = system + 'kettle/plugins/pentaho-streaming-jms-plugin/lib/'
+    jms = system + 'pipelines/plugins/pentaho-streaming-jms-plugin/lib/'
     # name -> (jars, failures, warnings)
     cases = {
         'clean': ({lib + 'log4j-core-2.0.jar': jar(['org/apache/logging/Foo.class']),
@@ -90,7 +90,7 @@ def self_test():
         'by org.osgi name': ({lib + 'org.osgi.service.log-1.5.0.jar': jar(['x/A.class'])}, 1, 0),
         'by content': ({lib + 'shaded-1.0.jar': jar(['org/osgi/framework/Bundle.class'])}, 1, 0),
         'resource locator': ({lib + 'locator-1.0.jar': jar(['org/glassfish/hk2/osgiresourcelocator/A.class'])}, 1, 0),
-        'osgi build in a plugin': ({system + 'kettle/plugins/x/lib/foo-client-osgi-1.0.jar': jar(['x/A.class'])}, 1, 0),
+        'osgi build in a plugin': ({system + 'pipelines/plugins/x/lib/foo-client-osgi-1.0.jar': jar(['x/A.class'])}, 1, 0),
         'osgi classes in a platform plugin': ({system + 'p/lib/bar-1.0.jar': jar(['org/osgi/A.class'])}, 1, 0),
         'allowed by exact name': ({jms + 'artemis-jms-client-osgi-2.33.0.jar': jar(['org/osgi/A.class'])}, 0, 1),
         'another artemis version': ({jms + 'artemis-jms-client-osgi-2.34.0.jar': jar(['x/A.class'])}, 1, 0),

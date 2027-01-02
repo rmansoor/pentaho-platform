@@ -93,11 +93,11 @@ describe('PDI status: changing a run (CWBA-169)', () => {
       return new Response(JSON.stringify({ error: 'run_active', message: 'Stop it first.' }), { status: 409 });
     });
     await httpAdminSource.controlPdiRun({ kind: 'transformation', id: 'a/b' }, 'stop');
-    expect(calls.at(-1)).toEqual({ url: '/pentaho/api/helix/pdi/runs/trans/a%2Fb/stop', method: 'POST', requestedWith: 'helix-console' });
+    expect(calls.at(-1)).toEqual({ url: '/pentaho/api/helix/pipelines/runs/trans/a%2Fb/stop', method: 'POST', requestedWith: 'helix-console' });
     const refused = await httpAdminSource.controlPdiRun({ kind: 'job', id: 'j1' }, 'remove').catch((e: unknown) => e);
     expect(refused).toBeInstanceOf(PdiRunRefused);
     expect((refused as PdiRunRefused).reason).toBe('run_active');
-    expect(calls.at(-1)).toEqual({ url: '/pentaho/api/helix/pdi/runs/job/j1/remove', method: 'POST', requestedWith: 'helix-console' });
+    expect(calls.at(-1)).toEqual({ url: '/pentaho/api/helix/pipelines/runs/job/j1/remove', method: 'POST', requestedWith: 'helix-console' });
   });
 
   it('a run that was stopped shows Stopped, though Kettle calls it Finished once it has ended', () => {

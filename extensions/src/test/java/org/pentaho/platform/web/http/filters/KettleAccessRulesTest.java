@@ -240,8 +240,11 @@ public class KettleAccessRulesTest {
     }
     assertFalse( "mapped to the servlet only, so another address in <servlet-mapping> doesn't detach it: " + mapping, mapping.contains( "url-pattern" ) );
     // Every servlet of that class has the name the filter is mapped to.
-    int carte = xml.indexOf( "<servlet-class>org.pentaho.di.www.CarteServlet</servlet-class>" );
-    assertEquals( carte, xml.lastIndexOf( "<servlet-class>org.pentaho.di.www.CarteServlet</servlet-class>" ) );
+    // CWBA-885: the servlet at /kettle/* is core's proxy; Carte itself is in the Pipelines runtime plugin
+    String proxy = "<servlet-class>com.crosswalkdata.platform.pipelines.CarteProxyServlet</servlet-class>";
+    int carte = xml.indexOf( proxy );
+    assertEquals( carte, xml.lastIndexOf( proxy ) );
+    assertFalse( "Carte is not in the web application", xml.contains( "org.pentaho.di.www.CarteServlet" ) );
     assertTrue( xml.substring( xml.lastIndexOf( "<servlet>", carte ), carte ).contains( "<servlet-name>Carte</servlet-name>" ) );
     assertTrue( xml.contains( "<filter-class>" + KettleAccessFilter.class.getName() + "</filter-class>" ) );
   }

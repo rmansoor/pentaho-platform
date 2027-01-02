@@ -35,7 +35,7 @@
 
     <fileSet>
       <directory>${prepared.kettle.plugins.directory}</directory>
-      <outputDirectory>pentaho-solutions/system/kettle/plugins</outputDirectory>
+      <outputDirectory>pentaho-solutions/system/pipelines/plugins</outputDirectory>
       <includes>
         <include>**</include>
       </includes>

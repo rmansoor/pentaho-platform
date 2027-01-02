@@ -43,7 +43,7 @@ ENGINE_REQUIRED = ['classic-core-', 'classic-core-platform-plugin-', 'pentaho-pl
 
 # CWBA-1150: RSS Input/Output, HL7 Input and the HL7 MLLP job entries are not shipped, nor their libraries (feed4j for
 # RSS, the HAPI jars for HL7). A file that uses them opens with the steps shown as a missing plugin.
-REMOVED_KETTLE_PLUGIN = re.compile(r'^[^/]+/pentaho-solutions/system/kettle/plugins/(rss-plugins|kettle-hl7-plugin)/')
+REMOVED_KETTLE_PLUGIN = re.compile(r'^[^/]+/pentaho-solutions/system/pipelines/plugins/(rss-plugins|kettle-hl7-plugin)/')
 REMOVED_JAR = re.compile(r'/(feed4j|hapi(-[a-z0-9]+)+)-\d[^/]*\.jar$')
 
 
@@ -53,7 +53,7 @@ def removed_problems(names):
     for name in names:
         m = REMOVED_KETTLE_PLUGIN.match(name)
         if m:
-            problems.add(f"pentaho-solutions/system/kettle/plugins/{m.group(1)} is in the zip: removed by CWBA-1150")
+            problems.add(f"pentaho-solutions/system/pipelines/plugins/{m.group(1)} is in the zip: removed by CWBA-1150")
         if REMOVED_JAR.search(name):
             problems.add(f"{name}: removed by CWBA-1150 (RSS and HL7 steps)")
     return sorted(problems)
@@ -80,13 +80,20 @@ def unused_problems(names):
 
 # CWBA-1151a, CWBA-1210: jars that only one plugin uses ship in that plugin's folder, not in WEB-INF/lib (inventory
 # CWBA-1149). (name, the folder it must be in, the story)
-DROOLS_LIB = 'system/kettle/plugins/kettle-drools8-plugin/lib'
+DROOLS_LIB = 'system/pipelines/plugins/kettle-drools8-plugin/lib'
+# CWBA-885: the Pipelines runtime plugin's lib/: the Kettle engine, not in WEB-INF/lib (kettle-core and the base layer stay)
+PIPELINES_LIB = 'system/pipelines/lib'
 MOVED_JAR = [
-    ('jxl', 'system/kettle/plugins/excel-plugins/lib', 'CWBA-1151a'),
+    ('jxl', 'system/pipelines/plugins/excel-plugins/lib', 'CWBA-1151a'),
     ('castor-core', 'system/reporting/lib', 'CWBA-1151a'),
     ('castor-xml', 'system/reporting/lib', 'CWBA-1151a'),
     ('jakarta-regexp', 'system/reporting/lib', 'CWBA-1151a'),
     ('rsyntaxtextarea', 'system/reporting/lib', 'CWBA-1151a'),
+    ('kettle-engine', PIPELINES_LIB, 'CWBA-885'),
+    ('kettle-ui-swt', PIPELINES_LIB, 'CWBA-885'),
+    ('pdi-engine-configuration-api', PIPELINES_LIB, 'CWBA-885'),
+    ('pentaho-kettle-repository-locator-api', PIPELINES_LIB, 'CWBA-885'),
+    ('pentaho-platform-pipelines-runtime', PIPELINES_LIB, 'CWBA-885'),
     ('drools-core', DROOLS_LIB, 'CWBA-1210'),
     ('drools-compiler', DROOLS_LIB, 'CWBA-1210'),
     ('drools-ruleunits-engine', DROOLS_LIB, 'CWBA-1210'),
@@ -149,6 +156,26 @@ def scheduler_ui_problems(names, plugin_xml):
     return problems
 
 
+# CWBA-885: the plugins that use the Kettle engine, which is the Pipelines runtime plugin's (system/pipelines), say so
+REQUIRES_PIPELINES = ['pdi-pur-plugin', 'pentaho-pdi-platform-plugin']
+REQUIRES_PIPELINES_TAG = re.compile(r'<requires-plugin\s+id="pipelines"\s*/>')
+
+
+def requires_problems(names, read):
+    """A plugin of REQUIRES_PIPELINES without <requires-plugin id="pipelines"/> in its plugin.xml (CWBA-885).
+
+    read(name) gives the file's text."""
+    problems = []
+    for folder in REQUIRES_PIPELINES:
+        found = [n for n in names if re.match(r'^[^/]+/pentaho-solutions/system/' + re.escape(folder) + r'/plugin\.xml$', n)]
+        if not found:
+            problems.append(f"pentaho-solutions/system/{folder}/plugin.xml is not in the zip (CWBA-885)")
+        for n in found:
+            if not REQUIRES_PIPELINES_TAG.search(read(n)):
+                problems.append(f'{n}: no <requires-plugin id="pipelines"/> (CWBA-885)')
+    return problems
+
+
 def engine_problems(names):
     """The Reporting engine jars in the web application, or missing from the reporting plugin's lib."""
     problems, in_plugin = [], []
@@ -180,7 +207,7 @@ def self_test():
     for shared in ('libbase', 'libloader', 'libformula', 'libfonts', 'libxml', 'libcss', 'libpixie', 'jfreechart',
                    'batik-svg-dom', 'poi-ooxml', 'pentaho-chartbeans', 'commons-math3'):
         assert not ENGINE_JAR.match(shared + '-1.0.jar'), shared
-    k = 'x/pentaho-solutions/system/kettle/plugins/'
+    k = 'x/pentaho-solutions/system/pipelines/plugins/'
     assert removed_problems([k + 'excel-plugins/excel.jar', lib + 'libbase-11.1.0.0-SNAPSHOT.jar']) == []
     assert len(removed_problems([k + 'rss-plugins/rss-plugins-impl-11.1.jar', k + 'rss-plugins/version.xml'])) == 1
     assert len(removed_problems([k + 'kettle-hl7-plugin/lib/hapi-base-2.3.jar'])) == 2
@@ -198,17 +225,31 @@ def self_test():
             'enunciate-core-annotations-1.27.jar', 'enunciate-jersey-rt-1.27.jar', 'fontbox-2.0.33.jar', 'mvel2-2.5.2.Final.jar',
             'json-path-2.9.0.jar', 'sjsxp-1.0.jar', 'pentaho-vfs-1.0.jar', 'xml-resolver-1.2.jar', 'geronimo-stax-api_1.0_spec-1.0.1.jar']
     assert unused_problems([lib + k for k in kept]) == [], unused_problems([lib + k for k in kept])
-    assert unused_problems(['x/pentaho-solutions/system/kettle/plugins/p/lib/mstor-0.9.13.jar']) == []
+    assert unused_problems(['x/pentaho-solutions/system/pipelines/plugins/p/lib/mstor-0.9.13.jar']) == []
     sol = 'x/pentaho-solutions/'
-    placed = [sol + 'system/kettle/plugins/excel-plugins/lib/jxl-2.6.12.jar', sol + 'system/reporting/lib/castor-core-1.4.1.jar',
+    placed = [sol + 'system/pipelines/plugins/excel-plugins/lib/jxl-2.6.12.jar', sol + 'system/reporting/lib/castor-core-1.4.1.jar',
               sol + 'system/reporting/lib/castor-xml-1.4.1.jar', sol + 'system/reporting/lib/jakarta-regexp-1.2.jar',
               sol + 'system/reporting/lib/rsyntaxtextarea-1.3.2.jar'] + [
-        sol + DROOLS_LIB + '/' + d + '-8.44.0.Final.jar' for d in ('drools-core', 'drools-compiler', 'drools-ruleunits-engine')]
+        sol + DROOLS_LIB + '/' + d + '-8.44.0.Final.jar' for d in ('drools-core', 'drools-compiler', 'drools-ruleunits-engine')] + [
+        sol + PIPELINES_LIB + '/' + d + '-11.1.0.0-SNAPSHOT.jar' for d in ('kettle-engine', 'kettle-ui-swt',
+        'pdi-engine-configuration-api', 'pentaho-kettle-repository-locator-api', 'pentaho-platform-pipelines-runtime')]
     assert moved_problems(placed + [lib + 'castor-xml-schema-1.4.1.jar']) == [], moved_problems(placed)
     assert len(moved_problems(placed + [lib + 'jxl-2.6.12.jar', lib + 'rsyntaxtextarea-1.3.2.jar'])) == 2
     assert len(moved_problems(placed[1:])) == 1  # no jxl in the Excel plugin
-    assert moved_problems(placed + [sol + 'system/kettle/plugins/pdi-core-plugins/lib/rsyntaxtextarea-1.3.2.jar']) == []
+    assert moved_problems(placed + [sol + 'system/pipelines/plugins/pdi-core-plugins/lib/rsyntaxtextarea-1.3.2.jar']) == []
     assert len(moved_problems(placed + [lib + 'drools-core-8.44.0.Final.jar'])) == 1
+    assert len(moved_problems(placed + [lib + 'kettle-engine-11.1.0.0-SNAPSHOT.jar'])) == 1
+    plugins = ['x/pentaho-solutions/system/pdi-pur-plugin/plugin.xml', 'x/pentaho-solutions/system/pentaho-pdi-platform-plugin/plugin.xml']
+    ok = '<plugin name="a">\n  <requires-plugin id="pipelines"/>\n</plugin>'
+    assert requires_problems(plugins, lambda n: ok) == []
+    assert len(requires_problems(plugins, lambda n: '<plugin name="a"></plugin>')) == 2
+    assert len(requires_problems(plugins[:1], lambda n: ok)) == 1  # the other plugin is not in the zip
+    assert len(requires_problems(plugins, lambda n: '<requires-plugin id="pipelines-x"/>')) == 2
+    assert len(moved_problems([p for p in placed if 'kettle-ui-swt' not in p])) == 1  # not in the Pipelines plugin
+    # the Kettle base layer stays in WEB-INF/lib
+    assert moved_problems(placed + [lib + j for j in ('kettle-core-11.1.0.0-SNAPSHOT.jar', 'kettle-dbdialog-11.1.0.0-SNAPSHOT.jar',
+                                                     'metastore-11.1.0.0-SNAPSHOT.jar', 'pdi-engine-api-11.1.0.0-SNAPSHOT.jar',
+                                                     'pentaho-encryption-support-11.1.0.0-SNAPSHOT.jar')]) == []
     assert len(moved_problems([p for p in placed if 'drools-compiler' not in p])) == 1  # not in the Drools plugin
     assert moved_problems(placed + [lib + 'drools-corex-1.0.jar']) == []
     dead = ['pentaho-capability-manager-11.1.0.0-SNAPSHOT.jar', 'pentaho-versionchecker-11.1.0.0-SNAPSHOT.jar',
@@ -273,6 +314,7 @@ def main():
     problems += [f"pentaho-solutions/system/{f} is in the zip: a Helix plugin package, installed" for f in sorted(folders)]
     with zipfile.ZipFile(a.zip) as z:
         engine = engine_problems(z.namelist())
+        requires = requires_problems(z.namelist(), lambda n: z.read(n).decode('utf-8', 'replace'))
         removed = removed_problems(z.namelist())
         unused = unused_problems(z.namelist())
         moved = moved_problems(z.namelist())
@@ -296,6 +338,9 @@ def main():
     for e in scheduler_ui:
         print(f"::error title=Retired scheduler UI in the zip (CWBA-1264)::{e}")
     problems += scheduler_ui
+    for e in requires:
+        print(f"::error title=A plugin that uses the Kettle engine doesn't require it (CWBA-885)::{e}")
+    problems += requires
     for e in security_web:
         print(f"::error title=Proprietary security-web namespace in a plugin (CWBA-1401)::{e}")
     problems += security_web

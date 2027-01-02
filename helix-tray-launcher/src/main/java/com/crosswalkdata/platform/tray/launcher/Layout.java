@@ -132,7 +132,7 @@ record Layout( Path server ) {
 
   /**
    * CWDI-636: the plugin folder the bundled worker keeps in step with Tray, when it is this launcher's child: its own,
-   * never the server's {@code system/kettle/plugins}.
+   * never the server's {@code system/pipelines/plugins}.
    */
   Path workerSyncedPlugins() {
     return data().resolve( "worker-plugins" );
@@ -217,7 +217,7 @@ record Layout( Path server ) {
   }
 
   Path kettlePlugins() {
-    return solutions().resolve( "system" ).resolve( "kettle" ).resolve( "plugins" );
+    return solutions().resolve( "system" ).resolve( "pipelines" ).resolve( "plugins" );
   }
 
   Path trayPluginSettings() {

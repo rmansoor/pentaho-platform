@@ -1,0 +1,2 @@
+# test output (BaseTest writes it; it creates the folder)
+/src/test/resources/solution/test/tmp/

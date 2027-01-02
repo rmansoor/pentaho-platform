@@ -33,7 +33,7 @@ import org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledDat
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledOrJndiDatasourceService;
 import org.pentaho.platform.engine.services.connection.datasource.dbcp.PooledDatasourceService;
 import org.pentaho.platform.engine.services.solution.SolutionEngine;
-import org.pentaho.platform.plugin.action.kettle.KettleSystemListener;
+import com.crosswalkdata.platform.pipelines.KettleBaseSystemListener;
 import org.pentaho.platform.plugin.action.mondrian.MondrianSystemListener;
 import org.pentaho.platform.plugin.outputs.FileOutputHandler;
 import org.pentaho.platform.plugin.services.connections.mondrian.MDXConnection;
@@ -126,7 +126,8 @@ public class PentahoBoot extends PentahoSystemBoot {
    * Enables the components necessary to create reports
    */
   public void enableDataIntegration() {
-    addLifecycleListener( new KettleSystemListener() );
+    // CWBA-885: Kettle's base layer; the engine comes with the Pipelines runtime plugin
+    addLifecycleListener( new KettleBaseSystemListener() );
   }
 
 }

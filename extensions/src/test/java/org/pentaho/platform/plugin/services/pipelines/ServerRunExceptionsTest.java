@@ -33,7 +33,8 @@ public class ServerRunExceptionsTest {
     // run from the extensions module; the other modules are its siblings
     Path platform = root.getFileName().toString().equals( "extensions" ) ? root.getParent() : root;
     Set<String> found = new TreeSet<>();
-    for ( String module : List.of( "api", "core", "repository", "scheduler", "extensions" ) ) {
+    // pipelines-runtime (CWBA-885) is the Pipelines plugin's part of the server: it is where KettleComponent is
+    for ( String module : List.of( "api", "core", "repository", "scheduler", "extensions", "pipelines-runtime" ) ) {
       Path sources = platform.resolve( module ).resolve( "src/main/java" );
       if ( !Files.isDirectory( sources ) ) {
         continue;
