@@ -1,11 +1,12 @@
 /* SPDX-FileCopyrightText: 2027 CrossWalk Data
  * SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary */
 
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import { ExternalLink, Link2, Megaphone } from 'lucide-react';
 import { Card } from '@helix/ui';
 import { t } from '../../i18n';
-import type { HomeLayout, HomeLink, SafeLink } from './homeLayout';
+import { homeLayout, type HomeLayout, type HomeLink, type SafeLink } from './homeLayout';
+import type { BrandLayout } from '../../api/bootstrap';
 import type { HomeSection } from './homeSections';
 
 /*
@@ -13,10 +14,21 @@ import type { HomeSection } from './homeSections';
  * HomePage loads this module only for a user whose brand has a layout, so today's home page adds nothing to the
  * first download. Every text is shown as text, never as HTML; links are already checked (homeLayout.ts).
  */
-export { homeLayout } from './homeLayout';
 
 /** The sections that are cards: next to each other they share one two-column grid, as on today's Home. */
 const CARD_SECTIONS = new Set<HomeSection>(['favorites', 'recent', 'output', 'links']);
+
+/** The banner and Home's sections as the brand arranges them (HomePage loads this with React.lazy). */
+export default function BrandHome({ layout, nodes }: { layout: BrandLayout; nodes: Record<Exclude<HomeSection, 'links'>, ReactNode> }) {
+  const l = useMemo(() => homeLayout(layout), [layout]);
+  const links = l.links.length > 0 && <LinksCard title={l.linksTitle ?? t('home.links')} links={l.links} />;
+  return (
+    <>
+      {l.banner && <Banner banner={l.banner} />}
+      <Sections sections={l.sections} nodes={{ ...nodes, links }} />
+    </>
+  );
+}
 
 /**
  * Home's sections in the brand's order. `nodes` are Home's own parts, empty where the user may not use one; a short
