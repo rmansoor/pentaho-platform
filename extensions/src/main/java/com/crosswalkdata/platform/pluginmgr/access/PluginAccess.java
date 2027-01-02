@@ -361,18 +361,32 @@ public class PluginAccess implements IPluginAccess {
 
   @Override
   public Set<String> guardedTypes() {
-    return rules().guardedTypes();
+    java.util.Map<String, Closed> c = closed();
+    if ( c.isEmpty() ) {
+      return rules().guardedTypes();
+    }
+    Set<String> all = new HashSet<>( rules().guardedTypes() );
+    all.addAll( c.keySet() );
+    return Set.copyOf( all );
   }
 
   @Override
   public Set<String> hiddenTypesForCurrentUser() {
-    return rules().isEmpty() ? Set.of() : hiddenTypes( currentUser() );
+    return rules().isEmpty() && closed().isEmpty() ? Set.of() : hiddenTypes( currentUser() );
   }
 
   @Override
   public Optional<Missing> missingForCurrentUser( String filePath, String action ) {
+    if ( filePath == null ) {
+      return Optional.empty();
+    }
+    Closed closed = closed().get( AccessRules.extension( filePath ) );
+    if ( closed != null ) {
+      // the repository's own services: an administrator may still manage (list, move, remove, export) such a file
+      return currentUser().test( ADMINISTRATOR ) ? Optional.empty() : Optional.of( unavailableAsMissing( closed ) );
+    }
     AccessRules r = rules();
-    if ( r.isEmpty() || filePath == null ) {
+    if ( r.isEmpty() ) {
       return Optional.empty();
     }
     Action a = Action.valueOf( action.toUpperCase( Locale.ROOT ) );
