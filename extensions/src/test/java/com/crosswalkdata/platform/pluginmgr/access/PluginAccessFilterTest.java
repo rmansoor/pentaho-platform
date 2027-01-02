@@ -360,6 +360,7 @@ public class PluginAccessFilterTest {
       new PluginRoutes( PluginAccess.NO_LOOKUP ) );
     assertTrue( access.hiddenTypes( p -> false ).contains( "xtable" ) );
     assertFalse( "an administrator still sees them", access.hiddenTypes( admin ).contains( "xtable" ) );
+    assertTrue( "listings ask about them", access.guardedTypes().contains( "xtable" ) );
     assertEquals( "plugin:studio-reporting",
       access.missingToRunOrFail( "anyone", "/public/a.xtable" ).orElseThrow().permission() );
   }
