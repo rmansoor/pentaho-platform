@@ -262,6 +262,8 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
   }
 
   public static String MONDRIAN_CATALOG_CACHE_REGION = "mondrian-catalog-cache"; //$NON-NLS-1$
+  private static final String ERROR_MESSAGE_REPLACE_NOT_ALLOWED = "MondrianCatalogHelper.ERROR_0020_REPLACE_NOT_ALLOWED";
+  private static final String ERROR_MESSAGE_DELETE_NOT_ALLOWED = "MondrianCatalogHelper.ERROR_0021_DELETE_NOT_ALLOWED";
 
   // ~ Methods =========================================================================================================
 
@@ -648,6 +650,14 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
           Reason.XMLA_SCHEMA_NAME_EXISTS );
     }
     MondrianCatalogRepositoryHelper helper = getMondrianCatalogRepositoryHelper();
+    // replacing a catalog takes its earlier schema away: that needs the right to delete it too
+    if ( helper.getMondrianCatalogFile( catalog.getName() ) != null
+      && !( hasAccess( catalog, RepositoryFilePermission.WRITE )
+      && hasAccess( catalog, RepositoryFilePermission.DELETE ) ) ) {
+      throw new MondrianCatalogServiceException( Messages.getInstance().getString(
+        ERROR_MESSAGE_REPLACE_NOT_ALLOWED, catalog.getName() ), Reason.ACCESS_DENIED ); //$NON-NLS-1$
+    }
+
     try {
       helper.addHostedCatalog( schemaInputStream, catalog.getName(), catalog.getDataSourceInfo() );
     } catch ( Exception e ) {
@@ -655,18 +665,50 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
           "MondrianCatalogHelper.ERROR_0008_ERROR_OCCURRED" ), //$NON-NLS-1$
           Reason.valueOf( e.getMessage() ) );
     }
+    // Without a permission list, the one the catalog has stays as it is; setAclFor( name, null ) takes it off. A new
+    // list is set before the catalog is loaded.
+    if ( acl != null ) {
+      try {
+        setAclFor( catalog.getName(), acl );
+      } catch ( MondrianException e ) {
+        helper.deleteHostedCatalog( catalog.getName() );
+        reInit( pentahoSession );
+        throw e;
+      }
+    }
+
     loadCatalogIntoCache( catalog.getName(), pentahoSession );
 
-    try {
-      setAclFor( catalog.getName(), acl );
+    if ( catalogExistsWithSameDatasource || catalogExistsWithDifferentDatasource ) {
+      flushCacheForCatalog( catalog.getName(), pentahoSession );
+    }
+    forgetOlapCatalogList( pentahoSession );
+  }
 
-      if ( catalogExistsWithSameDatasource || catalogExistsWithDifferentDatasource ) {
-        flushCacheForCatalog( catalog.getName(), pentahoSession );
-      }
-    } catch ( MondrianException e ) {
-      helper.deleteHostedCatalog( catalog.getName() );
-      reInit( pentahoSession );
-      throw e;
+  /**
+   * CWBA-1076: the OLAP service keeps its own list of catalogs, from which Studio Analysis and the OLAP APIs list
+   * models. A catalog added or removed here leaves that list as it was until the next refresh, so it is forgotten
+   * and read again when next needed.
+   *
+   * <p>Lock order (CWBA-1072): called with this object's monitor held, it takes the OLAP service's cache lock. That
+   * is the order {@link #flushCacheForCatalog} already takes, through the service's getConnection; the service never
+   * calls this object while it holds its cache lock.
+   */
+  /** helix-10.1: the OLAP service, looked up as {@link #flushCacheForCatalog} does; null when there is none. */
+  protected IOlapService getOlapService( IPentahoSession pentahoSession ) {
+    return PentahoSystem.get( IOlapService.class, "IOlapService", pentahoSession );
+  }
+
+  protected void forgetOlapCatalogList( IPentahoSession pentahoSession ) {
+    IOlapService olapService = getOlapService( pentahoSession );
+    if ( olapService == null ) {
+      return;
+    }
+    try {
+      olapService.forgetCatalogList( pentahoSession );
+    } catch ( RuntimeException e ) {
+      MondrianCatalogHelper.logger.warn( "The OLAP service's catalog list wasn't cleared; it shows the change after "
+        + "the next refresh of the analysis models", e );
     }
   }
 
@@ -754,6 +796,7 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
       reInit( PentahoSessionHolder.getSession() );
 
       flushCacheForCatalog( catalogName, PentahoSessionHolder.getSession() );
+      forgetOlapCatalogList( PentahoSessionHolder.getSession() );
     } catch ( SAXParseException e ) {
       throw new MondrianCatalogServiceException( Messages.getInstance().getString(
           "MondrianCatalogHelper.ERROR_0018_IMPORT_SCHEMA_ERROR" ) ); //$NON-NLS-1$
@@ -1149,7 +1192,7 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
    * This method removes a mondrian catalog from the JCR repository.
    */
   @Override
-  public void removeCatalog( final String catalogName, final IPentahoSession pentahoSession )
+  public synchronized void removeCatalog( final String catalogName, final IPentahoSession pentahoSession )
       throws MondrianCatalogServiceException {
 
     //
@@ -1170,27 +1213,31 @@ public class MondrianCatalogHelper implements IAclAwareMondrianCatalogService {
     // do an access check first
     //
 
-    if ( !hasAccess( catalog, RepositoryFilePermission.WRITE ) ) {
+    if ( !hasAccess( catalog, RepositoryFilePermission.DELETE ) ) {
       if ( MondrianCatalogHelper.logger.isDebugEnabled() ) {
         MondrianCatalogHelper.logger.debug( "user does not have access; throwing exception" ); //$NON-NLS-1$
       }
-      throw new MondrianCatalogServiceException( Messages.getInstance().getErrorString(
-          "MondrianCatalogHelper.ERROR_0003_INSUFFICIENT_PERMISSION" ), Reason.ACCESS_DENIED ); //$NON-NLS-1$
+      throw new MondrianCatalogServiceException( Messages.getInstance().getString(
+        ERROR_MESSAGE_DELETE_NOT_ALLOWED, catalog.getName() ), Reason.ACCESS_DENIED ); //$NON-NLS-1$
     }
     flushCacheForCatalog( catalog.getName(), pentahoSession );
-
-    getAclHelper().removeAclFor( getMondrianCatalogRepositoryHelper().getMondrianCatalogFile( catalog.getName() ) );
 
     IUnifiedRepository solutionRepository = getRepository();
     RepositoryFile deletingFile = solutionRepository.getFile( RepositoryFile.SEPARATOR + "etc" //$NON-NLS-1$
         + RepositoryFile.SEPARATOR + "mondrian" + RepositoryFile.SEPARATOR + catalog.getName() ); //$NON-NLS-1$
+    // The settings have to go before the file they refer to. Until then the file gets another name, so that whoever
+    // still has the catalog in a list finds no file, rather than one without its settings.
+    solutionRepository.moveFile( deletingFile.getId(), RepositoryFile.SEPARATOR + "etc" //$NON-NLS-1$
+      + RepositoryFile.SEPARATOR + "mondrian" + RepositoryFile.SEPARATOR
+      + MondrianCatalogRepositoryHelper.nameWhileRemoved(), "" ); //$NON-NLS-1$
+    getAclHelper().removeAclFor( deletingFile );
     solutionRepository.deleteFile( deletingFile.getId(), true, "" ); //$NON-NLS-1$
     MondrianCatalogCache mondrianCatalogCache =
       (MondrianCatalogCache) PentahoSystem.getCacheManager( pentahoSession ).getFromRegionCache(
         MONDRIAN_CATALOG_CACHE_REGION, getLocale().toString() );
     mondrianCatalogCache.getCatalogs().remove( catalog.getDefinition() );
     mondrianCatalogCache.getCatalogs().remove( catalog.getName() );
-
+    forgetOlapCatalogList( pentahoSession );
   }
 
   @VisibleForTesting

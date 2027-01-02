@@ -36,6 +36,7 @@ import org.pentaho.platform.plugin.services.importexport.PentahoMetadataFileInfo
 import org.pentaho.platform.plugin.services.metadata.IAclAwarePentahoMetadataDomainRepositoryImporter;
 import org.pentaho.platform.plugin.services.metadata.IModelAnnotationsAwareMetadataDomainRepositoryImporter;
 import org.pentaho.platform.plugin.services.metadata.IPentahoMetadataDomainRepositoryImporter;
+import org.pentaho.platform.repository2.unified.DataSourceFileRefusedException;
 import org.pentaho.platform.repository.RepositoryFilenameUtils;
 import org.pentaho.platform.repository.messages.Messages;
 
@@ -132,6 +133,9 @@ public class MetadataImportHandler implements IPlatformImportHandler {
       }
 
       return domainId;
+    } catch ( DataSourceFileRefusedException e ) {
+      // the user may not change the domain; the message says what's missing
+      throw new PlatformImportException( e.getMessage(), PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL, e );
     } catch ( DomainIdNullException dine ) {
       throw new PlatformImportException( dine.getMessage(), PlatformImportException.PUBLISH_TO_SERVER_FAILED, dine );
     } catch ( DomainStorageException dse ) {
@@ -219,6 +223,9 @@ public class MetadataImportHandler implements IPlatformImportHandler {
           + info.getLocale() + "]" );
       metadataRepositoryImporter.addLocalizationFile( domainId, info.getLocale(), bundle.getInputStream(), true );
 
+    } catch ( DataSourceFileRefusedException e ) {
+      // the user may not change the domain; the message says what's missing
+      throw new PlatformImportException( e.getMessage(), PlatformImportException.PUBLISH_USERNAME_PASSWORD_FAIL, e );
     } catch ( Exception e ) {
       final String errorMessage =
           messages.getErrorString( "MetadataImportHandler.ERROR_0002_IMPORTING_LOCALE_FILE", info.getPath(), domainId,

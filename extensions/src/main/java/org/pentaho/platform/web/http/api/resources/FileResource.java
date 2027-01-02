@@ -57,6 +57,7 @@ import org.pentaho.platform.plugin.services.importexport.Exporter;
 import org.pentaho.platform.repository.RepositoryDownloadWhitelist;
 import org.pentaho.platform.repository.RepositoryFilenameUtils;
 import org.pentaho.platform.repository2.ClientRepositoryPaths;
+import org.pentaho.platform.repository2.unified.DataSourceFileRefusedException;
 import org.pentaho.platform.repository2.unified.jcr.JcrRepositoryFileUtils;
 import org.pentaho.platform.repository2.unified.webservices.DefaultUnifiedRepositoryWebService;
 import org.pentaho.platform.repository2.unified.webservices.FileVersioningConfiguration;
@@ -262,6 +263,8 @@ public class FileResource extends AbstractJaxRSResource {
       fileService.doDeleteFiles( params );
       return buildOkResponse();
 
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t );
     }
@@ -292,6 +295,8 @@ public class FileResource extends AbstractJaxRSResource {
     try {
       fileService.doDeleteFilesPermanent( params );
       return buildOkResponse();
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( Throwable t ) {
       t.printStackTrace();
       return buildServerErrorResponse( t );
@@ -322,6 +327,8 @@ public class FileResource extends AbstractJaxRSResource {
     try {
       fileService.doMoveFiles( destPathId, params );
       return buildOkResponse();
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( FileNotFoundException e ) {
       logger.error( Messages.getInstance().getErrorString( "FileResource.DESTINATION_PATH_UNKNOWN", destPathId ), e );
       return buildStatusResponse( Response.Status.NOT_FOUND );
@@ -371,6 +378,8 @@ public class FileResource extends AbstractJaxRSResource {
       try {
         fileService.doRestoreFiles( params );
         return buildOkResponse();
+      } catch ( DataSourceFileRefusedException e ) {
+        return buildRefusedResponse( e );
       } catch ( UnifiedRepositoryAccessDeniedException e ) {
         // This means, that user doesn't have permissions to write in files origin folder
         // and files can be restored only to userHomeFolder.
@@ -422,6 +431,8 @@ public class FileResource extends AbstractJaxRSResource {
 
       fileService.createFile( httpServletRequest.getCharacterEncoding(), pathId, fileContents );
       return buildOkResponse();
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( FileService.InvalidNameException e ) {
       return Response.status( Response.Status.FORBIDDEN ).entity( "containsIllegalCharacters" ).build();
     } catch ( Throwable t ) {
@@ -454,6 +465,8 @@ public class FileResource extends AbstractJaxRSResource {
                                String params ) {
     try {
       fileService.doCopyFiles( pathId, mode, params );
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( IllegalArgumentException e ) {
       return buildStatusResponse( Response.Status.FORBIDDEN );
     } catch ( UnifiedRepositoryAccessDeniedException e ) {
@@ -494,6 +507,8 @@ public class FileResource extends AbstractJaxRSResource {
     try {
       FileService.RepositoryFileToStreamWrapper wrapper = fileService.doGetFileOrDir( pathId );
       return buildOkResponse( wrapper );
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( FileNotFoundException fileNotFound ) {
       return buildStatusResponse( Response.Status.NOT_FOUND );
     } catch ( IllegalArgumentException illegalArgument ) {
@@ -667,6 +682,8 @@ public class FileResource extends AbstractJaxRSResource {
     try {
       wrapper = fileService.doGetFileOrDirAsDownload( userAgent, pathId, strWithManifest );
       return buildZipOkResponse( wrapper );
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( InvalidParameterException e ) {
       logger.error( getMessagesInstance().getString( "FileResource.EXPORT_FAILED", e.getMessage() ), e );
       return buildStatusResponse( Response.Status.BAD_REQUEST );
@@ -714,6 +731,8 @@ public class FileResource extends AbstractJaxRSResource {
     try {
       FileService.RepositoryFileToStreamWrapper wrapper = fileService.doGetFileAsInline( pathId );
       return buildOkResponse( wrapper );
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( IllegalArgumentException e ) {
       logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ), e );
       return buildStatusResponse( Response.Status.FORBIDDEN );
@@ -777,6 +796,8 @@ public class FileResource extends AbstractJaxRSResource {
         logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ) );
         return buildStatusResponse( Response.Status.FORBIDDEN );
       }
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( Exception exception ) {
       logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ), exception );
       return buildStatusResponse( Response.Status.INTERNAL_SERVER_ERROR );
@@ -830,6 +851,8 @@ public class FileResource extends AbstractJaxRSResource {
         logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ) );
         return buildStatusResponse( Response.Status.FORBIDDEN );
       }
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( Exception exception ) {
       logger.error( getMessagesInstance().getString( "SystemResource.GENERAL_ERROR" ), exception );
       return buildStatusResponse( Response.Status.INTERNAL_SERVER_ERROR );
@@ -926,6 +949,8 @@ public class FileResource extends AbstractJaxRSResource {
       RepositoryFileDto contentCreator = (RepositoryFileDto) unmarshaller.unmarshal( xsr );
       fileService.doSetContentCreator( pathId, contentCreator );
       return buildOkResponse();
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( FileNotFoundException e ) {
       logger.error( getMessagesInstance().getErrorString( "FileResource.FILE_NOT_FOUND", pathId ), e );
       return buildStatusResponse( Response.Status.NOT_FOUND );
@@ -998,6 +1023,8 @@ public class FileResource extends AbstractJaxRSResource {
     try {
       fileService.doSetContentCreator( pathId, contentCreator );
       return buildOkResponse();
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( FileNotFoundException e ) {
       logger.error( getMessagesInstance().getErrorString( "FileResource.FILE_NOT_FOUND", pathId ), e );
       return buildStatusResponse( Response.Status.NOT_FOUND );
@@ -1138,6 +1165,8 @@ public class FileResource extends AbstractJaxRSResource {
     try {
       fileService.doSetLocaleProperties( pathId, locale, properties );
       return Response.ok().build();
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( Throwable t ) {
       return Response.serverError().entity( t.getMessage() ).build();
     }
@@ -1174,6 +1203,8 @@ public class FileResource extends AbstractJaxRSResource {
     try {
       fileService.doDeleteLocale( pathId, locale );
       return buildOkResponse();
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t );
     }
@@ -2132,6 +2163,8 @@ public class FileResource extends AbstractJaxRSResource {
 
       return Response.status( Response.Status.NOT_FOUND ).entity( "fileNotFound" ).build();
 
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( Throwable t ) {
       return buildServerErrorResponse( t.getMessage() );
     }
@@ -2173,6 +2206,8 @@ public class FileResource extends AbstractJaxRSResource {
     try {
       fileService.doSetMetadata( pathId, metadata );
       return buildOkResponse();
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( GeneralSecurityException e ) {
       return buildStatusResponse( Response.Status.UNAUTHORIZED );
     } catch ( Throwable t ) {
@@ -2216,6 +2251,8 @@ public class FileResource extends AbstractJaxRSResource {
       } else {
         return Response.status( Response.Status.CONFLICT ).entity( "couldNotCreateFolderDuplicate" ).build();
       }
+    } catch ( DataSourceFileRefusedException e ) {
+      return buildRefusedResponse( e );
     } catch ( FileService.InvalidNameException e ) {
       return Response.status( Response.Status.FORBIDDEN ).entity( "containsIllegalCharacters" ).build();
     } catch ( Throwable t ) {
@@ -2366,6 +2403,11 @@ public class FileResource extends AbstractJaxRSResource {
 
   protected Response buildStatusResponse( Response.Status status ) {
     return Response.status( status ).build();
+  }
+
+  /** A file of a data source that the user may not use this way: the message says what is missing. */
+  private Response buildRefusedResponse( DataSourceFileRefusedException e ) {
+    return Response.status( Response.Status.FORBIDDEN ).type( MediaType.TEXT_PLAIN_TYPE ).entity( e.getMessage() ).build();
   }
 
   protected Response buildServerErrorResponse( Throwable t ) {

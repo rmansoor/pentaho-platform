@@ -66,6 +66,66 @@ import static org.pentaho.platform.plugin.services.metadata.SessionCachingMetada
 
 public class SessionCachingMetadataDomainRepositoryTest {
 
+  // CWBA-1430: the cache's threads get their own session, so the caller can destroy its own
+
+  @Test
+  public void theWarmUpSessionIsACopyNobodyDestroys() {
+    StandaloneSession caller = new StandaloneSession( "admin", "importer-1" );
+    caller.setAuthenticated( "admin" );
+    caller.setAttribute( "kept", "value" );
+    caller.setAttribute( "container", Mockito.mock( org.pentaho.platform.api.engine.ISessionContainer.class ) );
+    IPentahoSession own = SessionCachingMetadataDomainRepository.warmUpSession( caller );
+    assertNotSame( caller, own );
+    assertEquals( "importer-1", own.getId() );                 // the cache's key stays the caller's
+    assertEquals( "admin", own.getName() );
+    assertEquals( true, own.isAuthenticated() );
+    assertEquals( "value", own.getAttribute( "kept" ) );
+    assertEquals( null, own.getAttribute( "container" ) );    // holds its session: not copied
+    caller.destroy();
+    own.setAttribute( "after", "still usable" );              // what failed before (ERROR_0001)
+    assertEquals( "still usable", own.getAttribute( "after" ) );
+  }
+
+  @Test
+  public void aSessionThreadRunsWithItsOwnSessionNotItsCreators() throws Exception {
+    StandaloneSession creators = new StandaloneSession( "admin", "creator" );
+    StandaloneSession own = new StandaloneSession( "admin", "own" );
+    PentahoSessionHolder.setSession( creators );
+    try {
+      IPentahoSession[] seen = new IPentahoSession[ 1 ];
+      Thread t = new SessionCachingMetadataDomainRepository.PentahoSessionThread(
+        () -> seen[ 0 ] = PentahoSessionHolder.getSession(), own );
+      assertEquals( creators, PentahoSessionHolder.getSession() );   // creating it doesn't change the creator's
+      t.start();
+      t.join();
+      assertEquals( own, seen[ 0 ] );                                // inherited the creator's before CWBA-1430
+    } finally {
+      PentahoSessionHolder.removeSession();
+    }
+  }
+
+  @Test
+  public void aModelRemovedAfterItsIdWasListedIsNoError() throws Exception {
+    IMetadataDomainRepository repository = Mockito.mock( IMetadataDomainRepository.class );   // getDomain: null
+    Log log = Mockito.mock( Log.class );
+    assertEquals( null, new SessionCachingMetadataDomainRepository.GetDomainCallable( repository, "gone.xmi", "s1", log )
+      .call() );
+    Mockito.verify( log, Mockito.never() ).error( Mockito.any() );
+  }
+
+  @Test
+  public void noWarmUpForAGoneSession() {
+    StandaloneSession caller = new StandaloneSession( "admin", "importer-2" );
+    caller.destroy();
+    assertEquals( null, SessionCachingMetadataDomainRepository.warmUpSession( caller ) );
+    assertEquals( null, SessionCachingMetadataDomainRepository.warmUpSession( null ) );
+    IMetadataDomainRepository delegate = Mockito.mock( IMetadataDomainRepository.class );
+    SessionCachingMetadataDomainRepository repo = new SessionCachingMetadataDomainRepository( delegate,
+      Mockito.mock( ICacheManager.class ), true, 1 );
+    assertEquals( null, repo.asyncPopulateCacheDomain( List.of( "a.xmi" ), caller ) );
+    Mockito.verify( delegate, Mockito.never() ).getDomain( Mockito.anyString() );
+  }
+
   @Test
   public void testStoreAnnotationsXml() throws Exception {
     MockSessionAwareMetadataDomainRepository mock = spy( new MockSessionAwareMetadataDomainRepository() );

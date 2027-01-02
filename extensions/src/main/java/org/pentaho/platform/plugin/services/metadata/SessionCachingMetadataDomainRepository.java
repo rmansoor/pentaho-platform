@@ -35,6 +35,8 @@ import org.pentaho.metadata.util.SecurityHelper;
 import org.pentaho.platform.api.engine.ICacheManager;
 import org.pentaho.platform.api.engine.ILogoutListener;
 import org.pentaho.platform.api.engine.IPentahoSession;
+import org.pentaho.platform.api.engine.ISessionContainer;
+import org.pentaho.platform.engine.core.system.StandaloneSession;
 import org.pentaho.platform.api.engine.ISystemConfig;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
@@ -50,6 +52,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
+import java.util.Iterator;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -280,7 +283,7 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
         if ( logger.isDebugEnabled() ) {
           logger.debug( "User no longer has access to Domain, purging from session cache: " + key );
         }
-        purgeDomain( domain.getId() );
+        cacheManager.removeFromRegionCache( CACHE_REGION, key ); // for this session only, others may still have access
         domain = null;
       }
       return domain;
@@ -380,20 +383,16 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
   }
 
   /**
-   * Determine if a domain Id is non-accessible. Then Remove all non-accessible domain ids from <code>domainIds</code>
-   * and from all session domain ID caches.
+   * Remove all domain ids that the current user may not access from <code>domainIds</code>. Other sessions check their
+   * own cached ids.
    * @param domainIds
    * @return true if <code>domainIds</code> has change of membership, false otherwise
    */
   private boolean removeDomainFromIDCache( Set<String> domainIds ) {
     boolean dirtyCache = false;
-    for ( String domainId : domainIds ) {
-      if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter
-              && !( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).hasAccessFor( domainId ) ) {
-        domainIds.remove( domainId );
-        removeDomainFromIDCache( domainId );
-        dirtyCache = true;
-      }
+    if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter ) {
+      dirtyCache = domainIds.removeIf(
+        domainId -> !( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).hasAccessFor( domainId ) );
     }
     return dirtyCache;
   }
@@ -411,7 +410,7 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
           if ( k instanceof String ) {
             String key = (String) k;
             if ( key != null && key.startsWith( DOMAIN_CACHE_KEY_PREDICATE ) ) {
-              Set<String> domainIds = (Set<String>) cacheManager.getFromRegionCache( CACHE_REGION, key );
+              Set<String> domainIds = new HashSet<>( (Set<String>) cacheManager.getFromRegionCache( CACHE_REGION, key ) );
               domainIds.remove( domainId );
               cacheManager.putInRegionCache( CACHE_REGION, key, domainIds );
             }
@@ -453,6 +452,10 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
 
   @Override
   public void removeDomain( final String domainId ) {
+    if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter
+      && !( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).hasAccessFor( domainId ) ) {
+      return; // there is no such domain for this user; everybody else keeps it in their lists
+    }
     delegate.removeDomain( domainId );
     purgeDomain( domainId );
     removeDomainFromIDCache( domainId );
@@ -471,6 +474,7 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
     DomainStorageException {
     delegate.removeModel( domainId, modelId );
     purgeDomain( domainId );
+    clearDomainIdsFromCache(); // the domain itself is still there
   }
 
   @Override
@@ -542,8 +546,9 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
   Set<String> getDomainIdsFromCache( String domainKey, Supplier<Set<String>> delegateGetDomainIds ) {
     Set<String> domainIds;
     if ( domainIdsCacheEnabled ) {
-      domainIds = (Set<String>) cacheManager.getFromRegionCache( CACHE_REGION, domainKey );
-      if ( domainIds != null ) {
+      final Set<String> cachedIds = (Set<String>) cacheManager.getFromRegionCache( CACHE_REGION, domainKey );
+      if ( cachedIds != null ) {
+        domainIds = new HashSet<>( cachedIds ); // other threads of the session read the cached one
         boolean dirtyCache = removeDomainFromIDCache( domainIds );
         if ( dirtyCache ) {
           cacheManager.putInRegionCache( CACHE_REGION, domainKey, new HashSet<>( domainIds ) );
@@ -603,6 +608,13 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
   }
 
   @Override
+  public void checkMayChange( String domainId ) {
+    if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter ) {
+      ( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).checkMayChange( domainId );
+    }
+  }
+
+  @Override
   public RepositoryFileAcl getAclFor( String domainId ) {
     if ( delegate instanceof IAclAwarePentahoMetadataDomainRepositoryImporter ) {
       return ( (IAclAwarePentahoMetadataDomainRepositoryImporter) delegate ).getAclFor( domainId );
@@ -656,10 +668,45 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
    * @return asynchronously running thread
    */
   Thread asyncPopulateCacheDomain( Collection<String> domainIds, IPentahoSession pentahoSession ) {
-    PentahoAsyncThreadRunner patr = new PentahoAsyncThreadRunner( numberOfThreads, pentahoSession );
+    // CWBA-1430: the threads get their own copy of the session. The caller may destroy its session as soon as it
+    // has the ids (a start-up task does), and a destroyed session fails every model the threads load.
+    IPentahoSession own = warmUpSession( pentahoSession );
+    if ( own == null ) {
+      logger.debug( "Not loading the models into the cache: the session is gone already" );
+      return null;
+    }
+    PentahoAsyncThreadRunner patr = new PentahoAsyncThreadRunner( numberOfThreads, own );
     //create threads to individually populate the cache for each domain id
     return asyncPopulateCacheDomain( patr,
             createCallablesGetDomain( this, domainIds, pentahoSession.getId() ) );
+  }
+
+  /**
+   * CWBA-1430: a session for the cache's threads, with the same id (the cache's key), name, locale and attributes as
+   * {@code session}, that nobody destroys; null when {@code session} is null or destroyed already. Attributes that hold
+   * their session ({@link ISessionContainer}) aren't copied.
+   */
+  static IPentahoSession warmUpSession( IPentahoSession session ) {
+    if ( session == null ) {
+      return null;
+    }
+    StandaloneSession own = new StandaloneSession( session.getName(), session.getId(), session.getLocale() );
+    try {
+      Iterator<?> names = session.getAttributeNames();
+      while ( names != null && names.hasNext() ) {
+        String name = String.valueOf( names.next() );
+        Object value = session.getAttribute( name );
+        if ( value != null && !( value instanceof ISessionContainer ) ) {
+          own.setAttribute( name, value );
+        }
+      }
+    } catch ( IllegalStateException destroyed ) {
+      return null;
+    }
+    if ( session.isAuthenticated() ) {
+      own.setAuthenticated( session.getName() );
+    }
+    return own;
   }
 
   /**
@@ -711,8 +758,10 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
       log.debug( String.format( "start thread #getDomain(domainId=%s) with sessionId=%s", domainId, sessionId ) );
       Domain domain = repository.getDomain( domainId );
       if ( domain == null ) {
-        log.error( String.format( "Error #getDomain(domainId=%s) with sessionId=%s"
-                + " -> null in GetDomainCallable#call", domainId, sessionId ) );
+        // CWBA-1430: not an error. The model was removed after its id was listed (removing a samples package's
+        // dataset does that), or this session may not read it; a failure to read it is logged where it happens.
+        log.debug( String.format( "#getDomain(domainId=%s) with sessionId=%s -> null in GetDomainCallable#call:"
+                + " gone or not readable", domainId, sessionId ) );
       }
       log.debug( String.format( "finished thread #getDomain(domainId=%s) with sessionId=%s", domainId, sessionId ) );
       return ( domain != null ) ? domain.getId() : null;
@@ -895,9 +944,25 @@ public class SessionCachingMetadataDomainRepository implements IMetadataDomainRe
    */
   public static class PentahoSessionThread extends Thread {
 
+    private final IPentahoSession pentahoSession;
+
     public PentahoSessionThread( Runnable target, IPentahoSession pentahoSession ) {
       super( target );
+      this.pentahoSession = pentahoSession;
+    }
+
+    /**
+     * CWBA-1430: the session is set in the new thread itself. It used to be set in the constructor, which runs in the
+     * thread that creates this one, so this thread inherited that thread's session (the caller's, maybe destroyed).
+     */
+    @Override
+    public void run() {
       PentahoSessionHolder.setSession( pentahoSession );
+      try {
+        super.run();
+      } finally {
+        PentahoSessionHolder.removeSession();
+      }
     }
 
   }
