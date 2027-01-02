@@ -138,6 +138,54 @@ public class AccessTokenAuthenticationProviderTest {
     assertTrue( provider.authenticate( basic( "alice", secret ) ).isAuthenticated() );
   }
 
+  /** How many user and address pairs the provider is keeping failures for. */
+  private int trackedFailures() throws Exception {
+    java.lang.reflect.Field field = AccessTokenAuthenticationProvider.class.getDeclaredField( "failures" );
+    field.setAccessible( true );
+    Object failures = field.get( provider );
+    java.lang.reflect.Method size = failures.getClass().getMethod( "size" );
+    size.setAccessible( true );
+    return (Integer) size.invoke( failures );
+  }
+
+  @Test
+  public void failuresThatHavePassedAreForgotten() throws Exception {
+    for ( int i = 0; i < 50; i++ ) {
+      assertRefused( basic( "nobody" + i, "hlx_wrong" ), BadCredentialsException.class );
+    }
+    clock.advance( AccessTokenAuthenticationProvider.WINDOW.plusSeconds( 1 ) );
+    assertRefused( basic( "someone", "hlx_wrong" ), BadCredentialsException.class );
+    assertEquals( 1, trackedFailures() );
+  }
+
+  @Test
+  public void manyDifferentNamesKeepTheFailuresBounded() throws Exception {
+    for ( int i = 0; i < 20_000; i++ ) {
+      assertRefused( basic( "made-up-" + i + "-" + "x".repeat( 200 ), "hlx_wrong" ), BadCredentialsException.class );
+    }
+    assertTrue( "kept " + trackedFailures(), trackedFailures() <= 10_000 );
+  }
+
+  @Test
+  public void aBlockStaysWhileOtherNamesFail() throws Exception {
+    String secret = store.create( "alice", "Spoon", Duration.ofDays( 1 ) ).secret;
+    for ( int i = 0; i < AccessTokenAuthenticationProvider.MAX_FAILURES; i++ ) {
+      assertRefused( basic( "alice", "hlx_wrong" + i ), BadCredentialsException.class );
+    }
+    for ( int i = 0; i < 1_000; i++ ) {
+      assertRefused( basic( "other" + i, "hlx_wrong" ), BadCredentialsException.class );
+    }
+    assertRefused( basic( "alice", secret ), org.springframework.security.authentication.LockedException.class );
+    // a success forgets that name's earlier failures
+    clock.advance( AccessTokenAuthenticationProvider.WINDOW.plusSeconds( 1 ) );
+    for ( int i = 0; i < AccessTokenAuthenticationProvider.MAX_FAILURES - 1; i++ ) {
+      assertRefused( basic( "alice", "hlx_wrong" + i ), BadCredentialsException.class );
+    }
+    assertTrue( provider.authenticate( basic( "alice", secret ) ).isAuthenticated() );
+    assertRefused( basic( "alice", "hlx_wrong" ), BadCredentialsException.class );
+    assertTrue( provider.authenticate( basic( "alice", secret ) ).isAuthenticated() );
+  }
+
   @Test
   public void aTokenStopsWhenTheNameIsBoundToAnotherIdentityProviderAccount() throws Exception {
     String secret = store.create( "alice", "Spoon", Duration.ofDays( 1 ), "keycloak|sub-1" ).secret;
