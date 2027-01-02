@@ -22,6 +22,13 @@ REFUSED = {
     'mongo-java-driver': 'only the removed MongoDB plugin used it; the MongoDB connector brings its own (CWBA-991)',
 }
 PROPRIETARY = re.compile(r'proprietary', re.I)
+# libraries Helix added whose licence asks for its notice to be shipped: jar name -> the text
+# THIRD-PARTY-NOTICES.txt must hold for it (CWBA-1494, CWBA-1495)
+NOTICES = {
+    'jsvg': 'JSVG 1.6.1 (com.github.weisj:jsvg) - MIT License',
+    'dec': 'Brotli decoder 0.1.2 (org.brotli:dec) - MIT License',
+}
+NOTICES_FILE = 'THIRD-PARTY-NOTICES.txt'
 JAR = re.compile(r'^(.*?)-\d[^/]*\.jar$')
 
 
@@ -56,11 +63,17 @@ def main():
     problems = []
     jars = 0
     with zipfile.ZipFile(sys.argv[1]) as z:
+        # the server's own copy, next to LICENSE.TXT (not the one of system/helix-prompt-libs)
+        notices = [e for e in z.namelist() if e.count('/') == 1 and e.endswith('/' + NOTICES_FILE)]
+        notice_text = z.read(notices[0]).decode('utf-8', 'replace') if notices else ''
         for entry in z.namelist():
             if not entry.endswith('.jar'):
                 continue
             jars += 1
             n = name(entry)
+            if n in NOTICES and entry.endswith('/WEB-INF/lib/' + entry.rsplit('/', 1)[-1]) \
+                    and NOTICES[n] not in notice_text:
+                problems.append('%s: its notice is not in %s' % (entry, NOTICES_FILE))
             if n in REFUSED:
                 problems.append('%s: refused (%s)' % (entry, REFUSED[n]))
                 continue
@@ -68,7 +81,7 @@ def main():
             if bad:
                 problems.append('%s: declares %s' % (entry, '; '.join(bad)))
     if problems:
-        print('Jars under a proprietary licence, or refused by name:\n  ' + '\n  '.join(problems))
+        print('Jars under a proprietary licence, refused by name, or without their notice:\n  ' + '\n  '.join(problems))
         sys.exit(1)
     print('%d jars checked: none proprietary, none refused by name' % jars)
 

@@ -60,6 +60,16 @@ malicious set (`extensions/src/test/resources/com/crosswalkdata/helix/brand/svg-
 Texts per language go in `localized.<tag>` (`de`, `pt-BR`); a missing text falls back to the top-level one. The
 product's licence and notices block (About, `LICENSE.TXT`) is not part of the pack and cannot be changed by it.
 
+### Changes to schema 1
+
+Schema 1 only ever gains what it allows, so a pack written for an older server still reads the same; a change that
+would refuse or change the meaning of an older pack gets schema 2.
+
+| Story | Change |
+| --- | --- |
+| CWBA-1494 | `logos.*` may be `logos/<name>.svg` (sanitised, drawn as PNG where SVG can't go) |
+| CWBA-1495 | `fonts.sans` as an uploaded WOFF2 family is accepted (it was in the schema, the server refused it before) |
+
 ## Token map
 
 The pack names base colours per theme: `accent`, `rail`, `bg`, `surface`, `fg`, `border`, `highlight`. The server
