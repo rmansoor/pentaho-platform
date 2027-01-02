@@ -9,11 +9,9 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.pentaho.platform.api.engine.IAuthorizationAction;
-import org.pentaho.platform.api.engine.IPentahoObjectReference;
 import org.pentaho.platform.api.engine.IPentahoObjectRegistration;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.pentaho.platform.engine.core.system.objfac.references.SingletonPentahoObjectReference;
-import org.pentaho.platform.engine.core.system.objfac.spring.Const;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +55,7 @@ public class PluginPermissionRegistrarTest {
   }
 
   @Test
-  public void publishesTheLoadedPluginsPermissionsTaggedWithThePluginAndTakesThemBackWhenTheyGo() throws Exception {
+  public void publishesTheLoadedPluginsPermissionsAndTakesThemBackWhenTheyGo() throws Exception {
     String labels = "{\"id\":\"pipes.use\",\"name\":\"Use pipelines\",\"description\":\"Run pipelines.\","
       + "\"labels\":{\"de\":\"Pipelines verwenden\"},\"descriptions\":{\"de\":\"Pipelines ausführen.\"}}";
     sys.installed( "pipes", manifest( "pipes", null, labels ) )
@@ -65,7 +63,7 @@ public class PluginPermissionRegistrarTest {
       .installed( "sneaky", manifest( "sneaky", null, TestSystem.permission( "org.pentaho.security.administerSecurity" ) ) );
     loaded.addAll( List.of( "pipes", "sneaky" ) );
     PluginPermissionRegistrar r = new PluginPermissionRegistrar( null, () -> sys.system, () -> loaded );
-    r.onAfterPluginsLoaded();
+    r.onReload();
     try {
       assertEquals( List.of( "pipes.use" ), names( r.published() ) );
       assertEquals( List.of( "pipes.use" ), names( registered() ) );
@@ -75,13 +73,10 @@ public class PluginPermissionRegistrarTest {
       assertEquals( "Pipelines ausführen.", a.getLocalizedDescription( "de" ) );
       assertEquals( "Use pipelines", a.getLocalizedDisplayName( Locale.JAPANESE.toLanguageTag() ) );
       assertEquals( "Plugin pipes", a.getPluginName() );
-      IPentahoObjectReference<IAuthorizationAction> ref = PentahoSystem.getObjectReferences( IAuthorizationAction.class,
-        null ).stream().filter( x -> x.getObject() instanceof PluginPermissionAction ).findFirst().orElseThrow();
-      assertEquals( "pipes", ref.getAttributes().get( Const.PUBLISHER_PLUGIN_ID_ATTRIBUTE ) );
 
       // the next load: pipes didn't load (removed, turned off or refused)
       loaded.clear();
-      r.onAfterPluginsLoaded();
+      r.onReload();
       assertEquals( List.of(), names( r.published() ) );
       assertTrue( registered().isEmpty() );
     } finally {
