@@ -111,6 +111,8 @@ after. Keep the Jackrabbit 2 data until you are sure; then the directory and its
 - **Cache** (document store): `oak.cacheSizeMb`, default 256. Raise it to 1024 only for folders of several thousand
   files; whole-tree walks of large repositories get slower with a bigger cache (CWBA-280).
 - **Logs** go to `tomcat/logs/pentaho.log` as before.
+- **Several servers on one repository** (document store, one `oak.clusterId` each): what is supported and the
+  known limits are in [cluster.md](cluster.md) (CWBA-128).
 
 ## Sizing
 
