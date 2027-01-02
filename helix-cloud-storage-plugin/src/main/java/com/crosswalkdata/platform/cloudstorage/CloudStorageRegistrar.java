@@ -77,6 +77,8 @@ public class CloudStorageRegistrar {
   private final java.util.function.Function<String, List<String>> rolesOf;
   private final ServerFolders serverFolders;
   private final String adminRole;
+  /** Why SMB can't run here, or null (CWBA-1046); a test gives its own. */
+  Supplier<String> bouncyCastle = () -> BouncyCastle.problem( CloudStorageRegistrar.class.getClassLoader() );
 
   CloudStorageRegistrar( Supplier<Optional<ISecureSettings>> handle, Supplier<List<VfsProvider>> providers,
                          Registry registry, java.util.function.Function<String, List<String>> rolesOf, String adminRole,
@@ -121,7 +123,8 @@ public class CloudStorageRegistrar {
       }
       // the library's local provider (found by ServiceLoader) reads the operator's property alone: the server folders'
       // own provider (the operator's ceiling and the administrators' choice, CWBA-1080) stands in for it
-      List<VfsProvider> found = providers.get().stream().filter( p -> !ServerFolders.TYPE.equals( p.type() ) ).toList();
+      List<VfsProvider> found = providers.get().stream().filter( p -> !ServerFolders.TYPE.equals( p.type() ) )
+        .filter( p -> !VfsConnectionAdmin.SMB.equals( p.type() ) || smbCanRun() ).toList();
       installed = found;
       VfsConnectionStore store = new VfsConnectionStore.InSecureSettings( handle );
       service = new VfsConnectionServiceImpl( store, this::open, rolesOf, adminRole,
@@ -139,6 +142,15 @@ public class CloudStorageRegistrar {
     } catch ( RuntimeException | LinkageError e ) {
       LOG.error( "Cloud storage couldn't start its VFS connections service", e );
     }
+  }
+
+  /** Whether the server's Bouncy Castle lets SMB sign in (CWBA-1046); when it doesn't, SMB isn't offered and the log says why. */
+  private boolean smbCanRun() {
+    String problem = bouncyCastle.get();
+    if ( problem != null ) {
+      LOG.warn( "Cloud storage doesn't offer SMB (Windows and Samba shares): " + problem );
+    }
+    return problem == null;
   }
 
   /**
