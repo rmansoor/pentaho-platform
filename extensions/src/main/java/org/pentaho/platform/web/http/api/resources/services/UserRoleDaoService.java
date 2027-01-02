@@ -328,7 +328,12 @@ public class UserRoleDaoService {
     if ( canAdminister() ) {
       RoleBindingStruct roleBindingStruct = getRoleBindingDao().getRoleBindingStruct( locale );
       SystemRolesMap systemRolesMap = new SystemRolesMap();
+      Map<String, LocalizedLogicalRoleName.PluginGroup> groups = getPluginGroups();
       for ( Map.Entry<String, String> localalizeNameEntry : roleBindingStruct.logicalRoleNameMap.entrySet() ) {
+        LocalizedLogicalRoleName name = new LocalizedLogicalRoleName( localalizeNameEntry.getKey(),
+          localalizeNameEntry.getValue(), descriptions.get( localalizeNameEntry.getKey() ) );
+        name.setGroup( groups.get( localalizeNameEntry.getKey() ) );
+        systemRolesMap.getLocalizedRoleNames().add( name );
         systemRolesMap.getLocalizedRoleNames().add(
             new LocalizedLogicalRoleName( localalizeNameEntry.getKey(), localalizeNameEntry.getValue() ) );
       }
@@ -341,6 +346,20 @@ public class UserRoleDaoService {
     } else {
       throw new SecurityException();
     }
+  }
+
+  /** CWBA-1114: the plugin of each permission a plugin declares in its manifest, by permission name. */
+  Map<String, LocalizedLogicalRoleName.PluginGroup> getPluginGroups() {
+    Map<String, LocalizedLogicalRoleName.PluginGroup> groups = new HashMap<>();
+    List<IAuthorizationAction> actions = PentahoSystem.getAll( IAuthorizationAction.class );
+    if ( actions != null ) {
+      for ( IAuthorizationAction action : actions ) {
+        if ( action instanceof com.crosswalkdata.platform.pluginmgr.permissions.PluginPermissionAction p ) {
+          groups.put( p.getName(), new LocalizedLogicalRoleName.PluginGroup( p.getPluginId(), p.getPluginName() ) );
+        }
+      }
+    }
+    return groups;
   }
 
   public void setLogicalRoles( LogicalRoleAssignments roleAssignments ) throws SecurityException {
