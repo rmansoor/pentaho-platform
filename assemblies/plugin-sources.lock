@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2027 CrossWalk Data
+# SPDX-License-Identifier: LicenseRef-CrossWalk-Proprietary
+# CWBA-933: plugins the server zip takes that no Maven repository publishes. scripts/plugin-zips.sh builds each one from
+# this pinned source into the local Maven repository before the platform build (nothing is published). A bump is a change
+# of one commit here; the version the assemblies ask for is the property helix.<name>.version in assemblies/pom.xml, and
+# it must be the version the pinned commit builds.
+# name	repository	commit	maven -pl (built with -am)	groupId:artifactId:type
+scheduler-plugin	rmansoor/pentaho-scheduler-plugin	f67ceb0fb26451e5c8114d1f978763aaeb7a6846	assembly	pentaho:pentaho-scheduler-plugin:zip
+data-access-plugin	rmansoor/data-access	45c1389ba763165c6a0a7c3b1834f8382c6826c4	core,assemblies,assemblies/data-access-plugin	pentaho:data-access-plugin:zip
