@@ -55,6 +55,20 @@
       <version>${project.version}</version>
       <scope>provided</scope>
     </dependency>
+    <!-- CWBA-1288: the platform accessor; the war ships it, so the plugin must not bundle it -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-access</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <!-- CWBA-1288: the server side of platform-access, for tests (the war ships it) -->
+    <dependency>
+      <groupId>com.crosswalkdata.platform</groupId>
+      <artifactId>platform-access-bridge</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>commons-logging</groupId>
       <artifactId>commons-logging</artifactId>
@@ -132,6 +146,32 @@
 
   <build>
     <plugins>
+      <!-- CWBA-1288: platform-access ships in WEB-INF/lib; it may never reach the plugin zip (compile or runtime scope) -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>platform-access-not-bundled</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <bannedDependencies>
+                  <searchTransitive>true</searchTransitive>
+                  <excludes>
+                    <exclude>com.crosswalkdata.platform:platform-access*:*:*:compile</exclude>
+                    <exclude>com.crosswalkdata.platform:platform-access*:*:*:runtime</exclude>
+                  </excludes>
+                  <message>platform-access and its bridge come from the server's WEB-INF/lib; use provided or test scope (CWBA-1288).</message>
+                </bannedDependencies>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <!-- web/: the Tray page (React + @helix/ui from ../helix-console/packages/ui), built into web/dist -->
       <plugin>
         <groupId>com.github.eirslett</groupId>

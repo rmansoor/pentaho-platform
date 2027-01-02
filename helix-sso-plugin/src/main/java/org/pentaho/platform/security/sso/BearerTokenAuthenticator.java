@@ -3,8 +3,8 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import com.nimbusds.jwt.JWTParser;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -237,7 +237,7 @@ public class BearerTokenAuthenticator {
   }
 
   private static UserDetails platformUser( String name ) {
-    UserDetailsService service = PentahoSystem.get( UserDetailsService.class );
+    UserDetailsService service = PlatformAccess.get( UserDetailsService.class );
     if ( service == null ) {
       throw new UsernameNotFoundException( "No user-details service" );
     }

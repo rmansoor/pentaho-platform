@@ -3,6 +3,7 @@
 
 package com.crosswalkdata.platform.cloudstorage;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IUserRoleListService;
@@ -13,8 +14,6 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFileAcl;
 import org.pentaho.platform.api.repository2.unified.RepositoryFilePermission;
 import org.pentaho.platform.api.repository2.unified.RepositoryFileSid;
 import org.pentaho.platform.api.repository2.unified.data.simple.SimpleRepositoryFileData;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.engine.security.SecurityHelper;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -38,12 +37,12 @@ final class RepositoryFiles {
   }
 
   static <T> T runAsSystem( Callable<T> work ) throws Exception {
-    return SecurityHelper.getInstance().runAsSystem( work );
+    return PlatformAccess.security().runAsSystem( work );
   }
 
   /** The file's content; empty when there is none, or when it or its folder isn't administrators-only. */
   static Optional<byte[]> readAdminOnly( String folderPath, String path ) throws Exception {
-    IUnifiedRepository repo = PentahoSystem.get( IUnifiedRepository.class );
+    IUnifiedRepository repo = PlatformAccess.get( IUnifiedRepository.class );
     RepositoryFile f = repo.getFile( path );
     if ( f == null ) {
       return Optional.empty();
@@ -61,7 +60,7 @@ final class RepositoryFiles {
 
   /** Writes the file, making it and its folder administrators-only. */
   static void writeAdminOnly( String folderPath, String path, byte[] content, String comment ) {
-    IUnifiedRepository repo = PentahoSystem.get( IUnifiedRepository.class );
+    IUnifiedRepository repo = PlatformAccess.get( IUnifiedRepository.class );
     String role = CloudStorageRegistrar.adminRole();
     RepositoryFile folder = repo.getFile( folderPath );
     if ( folder == null ) {
@@ -117,7 +116,7 @@ final class RepositoryFiles {
       return true;
     }
     try {
-      IUserRoleListService users = PentahoSystem.get( IUserRoleListService.class );
+      IUserRoleListService users = PlatformAccess.get( IUserRoleListService.class );
       List<String> roles = users == null ? null : users.getRolesForUser( null, owner.getName() );
       return roles != null && roles.contains( role );
     } catch ( RuntimeException e ) {
@@ -132,7 +131,7 @@ final class RepositoryFiles {
 
   private static String bean( String name, String fallback ) {
     try {
-      String v = PentahoSystem.get( String.class, name, null );
+      String v = PlatformAccess.get( String.class, name, null );
       return v == null || v.isBlank() ? fallback : v;
     } catch ( RuntimeException e ) {
       return fallback;

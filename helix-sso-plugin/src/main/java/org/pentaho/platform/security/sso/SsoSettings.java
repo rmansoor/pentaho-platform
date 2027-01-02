@@ -351,6 +351,7 @@ public class SsoSettings {
   private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
   /** Decrypts an {@code ENC:} value with the platform's password service (as tray.properties and Carte do). */
+  // TODO CWBA-1290: PasswordHelper is a core class; look up IPasswordService instead.
   static final UnaryOperator<String> PLATFORM_DECRYPT = value -> new PasswordHelper().getPassword( value );
 
   public SsoSettings( Properties properties ) {

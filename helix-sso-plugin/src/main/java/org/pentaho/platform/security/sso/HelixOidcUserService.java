@@ -3,9 +3,9 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
@@ -173,7 +173,7 @@ public class HelixOidcUserService extends OidcUserService {
    * here is a local account.
    */
   static boolean platformUserExists( String name ) {
-    UserDetailsService users = PentahoSystem.get( UserDetailsService.class );
+    UserDetailsService users = PlatformAccess.get( UserDetailsService.class );
     if ( users == null || users instanceof FederatedUserDetailsService ) {
       throw new IllegalStateException( "The platform's user-details service is not available" );
     }

@@ -3,6 +3,7 @@
 
 package com.crosswalkdata.platform.cloudstorage;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import io.github.rmansoor.vfs.VfsProvider;
 import io.github.rmansoor.vfs.VfsProviders;
 import org.apache.commons.logging.Log;
@@ -16,7 +17,6 @@ import org.pentaho.platform.api.engine.security.ISecureSettingsProvider;
 import org.pentaho.platform.api.scheduler2.ICloudOutputTarget;
 import org.pentaho.platform.api.vfs.IVfsConnectionService;
 import org.pentaho.platform.api.vfs.IVfsConnectionUsage;
-import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import org.pentaho.platform.engine.core.system.PentahoSystem;
 
 import java.util.List;
@@ -50,11 +50,12 @@ public class CloudStorageRegistrar {
   static final Registry PENTAHO_SYSTEM = new Registry() {
     @Override
     public boolean has( Class<?> type ) {
-      return PentahoSystem.get( type ) != null;
+      return PlatformAccess.get( type ) != null;
     }
 
     @Override
     public <T> Runnable publish( T object, Class<T> type ) {
+      // TODO CWBA-1290: publishing a service still goes to core; PlatformAccess has no register method yet.
       IPentahoObjectRegistration r = PentahoSystem.registerObject( object, type );
       return r::remove;
     }
@@ -223,13 +224,13 @@ public class CloudStorageRegistrar {
   static final VfsConnectionAdmin.Platform SERVER = new VfsConnectionAdmin.Platform() {
     @Override
     public boolean canAdminister() {
-      IAuthorizationPolicy policy = PentahoSystem.get( IAuthorizationPolicy.class );
+      IAuthorizationPolicy policy = PlatformAccess.get( IAuthorizationPolicy.class );
       return policy != null && policy.isAllowed( ADMINISTER_SECURITY );
     }
 
     @Override
     public String currentUser() {
-      IPentahoSession session = PentahoSessionHolder.getSession();
+      IPentahoSession session = PlatformAccess.session();
       return session == null ? null : session.getName();
     }
 
@@ -240,20 +241,20 @@ public class CloudStorageRegistrar {
 
     @Override
     public List<String> reservedNames() {
-      IVfsConnectionUsage usage = PentahoSystem.get( IVfsConnectionUsage.class );
+      IVfsConnectionUsage usage = PlatformAccess.get( IVfsConnectionUsage.class );
       return usage == null ? List.of() : usage.reservedNames();
     }
 
     @Override
     public List<IVfsConnectionUsage.VfsConnectionUse> uses( String connectionId, String connectionName ) {
-      IVfsConnectionUsage usage = PentahoSystem.get( IVfsConnectionUsage.class );
+      IVfsConnectionUsage usage = PlatformAccess.get( IVfsConnectionUsage.class );
       return usage == null ? List.of() : usage.uses( connectionId, connectionName );
     }
   };
 
   /** The platform's roles or users, for "Shared with". */
   private static List<String> platformList( boolean roles ) {
-    IUserRoleListService list = PentahoSystem.get( IUserRoleListService.class );
+    IUserRoleListService list = PlatformAccess.get( IUserRoleListService.class );
     if ( list == null ) {
       return List.of();
     }
@@ -272,13 +273,13 @@ public class CloudStorageRegistrar {
   }
 
   private static Optional<ISecureSettings> platformHandle() {
-    ISecureSettingsProvider p = PentahoSystem.get( ISecureSettingsProvider.class );
+    ISecureSettingsProvider p = PlatformAccess.get( ISecureSettingsProvider.class );
     return p == null ? Optional.empty() : p.forPlugin( PLUGIN_ID );
   }
 
   /** A user's roles, read now from the platform's user and role service. */
   static List<String> rolesOf( String user ) {
-    IUserRoleListService roles = PentahoSystem.get( IUserRoleListService.class );
+    IUserRoleListService roles = PlatformAccess.get( IUserRoleListService.class );
     if ( roles == null ) {
       return List.of();
     }
@@ -290,7 +291,7 @@ public class CloudStorageRegistrar {
   static String adminRole() {
     String v = null;
     try {
-      v = PentahoSystem.get( String.class, "singleTenantAdminAuthorityName", null );
+      v = PlatformAccess.get( String.class, "singleTenantAdminAuthorityName", null );
     } catch ( RuntimeException e ) {
       // no such bean: the default
     }

@@ -3,6 +3,7 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import com.crosswalkdata.platform.security.tokens.RecordSeal;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -12,8 +13,6 @@ import org.pentaho.platform.api.repository2.unified.RepositoryFile;
 import org.pentaho.platform.api.repository2.unified.data.node.DataNode;
 import org.pentaho.platform.api.repository2.unified.data.node.DataProperty;
 import org.pentaho.platform.api.repository2.unified.data.node.NodeRepositoryFileData;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.engine.security.SecurityHelper;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -68,10 +67,10 @@ public class RepositoryFederatedUserPersistence implements FederatedUserPersiste
   private final SystemRunner system;
 
   public RepositoryFederatedUserPersistence() {
-    this( () -> PentahoSystem.get( IUnifiedRepository.class ), new SystemRunner() {
+    this( () -> PlatformAccess.get( IUnifiedRepository.class ), new SystemRunner() {
       @Override
       public <T> T run( Callable<T> work ) throws Exception {
-        ISecurityHelper helper = SecurityHelper.getInstance();
+        ISecurityHelper helper = PlatformAccess.security();
         return helper.runAsSystem( work );
       }
     }, RecordSeal.forPlatform( SYSTEM_FOLDER ) );

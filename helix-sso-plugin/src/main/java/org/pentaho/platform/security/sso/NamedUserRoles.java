@@ -3,11 +3,10 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IUserRoleListService;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
-import org.pentaho.platform.engine.security.SecurityHelper;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 import java.util.ArrayList;
@@ -62,7 +61,7 @@ public class NamedUserRoles {
   }
 
   NamedUserRoles( SsoSettings settings ) {
-    this( settings, () -> PentahoSystem.get( String.class, "singleTenantAdminAuthorityName", null ), NamedUserRoles::askPlatform );
+    this( settings, () -> PlatformAccess.get( String.class, "singleTenantAdminAuthorityName", null ), NamedUserRoles::askPlatform );
   }
 
   NamedUserRoles( SsoSettings settings, Supplier<String> administratorRole, Callable<Collection<String>> platformRoles ) {
@@ -73,8 +72,8 @@ public class NamedUserRoles {
 
   /** The roles the platform knows, without those that only SSO users' records mention (a misspelt one, say). */
   private static Collection<String> askPlatform() throws Exception {
-    return SecurityHelper.getInstance().runAsSystem( () ->
-      FederatedUserRoleListService.without( () -> PentahoSystem.get( IUserRoleListService.class ).getAllRoles() ) );
+    return PlatformAccess.security().runAsSystem( () ->
+      FederatedUserRoleListService.without( () -> PlatformAccess.get( IUserRoleListService.class ).getAllRoles() ) );
   }
 
   /**

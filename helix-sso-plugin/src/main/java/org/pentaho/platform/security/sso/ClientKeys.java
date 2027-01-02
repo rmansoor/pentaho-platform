@@ -3,6 +3,7 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jose.jwk.RSAKey;
@@ -10,7 +11,6 @@ import com.nimbusds.jose.util.Base64URL;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.pentaho.platform.api.engine.IApplicationContext;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.springframework.security.oauth2.client.endpoint.NimbusJwtClientAuthenticationParametersConverter;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
 import org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient;
@@ -115,7 +115,7 @@ public class ClientKeys {
 
   /** Folders with files the server may hand out: no place for a key. */
   private static List<Path> foldersOfTheServer() {
-    IApplicationContext context = PentahoSystem.getApplicationContext();
+    IApplicationContext context = PlatformAccess.applicationContext();
     if ( context == null ) {
       return List.of();
     }

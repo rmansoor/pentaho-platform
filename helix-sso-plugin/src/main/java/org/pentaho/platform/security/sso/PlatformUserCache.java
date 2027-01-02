@@ -3,9 +3,9 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.pentaho.platform.engine.core.system.PentahoSystem;
 import org.springframework.security.core.userdetails.UserCache;
 
 /**
@@ -25,7 +25,7 @@ public final class PlatformUserCache {
 
   public static void evict( String userName ) {
     try {
-      UserCache cache = PentahoSystem.get( UserCache.class );
+      UserCache cache = PlatformAccess.get( UserCache.class );
       if ( cache != null && userName != null ) {
         cache.removeUserFromCache( userName );
       }

@@ -3,10 +3,10 @@
 
 package org.pentaho.platform.security.sso;
 
+import com.crosswalkdata.platform.access.PlatformAccess;
 import org.pentaho.platform.api.engine.IPentahoSession;
 import org.pentaho.platform.api.engine.IUserRoleListService;
 import org.pentaho.platform.api.mt.ITenant;
-import org.pentaho.platform.engine.core.system.PentahoSessionHolder;
 import com.crosswalkdata.platform.security.SystemSessions;
 
 import java.util.List;
@@ -76,7 +76,7 @@ public class FederatedUserRoleListService implements IUserRoleListService {
 
   /** Whether the name is that of the platform's system session on this thread. */
   static boolean isSystemIdentity( String username ) {
-    IPentahoSession session = PentahoSessionHolder.getSession();
+    IPentahoSession session = PlatformAccess.session();
     return username != null && SystemSessions.isSystem( session ) && username.equals( session.getName() );
   }
 }
