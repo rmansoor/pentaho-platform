@@ -6,8 +6,8 @@ package com.crosswalkdata.platform.pluginmgr.permissions;
 import org.pentaho.helix.plugins.PackageRefusedException;
 import org.pentaho.helix.plugins.manifest.Manifest;
 import org.pentaho.helix.plugins.manifest.ManifestReader;
-import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginInventory;
 import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginManagerFolders;
+import org.pentaho.platform.plugin.services.pluginmgr.manager.PluginToggles;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Element;
@@ -158,7 +158,7 @@ public final class PluginPermissions {
   public static boolean turnedOn( Path system, String id ) {
     Path dir = system.resolve( id );
     return Files.isRegularFile( dir.resolve( "plugin.xml" ) )
-      && PluginInventory.SKIP_MARKERS.stream().noneMatch( marker -> Files.exists( dir.resolve( marker ) ) );
+      && !Files.exists( dir.resolve( PluginToggles.MARKER ) );
   }
 
   /**
