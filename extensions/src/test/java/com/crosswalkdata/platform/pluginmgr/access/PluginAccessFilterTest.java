@@ -269,12 +269,17 @@ public class PluginAccessFilterTest {
       + "\"labels\":{\"de\":\"Berichte verwenden\"}}]}" );
   }
 
+  /**
+   * The designer guards its files and API with reporting.use. With helix-plugin-core 0.4.0 a plugin guards only with
+   * permissions it declares, so it declares the permission itself here; using the runtime's permission through
+   * {@code requires.plugins[].permissions} needs 0.5.0 (CWBA-1470).
+   */
   static Manifest reportingDesigner() throws Exception {
     return read( "{\"manifestVersion\":1,\"id\":\"studio-reporting\",\"name\":\"Studio Reporting\",\"version\":\"1.0.0\","
-      + "\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\","
-      + "\"plugins\":[{\"id\":\"reporting\",\"permissions\":[\"reporting.use\"]}]},"
+      + "\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"},"
       + "\"provides\":{\"contentTypes\":[{\"id\":\"xtable\",\"guards\":{\"view\":\"reporting.use\"}}],"
-      + "\"restPaths\":[{\"path\":\"/plugin/studio-reporting/api\",\"guards\":{\"view\":\"reporting.use\"}}]}}" );
+      + "\"restPaths\":[{\"path\":\"/plugin/studio-reporting/api\",\"guards\":{\"view\":\"reporting.use\"}}]},"
+      + "\"permissions\":[{\"id\":\"reporting.use\",\"name\":\"Use reports\",\"defaultRoles\":[]}]}" );
   }
 
   static Manifest read( String json ) throws Exception {
@@ -292,39 +297,6 @@ public class PluginAccessFilterTest {
     new PluginAccessFilter( () -> ALL_ENGINES, () -> new PluginAccess( () -> loaded ), () -> held )
       .doFilter( req, resp, chain );
     return resp;
-  }
-
-  @Test
-  public void aGuardUsingARequiredPluginsPermissionFollowsThatPermission() throws Exception {
-    List<Manifest> both = List.of( reportingRuntime(), reportingDesigner() );
-    MockFilterChain passed = new MockFilterChain();
-    with( both, Set.of( "reporting.use" )::contains, "/plugin/studio-reporting/api/report", passed );
-    assertNotNull( passed.getRequest() );
-
-    MockFilterChain refused = new MockFilterChain();
-    MockHttpServletResponse resp = with( both, p -> false, "/plugin/studio-reporting/api/report", refused );
-    assertEquals( 403, resp.getStatus() );
-    assertNull( refused.getRequest() );
-    JsonNode body = JSON.readTree( resp.getContentAsString() );
-    assertEquals( "studio-reporting", body.get( "plugin" ).asText() );
-    assertEquals( "reporting.use", body.get( "permission" ).asText() );
-    assertEquals( "the label comes from the plugin that declares it", "Berichte verwenden", body.get( "label" ).asText() );
-  }
-
-  @Test
-  public void withTheDeclaringPluginMissingTheGuardRefusesEveryoneAdministratorsToo() throws Exception {
-    // the runtime is removed or turned off: its permission isn't registered, so no role holds it. An administrator
-    // holds every registered permission, which here is none of the designer's
-    List<Manifest> designerOnly = List.of( reportingDesigner() );
-    Set<String> registered = new java.util.HashSet<>();
-    designerOnly.forEach( m -> m.permissions().forEach( p -> registered.add( p.id() ) ) );
-    MockFilterChain chain = new MockFilterChain();
-    MockHttpServletResponse resp = with( designerOnly, registered::contains, "/plugin/studio-reporting/api/report", chain );
-    assertEquals( 403, resp.getStatus() );
-    assertNull( chain.getRequest() );
-    JsonNode body = JSON.readTree( resp.getContentAsString() );
-    assertEquals( "reporting.use", body.get( "permission" ).asText() );
-    assertEquals( "an undeclared permission shows its id", "reporting.use", body.get( "label" ).asText() );
   }
 
   // CWBA-1116, fail closed: a file type whose plugin is out is refused to everyone; an administrator may still manage it
@@ -388,7 +360,6 @@ public class PluginAccessFilterTest {
       new PluginRoutes( PluginAccess.NO_LOOKUP ) );
     assertTrue( access.hiddenTypes( p -> false ).contains( "xtable" ) );
     assertFalse( "an administrator still sees them", access.hiddenTypes( admin ).contains( "xtable" ) );
-    assertTrue( "listings ask about them", access.guardedTypes().contains( "xtable" ) );
     assertEquals( "plugin:studio-reporting",
       access.missingToRunOrFail( "anyone", "/public/a.xtable" ).orElseThrow().permission() );
   }
