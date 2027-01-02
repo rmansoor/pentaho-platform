@@ -300,4 +300,133 @@ public class PluginAccessFilterTest {
     assertEquals( "roles that can't be read decide nothing", java.util.Optional.empty(),
       access.missingToRun( "unknown", "/public/load.ktr" ) );
   }
+
+  // CWBA-1130 review: every other route into a plugin
+
+  /** The server as the other servlets see it: studio-pipelines serves /studio-pipelines/…, has an upload bean and a
+   * GWT service; analytics-studio guards its analysis files. */
+  private static final PluginRoutes ROUTES = new PluginRoutes( new PluginRoutes.Lookup() {
+    @Override
+    public String servicePlugin( String path ) {
+      return path.startsWith( "/studio-pipelines/" ) ? "studio-pipelines" : null;
+    }
+
+    @Override
+    public String beanOwner( String beanId ) {
+      return beanId.equals( "pipelinesGenerator" ) || beanId.equals( "pipelineUploader" ) ? "studio-pipelines" : null;
+    }
+
+    @Override
+    public String gwtServiceOwner( String serviceId ) {
+      return serviceId.equals( "pipelineService" ) ? "studio-pipelines" : null;
+    }
+
+    @Override
+    public boolean isPlugin( String id ) {
+      return id.equals( "studio-pipelines" ) || id.equals( "analytics-studio" );
+    }
+  } );
+
+  static Manifest analysis() throws Exception {
+    String json = "{\"manifestVersion\":1,\"id\":\"analytics-studio\",\"name\":\"Analysis\",\"version\":\"1.0.0\","
+      + "\"vendor\":\"Test\",\"kind\":\"server\",\"license\":\"none\",\"requires\":{\"helix\":\">=1.0.0 <2.0.0\"},"
+      + "\"provides\":{\"contentTypes\":[{\"id\":\"xanalyzer\",\"guards\":{\"view\":\"analysis.use\"}},"
+      + "{\"id\":\"xaction\",\"guards\":{\"run\":\"analysis.use\"}}]},"
+      + "\"permissions\":[{\"id\":\"analysis.use\",\"name\":\"Use analysis\",\"defaultRoles\":[]}]}";
+    return ManifestReader.read( new ByteArrayInputStream( json.getBytes( StandardCharsets.UTF_8 ) ) );
+  }
+
+  private static MockHttpServletResponse via( Set<String> held, String method, String uri, MockFilterChain chain,
+                                              String... params ) throws Exception {
+    signIn();
+    MockHttpServletRequest req = new MockHttpServletRequest( method, "/pentaho" + uri );
+    req.setContextPath( "/pentaho" );
+    for ( int i = 0; i + 1 < params.length; i += 2 ) {
+      req.addParameter( params[ i ], params[ i + 1 ] );
+    }
+    MockHttpServletResponse resp = new MockHttpServletResponse();
+    List<Manifest> loaded = List.of( pipelines(), analysis() );
+    Predicate<String> holds = held::contains;
+    new PluginAccessFilter( () -> ALL_ENGINES, () -> new PluginAccess( () -> loaded, ROUTES ), () -> holds )
+      .doFilter( req, resp, chain );
+    return resp;
+  }
+
+  @Test
+  public void aGuardedPluginThroughEachOtherRouteAnswers403() throws Exception {
+    for ( String[] call : List.of(
+      new String[] { "GET", "/content/studio-pipelines/api/runs" },     // GenericServlet, lines up with the guard
+      new String[] { "GET", "/content/pipelinesGenerator/x" },          // a content generator of the plugin
+      new String[] { "POST", "/api/repos/studio-pipelines/pipelinesGenerator" }, // RepositoryResource RPC route
+      new String[] { "POST", "/webservices/plugins/studio-pipelines/runService" },
+      new String[] { "POST", "/gwtrpc/studio-pipelines/pipelineService" },
+      new String[] { "POST", "/upload/pipelineUploader" } ) ) {
+      MockFilterChain chain = new MockFilterChain();
+      MockHttpServletResponse resp = via( Set.of(), call[ 0 ], call[ 1 ], chain );
+      assertEquals( call[ 1 ], 403, resp.getStatus() );
+      assertNull( call[ 1 ], chain.getRequest() );
+      assertEquals( call[ 1 ], "studio-pipelines", JSON.readTree( resp.getContentAsString() ).get( "plugin" ).asText() );
+    }
+  }
+
+  @Test
+  public void anotherRouteNeedsWhatThePluginsGuardedPathsNeed() throws Exception {
+    // lines up with /plugin/studio-pipelines/api: a GET needs use only
+    MockFilterChain read = new MockFilterChain();
+    via( Set.of( "pipelines.use" ), "GET", "/content/studio-pipelines/api/runs", read );
+    assertNotNull( read.getRequest() );
+    // doesn't line up: every permission the plugin's guarded paths need for a POST (use and run)
+    MockHttpServletResponse post = via( Set.of( "pipelines.use" ), "POST", "/upload/pipelineUploader",
+      new MockFilterChain() );
+    assertEquals( 403, post.getStatus() );
+    assertEquals( "pipelines.run", JSON.readTree( post.getContentAsString() ).get( "permission" ).asText() );
+    MockFilterChain both = new MockFilterChain();
+    via( Set.of( "pipelines.use", "pipelines.run" ), "POST", "/upload/pipelineUploader", both );
+    assertNotNull( both.getRequest() );
+  }
+
+  @Test
+  public void routesThatReachNoPluginPass() throws Exception {
+    for ( String uri : List.of( "/content/getImage", "/content/GetResource", "/webservices/unifiedRepository",
+      "/gwtrpc/x/unknownService", "/upload/unknownBean", "/api/repos/:public:notes.txt/content", "/content" ) ) {
+      MockFilterChain chain = new MockFilterChain();
+      via( Set.of(), "GET", uri, chain );
+      assertNotNull( uri, chain.getRequest() );
+    }
+  }
+
+  @Test
+  public void analysisQueriesNeedWhatRunningAnalysisNeeds() throws Exception {
+    MockHttpServletResponse resp = via( Set.of(), "POST", "/Xmla", new MockFilterChain() );
+    assertEquals( 403, resp.getStatus() );
+    assertEquals( "analysis.use", JSON.readTree( resp.getContentAsString() ).get( "permission" ).asText() );
+    MockFilterChain ok = new MockFilterChain();
+    via( Set.of( "analysis.use" ), "POST", "/Xmla", ok );
+    assertNotNull( ok.getRequest() );
+  }
+
+  @Test
+  public void xactionServletsCheckTheFileTheyRun() throws Exception {
+    for ( String servlet : List.of( "/ViewAction", "/ServiceAction", "/ServiceActionService",
+      "/SolutionEngineInteractivityService" ) ) {
+      assertEquals( servlet, 403, via( Set.of(), "GET", servlet, new MockFilterChain(),
+        "solution", "public", "path", "x", "action", "report.xaction" ).getStatus() );
+      assertEquals( servlet, 403, via( Set.of(), "GET", servlet, new MockFilterChain(),
+        "path", "/public/x/report.xaction" ).getStatus() );
+      MockFilterChain other = new MockFilterChain();
+      via( Set.of(), "GET", servlet, other, "path", "/public/x/notes.txt" );
+      assertNotNull( servlet, other.getRequest() );
+    }
+  }
+
+  @Test
+  public void aMissingEngineAnswers404ThroughTheOtherRoutes() throws Exception {
+    List<Engines.State> none = Engines.states( List.of() );
+    for ( String path : List.of( "/content/reporting/x", "/api/repos/pdi-platform-plugin/run",
+      "/webservices/plugins/analytics-studio/svc", "/xmla", "/Xmla" ) ) {
+      assertNotNull( path, PluginAccessFilter.missing( path, none ) );
+    }
+    assertNull( PluginAccessFilter.missing( "/content/getImage", none ) );
+    assertNull( PluginAccessFilter.missing( "/Xmla", ALL_ENGINES ) );
+  }
 }
